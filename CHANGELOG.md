@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-01
+
 ### Changed
 - Design polish (unslop pass): emoji removed from labels, buttons, chips and the rest notification, with a coloured dot for the rating buttons and existing line icons for the suggestion, break and sync chips; small uppercase tracked labels are now sentence case; body weights drop to 400–600 (display titles and buttons keep Archivo 800); stat cards lose their gradient wash; `transition:all` and the rating-button hover lift are gone; "Feedback sent" drops the check mark and exclamation.
 - Interface strings lose their exclamation marks in en, ja and ko (greetings, saved/restored toasts, "Session done", PR and streak messages); the Home greeting reads "Good morning, Jed · Last: Push day".
@@ -14,12 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bottom tab bar now follows the iOS tab bar: 49px plus the safe-area inset, translucent blurred background, 24px icons with 10px sentence-case labels, `aria-current` on the active tab and a labelled `<nav>`.
 
 ### Fixed
-- Pre-fill rarely done linked lifts upward from recent logged evidence, with Undo and matching day-plan previews; preserve entered sets and the original weight across unit changes.
+- Pre-fill linked lifts last done 4 weeks or more ago upward from related lifts logged within 28 days, only when the strength gap exceeds 15% and the last normal effort rating allows it. Active day-plan weights take priority. Include Undo and matching day-plan previews; preserve entered sets and the original weight across unit changes.
 - Use a range-limited bench-based first-time estimate for Machine chest press, and label first-time starts from that estimate or without a linked lift in en, ja and ko.
 - Exclude deload sessions before selecting the last three sessions for lift strength estimates.
 - Keep onboarding lift seeds available when family history cannot source the target exercise.
 - Clear dismissed lift-sync chips after a completed work set is durably saved, including pending workout recovery.
-- Expire planned weights after the exercise is logged, retain weight edit and workout finish times, and verify a pre-upgrade snapshot before stamping old plans and rebuilding PRs.
+- Expire planned weights after the exercise is logged, and retain weight edit and workout finish times.
+- On first launch after upgrading, save and verify a copy of existing data before stamping old day plans and rebuilding records and badges. Records unsupported by logged history disappear; the pre-upgrade copy is retained.
 - Refresh history-derived PRs, badges, reminders and chronological suggestions; preserve deleted custom exercise metadata, rebuild restored exercise pools, and refresh untouched warm-ups when applying a weight.
 - Preserve entered and logged sets through mid-workout edits and machine setup, keep deloads until a session is saved, retain customised days after deleting an exercise, convert unfinished and parked workouts across unit changes, and ignore skipped exercises for carry-over.
 - Clarified unit conversion rounding and privacy disclosures for shared data.

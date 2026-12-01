@@ -10,10 +10,10 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 
 ---
 
-## ✨ What's new in v2.15.0
+## ✨ What's new in v2.16.0
 
-- **Exercise pictures move.** The picture plays one pose at a time; tap the button on it to see all three poses side by side.
-- **A cleaner picture library.** 206 exercise pictures were redrawn so the same person, background and style run through the whole app.
+- **Better starting weights.** A lift you have not done for 4 weeks or more can start higher, based on recent related lifts, with Undo. A first Machine chest press starts from your bench press.
+- **Your numbers stay current.** Sets you typed or logged survive mid-workout edits, a day-plan weight lasts until you next log that exercise, and records follow your history.
 
 ## Features
 
@@ -22,22 +22,22 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 - Six built-in splits: PPL / Upper-Lower, Bro Split, Alternating Legs/Push/Pull, Upper / Lower, Push / Pull / Legs, Full Body. You can also build your own program.
 - A weekly target you can change in Settings; past weeks keep the target they had.
 - Edit any day before or during a workout: reorder, swap, add or delete exercises, and link supersets and circuits.
-- A 1,059-exercise library, each with an illustrated guide, form cues and step-by-step instructions.
+- A 1,059-exercise library, each with an illustrated guide, form cues and step-by-step instructions; 206 pictures were redrawn to match the app’s person, background and style.
 - Custom exercises for anything not in the library.
 - Privacy: a switch in Settings → Privacy turns the anonymous usage counts off (Global Privacy Control is honoured), and exercise text loads only in your language.
 - Home has one "Start" button for the suggested day, and a compact streak card until your first full week.
 
 **Weights**
-- Starting weights are estimated from your related lifts or, before you've logged any, from your body weight, sex and experience.
-- After each exercise you rate how many reps you had left, and the app suggests your next weight. That suggestion is always a tap to apply or dismiss. The one automatic change is the pre-fill below, which you can undo.
-- It suggests easing back after a break, pre-fills a higher weight with Undo for a lift last done 4 weeks or more ago when recent related lifts show a gap beyond 15% and the last effort rating allows it, and offers a deload when you stall.
+- For a new lift in estimate mode, starting weights use related logged lifts or a known lift entered at setup when no usable related history can source the exercise, then fall back to your body weight, sex and experience. A first Machine chest press can use logged bench press strength within the estimate’s supported range.
+- After each exercise you rate how many reps you had left, and the app suggests your next weight. That suggestion is always a tap to apply or dismiss. The upward pre-fill below happens automatically and has Undo.
+- It suggests easing back after a break, pre-fills only a higher weight with Undo for a lift last done 4 weeks or more ago when related lifts logged within 28 days show a strength gap beyond 15% and the last normal effort rating allows it, and offers a deload after two failure ratings. An active day-plan weight takes priority and lasts until you next log a work set for that exercise.
 - Every proposed weight snaps to the plates, dumbbells and kettlebells your gym has (Settings → My gym).
 - Plate calculator, machine base weights, warm-up sets, and straight or pyramid sets.
 - Switch between kg and lbs anytime. Values are rounded to 0.1; switching back restores them exactly where the conversion is unambiguous.
 
 **During a workout**
 - One-tap set logging, with thumb-sized steppers to adjust the weight; plate calculator and delete sit behind each set's "…" button.
-- The exercise picture plays as a short loop the first time and folds to a strip afterwards, so the sets stay on screen; one tap shows all three poses.
+- The exercise picture plays one pose at a time as a short loop the first time and folds to a strip afterwards, so the sets stay on screen; tap its button to see all three poses side by side.
 - Rest timer with sound, vibration, form tips and a preview of the next set.
 - Hold timers for planks and carries, drop sets, notes that remind you next time, and a keep-screen-awake option.
 

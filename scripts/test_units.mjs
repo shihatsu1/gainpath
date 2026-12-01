@@ -810,8 +810,8 @@ async function main() {
     check('lift sync: 80kg×8 barbell bench → first DB press is 20–30kg per hand, not 10',
       flatEst >= 20 && flatEst <= 30, true);
     check('lift sync: incline DB estimate is below flat DB estimate', incEst < flatEst && incEst >= 15, true);
-    check('lift sync: machines are not converted from free weights (gym-specific)',
-      getAIEstimatedWeight(machPress), 25);
+    check('lift sync: only Machine chest press is converted from the bench (Simpson 1997)',
+      getAIEstimatedWeight(machPress), 70);
     const crossEst = liftEstimate(dbOhp, 10);
     check('lift sync: no pressing-overhead history → cross-pattern estimate from bench, flagged as cross',
       !!crossEst && crossEst.cross === true && getAIEstimatedWeight(dbOhp) >= 10 && getAIEstimatedWeight(dbOhp) <= 20, true);
@@ -1590,6 +1590,51 @@ async function main() {
 
     const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
     clearInProgress(); localStorage.removeItem('gp_done'); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
+    return out;
+  }));
+
+  // ── Weight rules 4b: first-time Machine chest press (Simpson 1997) and first-time labels.
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, mw: ST.mw, bw: ST.bw, b: ST.badges || {} });
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x; };
+    const sess = (d, ...exercises) => ({ dk: dkey(ago(d)), date: ago(d).toDateString(), day: 'push', cid: ago(d).getTime(), feel: 'good', exercises });
+    const lift = (name, w) => ({ name, exFeel: 'max', sets: [{ done: true, t: 'x', w, r: 8 }] });
+    const bench = EXPOOL['Barbell bench press'], mach = EXPOOL['Machine chest press'], other = Object.values(EXPOOL).find((e) => e.mg === 'chest' && e.machine && !LIFT_REL[e.name] && e.name !== mach.name);
+    const reset = (benchW, cfg = {}) => {
+      ST.day = null; ST.sd = []; ST.pendingRec = null; ST.prs = {}; ST.mw = { [mwKey(mach.name)]: 0 }; ST.badges = {};
+      ST.history = benchW ? [sess(3, lift(bench.name, benchW))] : [];
+      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, exp: 'intermediate', startingWeights: 'ai', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' }, cfg);
+      ST.bw = []; clearInProgress(); localStorage.removeItem('gp_done');
+    };
+    const none = () => { reset(0); return getAIEstimatedWeight(mach); };
+    const plain = none();
+
+    reset(80); check('simpson: men, 80kg x 8 bench -> 67.5kg to start (3 in reserve)', [getAIEstimatedWeight(mach), plannedFor(mach).w, firstTimeSource(mach)], [67.5, 67.5, 'bench']);
+    startDay('push', [mach]);
+    check('simpson: the workout starts at the number the day editor shows', ST.sd[0].sets[0].w, 67.5);
+    const area = () => gid('ex-area').textContent;
+    check('label: the bench-based start says so', area().includes(t('first_bench_note')), true);
+    updSet(0, 90); renderEx();
+    check('label: gone once the weight is edited', area().includes(t('first_bench_note')), false);
+    reset(176, { unit: 'lbs', bw: 165 }); check('simpson: lbs in and out', getAIEstimatedWeight(mach), 145);
+    reset(30, { sex: 'female', bw: 60 }); check('simpson: women use body weight', getAIEstimatedWeight(mach), 27.5);
+    reset(30); check('simpson: a bench below the studied range is not used', [getAIEstimatedWeight(mach) === plain, firstTimeSource(mach)], [true, 'none']);
+    reset(140); check('simpson: a bench above the studied range is not used', [getAIEstimatedWeight(mach) === plain, firstTimeSource(mach)], [true, 'none']);
+    reset(80); ST.history.push(sess(1, lift(mach.name, 40)));
+    check('simpson: own history wins after the first log', [plannedFor(mach).w, firstTimeSource(mach)], [40, null]);
+    reset(80); check('simpson: only Machine chest press', [!!other, other && firstTimeSource(other)], [true, 'none']);
+    reset(80, { startingWeights: 'defaults' }); check('simpson: program-defaults mode keeps the default', [plannedFor(mach).w, firstTimeSource(mach)], [defaultW(mach), 'none']);
+    reset(80); check('label: an estimate from a related logged lift has none', firstTimeSource(EXPOOL['Dumbbell bench press']), null);
+    reset(0, { keyLifts: { chest: { w: 60, r: 5 } } }); check('label: an estimate from the setup lift has none', firstTimeSource(EXPOOL['Dumbbell bench press']), null);
+    reset(0); check('label: a linked lift with nothing to go on is labelled', firstTimeSource(EXPOOL['Dumbbell bench press']), 'none');
+    reset(0); check('label: bodyweight and typed day-plan weights are not labelled', [firstTimeSource(EXPOOL['Push-up']), firstTimeSource({ ...mach, plannedW: 40, plannedWAt: Date.now() })], [null, null]);
+    reset(0); startDay('push', [mach]);
+    check('label: an unlinked first-time number says so', area().includes(t('first_unlinked_note')), true);
+
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
     return out;
   }));
 

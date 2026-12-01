@@ -364,6 +364,22 @@ function snapEstimate(ex,w){
   return roundToGymWeight(ex,Math.max(step,Math.round(w/step)*step),'nearest');
 }
 function estReps(ex){return isPyramidEx(ex)?12:(ex.plannedR||CFG.prefReps);}
+// Simpson 1997: supine Universal stack bench only; target-only, never a source.
+// The 3 reps in reserve are our cushion, not part of the study.
+function benchStartEstimate(ex){
+  if(ex.name!=='Machine chest press'||exHistory(ex.name).length)return null;
+  const bench=liftStrength('Barbell bench press');if(!bench)return null;
+  const unit=CFG.unit==='lbs'?LB_PER_KG:1,b=bench.e/unit,f=CFG.sex==='female';
+  if(!(b>=(f?22.5:42.5)&&b<=(f?50:130)))return null;
+  const e=f?.94*b-.10*(curBW()/unit)+9.48:.89*b+5.72;
+  return snapEstimate(ex,e*unit/(1+(Math.min(estReps(ex),12)+3)/30));
+}
+function firstTimeSource(ex){
+  if(exHistory(ex.name).length||plannedWeight(ex)!==undefined||ex.note==='bodyweight'||ex.holdSecs)return null;
+  if(CFG.startingWeights!=='ai')return 'none';
+  if(liftEstimate(ex,estReps(ex)))return null;
+  return benchStartEstimate(ex)!==null?'bench':'none';
+}
 // Sync chip for a lift that already has history: shown only when its own
 // e1RM is under 75% of what related lifts imply, the user didn't rate its last
 // set 1–2 reps left or failure (then it's a genuine weak point), the proposal
@@ -409,6 +425,7 @@ function fallbackSnap(ex,w){
 function getAIEstimatedWeight(ex){
   const rel=liftEstimate(ex,estReps(ex));
   if(rel)return snapEstimate(ex,rel.w);
+  const bench=benchStartEstimate(ex);if(bench!==null)return bench;
   // Lifts in LIFT_REL were already seeded from the baseline above; the per-
   // muscle-group mapping below is only for machines/cables (it used to turn a
   // 60kg lat pulldown into "48kg per hand" for dumbbell rows).

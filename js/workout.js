@@ -191,6 +191,10 @@ function renderEx(){
     if(sug){const disp=ex.machine&&mwBase>0?(+(sug.newW-mwBase).toFixed(1)):sug.newW;const verb=t({easy:'wk_v_easy',good:'wk_v_good',max:'wk_v_max'}[sug.feel]||'wk_v_adjust');
       sugHtml='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_sug_chip').replace('{verb}',verb).replace('{w}',disp+CFG.unit).replace('{d}',(sug.delta>0?'+':'')+sug.delta)+'</span><button class="db ok" onclick="applySuggest('+sug.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
   }
+  if(!sets.some(s=>s.done||s.m)){
+    const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
+    if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
+  }
   gid('ex-area').innerHTML=ssBanner+'<div class="card">'+exImg+'<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt)">'+esc(exDisplayName(ex.name))+'</div><button type="button" onclick="showExInstructions('+jsArg(ex.name)+')" aria-label="'+t('aria_ex_instructions')+'" style="flex-shrink:0;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);background:var(--bg);color:var(--accent);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1">?</button></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(ex.note)+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div style="display:flex;gap:8px;margin-top:6px">'+(ST.exi>0?'<button class="bs" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp" style="flex:1;justify-content:center" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
   if(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&plannedWeight(ex)===undefined)showFSW(ex);
   saveInProgress();
@@ -216,7 +220,7 @@ function showFSW(ex){
   if(ex.note==='bodyweight'){ST.sd[ST.exi].wSet=true;return;}
   gid('fsw-exname').textContent=ex.name;gid('fsw-unit').textContent=CFG.unit;gid('fsw-inp').value=defaultW(ex)||'';
   const aiEl=gid('fsw-ai');
-  if(CFG.keyLifts&&Object.values(CFG.keyLifts).some(v=>v.w>0)){const est=getAIEstimatedWeight(ex);aiEl.style.display='block';aiEl.innerHTML='<div class="ail"><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_suggested').replace('{w}',est+CFG.unit)+'</div>';}
+  if((CFG.keyLifts&&Object.values(CFG.keyLifts).some(v=>v.w>0))||benchStartEstimate(ex)!==null){const est=getAIEstimatedWeight(ex);aiEl.style.display='block';aiEl.innerHTML='<div class="ail"><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_suggested').replace('{w}',est+CFG.unit)+'</div>';}
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }

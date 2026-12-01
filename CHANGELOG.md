@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bottom tab bar now follows the iOS tab bar: 49px plus the safe-area inset, translucent blurred background, 24px icons with 10px sentence-case labels, `aria-current` on the active tab and a labelled `<nav>`.
 
 ### Fixed
+- Use a range-limited bench-based first-time estimate for Machine chest press, and label first-time starts from that estimate or without a linked lift in en, ja and ko.
 - Exclude deload sessions before selecting the last three sessions for lift strength estimates.
 - Keep onboarding lift seeds available when family history cannot source the target exercise.
 - Clear dismissed lift-sync chips after a completed work set is durably saved, including pending workout recovery.

@@ -379,14 +379,17 @@ function saveCustomEx(){
   if(isBW)ex.note='bodyweight';else if(ST.cexEquip==='dumbbell')ex.note='each hand';
   if(ST.cexEquip==='machine')ex.machine=true;
   if(ST.cexHold)ex.holdSecs=true;
+  CFG.deletedCustom=(CFG.deletedCustom||[]).filter(e=>e.name!==name);
   CFG.customExercises.push(ex);
   EXPOOL[ex.name]=ex;(EXPOOL_BY_MG[ex.mg]=EXPOOL_BY_MG[ex.mg]||[]).push(ex);EXPOOL_BY_MG[ex.mg].sort(equipSort);
-  saveCFG();
+  recomputePRs();recomputeBadges();saveCFG();saveData();
   gid('cex-name').value='';gid('cex-basew').value='';
   renderCustomExList();
 }
 function deleteCustomExercise(name){
   if(!confirm(t('cx_delete_confirm').replace('{name}',name)))return;
+  const ex=CFG.customExercises.find(e=>e.name===name);
+  if(ex)CFG.deletedCustom=(CFG.deletedCustom||[]).filter(e=>e.name!==name).concat({...ex});
   CFG.customExercises=CFG.customExercises.filter(e=>e.name!==name);
   delete EXPOOL[name];
   Object.keys(EXPOOL_BY_MG).forEach(mg=>{EXPOOL_BY_MG[mg]=EXPOOL_BY_MG[mg].filter(e=>e.name!==name);});

@@ -12,6 +12,11 @@
 // equipRank, mwKey, dkey, dkDay. Covered by npm run test:units, which also
 // fails if this section ever calls gid/document/innerHTML/save*/localStorage.
 const WU_RAMPS={1:[0.5],2:[0.4,0.65],3:[0.4,0.6,0.8]};
+// Shared comparison for derived PRs, badge events and live announcements.
+function prBeats(name,s,cur){
+  const meta=exerciseMeta(name);
+  return !!s.done&&s.t!=='w'&&!(meta&&meta.noPR)&&(s.w!==0||!!(meta&&meta.holdSecs))&&(!cur||s.w>cur.w||(s.w===cur.w&&s.r>cur.r));
+}
 function sessionStartWeight(ex,deload,machinePrompt){
   const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
   let w=ex.plannedW!==undefined?ex.plannedW:(machinePrompt?(carriedWeight(ex)||getAIEstimatedWeight(ex)):(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex)))));
@@ -104,8 +109,8 @@ function carriedWeight(ex){
 function breakSuggest(ex,curW){
   if(ex.note==='bodyweight'||ex.holdSecs||!(curW>0))return null;
   if(!exHistory(ex.name).length)return null;
-  const mg=ex.mg||(EXPOOL[ex.name]||{}).mg;let dk=null;
-  ST.history.forEach(h=>{if(h.dk&&!(dk&&h.dk<=dk)&&(h.exercises||[]).some(e=>(e.name===ex.name||(mg&&(EXPOOL[e.name]||{}).mg===mg))&&(e.sets||[]).some(s=>s.done&&s.t!=='w')))dk=h.dk;});
+  const mg=ex.mg||(exerciseMeta(ex.name)||{}).mg;let dk=null;
+  ST.history.forEach(h=>{if(h.dk&&!(dk&&h.dk<=dk)&&(h.exercises||[]).some(e=>(e.name===ex.name||(mg&&(exerciseMeta(e.name)||{}).mg===mg))&&(e.sets||[]).some(s=>s.done&&s.t!=='w')))dk=h.dk;});
   if(!dk)return null;
   const weeks=Math.floor((dkDay(dkey(new Date()))-dkDay(dk))/7);
   if(weeks<4)return null;
@@ -508,7 +513,7 @@ function convertUnitData(from,to){
   CFG.bw=cv(CFG.bw);
   Object.values(CFG.keyLifts||{}).forEach(l=>{if(l)l.w=cv(l.w);});
   Object.values(CFG.dayPlan||{}).forEach(p=>Object.values(p||{}).forEach(x=>{if(x&&x.w!==undefined)x.w=cv(x.w);}));
-  (CFG.customExercises||[]).forEach(ex=>{ex.baseW=cv(ex.baseW);});
+  (CFG.customExercises||[]).concat(CFG.deletedCustom||[]).forEach(ex=>{ex.baseW=cv(ex.baseW);});
   Object.keys(CFG.syncDismiss||{}).forEach(k=>{CFG.syncDismiss[k]=cv(CFG.syncDismiss[k]);});
   if(CFG.dumbbellMax)CFG.dumbbellMax=cv(CFG.dumbbellMax);
   const pl={};cvGear(Object.keys(CFG.gymPlates||{}).filter(d=>CFG.gymPlates[d]>0).map(Number),PLATES[to],'pl').forEach(d=>{pl[d]=1;});CFG.gymPlates=pl;

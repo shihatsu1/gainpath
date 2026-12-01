@@ -28,13 +28,17 @@ function stepWeight(i,delta){
   }
   updSet(i,Math.max(0,Math.round((dispW+delta)*2)/2));
 }
-function recomputePRs(){
+function historyPRs(){
   const prs={};
-  ST.history.forEach(h=>{(h.exercises||[]).forEach(ex=>{const meta=EXPOOL[ex.name];if(meta&&meta.noPR)return;const allowZero=!!(meta&&meta.holdSecs);(ex.sets||[]).filter(s=>s.done&&s.t!=='w'&&(s.w!==0||allowZero)).forEach(s=>{const cur=prs[ex.name];if(!cur||s.w>cur.w||(s.w===cur.w&&s.r>cur.r))prs[ex.name]={w:s.w,r:s.r,date:h.date};});});});
-  ST.prs=prs;
+  chronologicalHistory().forEach(({h})=>{(h.exercises||[]).forEach(ex=>{(ex.sets||[]).forEach(s=>{if(prBeats(ex.name,s,prs[ex.name]))prs[ex.name]={w:s.w,r:s.r,date:h.date};});});});
+  return prs;
 }
+function recomputePRs(){ST.prs=historyPRs();}
+function clampHistoryCounters(){['exportedAtHistoryLen','backupNudgeDismissedAtLen','deloadDismissedAtLen'].forEach(k=>{if(CFG[k]>ST.history.length)CFG[k]=ST.history.length;});}
 function applySuggest(w){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
+  const warm=buildSets(ex,w).filter(s=>s.t==='w');let wi=0;
+  sets.forEach(s=>{if(s.t==='w'){const next=warm[wi++];if(next&&!s.done&&!s.m){s.w=next.w;s.r=next.r;}}});
   if(isPyramidEx(ex)){
     const workIdxs=sets.map((s,j)=>j).filter(j=>sets[j].t==='x');
     const inc=weightIncrement(ex);
@@ -47,7 +51,7 @@ function applySuggest(w){
 function dismissSuggest(){ST.sd[ST.exi].sugDone=true;renderEx();}
 function renderExHistory(name){
   const el=gid('ch-hist');if(!el)return;
-  const meta=EXPOOL[name];const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
+  const meta=exerciseMeta(name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
   const hist=exHistory(name);
   if(!hist.length){el.innerHTML='<div style="text-align:center;padding:1.4rem 1rem;font-size:13px;color:var(--txt2)">'+t('hs_none')+'</div>';return;}
   const CAP=8,ordered=hist.slice().reverse(),shown=ST.histAll?ordered:ordered.slice(0,CAP);
@@ -76,7 +80,7 @@ function renderSessionEdit(){
   const rec=ST.editSessionData;
   gid('se-list').innerHTML='<div class="card"><label style="margin-bottom:4px">'+t('hs_session_note')+'</label><textarea class="inp" style="min-height:50px;margin-bottom:0" oninput="ST.editSessionData.note=this.value" placeholder="'+esc(t('hs_optional'))+'">'+esc(rec.note||'')+'</textarea></div>'+
     rec.exercises.map((ex,ei)=>{
-    const meta=EXPOOL[ex.name];const isHold=!!(meta&&meta.holdSecs);let wc=0;
+    const meta=exerciseMeta(ex.name);const isHold=!!(meta&&meta.holdSecs);let wc=0;
     const rows=ex.sets.map((s,si)=>{
       const isW=s.t==='w';const lbl=isW?'W':String(++wc);const repUnit=isHold?'s':t('hs_unit_reps');
       return '<div class="sr"><div class="sn'+(s.done?' d':(isW?' w':''))+'">'+lbl+'</div>'+
@@ -89,7 +93,7 @@ function renderSessionEdit(){
 }
 function updSessionSet(ei,si,field,val){const s=ST.editSessionData.exercises[ei].sets[si];if(field==='w')s.w=parseFloat(val)||0;else s.r=parseInt(val)||0;}
 function saveSessionEdit(){const d=ST.editSessionData;d.sets=d.exercises.reduce((a,ex)=>a+ex.sets.filter(s=>s.done).length,0);ST.history[ST.editSession]=d;recomputePRs();recomputeBadges();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
-function deleteSession(){if(!confirm(t('hs_delete_confirm')))return;ST.history.splice(ST.editSession,1);recomputePRs();recomputeBadges();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
+function deleteSession(){if(!confirm(t('hs_delete_confirm')))return;ST.history.splice(ST.editSession,1);clampHistoryCounters();recomputePRs();recomputeBadges();saveCFG();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
 function closeSession(){ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
 
 // ═══ WORKOUT CALENDAR ═══
@@ -201,10 +205,10 @@ function streak(){
   if(!ST.history.length)return 0;
   return streakEndingAt(weekDayMap(ST.history),dkey(startOfWeek(new Date())),true);
 }
-function addRestDay(dk){if(!CFG.restDays.includes(dk)){CFG.restDays.push(dk);CFG.restDays.sort();saveCFG();}}
-function removeRestDay(dk){CFG.restDays=CFG.restDays.filter(d=>d!==dk);saveCFG();}
-function addRestWeek(wk){if(!CFG.restWeeks.includes(wk)){CFG.restWeeks.push(wk);CFG.restWeeks.sort();saveCFG();}}
-function removeRestWeek(wk){CFG.restWeeks=CFG.restWeeks.filter(w=>w!==wk);saveCFG();}
+function addRestDay(dk){if(!CFG.restDays.includes(dk)){CFG.restDays.push(dk);CFG.restDays.sort();recomputeBadges();saveCFG();}}
+function removeRestDay(dk){CFG.restDays=CFG.restDays.filter(d=>d!==dk);recomputeBadges();saveCFG();}
+function addRestWeek(wk){if(!CFG.restWeeks.includes(wk)){CFG.restWeeks.push(wk);CFG.restWeeks.sort();recomputeBadges();saveCFG();}}
+function removeRestWeek(wk){CFG.restWeeks=CFG.restWeeks.filter(w=>w!==wk);recomputeBadges();saveCFG();}
 function markTodayRestDay(){addRestDay(dkey(new Date()));renderRestSettings();refreshHome();}
 function markThisWeekRest(){addRestWeek(dkey(startOfWeek(new Date())));renderRestSettings();refreshHome();}
 function renderRestSettings(){
@@ -222,7 +226,7 @@ function getSplitDays(){
 function suggested(){
   const days=getSplitDays();
   if(!ST.history.length)return days[0];
-  const last=ST.history[ST.history.length-1].day;
+  const last=chronologicalHistory().slice(-1)[0].h.day;
   const idx=days.indexOf(last);
   if(idx===-1)return days[0];
   return days[(idx+1)%days.length];
@@ -312,7 +316,7 @@ const BADGES=[
 // FIRST met its condition, so backfilled badges carry their real historical
 // date instead of all reading as today.
 function recomputeBadges(){
-  const hist=ST.history.slice().filter(h=>h&&h.dk).sort((a,b)=>a.dk.localeCompare(b.dk));
+  const hist=chronologicalHistory().map(x=>x.h).filter(h=>h&&h.dk);
   const bw=(ST.bw||[]).slice().sort((a,b)=>a.dk.localeCompare(b.dk));
   const earned={};
   const a={n:0,exNames:new Set(),vol:0,weekDays:{},mgWeek:{},prs:{},prCount:0,bw:null,sessVol:0,wk:null,gapDays:0,streak:0};
@@ -328,16 +332,11 @@ function recomputeBadges(){
     a.sessVol=sessionVolume(h);
     a.vol+=a.sessVol;
     (h.exercises||[]).forEach(ex=>{
-      const meta=EXPOOL[ex.name];
-      const allowZero=!!(meta&&meta.holdSecs);
+      const meta=exerciseMeta(ex.name);
       const work=(ex.sets||[]).filter(s=>s.done&&s.t!=='w');
       if(work.length){a.exNames.add(ex.name);if(meta&&meta.mg)a.mgWeek[a.wk].add(meta.mg);}
-      if(meta&&meta.noPR)return;
-      // Same PR rule as recomputePRs(): warm-ups out, zero weight only for
-      // timed holds, ties broken on reps. Each beat is one "PR event".
-      work.filter(s=>s.w!==0||allowZero).forEach(s=>{
-        const cur=a.prs[ex.name];
-        if(!cur||s.w>cur.w||(s.w===cur.w&&s.r>cur.r)){a.prs[ex.name]={w:s.w,r:s.r};a.prCount++;}
+      work.forEach(s=>{
+        if(prBeats(ex.name,s,a.prs[ex.name])){a.prs[ex.name]={w:s.w,r:s.r};a.prCount++;}
       });
     });
     const bwe=bw.filter(e=>e.dk<=h.dk).pop();

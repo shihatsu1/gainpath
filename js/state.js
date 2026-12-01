@@ -3,13 +3,14 @@
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
 // ═══ STATE ═══
 let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:null,unit:'kg',exp:'intermediate',goal:'definition',split:'pplul',freq:5,lastWorkout:'',warmup:true,wuReps:12,prefReps:10,prefRepsChangedAt:null,prefRest:90,prefSets:3,startingWeights:'ai',keyLifts:{},setup:false,customDays:{},dayLinks:{},dayPlan:{},customProgram:null,restSound:true,darkMode:false,wuSteps:1,setStyle:'straight',
-  customExercises:[],gymPlates:{},dumbbellInc:null,dumbbellMax:null,gymNudgeDismissed:false,
+  customExercises:[],deletedCustom:[],gymPlates:{},dumbbellInc:null,dumbbellMax:null,gymNudgeDismissed:false,
   restDays:[],restWeeks:[],
   wakeLock:false,
   healthSync:false,healthSyncStartShortcut:'GainPath Start Workout',healthSyncEndShortcut:'GainPath End Workout',
   leadEmail:'',leadSubmitted:false,
   lastSeenVersion:'0',tutorialSeen:false,badgesIntroSeen:false,
   exportedAtHistoryLen:0,backupNudgeDismissedAtLen:0,
+  syncDismiss:{},deloadActive:false,
   deloadDismissedAtLen:-99};
 let ST={day:null,exi:0,sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',prOpenMG:{},chSeg:'strength',chRange:'1m',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,plateIdx:null,bw:[],bwChart:null,feelQueue:[],feelTarget:null,ssGroupEnd:null,editProg:false,progDraft:null,restRated:false,calMonth:null};
 let HOLD_TIMER=null,HOLD_START=null,HOLD_IDX=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
@@ -72,7 +73,7 @@ function tidyCFG(){
   if(CFG.unit!=='lbs')CFG.unit='kg';
   const p=CFG.customProgram;
   if(p&&Array.isArray(p.days))p.days.forEach(d=>{if(!/^#[0-9a-f]{6}$/i.test(d.color))delete d.color;if(!/^ti-[a-z0-9-]+$/.test(d.icon))delete d.icon;});
-  if(Array.isArray(CFG.customExercises))CFG.customExercises.forEach(e=>{if(!MG_LIST.includes(e.mg))e.mg='core';if(!EQUIP_OPTS.some(o=>o[0]===e.equip))e.equip='other';});
+  ['customExercises','deletedCustom'].forEach(k=>{if(!Array.isArray(CFG[k]))CFG[k]=[];CFG[k].forEach(e=>{if(!MG_LIST.includes(e.mg))e.mg='core';if(!EQUIP_OPTS.some(o=>o[0]===e.equip))e.equip='other';});});
 }
 function load(){
   const c=loadKey('gp_cfg',null,LOAD_SHAPE.gp_cfg);if(c)CFG=Object.assign(CFG,c);

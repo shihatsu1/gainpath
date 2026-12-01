@@ -14,9 +14,10 @@ function migrateDumbbellInc(){
   }
 }
 function mergeCustomExercises(){
-  (CFG.customExercises||[]).forEach(ex=>{
-    if(!EXPOOL[ex.name]){EXPOOL[ex.name]=ex;(EXPOOL_BY_MG[ex.mg]=EXPOOL_BY_MG[ex.mg]||[]).push(ex);EXPOOL_BY_MG[ex.mg].sort(equipSort);}
-  });
+  Object.keys(EXPOOL).forEach(n=>{if(EXPOOL[n].custom)delete EXPOOL[n];});
+  (CFG.customExercises||[]).forEach(ex=>{if(!EXPOOL[ex.name])EXPOOL[ex.name]=Object.assign(ex,{custom:true});});
+  EXPOOL_BY_MG={};Object.values(EXPOOL).forEach(ex=>{(EXPOOL_BY_MG[ex.mg]=EXPOOL_BY_MG[ex.mg]||[]).push(ex);});
+  Object.values(EXPOOL_BY_MG).forEach(list=>list.sort(equipSort));
 }
 // One-time repair: dk/mk used to be derived via toISOString() (UTC), so sessions
 // logged before 08:00 in UTC+ timezones were stamped with the previous day's key.
@@ -107,8 +108,9 @@ function settlePendingDone(){
       convertUnfinishedWeights(done.exercises,done.unit,CFG.unit);done.unit=CFG.unit;
       const rec=historyRecord(done),added=!hasCid(done.cid);
       if(added)ST.history.push(rec);
+      recomputePRs();recomputeBadges();
       // An in-memory cid may be from a failed write: re-save even on a retry.
-      if(!saveData()){if(added)ST.history=ST.history.filter(h=>h!==rec);return false;}
+      if(!saveData()){if(added)ST.history=ST.history.filter(h=>h!==rec);recomputePRs();recomputeBadges();return false;}
       completeDeload(done);
       try{localStorage.removeItem('gp_done');}catch(e){}
     }

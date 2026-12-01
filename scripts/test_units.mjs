@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Unit-tests GainPath's pure calculation functions (e1rm, sessionVolume,
-// fmtVol, recomputePRs, chkPR, suggestWeight, roundToGymWeight, dkDay,
+// fmtVol, recomputePRs, prBeats, suggestWeight, roundToGymWeight, dkDay,
 // dayLabel, timeAxis, cmpVer) against the
 // real inline script, by seeding
 // localStorage and loading index.html in a real headless browser — same
@@ -9,7 +9,7 @@
 //
 // Guards the invariants CLAUDE.md calls out as fragile: recomputePRs()
 // must rebuild ST.prs from history (ignoring warm-up sets, dropping noPR
-// exercises, only counting zero weight for holdSecs exercises), and chkPR()
+// exercises, only counting zero weight for holdSecs exercises), and prBeats()
 // must apply the exact same rules during live-session PR detection.
 //
 // Also covers day-edit persistence (weight/rep/set overrides must survive
@@ -56,7 +56,7 @@ function startServer() {
   });
 }
 
-// A history with cases that exercise each rule recomputePRs/chkPR must apply:
+// A history with cases that exercise each rule recomputePRs/prBeats must apply:
 // - a warm-up set (t:'w') that must be ignored
 // - a not-done set that must be ignored
 // - a later session with a higher weight that must overtake the earlier PR
@@ -155,17 +155,16 @@ async function main() {
     check('recomputePRs counts zero weight for holdSecs exercises',
       ST.prs['Forearm plank'], { w: 0, r: 45, date: '2026-07-01' });
 
-    // chkPR — must apply the same rules during live-session PR detection
-    check('chkPR rejects noPR exercises regardless of weight',
-      chkPR('Machine assisted pull-up', 999, 1, false), false);
-    check('chkPR rejects zero weight when allowZeroW is false',
-      chkPR('Forearm plank', 0, 60, false), false);
-    check('chkPR accepts zero weight for holdSecs when allowZeroW is true',
-      chkPR('Forearm plank', 0, 60, true), true);
-    check('chkPR beats an existing PR on higher weight',
-      chkPR('Bench press', 110, 4, false), true);
-    check('chkPR after beating it reflects the new weight in ST.prs',
-      ST.prs['Bench press'], { w: 110, r: 4, date: ST.prs['Bench press'].date });
+    // prBeats — the one rule behind rebuilt PRs, badge events and live announcements
+    const set = (w, r) => ({ done: true, t: 'x', w, r });
+    check('prBeats rejects noPR exercises regardless of weight',
+      prBeats('Machine assisted pull-up', set(999, 1)), false);
+    check('prBeats rejects zero weight for a lift that is not a hold',
+      prBeats('Barbell bench press', set(0, 60)), false);
+    check('prBeats accepts zero weight for holdSecs exercises',
+      prBeats(Object.values(EXPOOL).find((e) => e.holdSecs).name, set(0, 60)), true);
+    check('prBeats beats an existing PR on higher weight',
+      prBeats('Bench press', set(110, 4), ST.prs['Bench press']), true);
 
     // ── suggestWeight — RIR autoregulation. These read ST.history via
     // exHistory(), so swap in a controlled history per case. Leave the gym
@@ -1417,6 +1416,100 @@ async function main() {
 
     const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.day = null; ST.sd = []; ST.pendingRec = null;
     clearInProgress(); localStorage.removeItem('gp_done'); ss('home');
+    return out;
+  }));
+
+  // ── Derived values refreshed on every event (2.16.0): PRs, badges, counters, order,
+  // custom exercises, restore and warm-ups.
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, mw: ST.mw, bw: ST.bw, b: ST.badges || {} });
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x; };
+    const sess = (d, ...exercises) => ({ dk: dkey(ago(d)), date: ago(d).toDateString(), day: 'push', cid: ago(d).getTime(), feel: 'good', exercises });
+    const lift = (name, w, r = 8, exFeel = 'good') => ({ name, exFeel, sets: [{ done: true, t: 'x', w, r }] });
+    const bench = EXPOOL['Barbell bench press'];
+    const reset = () => {
+      ST.day = null; ST.sd = []; ST.pendingRec = null; ST.history = []; ST.prs = {}; ST.mw = {}; ST.bw = []; ST.badges = {};
+      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, customExercises: [], deletedCustom: [], restDays: [], restWeeks: [], freqLog: [], split: 'pplul' });
+      clearInProgress(); localStorage.removeItem('gp_done');
+    };
+    const base = () => { reset(); ST.history = [sess(7, lift(bench.name, 80))]; recomputePRs(); recomputeBadges(); saveData(); };
+
+    base(); startDay('push', [bench]); updSet(0, 200); dset(0); skip(); dset(0);
+    check('PR: an unticked set leaves no PR behind', ST.prs[bench.name].w, 80);
+    base(); startDay('push', [bench]); updSet(0, 200); dset(0); skip(); doCancelWorkout();
+    check('PR: a cancelled workout leaves no PR behind', [ST.prs[bench.name].w, JSON.parse(localStorage.getItem('gp_p'))[bench.name].w], [80, 80]);
+    base(); startDay('push', [bench]); updSet(0, 90); dset(0);
+    check('PR: a new best is still announced during the workout', !!document.querySelector('#prt-w .pr-stamp'), true);
+    skip(); finishWo(); submitFeel('good');
+    check('PR: the summary lists the new PR and saves it', [ST.lastSummary.newPRs.map((p) => p.w), ST.prs[bench.name].w], [[90], 90]);
+    reset(); const asst = EXPOOL['Hanging leg raise']; startDay('push', [asst]); ST.sd[0].sets[0].w = -20; dset(0);
+    check('PR: a first assisted bodyweight set counts live, as the rebuild does', !!document.querySelector('#prt-w .pr-stamp'), true);
+    base(); localStorage.setItem('gp_done', JSON.stringify(Object.assign(sess(1, lift(bench.name, 120, 5)), { cid: 777, sets: 1, dur: '1:00', mk: 'x', dayName: 'Push' }))); settlePendingDone();
+    check('PR: a parked session updates PRs when it merges', ST.prs[bench.name].w, 120);
+
+    reset(); CFG.freq = 2; const first = sess(8, lift(bench.name, 80)); ST.history = [first]; recomputeBadges();
+    const monday = startOfWeek(ago(8)); const other = dkey(monday) === first.dk ? dkey(new Date(monday.getTime() + 864e5)) : dkey(monday);
+    addRestDay(other); const added = !!ST.badges.perfect_week; removeRestDay(other);
+    check('badges: adding and removing a rest day recompute them', [added, !!ST.badges.perfect_week], [true, false]);
+
+    base(); ST.history = [1, 2, 3, 4, 5].map((i) => sess(30 - i, lift(bench.name, 80, 8, 'hard'))).map((h) => Object.assign(h, { feel: 'hard' }));
+    CFG.exportedAtHistoryLen = 6; CFG.backupNudgeDismissedAtLen = 6; CFG.deloadDismissedAtLen = 6;
+    const realConfirm = window.confirm; window.confirm = () => true; openSession(4); deleteSession(); window.confirm = realConfirm;
+    check('counters: deleting a session never leaves them past the history length', [CFG.exportedAtHistoryLen, CFG.backupNudgeDismissedAtLen, CFG.deloadDismissedAtLen], [4, 4, 4]);
+
+    reset(); ST.history = [Object.assign(sess(1, lift(bench.name, 80)), { day: 'pull' }), Object.assign(sess(30, lift(bench.name, 80)), { day: 'push' })];
+    const days = getSplitDays();
+    check('order: the next day follows the latest session by date', suggested(), days[(days.indexOf('pull') + 1) % days.length]);
+    let started = null; const realStart = window.startDay; window.startDay = (d) => { started = d; }; repeatLastWorkout(); window.startDay = realStart;
+    check('order: repeat last uses the latest session by date', started, 'pull');
+    reset(); ST.history = [Object.assign(sess(1, lift(bench.name, 80)), { feel: 'good' }), ...[10, 11, 12].map((d) => Object.assign(sess(d, lift(bench.name, 80)), { feel: 'hard' }))]; CFG.deloadDismissedAtLen = 0;
+    check('order: the deload check reads the latest sessions by date', checkDeload(), false);
+
+    base(); CFG.warmup = true; CFG.wuSteps = 1; ST.history = [sess(7, lift(bench.name, 80, 10, 'easy'))]; startDay('push', [Object.assign({}, bench, { doWU: true })]); applySuggest(100);
+    check('warm-up: Apply rebuilds the unticked warm-up from the new weight', ST.sd[0].sets.map((s) => s.t + s.w), ['w50', 'x100', 'x100', 'x100']);
+
+    base(); ST.history = [sess(7, lift(bench.name, 80, 10, 'easy'))]; startDay('push', [bench]); ST.sd[0].sets.forEach((s) => { s.m = true; }); applySuggest(100);
+    check('apply: an explicit tap still moves unticked working sets that were typed', ST.sd[0].sets.map((s) => s.w), [100, 100, 100]);
+
+    reset(); CFG.customExercises = [{ name: bench.name, mg: 'core', custom: true, equip: 'other', baseW: 0 }];
+    check('custom: a same-named custom definition never overrides the built-in', exerciseMeta(bench.name).mg, 'chest');
+    reset(); CFG.deletedCustom = [{ name: 'My own press', mg: 'chest', custom: true, equip: 'other', baseW: 20 }]; ST.history = [sess(60, lift(bench.name, 80)), sess(3, lift('My own press', 20))];
+    check('custom: a deleted exercise still counts as training its body part', breakSuggest(bench, 80), null);
+
+    reset(); CFG.deletedCustom = [{ name: 'My hang', mg: 'core', custom: true, equip: 'other', baseW: 0, holdSecs: true }]; ST.history = [sess(2, lift('My hang', 0, 60))]; recomputePRs(); recomputeBadges();
+    openCustomEx(); gid('cex-name').value = 'My hang'; gid('cex-basew').value = '0'; ST.cexHold = false; saveCustomEx();
+    check('custom: recreating a deleted name re-derives its records from the new definition', ST.prs['My hang'], undefined);
+    delete EXPOOL['My hang']; CFG.customExercises = []; mergeCustomExercises();
+
+    reset(); const plank = Object.values(EXPOOL).find((e) => e.holdSecs); startDay('push', [plank]); ST.sd[0].sets[0].w = 0; dset(0); skip(); finishWo(); submitFeel('good');
+    check('PR: the summary words a hold as held time', gid('su-pr').textContent.includes(t('wk_held').replace('{t}', fmt(ST.prs[plank.name].r))), true);
+
+    const own = { name: 'My own press', mg: 'chest', custom: true, equip: 'other', baseW: 20 };
+    reset(); CFG.customExercises = [{ ...own }]; mergeCustomExercises(); ST.history = [sess(0, lift(own.name, 30))];
+    const wk = dkey(startOfWeek(new Date()));
+    check('custom: the history picker lists a logged custom exercise', allExNames().includes(own.name), true);
+    window.confirm = () => true; deleteCustomExercise(own.name); window.confirm = realConfirm;
+    check('custom: a deleted exercise still counts in muscle volume', weeklyMGVolume(wk), { chest: 1 });
+    check('custom: a deleted exercise is not offered in pickers', (EXPOOL_BY_MG.chest || []).some((e) => e.name === own.name), false);
+
+    reset(); CFG.customExercises = [{ ...own }]; mergeCustomExercises();
+    applyBackup({ cfg: { customExercises: [{ ...own, baseW: 40, mg: 'quads' }] }, history: [] }, false);
+    check('restore: a changed custom definition takes effect at once', [EXPOOL[own.name].baseW, EXPOOL[own.name].mg], [40, 'quads']);
+    applyBackup({ cfg: { customExercises: [] }, history: [] }, false);
+    check('restore: a removed custom exercise is gone at once', !!EXPOOL[own.name], false);
+    reset(); CFG.dayPlan = { push: { [bench.name]: { w: 40 } } }; CFG.syncDismiss = { x: 40 }; CFG.deloadActive = true; CFG.deletedCustom = [{ ...own }];
+    applyBackup({ cfg: { name: 'old' }, history: [] }, false);
+    check('restore: a file without them does not keep this phone\'s plans, dismissals, deload or deleted list', [CFG.dayPlan, CFG.syncDismiss, !!CFG.deloadActive, CFG.deletedCustom], [{}, {}, false, []]);
+
+    // A deleted custom exercise named like an old built-in must not have its history renamed.
+    reset(); CFG.customExercises = [{ name: 'Lat pulldown', mg: 'back', custom: true, equip: 'other', baseW: 20 }]; mergeCustomExercises(); ST.history = [sess(1, lift('Lat pulldown', 30))];
+    window.confirm = () => true; deleteCustomExercise('Lat pulldown'); window.confirm = realConfirm; migrateExNames();
+    check('rename: a deleted custom exercise keeps its own name in history', ST.history[0].exercises[0].name, 'Lat pulldown');
+
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); localStorage.removeItem('gp_done'); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
     return out;
   }));
 

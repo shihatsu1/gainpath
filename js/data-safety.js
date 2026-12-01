@@ -72,7 +72,7 @@ function validateBackup(data){
     if(c.customProgram!==undefined&&c.customProgram!==null){
       if(!isO(c.customProgram)||!Array.isArray(c.customProgram.days)||c.customProgram.days.some(d=>!isO(d)||typeof d.id!=='string'))bad('cfg.customProgram');
     }
-    if(c.customExercises!==undefined&&(!Array.isArray(c.customExercises)||c.customExercises.some(e=>!isO(e)||typeof e.name!=='string')))bad('cfg.customExercises');
+    ['customExercises','deletedCustom'].forEach(k=>{if(c[k]!==undefined&&(!Array.isArray(c[k])||c[k].some(e=>!isO(e)||typeof e.name!=='string')))bad('cfg.'+k);});
     ['customDays','dayLinks','dayPlan','keyLifts','gymPlates','unitMemo'].forEach(k=>{if(c[k]!==undefined&&c[k]!==null&&!isO(c[k]))bad('cfg.'+k);});
     if(c.gymDumbbells!==undefined&&!Array.isArray(c.gymDumbbells))bad('cfg.gymDumbbells');
     if(c.freqLog!==undefined&&(!Array.isArray(c.freqLog)||c.freqLog.some(e=>!isO(e)||typeof e.dk!=='string'||!Number.isInteger(e.freq))))bad('cfg.freqLog');
@@ -91,16 +91,16 @@ function applyBackup(data,hasPre){
   const snap=JSON.parse(JSON.stringify({CFG,h:ST.history,p:ST.prs,mw:ST.mw,bw:ST.bw,b:ST.badges||{}}));
   localStorage.setItem('gp_restore_pending',hasPre?'pre':'nopre'); // can't be stored -> throws before anything changes
   try{
-    if(data.cfg){const c={...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut
+    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deletedCustom:[],...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut
     if(data.history)ST.history=data.history.filter(h=>isPlainObj(h));
     if(data.prs)ST.prs=data.prs;if(data.mw){ST.mw=data.mw;migrateMW();}
     if(data.bw)ST.bw=data.bw.filter(e=>isPlainObj(e));
-    tidyCFG();syncProgramMeta();migrateDkTz();migrateExNames();mergeCustomExercises();syncBW(true);recomputePRs();recomputeBadges();
+    clampHistoryCounters();tidyCFG();syncProgramMeta();migrateDkTz();migrateExNames();mergeCustomExercises();syncBW(true);recomputePRs();recomputeBadges();
     if(!(saveCFG()&&saveData()))throw new Error('restore could not be stored');
     accentColor();
     try{localStorage.removeItem('gp_restore_pending');}catch(e){}
   }catch(e){
-    CFG=snap.CFG;ST.history=snap.h;ST.prs=snap.p;ST.mw=snap.mw;ST.bw=snap.bw;ST.badges=snap.b;
+    CFG=snap.CFG;ST.history=snap.h;ST.prs=snap.p;ST.mw=snap.mw;ST.bw=snap.bw;ST.badges=snap.b;mergeCustomExercises();
     if(saveCFG()&&saveData()){try{localStorage.removeItem('gp_restore_pending');}catch(x){}}
     throw e;
   }
@@ -267,7 +267,7 @@ function dismissGymNudge(){CFG.gymNudgeDismissed=true;saveCFG();renderHomeBanner
 function checkDeload(){
   if(CFG.deloadActive)return false;
   if(ST.history.length-CFG.deloadDismissedAtLen<3)return false;
-  const recent=ST.history.slice(-3);
+  const recent=chronologicalHistory().slice(-3).map(x=>x.h);
   if(recent.length<3)return false;
   if(recent.every(h=>h.feel==='hard'||h.feel==='max'))return true;
   for(const name of Object.values(PR_KEY_LIFTS)){

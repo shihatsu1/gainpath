@@ -1,7 +1,7 @@
 // GainPath: the Climb charts, PRs and PDF report
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
-function allExNames(){const s=new Set();Object.values(EX).forEach(arr=>{if(Array.isArray(arr))arr.forEach(e=>s.add(e.name));});return[...s].sort();}
+function allExNames(){const s=new Set();Object.values(EX).forEach(arr=>{if(Array.isArray(arr))arr.forEach(e=>s.add(e.name));});(CFG.customExercises||[]).concat(CFG.deletedCustom||[]).forEach(e=>s.add(e.name));ST.history.forEach(h=>(h.exercises||[]).forEach(e=>s.add(e.name)));return[...s].sort();}
 const PR_KEY_LIFTS={chest:'Barbell bench press',back:'Barbell bent over row',quads:'Barbell squat',shoulders:'Barbell overhead press'};
 // Lifts with at least one logged working set at a real weight — exactly what
 // drawChart() can plot — most-logged first. Offering only fixed bellwether
@@ -15,7 +15,7 @@ function initChart(){
   // Rebuilt on every visit: history changes between visits. Keeps the current
   // pick if it's still there, otherwise defaults to the most-logged lift.
   const sel=gid('ch-sel'),prev=sel.value,lifts=chLifts(),grp={};
-  lifts.forEach(n=>{const mg=(EXPOOL[n]&&EXPOOL[n].mg)||'other';(grp[mg]=grp[mg]||[]).push(n);});
+  lifts.forEach(n=>{const mg=(exerciseMeta(n)&&exerciseMeta(n).mg)||'other';(grp[mg]=grp[mg]||[]).push(n);});
   const order=MG_LIST.filter(mg=>grp[mg]).concat(Object.keys(grp).filter(mg=>MG_LIST.indexOf(mg)<0).sort());
   sel.innerHTML=order.map(mg=>'<optgroup label="'+esc(humanizeMG(mg))+'">'+grp[mg].map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</optgroup>').join('');
   if(lifts.length)sel.value=lifts.indexOf(prev)>=0?prev:lifts[0];
@@ -62,7 +62,7 @@ function weeklyMGVolume(weekStartDk){
   ST.history.forEach(h=>{
     const hd=new Date(h.dk+'T00:00:00');if(hd<start||hd>=end)return;
     (h.exercises||[]).forEach(ex=>{
-      const meta=EXPOOL[ex.name];if(!meta)return;
+      const meta=exerciseMeta(ex.name);if(!meta)return;
       const hard=(ex.sets||[]).filter(s=>s.done&&s.t!=='w').length;
       if(hard)counts[meta.mg]=(counts[meta.mg]||0)+hard;
     });
@@ -229,23 +229,20 @@ function drawChart(){
   if(typeof Chart==='undefined'){loadLib('chart').then(drawChart).catch(()=>chartLoadFailed(canvas,one,t('chart_summary').replace('{a}',pts[pts.length-1].w+CFG.unit).replace('{b}',Math.max(...pts.map(p=>p.w))+CFG.unit),'drawChart'));return;}
   ST.chart=new Chart(canvas,{type:'line',data:{datasets:[{label,data:pts.map(p=>({x:p.day,y:p.w})),borderColor:theme.accent,backgroundColor:theme.fill,tension:.35,pointBackgroundColor:pointColor,pointBorderColor:theme.bg,pointBorderWidth:2,pointRadius,pointHoverRadius:pointRadius.map(r=>r+2),borderWidth:2.5,fill:true}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>dayLabel(c[0].parsed.x,true),label:c=>c.parsed.y+' '+CFG.unit+(isWaypoint[c.dataIndex]&&(c.dataIndex>0||!first)?' — '+t('chart_waypoint'):'')}}},scales:{y:{beginAtZero:false,grid:{color:theme.grid},ticks:{color:theme.tick,callback:v=>(Math.round(v*10)/10)+CFG.unit,font:{size:11}}},x:timeAxis(win.from===null?pts.map(p=>p.day):[win.from,win.to],theme.tick)}}});
 }
-function prCard(k){const pr=ST.prs[k];const ex=EXPOOL[k];const isBW=ex&&ex.note==='bodyweight';const sub='×'+(ex&&ex.holdSecs?t('wk_held').replace('{t}',fmt(pr.r)):t('wk_reps').replace('{n}',pr.r))+(pr.w>0&&!(ex&&ex.holdSecs)&&e1rm(pr.w,pr.r)>0?' · ~'+e1rm(pr.w,pr.r)+CFG.unit+' 1RM':'');return'<div class="card" role="button" tabindex="0" onclick="showPRHistory('+jsArg(k)+')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 16px;margin-bottom:8px;border-radius:16px"><div style="min-width:0"><div style="font-family:var(--font-display);font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;color:var(--txt)">'+esc(k)+'</div><div style="font-size:11px;color:var(--txt2);margin-top:4px">'+esc(pr.date)+'</div></div><div style="display:flex;align-items:center;gap:11px;flex-shrink:0"><div style="text-align:right"><div style="font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--accent)">'+(isBW?bwWeightLabel(pr.w):pr.w+CFG.unit)+'</div><div style="font-size:11px;color:var(--txt2);font-family:var(--font-mono)">'+sub+'</div></div><i class="ti ti-flag" style="color:var(--accent);font-size:19px" aria-hidden="true"></i></div></div>';}
+function prCard(k){const pr=ST.prs[k];const ex=exerciseMeta(k);const isBW=ex&&ex.note==='bodyweight';const sub='×'+(ex&&ex.holdSecs?t('wk_held').replace('{t}',fmt(pr.r)):t('wk_reps').replace('{n}',pr.r))+(pr.w>0&&!(ex&&ex.holdSecs)&&e1rm(pr.w,pr.r)>0?' · ~'+e1rm(pr.w,pr.r)+CFG.unit+' 1RM':'');return'<div class="card" role="button" tabindex="0" onclick="showPRHistory('+jsArg(k)+')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 16px;margin-bottom:8px;border-radius:16px"><div style="min-width:0"><div style="font-family:var(--font-display);font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;color:var(--txt)">'+esc(k)+'</div><div style="font-size:11px;color:var(--txt2);margin-top:4px">'+esc(pr.date)+'</div></div><div style="display:flex;align-items:center;gap:11px;flex-shrink:0"><div style="text-align:right"><div style="font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--accent)">'+(isBW?bwWeightLabel(pr.w):pr.w+CFG.unit)+'</div><div style="font-size:11px;color:var(--txt2);font-family:var(--font-mono)">'+sub+'</div></div><i class="ti ti-flag" style="color:var(--accent);font-size:19px" aria-hidden="true"></i></div></div>';}
 function togglePRGroup(mg){ST.prOpenMG[mg]=!ST.prOpenMG[mg];renderPRs();}
-function renderPRs(){const el=gid('pr-list'),keys=Object.keys(ST.prs);if(!keys.length){el.innerHTML='<div style="text-align:center;padding:2.5rem 1rem;font-size:13px;color:var(--txt2)">'+t('cl_no_prs')+'</div>';return;}const grp={};keys.sort().forEach(k=>{const ex=EXPOOL[k];const mg=(ex&&ex.mg)||'other';(grp[mg]=grp[mg]||[]).push(k);});const order=MG_LIST.filter(mg=>grp[mg]).concat(Object.keys(grp).filter(mg=>MG_LIST.indexOf(mg)<0).sort());el.innerHTML=order.map(mg=>{const list=grp[mg],open=!!ST.prOpenMG[mg];const top=list.reduce((a,b)=>{const x=ST.prs[a],y=ST.prs[b];return(y.w>x.w||(y.w===x.w&&y.r>x.r))?b:a;});const tex=EXPOOL[top],tw=(tex&&tex.note==='bodyweight')?bwWeightLabel(ST.prs[top].w):ST.prs[top].w+CFG.unit;return'<div class="pr-grp'+(open?' on':'')+'" onclick="togglePRGroup('+jsArg(mg)+')" role="button" tabindex="0" aria-expanded="'+open+'">'+'<div style="min-width:0;flex:1"><div class="pr-grp-t">'+esc(humanizeMG(mg))+'</div>'+'<div class="pr-grp-s">'+t('pr_group_top')+' '+esc(top)+' · '+tw+'</div></div>'+'<span class="pr-grp-n">'+list.length+'</span>'+'<i class="ti ti-chevron-'+(open?'up':'down')+'" aria-hidden="true" style="color:var(--txt2);font-size:17px;flex-shrink:0"></i></div>'+(open?'<div class="pr-grp-body">'+list.map(prCard).join('')+'</div>':'');}).join('');}
+function renderPRs(){const el=gid('pr-list'),keys=Object.keys(ST.prs);if(!keys.length){el.innerHTML='<div style="text-align:center;padding:2.5rem 1rem;font-size:13px;color:var(--txt2)">'+t('cl_no_prs')+'</div>';return;}const grp={};keys.sort().forEach(k=>{const ex=exerciseMeta(k);const mg=(ex&&ex.mg)||'other';(grp[mg]=grp[mg]||[]).push(k);});const order=MG_LIST.filter(mg=>grp[mg]).concat(Object.keys(grp).filter(mg=>MG_LIST.indexOf(mg)<0).sort());el.innerHTML=order.map(mg=>{const list=grp[mg],open=!!ST.prOpenMG[mg];const top=list.reduce((a,b)=>{const x=ST.prs[a],y=ST.prs[b];return(y.w>x.w||(y.w===x.w&&y.r>x.r))?b:a;});const tex=exerciseMeta(top),tw=(tex&&tex.note==='bodyweight')?bwWeightLabel(ST.prs[top].w):ST.prs[top].w+CFG.unit;return'<div class="pr-grp'+(open?' on':'')+'" onclick="togglePRGroup('+jsArg(mg)+')" role="button" tabindex="0" aria-expanded="'+open+'">'+'<div style="min-width:0;flex:1"><div class="pr-grp-t">'+esc(humanizeMG(mg))+'</div>'+'<div class="pr-grp-s">'+t('pr_group_top')+' '+esc(top)+' · '+tw+'</div></div>'+'<span class="pr-grp-n">'+list.length+'</span>'+'<i class="ti ti-chevron-'+(open?'up':'down')+'" aria-hidden="true" style="color:var(--txt2);font-size:17px;flex-shrink:0"></i></div>'+(open?'<div class="pr-grp-body">'+list.map(prCard).join('')+'</div>':'');}).join('');}
 function prHistoryFor(name){
-  const meta=EXPOOL[name];const events=[];let best=null;
-  ST.history.forEach(h=>{
-    const ex=(h.exercises||[]).find(e=>e.name===name);if(!ex)return;
-    if(meta&&meta.noPR)return;
-    const allowZero=!!(meta&&meta.holdSecs);
-    (ex.sets||[]).filter(s=>s.done&&s.t!=='w'&&(s.w!==0||allowZero)).forEach(s=>{
-      if(!best||s.w>best.w||(s.w===best.w&&s.r>best.r)){best={w:s.w,r:s.r};events.push({date:h.date,w:s.w,r:s.r});}
-    });
+  const events=[];let best=null;
+  chronologicalHistory().forEach(({h})=>{
+    (h.exercises||[]).filter(e=>e.name===name).forEach(ex=>{(ex.sets||[]).forEach(s=>{
+      if(prBeats(name,s,best)){best={w:s.w,r:s.r};events.push({date:h.date,w:s.w,r:s.r});}
+    });});
   });
   return events;
 }
 function showPRHistory(name){
-  const meta=EXPOOL[name];const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
+  const meta=exerciseMeta(name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
   const events=prHistoryFor(name);
   gid('exinfo-name').textContent=name+' \u2014 PR history';
   gid('exinfo-list').innerHTML=events.length?events.slice().reverse().map(e=>'<li style="font-size:15px;color:var(--txt);line-height:1.6;margin-bottom:2px">'+esc(showDate(null,e.date))+' \u2014 '+(isBW?bwWeightLabel(e.w):isHold?fmt(e.r)+' held':e.w+CFG.unit+' \u00d7 '+e.r)+'</li>').join(''):'<li style="font-size:13px;color:var(--txt2)">'+t('cl_no_pr_hist')+'</li>';
@@ -258,7 +255,7 @@ function initExport(){const ms=gid('ex-mo'),ys=gid('ex-yr');if(ms.options.length
 function hRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
 async function genPDF(){
   const month=gid('ex-mo').value,year=gid('ex-yr').value,mk=year+'-'+month;
-  const sessions=ST.history.filter(h=>h.mk===mk),st=gid('ex-st');
+  const sessions=chronologicalHistory().map(x=>x.h).filter(h=>h.mk===mk),st=gid('ex-st');
   if(!sessions.length){st.textContent=t('cl_pdf_none').replace('{m}',new Date(+year,parseInt(month)-1,1).toLocaleDateString(locTag(),{year:'numeric',month:'long'}));return;}
   st.textContent=t('cl_generating');
   try{await loadLib('jspdf');}catch(e){st.textContent=t('lib_failed');return;}
@@ -288,7 +285,7 @@ async function genPDF(){
   if(dte.length){doc.setTextColor(30,30,50);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('Sessions by type',pd,y);y+=6;const maxV=Math.max(...dte.map(([,v])=>v)),bmH=36,bW2=20,bG=8,totalW=dte.length*(bW2+bG)-bG;let bx=pd+(cW-totalW)/2;dte.forEach(([k,cnt])=>{const bh=Math.max(4,(cnt/maxV)*bmH),rgb=hRGB(DC[k]||'#4A6FA5');doc.setFillColor(rgb[0],rgb[1],rgb[2]);doc.roundedRect(bx,y+bmH-bh,bW2,bh,2,2,'F');doc.setTextColor(rgb[0],rgb[1],rgb[2]);doc.setFontSize(9);doc.setFont('helvetica','bold');doc.text(String(cnt),bx+bW2/2,y+bmH-bh-2,{align:'center'});doc.setTextColor(80,90,110);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.text(getDayName(k).slice(0,5),bx+bW2/2,y+bmH+5,{align:'center'});bx+=bW2+bG;});y+=bmH+14;}
   const gains=[];allExNames().forEach(name=>{const ms2=sessions.filter(h=>(h.exercises||[]).find(e=>e.name===name&&(e.sets||[]).some(s=>s.done&&s.w>0)));if(ms2.length>=2){const f=(ms2[0].exercises||[]).find(e=>e.name===name),l=(ms2[ms2.length-1].exercises||[]).find(e=>e.name===name);if(f&&l){const fw=Math.max(...f.sets.filter(s=>s.done&&s.w>0).map(s=>s.w)),lw=Math.max(...l.sets.filter(s=>s.done&&s.w>0).map(s=>s.w));if(lw>fw)gains.push({name,from:fw,to:lw,diff:+(lw-fw).toFixed(1)});}}});
   if(gains.length){if(y>220){doc.addPage();y=pd;}doc.setTextColor(30,30,50);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('Strength gains this month',pd,y);y+=6;gains.sort((a,b)=>b.diff-a.diff).slice(0,8).forEach(g=>{doc.setFillColor(234,243,222);doc.roundedRect(pd,y,cW,8,2,2,'F');doc.setTextColor(39,80,10);doc.setFontSize(8.5);doc.setFont('helvetica','bold');const lbl=g.name.length>32?g.name.slice(0,30)+'...':g.name;doc.text(lbl,pd+3,y+5.5);doc.setTextColor(15,110,86);doc.text('+'+g.diff+' '+CFG.unit+'  ('+g.from+'->'+g.to+' '+CFG.unit+')',W-pd-3,y+5.5,{align:'right'});y+=10;});y+=4;}
-  if(prTM.length){if(y>235){doc.addPage();y=pd;}doc.setTextColor(30,30,50);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('New personal records',pd,y);y+=6;prTM.forEach(([name,pr])=>{doc.setFillColor(250,238,218);doc.roundedRect(pd,y,cW,8,2,2,'F');doc.setTextColor(99,56,6);doc.setFontSize(8.5);doc.setFont('helvetica','bold');const lbl=name.length>34?name.slice(0,32)+'...':name;doc.text('* '+lbl,pd+3,y+5.5);doc.setFont('helvetica','normal');const prEx=EXPOOL[name];const prIsBW=prEx&&prEx.note==='bodyweight';doc.text((prIsBW?bwWeightLabel(pr.w):pr.w+CFG.unit)+' x '+(prEx&&prEx.holdSecs?fmt(pr.r)+' held':pr.r+' reps'),W-pd-3,y+5.5,{align:'right'});y+=10;});}
+  if(prTM.length){if(y>235){doc.addPage();y=pd;}doc.setTextColor(30,30,50);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('New personal records',pd,y);y+=6;prTM.forEach(([name,pr])=>{doc.setFillColor(250,238,218);doc.roundedRect(pd,y,cW,8,2,2,'F');doc.setTextColor(99,56,6);doc.setFontSize(8.5);doc.setFont('helvetica','bold');const lbl=name.length>34?name.slice(0,32)+'...':name;doc.text('* '+lbl,pd+3,y+5.5);doc.setFont('helvetica','normal');const prEx=exerciseMeta(name);const prIsBW=prEx&&prEx.note==='bodyweight';doc.text((prIsBW?bwWeightLabel(pr.w):pr.w+CFG.unit)+' x '+(prEx&&prEx.holdSecs?fmt(pr.r)+' held':pr.r+' reps'),W-pd-3,y+5.5,{align:'right'});y+=10;});}
   doc.setDrawColor(220,225,235);doc.setLineWidth(0.3);doc.line(pd,285,W-pd,285);doc.setFontSize(8);doc.setTextColor(160,165,180);doc.setFont('helvetica','normal');doc.text('GainPath Workout Tracker - '+mName+' '+year,W/2,289,{align:'center'});
   doc.save('gainpath-'+mName.toLowerCase()+'-'+year+'.pdf');st.textContent=t('cl_saved');setTimeout(()=>{st.textContent='';},5000);
   track('pdf_generated');

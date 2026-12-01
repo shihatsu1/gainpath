@@ -3,7 +3,7 @@
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
 function repeatLastWorkout(){
   if(!ST.history.length)return;
-  startDay(ST.history[ST.history.length-1].day);
+  startDay(chronologicalHistory().slice(-1)[0].h.day);
 }
 function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
 function newWorkoutItem(ex){
@@ -272,7 +272,12 @@ function toggleHold(i){
     startHoldTimerInterval(i);
   }
 }
-function chkPR(name,w,r,allowZeroW){const meta=EXPOOL[name];if(meta&&meta.noPR)return false;if(w===0&&!allowZeroW)return false;const cur=ST.prs[name]||{w:0,r:0};if(w>cur.w||(w===cur.w&&r>cur.r)){ST.prs[name]={w,r,date:new Date().toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})};saveData();return true;}return false;}
+function livePR(name,set){
+  let best=historyPRs()[name];
+  ST.sd.forEach(item=>{if(item.ex.name===name)item.sets.forEach(s=>{if(s!==set&&prBeats(name,s,best))best=s;});});
+  return prBeats(name,set,best);
+}
+function prSetText(p){const m=exerciseMeta(p.name)||{};return(m.note==='bodyweight'?bwWeightLabel(p.w):p.w+CFG.unit)+' \u00d7 '+(m.holdSecs?t('wk_held').replace('{t}',fmt(p.r)):t('wk_reps').replace('{n}',p.r));}
 function bwWeightLabel(w){return w>0?t('wk_bw_added').replace('{w}',w+CFG.unit):w<0?t('wk_bw_assisted').replace('{w}',Math.abs(w)+CFG.unit):t('bodyweight_badge');}
 function showPR(name,w,r,isBW,holdSecs){track('pr_hit');const el=gid('prt-w');if(!el)return;el.innerHTML='<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="font-size:16px;color:var(--brand-gold)"></i> '+t('wk_new_pr')+' '+esc(name)+' \u2014 '+(isBW?bwWeightLabel(w):w+CFG.unit)+' \u00d7 '+(holdSecs?t('wk_held').replace('{t}',fmt(r)):t('wk_reps').replace('{n}',r))+'</div>';setTimeout(()=>{el.innerHTML='';},5000);}
 function woGroup(P){
@@ -295,7 +300,7 @@ function dset(i){
   const item=ST.sd[ST.exi];const sets=item.sets;
   if(sets[i].done){sets[i].done=false;renderEx();saveInProgress();return;}
   sets[i].done=true;const ex=item.ex;const s=sets[i];const isBW=ex.note==='bodyweight';
-  if(s.t!=='w'&&chkPR(ex.name,s.w,s.r,ex.holdSecs))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
+  if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
   const grp=woGroup(ST.exi);
   if(grp&&grp.size>1&&s.t!=='w'){supersetAdvance(grp,i);return;}
   renderEx();startRest(ex,i,s,i<sets.length-1?sets[i+1]:null);
@@ -323,7 +328,7 @@ function addDropSet(i){
   const item=ST.sd[ST.exi];const sets=item.sets;const s=sets[i];const ex=item.ex;
   sets[i].done=true;
   const isBW=ex.note==='bodyweight';
-  if(s.t!=='w'&&chkPR(ex.name,s.w,s.r,ex.holdSecs))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
+  if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
   const dropW=Math.max(0,Math.round(s.w*0.7*2)/2);
   sets.splice(i+1,0,{t:'d',w:dropW,r:s.r,done:false});
   renderEx();saveInProgress();
@@ -447,21 +452,21 @@ function buildRec(){
 }
 function submitFeel(feel){
   const rec=ST.pendingRec;rec.feel=feel;rec.note=(gid('feel-note-inp').value||'').trim()||null;gid('feel-note-inp').value='';
-  const hadBadges=Object.keys(ST.badges||{});
+  const hadBadges=Object.keys(ST.badges||{}),beforePRs=historyPRs();
   // cid (the workout's start time) makes a retry or relaunch idempotent. If the
   // history write fails, the finished record is parked in gp_done and gp_wip is
   // kept; settlePendingDone() saves it as soon as storage works again.
   if(!hasCid(rec.cid))ST.history.push(historyRecord(rec));
+  recomputePRs();recomputeBadges();
   if(saveData()){completeDeload(rec);clearInProgress();}
   else{try{localStorage.setItem('gp_done',JSON.stringify(rec));}catch(e){}}
   ST.day=null;
   // Diff the derived badge set around the push — whatever appeared is what this
   // session earned. Backfill can't leak in here: that happens once, in load().
-  recomputeBadges();
   const newBadges=BADGES.filter(b=>ST.badges[b.id]&&hadBadges.indexOf(b.id)===-1);
-  const newPRs=[];ST.sd.forEach(item=>{item.sets.filter(s=>s.done&&s.t!=='w'&&s.w>0).forEach(s=>{if(chkPR(item.ex.name,s.w,s.r))newPRs.push({name:item.ex.name,w:s.w,r:s.r});});});
+  const names=new Set(rec.exercises.map(e=>e.name));const newPRs=Object.keys(ST.prs).filter(name=>names.has(name)&&prBeats(name,{...ST.prs[name],done:true,t:'x'},beforePRs[name])).map(name=>({name,w:ST.prs[name].w,r:ST.prs[name].r}));
   gid('su-lb').textContent=rec.dayName+' \u00b7 '+showDate(rec.dk,rec.date);gid('su-du').textContent=rec.dur;gid('su-vol').textContent=fmtVol(sessionVolume(rec),CFG.unit);gid('su-ex').textContent=ST.sd.length;gid('su-se').textContent=rec.sets;
-  gid('su-pr').innerHTML=newPRs.length?newPRs.map(p=>'<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="color:var(--brand-gold)"></i> '+t('wk_new_pr_c')+' '+esc(p.name)+' \u2014 '+(p.w>0?p.w+CFG.unit:'BW')+' \u00d7 '+t('wk_reps').replace('{n}',p.r)+'</div>').join(''):'';
+  gid('su-pr').innerHTML=newPRs.length?newPRs.map(p=>'<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="color:var(--brand-gold)"></i> '+t('wk_new_pr_c')+' '+esc(p.name)+' \u2014 '+prSetText(p)+'</div>').join(''):'';
   gid('su-badges').innerHTML=newBadges.map(b=>'<div class="bdg-unlock"><span class="bdg-wrap">'+badgeSvg(b.id,false)+'</span><span><span class="u-l" data-i18n="badge_unlocked">'+esc(t('badge_unlocked'))+'</span><span class="u-n" style="display:block">'+esc(t('bdg_'+b.id+'_name'))+'</span></span></div>').join('');
   const feelColors={easy:'#3C8464',good:'#4A6FA5',hard:'#A5822B',max:'#C05A3E'};const feelLabel=FEEL_META[feel].l+' '+FEEL_META[feel].e;
   gid('su-feel-tag').innerHTML='<div style="background:var(--bg2);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:'+feelColors[feel]+'"><i class="ti ti-mood-smile" aria-hidden="true"></i> '+t('wk_session_feel').replace('{l}',feelLabel)+'</div>';

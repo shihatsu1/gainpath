@@ -17,9 +17,17 @@ function prBeats(name,s,cur){
   const meta=exerciseMeta(name);
   return !!s.done&&s.t!=='w'&&!(meta&&meta.noPR)&&(s.w!==0||!!(meta&&meta.holdSecs))&&(!cur||s.w>cur.w||(s.w===cur.w&&s.r>cur.r));
 }
+// Expiry only affects reads: retain the user's typed plan, including its weight.
+function plannedWeight(ex){
+  if(ex.plannedW===undefined||ex.plannedWAt===undefined)return ex.plannedW;
+  const at=ex.plannedWAt,day=dkey(new Date(at));
+  const expired=ST.history.some(h=>(h.fin!==undefined?h.fin>at:h.dk>day)&&(h.exercises||[]).some(e=>e.name===ex.name&&(e.sets||[]).some(s=>s.done&&s.t!=='w')));
+  return expired?undefined:ex.plannedW;
+}
 function sessionStartWeight(ex,deload,machinePrompt){
   const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
-  let w=ex.plannedW!==undefined?ex.plannedW:(machinePrompt?(carriedWeight(ex)||getAIEstimatedWeight(ex)):(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex)))));
+  const planW=plannedWeight(ex);
+  let w=planW!==undefined?planW:(machinePrompt?(carriedWeight(ex)||getAIEstimatedWeight(ex)):(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex)))));
   const dl=!!deload&&ex.note!=='bodyweight'&&w>0;
   if(dl)w=Math.max(0,Math.round(w*0.7*2)/2);
   return{w,deload:dl||undefined,firstTime:saved===undefined};

@@ -88,7 +88,7 @@ function rebuildMidWorkout(){
   const fullWithWU=addWarmupFlags(kept.map(item=>item.ex).concat(ST.editList));
   const remaining=fullWithWU.slice(kept.length).map(ex=>{
     const item=ex.sessionId!==undefined?old.find(it=>it.ex.sessionId===ex.sessionId&&it.ex.name===ex.name):null;
-    if(item&&(enteredWorkoutItem(item)||['plannedW','plannedR','plannedSets','doWU'].every(k=>item.ex[k]===ex[k]))){item.ex=ex;return item;}
+    if(item&&(enteredWorkoutItem(item)||(plannedWeight(ex)!==undefined||ex.plannedW===undefined)&&['plannedW','plannedWAt','plannedR','plannedSets','doWU'].every(k=>item.ex[k]===ex[k]))){item.ex=ex;return item;}
     return newWorkoutItem(ex);
   });
   ST.sd=kept.concat(remaining);
@@ -114,7 +114,8 @@ function plannedFor(ex){
   const isBW=ex.note==='bodyweight';
   const saved=getSavedWeight(ex.name,isBW);
   const fallback=isBW?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex));
-  const w=ex.plannedW!==undefined?ex.plannedW:(saved!==undefined?carriedWeight(ex):fallback);
+  const planW=plannedWeight(ex);
+  const w=planW!==undefined?planW:(saved!==undefined?carriedWeight(ex):fallback);
   // Same precedence as buildSets(), or the day-edit screen shows a rep target
   // the workout is not going to use.
   const r=ex.plannedR||getSavedReps(ex.name)||CFG.prefReps;
@@ -184,22 +185,22 @@ function refreshDERow(i){
 }
 function updPlannedEx(i,field,value){
   const cur={...ST.editList[i]};
-  if(field==='w')cur.plannedW=parseFloat(value)||0;
+  if(field==='w'){const w=parseFloat(value)||0;if(w!==plannedFor(cur).w){cur.plannedW=w;cur.plannedWAt=Date.now();}}
   if(field==='r')cur.plannedR=Math.max(1,parseInt(value)||CFG.prefReps);
   if(field==='sets')cur.plannedSets=Math.max(1,parseInt(value)||CFG.prefSets);
   ST.editList[i]=cur;refreshDERow(i);saveInProgress();
 }
 function cycleDEBWMode(i){
-  const ex=ST.editList[i];const curW=ex.plannedW!==undefined?ex.plannedW:plannedFor(ex).w;
+  const ex=ST.editList[i];const curW=plannedFor(ex).w;
   const cur=curW>0?'add':curW<0?'asst':'bw';const mag=Math.abs(curW)||2.5;
   const next=cur==='bw'?'add':cur==='add'?'asst':'bw';
-  ST.editList[i]={...ex,plannedW:next==='add'?mag:next==='asst'?-mag:0};
+  ST.editList[i]={...ex,plannedW:next==='add'?mag:next==='asst'?-mag:0,plannedWAt:Date.now()};
   renderDayEdit();
 }
 function updDEBWMag(i,v){
-  const ex=ST.editList[i];const curW=ex.plannedW!==undefined?ex.plannedW:plannedFor(ex).w;
+  const ex=ST.editList[i];const curW=plannedFor(ex).w;
   const mag=Math.abs(parseFloat(v)||0);const sign=curW<0?-1:1;
-  ST.editList[i]={...ex,plannedW:sign*mag};
+  if(sign*mag!==curW)ST.editList[i]={...ex,plannedW:sign*mag,plannedWAt:Date.now()};
   // Same blur race as updPlannedEx — only a drop to 0 changes the row's shape
   // (mode flips to BW and the input goes away), so only that redraws.
   if(mag===0)renderDayEdit();else saveInProgress();
@@ -223,15 +224,16 @@ function saveDayLinks(dayId,exObjs){
   const links=exObjs.map((ex,i)=>i<exObjs.length-1&&!!ex.linkNext);
   if(links.some(Boolean))CFG.dayLinks[dayId]=links;else delete CFG.dayLinks[dayId];
 }
-// Weight/rep/set numbers typed on the day-edit screen become that day's
-// remembered plan going forward — same "stick until explicitly changed"
-// contract as customDays/dayLinks above, not a one-time value that only
-// applies if the user hits Start in the same sitting.
+// Reps/sets stay in the plan; weight lasts until the next logged work set.
+// Save the raw weight and edit time even when its read-time override expired.
 function saveDayPlan(dayId,exObjs){
   const plan={};
   exObjs.forEach(ex=>{
     if(ex.plannedW===undefined&&ex.plannedR===undefined&&ex.plannedSets===undefined)return;
-    plan[ex.name]={w:ex.plannedW,r:ex.plannedR,sets:ex.plannedSets};
+    // The async launch upgrade may have stamped the plan after this editor opened.
+    const old=(CFG.dayPlan[dayId]||{})[ex.name];
+    if(ex.plannedWAt===undefined&&old&&old.w===ex.plannedW)ex.plannedWAt=old.wAt;
+    plan[ex.name]={w:ex.plannedW,wAt:ex.plannedWAt,r:ex.plannedR,sets:ex.plannedSets};
   });
   if(Object.keys(plan).length)CFG.dayPlan[dayId]=plan;else delete CFG.dayPlan[dayId];
 }

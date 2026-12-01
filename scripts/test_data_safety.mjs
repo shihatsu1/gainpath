@@ -281,6 +281,68 @@ async function hostileTests(engine, tag, check, errors) {
   await browser.close();
 }
 
+// 2.16.0 upgrade: a verified snapshot of the untouched data comes first, then only
+// additive plan stamps and rebuilt PRs.
+async function upgradeTests(engine, tag, check, errors) {
+  const browser = await engine.launch();
+  const open = async (init) => {
+    const c = await browser.newContext(); const p = await c.newPage();
+    p.on('pageerror', (x) => errors.push(String(x)));
+    if (init) await p.addInitScript(init);
+    await p.goto(`http://localhost:${PORT}/manifest.json`);
+    return [c, p];
+  };
+  const u = bigUser(135); u.history = u.history.slice(0, 20);
+  const raw = {
+    gp_cfg: JSON.stringify(u.cfg), gp_h: JSON.stringify(u.history),
+    gp_p: JSON.stringify({ 'Barbell bench press': { w: 999, r: 1, date: 'Jan 1, 2026' } }),
+    gp_bw: JSON.stringify(u.bw), gp_mw: JSON.stringify(u.mw)
+  };
+  const put = (p, data) => p.evaluate((d) => { localStorage.clear(); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, v)); localStorage.setItem('gp_a2hs_dismissed', 'true'); localStorage.setItem('gp_last_export', new Date().toISOString()); }, data);
+  const boot = async (p) => { await p.goto(URL0); await p.waitForFunction(() => !!window.UPGRADE216); return p.evaluate(() => window.UPGRADE216); };
+  const snapshot = (p) => p.evaluate(() => new Promise((res, rej) => {
+    const r = indexedDB.open('gainpath', 1);
+    r.onsuccess = () => { const d = r.result; const g = d.transaction('backups').objectStore('backups').get('pre-2.16.0'); g.onsuccess = () => { d.close(); res(g.result || null); }; g.onerror = () => rej(g.error); };
+    r.onerror = () => rej(r.error);
+  }));
+  const read = (p) => p.evaluate(() => ({ cfg: JSON.parse(localStorage.getItem('gp_cfg')), h: localStorage.getItem('gp_h'), prs: JSON.parse(localStorage.getItem('gp_p')), rev: localStorage.getItem('rev_gp') }));
+
+  const [c, p] = await open(); await put(p, raw);
+  const done = await boot(p); const snap = await snapshot(p); const after = await read(p);
+  check(`${tag} upgrade: applied`, done === true, done);
+  check(`${tag} upgrade: the snapshot holds the data exactly as it was before this launch`, !!snap && ['gp_cfg', 'gp_h', 'gp_p', 'gp_bw', 'gp_mw'].every((k) => snap.data[k] === raw[k]), snap && Object.keys(snap.data));
+  check(`${tag} upgrade: an unstamped plan is stamped and keeps its weight`, after.cfg.dayPlan.push['Barbell bench press'].wAt > 0 && after.cfg.dayPlan.push['Barbell bench press'].w === u.cfg.dayPlan.push['Barbell bench press'].w, after.cfg.dayPlan);
+  check(`${tag} upgrade: logged history is unchanged`, JSON.stringify(JSON.parse(after.h)) === raw.gp_h);
+  check(`${tag} upgrade: a record no history supports is rebuilt away`, after.prs['Barbell bench press'].w === 135 + 19 * 5, after.prs['Barbell bench press']);
+  const again = await boot(p); const second = await read(p);
+  check(`${tag} upgrade: a second launch writes nothing and keeps the first snapshot`, again === true && second.rev === after.rev && JSON.stringify(second.cfg.dayPlan) === JSON.stringify(after.cfg.dayPlan) && (await snapshot(p)).at === snap.at, [again, after.rev, second.rev]);
+  await c.close();
+
+  const [c2, p2] = await open(() => { const add = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (v, k) { const r = add.call(this, v, k); if (k === 'pre-2.16.0') this.transaction.abort(); return r; }; });
+  await put(p2, raw);
+  const failed = await boot(p2); const kept = await read(p2);
+  check(`${tag} upgrade: a failed snapshot changes nothing`, failed === false && kept.cfg.dayPlan.push['Barbell bench press'].wAt === undefined && kept.prs['Barbell bench press'].w === 999, [failed, kept.prs['Barbell bench press']]);
+  await c2.close();
+
+  const [c3, p3] = await open(); await p3.evaluate(() => localStorage.clear());
+  const empty = await boot(p3);
+  check(`${tag} upgrade: with no saved profile nothing is snapshotted, so real data can be later`, empty === false && (await snapshot(p3)) === null, [empty, await snapshot(p3)]);
+  await c3.close();
+
+  // A Reset confirmed while the upgrade is still running must not erase around it.
+  const [c4, p4] = await open(); await put(p4, raw); await boot(p4);
+  const order = await p4.evaluate(async () => {
+    const seen = []; let release;
+    window.UPGRADE216 = new Promise((res) => { release = res; });
+    window.confirm = () => true; idbErase = async () => { seen.push('erase'); return false; };
+    const reset = resetApp(); await new Promise((r) => setTimeout(r, 100));
+    seen.push('upgrade done'); release(true); await reset; return seen;
+  });
+  check(`${tag} upgrade: Reset waits for a running upgrade before erasing`, JSON.stringify(order) === JSON.stringify(['upgrade done', 'erase']), order);
+  await c4.close();
+  await browser.close();
+}
+
 // ── F4: a set-up profile must never be stranded on onboarding by one bad record.
 // Each case starts from a normally booted, normalised profile, damages exactly
 // one key, and relaunches. Expect Home or the recovery sheet, no uncaught error,
@@ -1039,6 +1101,8 @@ async function main() {
   await bootTests(webkit, 'webkit', check, errors);
   await privacyTests(chromium, 'chromium', check, errors);
   await privacyTests(webkit, 'webkit', check, errors);
+  await upgradeTests(chromium, 'chromium', check, errors);
+  await upgradeTests(webkit, 'webkit', check, errors);
   server.close();
 
   printAndExit(results, errors);

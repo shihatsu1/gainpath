@@ -184,6 +184,45 @@ async function idbInit(){
     Object.keys(IDB_PENDING).forEach(k=>{const v=IDB_PENDING[k];delete IDB_PENDING[k];if(v===null)idbMirrorDelete(k);else idbMirror(k,v);});
   }catch(e){console.warn('[GainPath] IndexedDB unavailable, using localStorage only:',e&&e.message);}
 }
+// Preserve the pre-load strings once, verify the durable copy, then change only
+// additive plan timing and derived caches. No await separates verification from saves.
+async function upgrade216(){
+  const blocked=()=>curRev()!==MY_REV||RESTORE_STUCK||Object.keys(LOAD_BAD).length>0;
+  // No saved profile (new user, or one still being recovered from the mirror):
+  // snapshot nothing, so the real data can be on a later launch.
+  if(blocked()||!UPGRADE216_RAW||!UPGRADE216_RAW.gp_cfg||!window.indexedDB)return false;
+  let db=null;
+  try{
+    db=await idbOpen();if(blocked())return false;
+    // Use this connection throughout: mirror recovery may also open the database.
+    const txRun=(mode,fn)=>new Promise((res,rej)=>{
+      const tx=db.transaction('backups',mode);let out;
+      tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error||new Error('aborted'));
+      fn(tx.objectStore('backups'),v=>{out=v;});
+    });
+    const snap=await txRun('readwrite',(store,done)=>{
+      const r=store.get('pre-2.16.0');r.onsuccess=()=>{
+        const value=r.result;
+        if(value!==undefined){done(value);return;}
+        const entry={at:new Date().toISOString(),version:APP_VERSION,data:UPGRADE216_RAW};
+        store.add(entry,'pre-2.16.0');done(entry);
+      };
+    });
+    if(blocked())return false;
+    const read=await txRun('readonly',(store,done)=>{const r=store.get('pre-2.16.0');r.onsuccess=()=>done(r.result);});
+    if(blocked())return false;
+    if(!snap||!snap.data||!read||JSON.stringify(snap)!==JSON.stringify(read))return false;
+    let cfgChanged=false;const now=Date.now();
+    Object.values(CFG.dayPlan||{}).forEach(plan=>Object.values(plan||{}).forEach(p=>{
+      if(p&&p.w!==undefined&&p.wAt===undefined){p.wAt=now;cfgChanged=true;}
+    }));
+    const before=ST.prs;recomputePRs();recomputeBadges();
+    const dataChanged=Object.keys(before).length!==Object.keys(ST.prs).length||Object.keys(ST.prs).some(n=>!before[n]||['w','r','date'].some(k=>before[n][k]!==ST.prs[n][k]));
+    const cfgOK=!cfgChanged||saveCFG(),dataOK=!dataChanged||saveData();
+    return cfgOK&&dataOK;
+  }catch(e){return false;}
+  finally{if(db)db.close();}
+}
 let IDB_ACTIVE_STATE=null;
 async function idbRecover(){
   if(localStorage.getItem('gp_cfg'))return false;

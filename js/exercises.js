@@ -1265,7 +1265,7 @@ function getEffectiveDayExercises(dayId){
     const sourceIdx=custom&&custom.some(n=>EXPOOL[n])?custom.map((n,j)=>EXPOOL[n]?j:-1).filter(j=>j>=0)[i]:i;
     if(links&&links.length&&links[sourceIdx])out={...out,linkNext:true};
     const p=plan&&plan[ex.name];
-    if(p)out={...out,plannedW:p.w,plannedR:p.r,plannedSets:p.sets};
+    if(p)out={...out,plannedW:p.w,plannedWAt:p.wAt,plannedR:p.r,plannedSets:p.sets};
     return out;
   });
 }

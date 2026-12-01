@@ -1518,6 +1518,33 @@ async function main() {
     return out;
   }));
 
+  // ── Day-plan weights last until the exercise is next logged (2.16.0).
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, b: ST.badges || {} });
+    const bench = 'Barbell bench press', at = Date.now() - 3600e3, ex = { name: bench, plannedW: 40, plannedWAt: at };
+    const rec = (over, set = {}) => Object.assign({ dk: dkey(new Date()), day: 'push', fin: at + 1000, exercises: [{ name: bench, sets: [Object.assign({ done: true, t: 'x', w: 80, r: 8 }, set)] }] }, over);
+    const planned = (h) => { ST.history = h; const w = plannedWeight(ex); return w === undefined ? 'expired' : w; };
+    check('plan: applies with nothing logged since', planned([]), 40);
+    check('plan: expires once the exercise is logged after the edit', planned([rec({})]), 'expired');
+    check('plan: a session finished before the edit leaves it', planned([rec({ fin: at - 1000 })]), 40);
+    check('plan: an old record without fin on the edit day leaves it', planned([rec({ fin: undefined, dk: dkey(new Date(at)) })]), 40);
+    check('plan: an old record without fin from a later day expires it', planned([rec({ fin: undefined, dk: dkey(new Date(at + 2 * 864e5)) })]), 'expired');
+    check('plan: warm-ups and unticked sets do not expire it', planned([rec({}, { t: 'w' }), rec({}, { done: false })]), 40);
+    Object.assign(CFG, { unit: 'kg', warmup: false, deloadActive: false, customDays: {}, dayLinks: {}, split: 'pplul', dayPlan: { push: { [bench]: { w: 40, wAt: at, r: 5 } } } });
+    ST.history = [rec({})]; ST.mw = {}; clearInProgress();
+    const eff = getEffectiveDayExercises('push').find((e) => e.name === bench);
+    check('plan: an expired weight gives way to history, reps still apply', [plannedFor(eff).w === carriedWeight(eff) && plannedFor(eff).w >= 80, plannedFor(eff).r, CFG.dayPlan.push[bench].w], [true, 5, 40]);
+    saveDayPlan('push', getEffectiveDayExercises('push'));
+    check('plan: saving the editor untouched keeps the weight and its time', [CFG.dayPlan.push[bench].w, CFG.dayPlan.push[bench].wAt], [40, at]);
+    startDay('push', [EXPOOL[bench]]); dset(0); skip(); finishWo(); const fin = ST.pendingRec.fin; submitFeel('good');
+    check('plan: a finished session records when it finished', [typeof fin, ST.history[ST.history.length - 1].fin === fin], ['number', true]);
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
+    return out;
+  }));
+
   // ── Exercise picture URLs. A regenerated picture gets ?v=<rev> so a phone that already
   // cached the old file (cache-first, never renamed) fetches the new one once; every
   // other picture keeps its plain URL so it is not downloaded again.

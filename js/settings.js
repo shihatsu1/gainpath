@@ -170,6 +170,8 @@ function closeSettingsSection(){collectSettingsFields();accentColor();refreshHom
 async function resetApp(){
   if(!confirm(t('st_reset_confirm')))return;
   const say=m=>{const el=gid('reset-st');if(el)el.textContent=m;};say('');
+  // A launch upgrade still running would write the data back after the erase.
+  if(window.UPGRADE216)await window.UPGRADE216.catch(()=>{});
   // Stages, safest first: the IndexedDB mirror (one transaction, all or nothing, and rebuilt from
   // localStorage at the next launch), then the photos (irreversible, outside every backup), then
   // localStorage. So "nothing was changed" is only ever said when it is true.

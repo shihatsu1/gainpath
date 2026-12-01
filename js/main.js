@@ -1,6 +1,9 @@
 // GainPath: the startup sequence
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
+// Capture before restore reconciliation or any load-time migration can write.
+let UPGRADE216_RAW=null;
+try{UPGRADE216_RAW=lsSnapshot();}catch(e){}
 restoreReconcile();load();
 // Anything after load() that throws on a set-up profile must end on the recovery
 // sheet (Download keeps the raw data), never on onboarding, which would invite
@@ -8,7 +11,7 @@ restoreReconcile();load();
 function startApp(){
 try{
   if(!analyticsOn())dropAnonId();
-  requestPersist();idbInit();applyTheme();applyLang();OB.step=1;obDots();
+  requestPersist();window.UPGRADE216=idbInit().then(upgrade216);applyTheme();applyLang();OB.step=1;obDots();
   settlePendingDone();
   if(CFG.setup){
     accentColor();

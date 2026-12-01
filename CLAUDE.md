@@ -75,8 +75,15 @@ their own phone. Protect existing data first.
   optional known lifts; days/week + split). Only add a question that changes a
   calculation before the first workout. New preferences go in Settings; hold
   any Home nudge until `ST.history` is non-empty (like `checkGymNudge()`).
-- **Suggestions are never automatic.** Every proposed weight change is an
-  Apply/Dismiss chip. Don't wire any rating into a weight change without a tap.
+- **Suggestions are never automatic, with one exception.** Every proposed
+  weight change is an Apply/Dismiss chip; don't wire a rating into a weight
+  change without a tap. The exception is the pre-fill of a lift last done 4+
+  weeks ago (`sessionStartWeight()`): from a related lift logged in the last 28
+  days, gap over 15%, with a note and Undo. It only raises (related estimates
+  are discounted, so lowering from one is unsafe) and a last rating of 1-2 or 0
+  reps left holds the weight. Nothing is stored until a set is logged.
+- **No invented weight rules.** A new number needs research behind it, or is
+  put to the user as a choice marked "no evidence".
 - **The rating after each exercise is reps in reserve** (5+ / 3–4 / 1–2 / 0).
   Stored keys stay `easy`/`good`/`hard`/`max`; labels live in `RIR_META`/
   `FEEL_OPTS`, separate from session-level `FEEL_META` — don't merge them.
@@ -110,7 +117,9 @@ their own phone. Protect existing data first.
 - **localStorage is what the app reads; IndexedDB `gainpath` is a verified
   mirror.** `idbRecover()` is the only IDB read (when `gp_cfg` is missing).
   Keep the `pre-idb-2.9.0` backup through upgrades until at least v2.11; only
-  a confirmed Reset erases it. A failed mirror write sets `MIRROR_DEGRADED`
+  a confirmed Reset erases it. The same goes for `pre-2.16.0`, which
+  `upgrade216()` writes and verifies before changing anything; Reset waits for
+  it. A failed mirror write sets `MIRROR_DEGRADED`
   (shown in Reports & backup) and is never a save failure. Switching reads to
   IDB is a separate future step.
 - **Anything that erases user data calls `idbErase()` and `photoClear()`** (not
@@ -144,7 +153,7 @@ their own phone. Protect existing data first.
   `CFG.customDays`/`dayLinks`/`dayPlan`. Pre-start day edits do persist.
 - **PRs and badges are derived caches.** Anything that changes or removes a
   logged session calls `recomputePRs()` **and** `recomputeBadges()`. Keep
-  `chkPR()` in sync with `recomputePRs()` (skip warm-ups; zero weight counts
+  `livePR()` and `historyPRs()` on one rule, `prBeats()` (skip warm-ups; zero weight counts
   only for timed holds; skip `noPR` exercises). Badges: add to `BADGES` +
   `BDG_GLYPH` (inline SVG; locked = `.lock` class, no second asset) +
   `bdg_<id>_name`/`_cond` in all three languages; weekly logic goes through
@@ -175,7 +184,12 @@ their own phone. Protect existing data first.
   from the MuscleWiki catalogue follow the same split: `'d'`, or `'D'` (target
   only) for the unstable and combined ones; barbell lifts from that catalogue
   are `'b'` or `'B'` (target only) by the same rule. Related lifts only
-  raise a lift, via the `syncSuggest()` chip; a lift's own history wins.
+  raise a lift (the `syncSuggest()` chip or the pre-fill); otherwise a lift's
+  own history wins. A first Machine chest press uses Simpson 1997 from the
+  bench; it has no `LIFT_REL` entry and never feeds other estimates.
+- **One start weight:** `sessionStartWeight()`; the day editor reads it too.
+  A day-plan weight (`wAt`) applies until a session finished later (`fin`) logs
+  that exercise; read through `plannedWeight()`, never delete the typed number.
 - Body weight: read `curBW()`, never `CFG.bw`; end `ST.bw` writes with
   `syncBW()` (or `setWeighIn()`). Next session's weight: `carriedWeight()`.
   Built-in defaults: `defaultW(ex)`, never `ex.baseW` (baseW is kg). Pool days:

@@ -1698,6 +1698,12 @@ async function main() {
     reset([sess(3, lift(bench, 40, 8, 'good', { deload: true }))], { keyLifts: { chest: { w: 80, r: 8 } } });
     check('seed: a deload-only history keeps the setup lift', getAIEstimatedWeight(db), seeded);
 
+    reset(old()); openDayEdit('push'); const rows = ST.editList.length; ST.editList = [{ ...db }]; saveDayPlan('push', ST.editList);
+    check('prefill: saving the day editor untouched stores no weight', [rows > 0, CFG.dayPlan.push && CFG.dayPlan.push[db.name] && CFG.dayPlan.push[db.name].w], [true, undefined]);
+    ST.editDay = null; ST.editList = []; startDay('push', [{ ...db }]);
+    check('prefill: Undo is still offered after that', !!gid('ex-area').querySelector('[data-act="undo-prefill"]'), true);
+    clearInProgress(); ST.day = null; ST.sd = [];
+
     const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
     clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
     return out;

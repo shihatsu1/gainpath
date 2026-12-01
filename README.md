@@ -29,7 +29,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 
 **Weights**
 - Starting weights are estimated from your related lifts or, before you've logged any, from your body weight, sex and experience.
-- After each exercise you rate how many reps you had left, and the app suggests your next weight. It's always a tap to apply or dismiss, never an automatic change.
+- After each exercise you rate how many reps you had left, and the app suggests your next weight. That suggestion is always a tap to apply or dismiss. The one automatic change is the pre-fill below, which you can undo.
 - It suggests easing back after a break, pre-fills a higher weight with Undo for a lift last done 4 weeks or more ago when recent related lifts show a gap beyond 15% and the last effort rating allows it, and offers a deload when you stall.
 - Every proposed weight snaps to the plates, dumbbells and kettlebells your gym has (Settings → My gym).
 - Plate calculator, machine base weights, warm-up sets, and straight or pyramid sets.

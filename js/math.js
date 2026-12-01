@@ -35,7 +35,9 @@ function sessionStartWeight(ex,deload){
     const hist=exHistory(ex.name),last=hist[hist.length-1],normal=hist.filter(s=>!s.deload).slice(-1)[0];
     const dk=last&&ST.history[last.idx].dk,days=dk?dkDay(dkey(new Date()))-dkDay(dk):0;
     if(days>=28&&(!normal||normal.exFeel!=='hard'&&normal.exFeel!=='max')){
-      const own=liftStrength(ex.name),est=liftEstimate(ex,estReps(ex),28);
+      // The reps buildSets() will show (carried from last session), not just the Settings target.
+      const reps=isPyramidEx(ex)?12:(ex.plannedR||getSavedReps(ex.name)||CFG.prefReps);
+      const own=liftStrength(ex.name),est=liftEstimate(ex,reps,28);
       if(own&&est&&est.src!==null&&own.e<est.e*.85){
         const next=snapEstimate(ex,est.w);
         if(next>w){start.w=next;start.prefill={from:w,src:est.src,weeks:Math.floor(days/7)};}

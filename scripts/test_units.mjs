@@ -1704,6 +1704,10 @@ async function main() {
     check('prefill: Undo is still offered after that', !!gid('ex-area').querySelector('[data-act="undo-prefill"]'), true);
     clearInProgress(); ST.day = null; ST.sd = [];
 
+    reset([sess(40, lift(db.name, 10, 12)), sess(3, lift(bench, 100, 5))], { prefReps: 5 }); startDay('push', [{ ...db }]);
+    check('prefill: the weight is worked out for the reps the sets will show', [ST.sd[0].sets[0].r, ST.sd[0].sets[0].w], [12, snapEstimate(db, liftEstimate(db, 12, 28).w)]);
+    clearInProgress(); ST.day = null; ST.sd = [];
+
     const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
     clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
     return out;

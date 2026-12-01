@@ -181,6 +181,8 @@ async function tapTargetTests(engine, tag) {
       const { browser, page, errors } = await boot(engine, lang, { width: w, height: 760 });
       await page.evaluate(() => { CFG.gymPlates = { 20: 2, 10: 2, 5: 2, 2.5: 2 }; CFG.startingWeights = 'manual'; ST.day = 'push'; ST.exi = 0; ST.t0 = Date.now();
         ST.sd = [{ ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', webp: true }, sets: [{ w: 20, r: 12, t: 'w', done: false }, { w: 60, r: 8, t: 'x', done: true }, { w: 60, r: 8, t: 'x', done: false }, { w: 50, r: 8, t: 'd', done: false }], sugDone: true }]; renderEx(); ss('wo'); });
+      // Measure the settled screen: mid-way through screen-in's translateY, WebKit reports a 40px box as 39.99997.
+      await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.animationName === 'screen-in').map((a) => a.finished)));
       const m = await page.evaluate(() => {
         const small = [], clipped = [];
         document.querySelectorAll('#ex-area .sr').forEach((row, ri) => {

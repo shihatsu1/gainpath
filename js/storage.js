@@ -89,6 +89,11 @@ function saveData(){
 // in gp_wip) until history is saved; the cid (workout start time) makes every
 // retry idempotent. Runs at boot and after any later successful saveData().
 function hasCid(cid){return cid!=null&&ST.history.some(h=>h&&h.cid===cid);}
+// Transport metadata stays on pending work, never on history records.
+function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;return out;}
+function completeDeload(rec){
+  if(CFG.deloadActive&&(rec.deload||(rec.exercises||[]).some(e=>e.deload))){CFG.deloadActive=false;saveCFG();}
+}
 let SETTLING=false;
 function settlePendingDone(){
   if(SETTLING)return;SETTLING=true;
@@ -98,11 +103,15 @@ function settlePendingDone(){
     try{wip=JSON.parse(localStorage.getItem('gp_wip')||'null');}catch(e){}
     // A parked record that isn't a whole session is left where it is, untouched.
     if(done&&!validSession(done))return false;
-    if(done&&!hasCid(done.cid)){
-      ST.history.push(done);
-      if(!saveData()){ST.history=ST.history.filter(h=>h!==done);return false;}
+    if(done){
+      convertUnfinishedWeights(done.exercises,done.unit,CFG.unit);done.unit=CFG.unit;
+      const rec=historyRecord(done),added=!hasCid(done.cid);
+      if(added)ST.history.push(rec);
+      // An in-memory cid may be from a failed write: re-save even on a retry.
+      if(!saveData()){if(added)ST.history=ST.history.filter(h=>h!==rec);return false;}
+      completeDeload(done);
+      try{localStorage.removeItem('gp_done');}catch(e){}
     }
-    if(done){try{localStorage.removeItem('gp_done');}catch(e){}}
     const pid=wip&&wip.pendingRec?wip.pendingRec.cid:null;
     if(pid!=null&&hasCid(pid))clearInProgress();
     return true;
@@ -220,7 +229,7 @@ function saveInProgress(){
   if(!ST.day&&!ST.editDay){saveOK('wip');return;}
   const activeEl=document.querySelector('.screen.active');
   const screen=activeEl?activeEl.id.replace('s-',''):(ST.day?'wo':'dayedit');
-  const wip={day:ST.day,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,feelQueue:ST.feelQueue,feelTarget:ST.feelTarget,ssGroupEnd:ST.ssGroupEnd,restRated:ST.restRated||false,screen,ts:Date.now()};
+  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,feelQueue:ST.feelQueue,feelTarget:ST.feelTarget,ssGroupEnd:ST.ssGroupEnd,restRated:ST.restRated||false,screen,ts:Date.now()};
   if(ST.editDay){wip.editDay=ST.editDay;wip.editList=ST.editList;wip.editMid=ST.editMid;wip.editIncludeCurrent=ST.editIncludeCurrent;wip.swapIdx=ST.swapIdx;wip.swapPart=ST.swapPart;wip.swapSearch=ST.swapSearch;wip.deExpanded=DE_EXPANDED;}
   if(HOLD_IDX!==null){wip.holdIdx=HOLD_IDX;wip.holdStart=HOLD_START;wip.holdTarget=HOLD_TARGET;wip.holdAlerted=HOLD_ALERTED;}
   try{lsSave('gp_wip',JSON.stringify(wip));saveOK('wip');}catch(e){saveFailed('wip');}
@@ -238,10 +247,13 @@ function restoreInProgress(){
     alert(t('wip_unreadable'));
     return false;
   }
+  convertUnfinishedWeights((wip.sd||[]).concat(wip.editList||[]),wip.unit,CFG.unit);
+  if(wip.pendingRec){convertUnfinishedWeights(wip.pendingRec.exercises,wip.pendingRec.unit||wip.unit,CFG.unit);wip.pendingRec.unit=CFG.unit;}
   // An in-progress workout saved before the v2.10 renames still carries old names.
   {const rn=exRenamer();renameExList(wip.sd,rn);renameExList(wip.editList,rn);if(wip.pendingRec)renameExList(wip.pendingRec.exercises,rn);if(Array.isArray(wip.mwQueue))wip.mwQueue=wip.mwQueue.map(rn);if(wip.mwCurrent)wip.mwCurrent=rn(wip.mwCurrent);}
   if(wip.day){
     requestWakeLock();
+    ST.deload=wip.deload!==undefined?!!wip.deload:wip.sd.some(it=>it.deload);
     ST.day=wip.day;ST.exi=wip.exi;ST.sd=wip.sd;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
     ST.mwQueue=wip.mwQueue||[];ST.mwCurrent=wip.mwCurrent||null;
     ST.restEnd=wip.restEnd||null;ST.restTotal=wip.restTotal||ST.rs||90;ST.restInfo=wip.restInfo||null;

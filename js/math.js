@@ -12,6 +12,13 @@
 // equipRank, mwKey, dkey, dkDay. Covered by npm run test:units, which also
 // fails if this section ever calls gid/document/innerHTML/save*/localStorage.
 const WU_RAMPS={1:[0.5],2:[0.4,0.65],3:[0.4,0.6,0.8]};
+function sessionStartWeight(ex,deload,machinePrompt){
+  const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
+  let w=ex.plannedW!==undefined?ex.plannedW:(machinePrompt?(carriedWeight(ex)||getAIEstimatedWeight(ex)):(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex)))));
+  const dl=!!deload&&ex.note!=='bodyweight'&&w>0;
+  if(dl)w=Math.max(0,Math.round(w*0.7*2)/2);
+  return{w,deload:dl||undefined,firstTime:saved===undefined};
+}
 function buildSets(ex,savedW){
   const sets=[];const baseW=savedW!==undefined?savedW:defaultW(ex);
   // plannedR first: it is an explicit choice the user just made on the day-edit
@@ -47,7 +54,7 @@ function buildSets(ex,savedW){
 // deload is all there is, it is used.
 function chronologicalHistory(){return ST.history.map((h,idx)=>({h,idx})).sort((a,b)=>{const day=h=>h.dk||((h.date&&!isNaN(new Date(h.date)))?dkey(new Date(h.date)):String(h.date||''));return day(a.h).localeCompare(day(b.h))||String(a.h.cid||'').localeCompare(String(b.h.cid||''),undefined,{numeric:true})||a.idx-b.idx;});}
 function carrySessions(exName){
-  const all=chronologicalHistory().map(x=>x.h).filter(h=>h.exercises&&h.exercises.find(e=>e.name===exName));
+  const all=chronologicalHistory().map(x=>x.h).filter(h=>h.exercises&&h.exercises.some(e=>e.name===exName&&(e.sets||[]).some(s=>s.done&&s.t!=='w')));
   const live=all.filter(h=>!h.exercises.find(e=>e.name===exName).deload);
   return live.length?live:all;
 }
@@ -455,6 +462,16 @@ const PLATES={kg:[25,20,15,10,5,2.5,1.25],lbs:[45,35,25,10,5,2.5]};
 // and dumbbells map to the nearest real size in the new unit; PRs and badges
 // are re-derived rather than converted.
 function nearestIn(list,v){return list.reduce((b,d)=>Math.abs(d-v)<Math.abs(b-v)?d:b,list[0]);}
+// Unfinished/parked work carries its own unit; old snapshots without one stay as-is.
+function convertUnfinishedWeights(items,from,to){
+  if(!from||from===to||!PLATES[from]||!PLATES[to])return;
+  const f=to==='lbs'?LB_PER_KG:1/LB_PER_KG,seen=new Set();
+  const cv=(o,k)=>{if(typeof o[k]==='number')o[k]=Math.round(o[k]*f*10)/10;};
+  (items||[]).forEach(it=>{
+    (it.sets||[]).forEach(s=>{if(!seen.has(s)){seen.add(s);cv(s,'w');}});
+    const ex=it.ex||it;if(!seen.has(ex)){seen.add(ex);cv(ex,'plannedW');}
+  });
+}
 function convertUnitData(from,to){
   if(!from||from===to||!PLATES[to])return false;
   const f=to==='lbs'?LB_PER_KG:1/LB_PER_KG;
@@ -481,8 +498,10 @@ function convertUnitData(from,to){
     });
     return[...out].sort((a,b)=>a-b);
   };
-  const cvSets=sets=>(sets||[]).forEach(st=>{st.w=cv(st.w);});
-  const cvExs=exs=>(exs||[]).forEach(e=>{cvSets(e.sets);if(e.plannedW!==undefined)e.plannedW=cv(e.plannedW);});
+  const seen=new Set();
+  const cvSets=sets=>(sets||[]).forEach(st=>{if(!seen.has(st)){seen.add(st);st.w=cv(st.w);}});
+  const cvPlan=e=>{if(e&&!seen.has(e)){seen.add(e);if(e.plannedW!==undefined)e.plannedW=cv(e.plannedW);}};
+  const cvExs=exs=>(exs||[]).forEach(e=>{cvSets(e.sets);cvPlan(e);});
   ST.history.forEach(h=>cvExs(h.exercises));
   (ST.bw||[]).forEach(e=>{e.w=cv(e.w);});
   Object.keys(ST.mw||{}).forEach(k=>{ST.mw[k]=cv(ST.mw[k]);});
@@ -495,8 +514,8 @@ function convertUnitData(from,to){
   const pl={};cvGear(Object.keys(CFG.gymPlates||{}).filter(d=>CFG.gymPlates[d]>0).map(Number),PLATES[to],'pl').forEach(d=>{pl[d]=1;});CFG.gymPlates=pl;
   CFG.gymDumbbells=cvGear(CFG.gymDumbbells||[],DUMBBELLS[to],'db');
   CFG.gymKettlebells=cvGear(CFG.gymKettlebells||[],KETTLEBELLS[to],'kb');
-  if(ST.day){(ST.sd||[]).forEach(it=>{cvSets(it.sets);if(it.ex&&it.ex.plannedW!==undefined)it.ex.plannedW=cv(it.ex.plannedW);});if(ST.pendingRec)cvExs(ST.pendingRec.exercises);}
-  if(ST.editDay)(ST.editList||[]).forEach(e=>{if(e.plannedW!==undefined)e.plannedW=cv(e.plannedW);});
+  if(ST.day){(ST.sd||[]).forEach(it=>{cvSets(it.sets);cvPlan(it.ex);});if(ST.pendingRec){cvExs(ST.pendingRec.exercises);ST.pendingRec.unit=to;}}
+  if(ST.editDay)(ST.editList||[]).forEach(cvPlan);
   CFG.unitMemo=next;CFG.unit=to;return true;
 }
 // Standard commercial-gym dumbbell rack denominations. Real racks aren't a

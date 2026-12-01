@@ -1348,6 +1348,78 @@ async function main() {
     return out;
   });
 
+  // ── Entered sets, deload, custom days, parked sessions, skipped exercises (2.16.0).
+  // Anything the user typed or logged must survive a mid-workout edit and the machine
+  // prompt; a requested deload is used up only by a saved session.
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, mw: ST.mw, bw: ST.bw });
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x; };
+    const sess = (d, ...exercises) => ({ dk: dkey(ago(d)), date: ago(d).toDateString(), day: 'push', cid: ago(d).getTime(), exercises });
+    const lift = (name, w, r = 10, exFeel = 'good') => ({ name, exFeel, sets: [{ done: true, t: 'x', w, r }] });
+    const reset = () => {
+      ST.day = null; ST.sd = []; ST.pendingRec = null; ST.history = []; ST.prs = {}; ST.mw = {}; ST.bw = [];
+      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymPlates: {}, gymDumbbells: [], customExercises: [] });
+      clearInProgress(); localStorage.removeItem('gp_done');
+    };
+    const db = EXPOOL['Dumbbell bench press'], fly = EXPOOL['Dumbbell chest fly'], mach = EXPOOL['Machine chest press'];
+    const weights = () => ST.sd.map((i) => i.sets.map((s) => s.w));
+    const history = () => { ST.history = [sess(2, lift(db.name, 20), lift(fly.name, 10))]; };
+    const asNumbers = (a) => a.map((x) => x[0]);
+
+    for (const [label, leave] of [['Save', commitDayEdit], ['Back', closeDayEdit]]) {
+      reset(); history(); startDay('push', [db, fly]); updSet(0, 27.5); openMidWorkoutEdit(); leave();
+      check(`mid-workout edit (${label}): a typed, unlogged weight is kept`, asNumbers(weights()), [27.5, 10]);
+    }
+    reset(); history(); startDay('push', [db, fly]); ST.sd[0].sets[1].done = true; ST.sd[0].sets[1].w = 25; openMidWorkoutEdit(); commitDayEdit();
+    check('mid-workout edit: a set logged out of order stays logged', [ST.sd[0].sets[1].done, ST.sd[0].sets[1].w], [true, 25]);
+    reset(); history(); startDay('push', [db, fly]); stepWeight(0, 2.5); const stepped = ST.sd[0].sets[0].w; openMidWorkoutEdit(); commitDayEdit();
+    check('mid-workout edit: a stepped weight is kept', ST.sd[0].sets[0].w, stepped);
+    reset(); history(); startDay('push', [db, fly]); applySuggest(30); openMidWorkoutEdit(); commitDayEdit();
+    check('mid-workout edit: an applied suggestion is kept', ST.sd[0].sets[0].w, 30);
+    reset(); history(); startDay('push', [db, db]); ST.exi = 1; updSet(0, 32.5); ST.exi = 0; updSet(0, 27.5); openMidWorkoutEdit(); commitDayEdit();
+    check('mid-workout edit: the same exercise twice keeps each one\'s weight', asNumbers(weights()), [27.5, 32.5]);
+    reset(); history(); startDay('push', [db, fly]); openMidWorkoutEdit(); updPlannedEx(1, 'w', 12.5); commitDayEdit();
+    check('mid-workout edit: a new planned weight still applies to an untouched exercise', ST.sd[1].sets[0].w, 12.5);
+
+    reset(); history(); CFG.deloadActive = true; startDay('push', [db, fly]); openMidWorkoutEdit(); commitDayEdit();
+    check('deload: survives a mid-workout edit', [ST.sd[0].sets[0].w, ST.sd[0].deload], [14, true]);
+    reset(); ST.history = [sess(2, lift(db.name, 20), lift(fly.name, 10))]; CFG.deloadActive = true; startDay('push', [db]); openMidWorkoutEdit(); ST.editList.push(fly); commitDayEdit();
+    check('deload: an exercise added during a deload session is lightened too', [ST.sd[1].sets[0].w, ST.sd[1].deload], [7, true]);
+    reset(); ST.history = [sess(2, lift(mach.name, 60))]; CFG.deloadActive = true; startDay('push', [mach]); gid('mw-inp').value = '10'; saveMW(false);
+    check('deload: survives the machine base-weight prompt', [ST.sd[0].sets[0].w, ST.sd[0].deload], [42, true]);
+    reset(); history(); CFG.deloadActive = true; startDay('push', [db]); doCancelWorkout();
+    check('deload: cancelling the workout does not use it up', !!CFG.deloadActive, true);
+    reset(); history(); CFG.deloadActive = true; startDay('push', [db]); dset(0); skip(); finishWo(); submitFeel('good');
+    check('deload: a saved session uses it up', !!CFG.deloadActive, false);
+
+    reset(); const own = { name: 'My own press', mg: 'chest', custom: true, equip: 'other', baseW: 20 };
+    CFG.customExercises = [own]; mergeCustomExercises(); CFG.customDays = { push: [db.name, own.name] };
+    const realConfirm = window.confirm; window.confirm = () => true; deleteCustomExercise(own.name); window.confirm = realConfirm;
+    check('custom: deleting an exercise keeps the rest of the customised day', getEffectiveDayExercises('push').map((e) => e.name), [db.name]);
+    openDayEdit('push'); closeDayEdit();
+    check('custom: opening and closing the day editor afterwards keeps it too', [CFG.customDays.push && getEffectiveDayExercises('push').map((e) => e.name), ST.editDay], [[db.name], null]);
+    CFG.customDays = { push: [db.name, 'Gone exercise', fly.name] }; CFG.dayLinks = { push: [false, false, false] };
+    openDayEdit('push'); closeDayEdit();
+    check('custom: a missing name never brings back the default day', getEffectiveDayExercises('push').map((e) => e.name), [db.name, fly.name]);
+
+    reset(); ST.history = [sess(7, lift(db.name, 20))]; startDay('push', [db]); dset(0); skip(); finishWo();
+    check('units: the pending record says which unit it was logged in', ST.pendingRec.unit, 'kg');
+    submitFeel('good');
+    check('units: the unit tag never enters history', ST.history.some((h) => 'unit' in h), false);
+    reset(); ST.history = [sess(7, lift(db.name, 20))]; const parked = Object.assign(sess(1, lift(db.name, 80)), { cid: 4242, sets: 1, feel: 'good', dur: '1:00', mk: 'x', dayName: 'Push', unit: 'kg' });
+    convertUnits('kg', 'lbs'); localStorage.setItem('gp_done', JSON.stringify(parked)); settlePendingDone();
+    check('units: a workout parked before a unit switch is converted when it merges', [ST.history[1] && ST.history[1].exercises[0].sets[0].w, ST.history.some((h) => 'unit' in h)], [176.4, false]);
+
+    reset(); ST.history = [sess(20, lift(db.name, 20)), sess(2, { name: db.name, sets: [{ done: false, t: 'x', w: 20, r: 10 }] })];
+    check('skipped: a session with the exercise skipped does not hide its history', plannedFor(db).w, 20);
+
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); localStorage.removeItem('gp_done'); ss('home');
+    return out;
+  }));
+
   // ── Exercise picture URLs. A regenerated picture gets ?v=<rev> so a phone that already
   // cached the old file (cache-first, never renamed) fetches the new one once; every
   // other picture keeps its plain URL so it is not downloaded again.

@@ -1258,11 +1258,12 @@ function getEffectiveDayExercises(dayId){
   const plan=(CFG.dayPlan||{})[dayId];
   let list;
   if(isCustomDay(dayId)){list=(custom||[]).filter(n=>EXPOOL[n]).map(poolEx);}
-  else if(custom&&custom.length&&custom.every(n=>EXPOOL[n])){list=custom.map(poolEx);}
+  else if(custom&&custom.some(n=>EXPOOL[n])){list=custom.filter(n=>EXPOOL[n]).map(poolEx);}
   else list=getDayExercises(dayId,CFG.sex);
   return list.map((ex,i)=>{
     let out=ex;
-    if(links&&links.length&&links[i])out={...out,linkNext:true};
+    const sourceIdx=custom&&custom.some(n=>EXPOOL[n])?custom.map((n,j)=>EXPOOL[n]?j:-1).filter(j=>j>=0)[i]:i;
+    if(links&&links.length&&links[sourceIdx])out={...out,linkNext:true};
     const p=plan&&plan[ex.name];
     if(p)out={...out,plannedW:p.w,plannedR:p.r,plannedSets:p.sets};
     return out;

@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bottom tab bar now follows the iOS tab bar: 49px plus the safe-area inset, translucent blurred background, 24px icons with 10px sentence-case labels, `aria-current` on the active tab and a labelled `<nav>`.
 
 ### Fixed
+- Preserve entered and logged sets through mid-workout edits and machine setup, keep deloads until a session is saved, retain customised days after deleting an exercise, convert unfinished and parked workouts across unit changes, and ignore skipped exercises for carry-over.
 - Clarified unit conversion rounding and privacy disclosures for shared data.
 - Startup measurements now distinguish DOM readiness from the first usable screen; visual checks capture Home without a sheet and capture What’s New separately.
 - Failed mirror recovery restores any surviving local values instead of removing them.

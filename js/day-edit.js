@@ -31,7 +31,10 @@ function openMidWorkoutEdit(){
   ST.editDay=ST.day;ST.editMid=true;ST.editProg=false;DE_EXPANDED=null;
   gid('de-reset-btn').style.display='';
   ST.editIncludeCurrent=!!(ST.sd[ST.exi]&&!ST.sd[ST.exi].sets[0].done);
-  ST.editList=(ST.editIncludeCurrent?ST.sd.slice(ST.exi):ST.sd.slice(ST.exi+1)).map(item=>item.ex);
+  // Copy the identity with the plan, so spreading/reordering an editor entry
+  // still finds that occurrence, including two copies of the same exercise.
+  ST.sd.forEach((item,i)=>{item.ex={...item.ex,sessionId:i};});
+  ST.editList=(ST.editIncludeCurrent?ST.sd.slice(ST.exi):ST.sd.slice(ST.exi+1)).map(item=>({...item.ex}));
   gid('de-tit').textContent=t('de_remaining').replace('{name}',getDayName(ST.day));
   gid('de-commit-btn').innerHTML=t('btn_save_continue')+' <i class="ti ti-check" aria-hidden="true"></i>';
   applyDeEditModeUI();
@@ -73,19 +76,28 @@ function doExNow(){
   commitDayEdit();
 }
 function clearEditState(){ST.editDay=null;ST.editList=[];ST.editMid=false;ST.editIncludeCurrent=false;ST.swapIdx=null;ST.swapPart=null;ST.swapSearch='';ST.exNowIdx=null;DE_EXPANDED=null;}
+function rebuildMidWorkout(){
+  const old=ST.sd,kept=old.slice(0,ST.editIncludeCurrent?ST.exi:ST.exi+1);
+  // Older saved editors have no occurrence IDs. Pair their entries once in
+  // occurrence order before using the same identity-based path as new editors.
+  if(old.every(it=>it.ex.sessionId===undefined)){
+    old.forEach((it,i)=>{it.ex={...it.ex,sessionId:i};});
+    const unused=old.slice(kept.length);
+    ST.editList=ST.editList.map(ex=>{const i=unused.findIndex(it=>it.ex.name===ex.name);return i<0?ex:{...ex,sessionId:unused.splice(i,1)[0].ex.sessionId};});
+  }
+  const fullWithWU=addWarmupFlags(kept.map(item=>item.ex).concat(ST.editList));
+  const remaining=fullWithWU.slice(kept.length).map(ex=>{
+    const item=ex.sessionId!==undefined?old.find(it=>it.ex.sessionId===ex.sessionId&&it.ex.name===ex.name):null;
+    if(item&&(enteredWorkoutItem(item)||['plannedW','plannedR','plannedSets','doWU'].every(k=>item.ex[k]===ex[k]))){item.ex=ex;return item;}
+    return newWorkoutItem(ex);
+  });
+  ST.sd=kept.concat(remaining);
+}
 function closeDayEdit(){
   if(ST.editProg){ST.editProg=false;ST.editDay=null;ST.editList=[];DE_EXPANDED=null;gid('de-reset-btn').style.display='';renderProgramBuilder();ss('prog');return;}
   const wasMid=ST.editMid;
   if(wasMid&&ST.editDay&&ST.editList.length){
-    const kept=ST.sd.slice(0,ST.editIncludeCurrent?ST.exi:ST.exi+1);
-    const fullRaw=kept.map(item=>item.ex).concat(ST.editList);
-    const fullWithWU=addWarmupFlags(fullRaw);
-    const newRemaining=fullWithWU.slice(kept.length).map(ex=>{
-      const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
-      const w=ex.plannedW!==undefined?ex.plannedW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
-      return{sets:buildSets(ex,w),ex:ex,firstTime:saved===undefined,wSet:false};
-    });
-    ST.sd=kept.concat(newRemaining);
+    rebuildMidWorkout();
     // Session-only: a mid-workout reorder/swap/delete must not touch the day the
     // user organized before Start (customDays/dayLinks/dayPlan stay as they were).
   }else if(!wasMid&&ST.editDay&&ST.editList.length){
@@ -233,15 +245,7 @@ function commitDayEdit(){
     renderProgramBuilder();ss('prog');return;
   }
   if(ST.editMid){
-    const kept=ST.sd.slice(0,ST.editIncludeCurrent?ST.exi:ST.exi+1);
-    const fullRaw=kept.map(item=>item.ex).concat(ST.editList);
-    const fullWithWU=addWarmupFlags(fullRaw);
-    const newRemaining=fullWithWU.slice(kept.length).map(ex=>{
-      const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
-      const w=ex.plannedW!==undefined?ex.plannedW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
-      return{sets:buildSets(ex,w),ex:ex,firstTime:saved===undefined,wSet:false};
-    });
-    ST.sd=kept.concat(newRemaining);
+    rebuildMidWorkout();
     // Session-only — see closeDayEdit(); renderEx() persists the session via saveInProgress().
     clearEditState();ss('wo');renderEx();return;
   }

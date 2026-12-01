@@ -5,20 +5,16 @@ function repeatLastWorkout(){
   if(!ST.history.length)return;
   startDay(ST.history[ST.history.length-1].day);
 }
+function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
+function newWorkoutItem(ex){
+  const start=sessionStartWeight(ex,ST.deload);
+  return{sets:buildSets(ex,start.w),ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+}
 function startDay(k,exList){
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
   ST.day=k;ST.exi=0;
-  const deload=!!CFG.deloadActive;
-  ST.sd=exWithWU.map(ex=>{
-    const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
-    let w=ex.plannedW!==undefined?ex.plannedW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
-    // Tagged only when lightened, so the logged session can be skipped as a
-    // carry-over/progression source (carrySessions) instead of sticking at −30%.
-    const dl=deload&&ex.note!=='bodyweight'&&w>0;
-    if(dl)w=Math.max(0,Math.round(w*0.7*2)/2);
-    return{sets:buildSets(ex,w),ex:ex,firstTime:saved===undefined,wSet:false,deload:dl||undefined};
-  });
-  if(deload){CFG.deloadActive=false;saveCFG();}
+  const deload=ST.deload=!!CFG.deloadActive;
+  ST.sd=exWithWU.map(ex=>newWorkoutItem(ex));
   ST.mwQueue=[...new Set(exWithWU.filter(ex=>ex.machine&&ST.mw[mwKey(ex.name)]===undefined).map(ex=>mwKey(ex.name)))];
   ST.feelQueue=[];ST.feelTarget=null;ST.ssGroupEnd=null;ST.restRated=false;ST.noteEditIdx=null;
   ST.es=0;ST.t0=Date.now();ST.paused=false;startEtInterval();updWoPauseBtn();
@@ -91,7 +87,7 @@ function saveMW(skip){
   if(ST.mwCurrent){ST.mwCurrent=mwKey(ST.mwCurrent);ST.mw[ST.mwCurrent]=val;saveData();
     // Rebuilding the sets must not throw away a weight the user planned on the
     // day-edit screen — same precedence startDay() uses.
-    ST.sd.forEach((it,idx)=>{if(mwKey(it.ex.name)!==ST.mwCurrent)return;const ex=it.ex;const baseW=ex.plannedW!==undefined?ex.plannedW:(carriedWeight(ex)||getAIEstimatedWeight(ex));ST.sd[idx].sets=buildSets(ex,baseW);});
+    ST.sd.forEach((it,idx)=>{if(mwKey(it.ex.name)!==ST.mwCurrent||enteredWorkoutItem(it))return;const start=sessionStartWeight(it.ex,ST.deload,true);ST.sd[idx].sets=buildSets(it.ex,start.w);it.deload=start.deload;});
   }
   processMWQueue();
 }
@@ -224,28 +220,28 @@ function showFSW(ex){
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }
-function saveFSW(){const w=parseFloat(gid('fsw-inp').value)||0;if(w>0){ST.sd[ST.exi].sets=buildSets(ST.sd[ST.exi].ex,w);ST.sd[ST.exi].wSet=true;}ss('wo');renderEx();}
+function saveFSW(){const w=parseFloat(gid('fsw-inp').value)||0;if(w>0){ST.sd[ST.exi].sets=buildSets(ST.sd[ST.exi].ex,w).map(s=>({...s,m:true}));ST.sd[ST.exi].wSet=true;}ss('wo');renderEx();}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
   const w=mwBase>0?(parseFloat(v)||0)+mwBase:(parseFloat(v)||0);
-  const t=sets[i].t;sets[i].w=w;
+  const t=sets[i].t;sets[i].w=w;sets[i].m=true;
   if(isPyramidEx(ex)&&t==='x'){
     const workIdxs=sets.map((s,j)=>j).filter(j=>sets[j].t==='x');
     if(i===workIdxs[0]){
       const inc=weightIncrement(ex);
-      workIdxs.forEach((j,pos)=>{if(j!==i&&!sets[j].done)sets[j].w=Math.max(0,Math.round((w+inc*pos)*2)/2);});
+      workIdxs.forEach((j,pos)=>{if(j!==i&&!sets[j].done){sets[j].w=Math.max(0,Math.round((w+inc*pos)*2)/2);sets[j].m=true;}});
     }
   }else{
-    sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done)s.w=w;});
+    sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done){s.w=w;s.m=true;}});
   }
   renderEx();
 }
 function updRep(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;const r=parseInt(v)||1;const t=sets[i].t;
-  sets[i].r=r;
+  sets[i].r=r;sets[i].m=true;
   if(!(isPyramidEx(ex)&&t==='x')){
-    sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done)s.r=r;});
+    sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done){s.r=r;s.m=true;}});
   }
   renderEx();
 }
@@ -254,13 +250,13 @@ function cycleBWMode(i){
   const cur=s.w>0?'add':s.w<0?'asst':'bw';const mag=Math.abs(s.w)||2.5;
   const next=cur==='bw'?'add':cur==='add'?'asst':'bw';
   const w=next==='add'?mag:next==='asst'?-mag:0;
-  s.w=w;sets.forEach((s2,j)=>{if(j!==i&&s2.t===t&&!s2.done)s2.w=w;});
+  s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===t&&!s2.done){s2.w=w;s2.m=true;}});
   renderEx();
 }
 function updBWMag(i,v){
   const sets=ST.sd[ST.exi].sets;const s=sets[i];const t=s.t;
   const mag=Math.abs(parseFloat(v)||0);const sign=s.w<0?-1:1;const w=sign*mag;
-  s.w=w;sets.forEach((s2,j)=>{if(j!==i&&s2.t===t&&!s2.done)s2.w=w;});
+  s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===t&&!s2.done){s2.w=w;s2.m=true;}});
   renderEx();
 }
 function toggleHold(i){
@@ -447,7 +443,7 @@ function submitExFeel(feel){
 function finishWo(){clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec();releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();}
 function buildRec(){
   const dayName=getDayName(ST.day);const done=ST.sd.reduce((a,item)=>a+item.sets.filter(s=>s.done).length,0);const now=new Date();
-  return{day:ST.day,cid:ST.t0||null,dayName,date:now.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),dk:dkey(now),mk:mkey(now),dur:fmt(ST.es),sets:done,feel:null,note:null,exercises:ST.sd.map(item=>({name:item.ex.name,exFeel:item.exFeel||null,note:item.userNote||null,deload:item.deload,sets:item.sets.map(s=>({w:s.w,r:s.r,done:s.done,t:s.t}))}))};
+  return{unit:CFG.unit,deload:ST.deload||undefined,day:ST.day,cid:ST.t0||null,dayName,date:now.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),dk:dkey(now),mk:mkey(now),dur:fmt(ST.es),sets:done,feel:null,note:null,exercises:ST.sd.map(item=>({name:item.ex.name,exFeel:item.exFeel||null,note:item.userNote||null,deload:item.deload,sets:item.sets.map(s=>({w:s.w,r:s.r,done:s.done,t:s.t}))}))};
 }
 function submitFeel(feel){
   const rec=ST.pendingRec;rec.feel=feel;rec.note=(gid('feel-note-inp').value||'').trim()||null;gid('feel-note-inp').value='';
@@ -455,8 +451,8 @@ function submitFeel(feel){
   // cid (the workout's start time) makes a retry or relaunch idempotent. If the
   // history write fails, the finished record is parked in gp_done and gp_wip is
   // kept; settlePendingDone() saves it as soon as storage works again.
-  if(!hasCid(rec.cid))ST.history.push(rec);
-  if(saveData())clearInProgress();
+  if(!hasCid(rec.cid))ST.history.push(historyRecord(rec));
+  if(saveData()){completeDeload(rec);clearInProgress();}
   else{try{localStorage.setItem('gp_done',JSON.stringify(rec));}catch(e){}}
   ST.day=null;
   // Diff the derived badge set around the push — whatever appeared is what this

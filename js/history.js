@@ -38,9 +38,9 @@ function applySuggest(w){
   if(isPyramidEx(ex)){
     const workIdxs=sets.map((s,j)=>j).filter(j=>sets[j].t==='x');
     const inc=weightIncrement(ex);
-    workIdxs.forEach((j,pos)=>{if(!sets[j].done)sets[j].w=Math.max(0,Math.round((w+inc*pos)*2)/2);});
+    workIdxs.forEach((j,pos)=>{if(!sets[j].done){sets[j].w=Math.max(0,Math.round((w+inc*pos)*2)/2);sets[j].m=true;}});
   }else{
-    sets.forEach(s=>{if(s.t!=='w'&&!s.done)s.w=w;});
+    sets.forEach(s=>{if(s.t!=='w'&&!s.done){s.w=w;s.m=true;}});
   }
   item.sugDone=true;renderEx();
 }

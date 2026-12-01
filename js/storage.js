@@ -93,7 +93,10 @@ function hasCid(cid){return cid!=null&&ST.history.some(h=>h&&h.cid===cid);}
 // Transport metadata stays on pending work, never on history records.
 function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;return out;}
 function completeDeload(rec){
-  if(CFG.deloadActive&&(rec.deload||(rec.exercises||[]).some(e=>e.deload))){CFG.deloadActive=false;saveCFG();}
+  let chg=false;
+  if(CFG.deloadActive&&(rec.deload||(rec.exercises||[]).some(e=>e.deload))){CFG.deloadActive=false;chg=true;}
+  (rec.exercises||[]).forEach(e=>{if(CFG.syncDismiss&&CFG.syncDismiss[e.name]!==undefined&&(e.sets||[]).some(s=>s.done&&s.t!=='w')){delete CFG.syncDismiss[e.name];chg=true;}});
+  if(chg)saveCFG();
 }
 let SETTLING=false;
 function settlePendingDone(){

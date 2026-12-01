@@ -295,7 +295,7 @@ const LB_PER_KG=2.20462;
 // Body weight on a given day: the latest weigh-in on or before it.
 function bwAt(dk){let w=null;(ST.bw||[]).forEach(e=>{if(!dk||e.dk<=dk)w=e.w;});return w!==null?w:curBW();}
 function liftStrength(name){
-  const hist=exHistory(name).slice(-3);let best=null;
+  const hist=exHistory(name).filter(s=>!s.deload).slice(-3);let best=null;
   const rel=LIFT_REL[name],meta=EXPOOL[name];
   const bwFrac=rel&&rel[2]==='w'?rel[4]:0,assist=!!(meta&&meta.note==='assist weight');
   hist.forEach(s=>{
@@ -336,7 +336,7 @@ function liftEstimate(ex,reps){
       if(!best||e>best.e)best={e,src:n,cross};
     });
     if(!best&&!cross){
-      const logged=Object.keys(LIFT_REL).some(n=>LIFT_REL[n][0]===f&&LIFT_REL[n][2]!=='w'&&exHistory(n).length);
+      const logged=Object.keys(LIFT_REL).some(n=>{const r=LIFT_REL[n];return r[0]===f&&r[2]!=='w'&&!/[KDB]/.test(r[2])&&(r[2]!=='c'||eq==='c')&&exHistory(n).length;});
       Object.keys(LIFT_SEED).forEach(key=>{
         const kl=(CFG.keyLifts||{})[key],sd=LIFT_SEED[key];
         const seq=sd[2]||'b';

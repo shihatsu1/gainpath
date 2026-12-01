@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bottom tab bar now follows the iOS tab bar: 49px plus the safe-area inset, translucent blurred background, 24px icons with 10px sentence-case labels, `aria-current` on the active tab and a labelled `<nav>`.
 
 ### Fixed
+- Exclude deload sessions before selecting the last three sessions for lift strength estimates.
+- Keep onboarding lift seeds available when family history cannot source the target exercise.
+- Clear dismissed lift-sync chips after a completed work set is durably saved, including pending workout recovery.
 - Expire planned weights after the exercise is logged, retain weight edit and workout finish times, and verify a pre-upgrade snapshot before stamping old plans and rebuilding PRs.
 - Refresh history-derived PRs, badges, reminders and chronological suggestions; preserve deleted custom exercise metadata, rebuild restored exercise pools, and refresh untouched warm-ups when applying a weight.
 - Preserve entered and logged sets through mid-workout edits and machine setup, keep deloads until a session is saved, retain customised days after deleting an exercise, convert unfinished and parked workouts across unit changes, and ignore skipped exercises for carry-over.

@@ -1549,6 +1549,50 @@ async function main() {
     return out;
   }));
 
+  // ── Weight rules 4a: deloads and strength, the onboarding seed, dismissed sync chips.
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, mw: ST.mw, bw: ST.bw, b: ST.badges || {} });
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x; };
+    const sess = (d, ...exercises) => ({ dk: dkey(ago(d)), date: ago(d).toDateString(), day: 'push', cid: ago(d).getTime(), feel: 'good', exercises });
+    const lift = (name, w, extra = {}) => ({ name, exFeel: 'good', sets: [{ done: true, t: 'x', w, r: 8 }], ...extra });
+    const bench = EXPOOL['Barbell bench press'], db = EXPOOL['Dumbbell bench press'];
+    const reset = () => {
+      ST.day = null; ST.sd = []; ST.pendingRec = null; ST.history = []; ST.prs = {}; ST.mw = {}; ST.bw = []; ST.badges = {};
+      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' });
+      clearInProgress(); localStorage.removeItem('gp_done');
+    };
+
+    reset(); ST.history = [sess(5, lift(bench.name, 100))]; const normal = liftStrength(bench.name).e;
+    ST.history = [sess(5, lift(bench.name, 100)), ...[4, 3, 2].map((d) => sess(d, lift(bench.name, 60, { deload: true })))];
+    check('strength: deload sessions do not push normal ones out', liftStrength(bench.name) && liftStrength(bench.name).e, normal);
+    ST.history = [sess(2, lift(bench.name, 60, { deload: true }))];
+    check('strength: a deload alone is no strength evidence', liftStrength(bench.name), null);
+
+    const pick = (test) => Object.keys(LIFT_REL).find((n) => LIFT_REL[n][0] === 'press_h' && n !== db.name && test(LIFT_REL[n][2]));
+    for (const [label, name] of [['cable', pick((q) => q === 'c')], ['target-only', pick((q) => /[KDB]/.test(q))]]) {
+      reset(); CFG.keyLifts = { chest: { w: 60, r: 5 } }; ST.history = [sess(3, lift(name, 20))];
+      const est = liftEstimate(db, 10);
+      check(`seed: ${label}-only history still uses the lift entered at setup`, [!!name, !!est && est.src], [true, null]);
+    }
+    reset(); CFG.keyLifts = { chest: { w: 60, r: 5 } }; ST.history = [sess(3, lift(bench.name, 80))];
+    check('seed: a usable logged lift still replaces the setup lift', liftEstimate(db, 10).src, bench.name);
+
+    reset(); CFG.syncDismiss = { [bench.name]: 50, [db.name]: 20 };
+    startDay('push', [bench]); dset(0); skip(); doCancelWorkout();
+    check('dismissed chip: a cancelled workout keeps it', CFG.syncDismiss[bench.name], 50);
+    startDay('push', [bench, db]); dset(0); skip(); finishWo(); submitFeel('good');
+    check('dismissed chip: cleared once that exercise is logged, others kept', [CFG.syncDismiss[bench.name], CFG.syncDismiss[db.name], JSON.parse(localStorage.getItem('gp_cfg')).syncDismiss[bench.name]], [undefined, 20, undefined]);
+    reset(); CFG.syncDismiss = { [bench.name]: 50 };
+    localStorage.setItem('gp_done', JSON.stringify({ ...sess(0, lift(bench.name, 80)), unit: 'kg' })); settlePendingDone();
+    check('dismissed chip: a parked workout clears it when merged', [ST.history.length, CFG.syncDismiss[bench.name]], [1, undefined]);
+
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); localStorage.removeItem('gp_done'); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
+    return out;
+  }));
+
   // ── Exercise picture URLs. A regenerated picture gets ?v=<rev> so a phone that already
   // cached the old file (cache-first, never renamed) fetches the new one once; every
   // other picture keeps its plain URL so it is not downloaded again.

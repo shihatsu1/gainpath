@@ -1483,6 +1483,11 @@ async function main() {
     check('custom: recreating a deleted name re-derives its records from the new definition', ST.prs['My hang'], undefined);
     delete EXPOOL['My hang']; CFG.customExercises = []; mergeCustomExercises();
 
+    reset(); const pooled = () => Object.values(EXPOOL_BY_MG).flat().map((e) => e.name).sort(); const builtIns = pooled();
+    CFG.customExercises = [{ name: 'Pool probe', mg: 'chest', custom: true, equip: 'other', baseW: 20 }]; mergeCustomExercises(); mergeCustomExercises();
+    check('custom: rebuilding the pool adds each exercise once and keeps every built-in', pooled(), builtIns.concat('Pool probe').sort());
+    CFG.customExercises = []; mergeCustomExercises();
+
     reset(); const plank = Object.values(EXPOOL).find((e) => e.holdSecs); startDay('push', [plank]); ST.sd[0].sets[0].w = 0; dset(0); skip(); finishWo(); submitFeel('good');
     check('PR: the summary words a hold as held time', gid('su-pr').textContent.includes(t('wk_held').replace('{t}', fmt(ST.prs[plank.name].r))), true);
 

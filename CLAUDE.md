@@ -81,7 +81,8 @@ their own phone. Protect existing data first.
   weeks ago (`sessionStartWeight()`): from a related lift logged in the last 28
   days, gap over 15%, with a note and Undo. It only raises (related estimates
   are discounted, so lowering from one is unsafe) and a last rating of 1-2 or 0
-  reps left holds the weight. Nothing is stored until a set is logged.
+  reps left (last non-deload session) holds the weight. Until a set is logged it
+  lives only in the workout in progress (`gp_wip`).
 - **No invented weight rules.** A new number needs research behind it, or is
   put to the user as a choice marked "no evidence".
 - **The rating after each exercise is reps in reserve** (5+ / 3–4 / 1–2 / 0).
@@ -185,8 +186,8 @@ their own phone. Protect existing data first.
   only) for the unstable and combined ones; barbell lifts from that catalogue
   are `'b'` or `'B'` (target only) by the same rule. Related lifts only
   raise a lift (the `syncSuggest()` chip or the pre-fill); otherwise a lift's
-  own history wins. A first Machine chest press uses Simpson 1997 from the
-  bench; it has no `LIFT_REL` entry and never feeds other estimates.
+  own history wins. In estimate mode, with no day-plan weight and a bench strength inside the
+  studied range, a first Machine chest press uses Simpson 1997; it has no `LIFT_REL` entry and never feeds other estimates.
 - **One start weight:** `sessionStartWeight()`; the day editor reads it too.
   A day-plan weight (`wAt`) applies until a session finished later (`fin`) logs
   that exercise; read through `plannedWeight()`, never delete the typed number.

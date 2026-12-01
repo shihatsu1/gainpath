@@ -184,6 +184,12 @@ async function idbInit(){
     Object.keys(IDB_PENDING).forEach(k=>{const v=IDB_PENDING[k];delete IDB_PENDING[k];if(v===null)idbMirrorDelete(k);else idbMirror(k,v);});
   }catch(e){console.warn('[GainPath] IndexedDB unavailable, using localStorage only:',e&&e.message);}
 }
+// A plan weight without a time (old app, old backup) applies once more from now.
+function stampPlans(){
+  let changed=false;const now=Date.now();
+  Object.values(CFG.dayPlan||{}).forEach(plan=>Object.values(plan||{}).forEach(p=>{if(p&&p.w!==undefined&&p.wAt===undefined){p.wAt=now;changed=true;}}));
+  return changed;
+}
 // Preserve the pre-load strings once, verify the durable copy, then change only
 // additive plan timing and derived caches. No await separates verification from saves.
 async function upgrade216(){
@@ -212,10 +218,7 @@ async function upgrade216(){
     const read=await txRun('readonly',(store,done)=>{const r=store.get('pre-2.16.0');r.onsuccess=()=>done(r.result);});
     if(blocked())return false;
     if(!snap||!snap.data||!read||JSON.stringify(snap)!==JSON.stringify(read))return false;
-    let cfgChanged=false;const now=Date.now();
-    Object.values(CFG.dayPlan||{}).forEach(plan=>Object.values(plan||{}).forEach(p=>{
-      if(p&&p.w!==undefined&&p.wAt===undefined){p.wAt=now;cfgChanged=true;}
-    }));
+    const cfgChanged=stampPlans();
     const before=ST.prs;recomputePRs();recomputeBadges();
     const dataChanged=Object.keys(before).length!==Object.keys(ST.prs).length||Object.keys(ST.prs).some(n=>!before[n]||['w','r','date'].some(k=>before[n][k]!==ST.prs[n][k]));
     const cfgOK=!cfgChanged||saveCFG(),dataOK=!dataChanged||saveData();

@@ -1540,6 +1540,10 @@ async function main() {
     check('plan: saving the editor untouched keeps the weight and its time', [CFG.dayPlan.push[bench].w, CFG.dayPlan.push[bench].wAt], [40, at]);
     startDay('push', [EXPOOL[bench]]); dset(0); skip(); finishWo(); const fin = ST.pendingRec.fin; submitFeel('good');
     check('plan: a finished session records when it finished', [typeof fin, ST.history[ST.history.length - 1].fin === fin], ['number', true]);
+    applyBackup({ cfg: { dayPlan: { push: { [bench]: { w: 40 } } } }, history: [] }, false);
+    const restored = CFG.dayPlan.push[bench], stamped = restored.wAt > 0;
+    ST.history = [rec({ fin: Date.now() + 1000 })];
+    check('plan: a restored plan is stamped at once, so the next log expires it', [stamped, plannedWeight({ name: bench, plannedW: restored.w, plannedWAt: restored.wAt }) === undefined], [true, true]);
     const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
     clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
     return out;

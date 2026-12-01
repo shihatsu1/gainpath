@@ -95,7 +95,7 @@ function applyBackup(data,hasPre){
     if(data.history)ST.history=data.history.filter(h=>isPlainObj(h));
     if(data.prs)ST.prs=data.prs;if(data.mw){ST.mw=data.mw;migrateMW();}
     if(data.bw)ST.bw=data.bw.filter(e=>isPlainObj(e));
-    clampHistoryCounters();tidyCFG();syncProgramMeta();migrateDkTz();migrateExNames();mergeCustomExercises();syncBW(true);recomputePRs();recomputeBadges();
+    clampHistoryCounters();tidyCFG();stampPlans();syncProgramMeta();migrateDkTz();migrateExNames();mergeCustomExercises();syncBW(true);recomputePRs();recomputeBadges();
     if(!(saveCFG()&&saveData()))throw new Error('restore could not be stored');
     accentColor();
     try{localStorage.removeItem('gp_restore_pending');}catch(e){}

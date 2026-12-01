@@ -112,10 +112,9 @@ function closeDayEdit(){
 }
 function plannedFor(ex){
   const isBW=ex.note==='bodyweight';
-  const saved=getSavedWeight(ex.name,isBW);
-  const fallback=isBW?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex));
-  const planW=plannedWeight(ex);
-  const w=planW!==undefined?planW:(saved!==undefined?carriedWeight(ex):fallback);
+  // The editor shows the pre-deload weight (a typed plan is deloaded at start); a deload has no pre-fill.
+  const start=sessionStartWeight(ex,false),deload=ST.editMid?ST.deload:CFG.deloadActive;
+  const w=deload&&start.prefill?start.prefill.from:start.w;
   // Same precedence as buildSets(), or the day-edit screen shows a rep target
   // the workout is not going to use.
   const r=ex.plannedR||getSavedReps(ex.name)||CFG.prefReps;

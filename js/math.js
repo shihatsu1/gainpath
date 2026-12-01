@@ -24,13 +24,25 @@ function plannedWeight(ex){
   const expired=ST.history.some(h=>(h.fin!==undefined?h.fin>at:h.dk>day)&&(h.exercises||[]).some(e=>e.name===ex.name&&(e.sets||[]).some(s=>s.done&&s.t!=='w')));
   return expired?undefined:ex.plannedW;
 }
-function sessionStartWeight(ex,deload,machinePrompt){
+function sessionStartWeight(ex,deload){
   const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
   const planW=plannedWeight(ex);
-  let w=planW!==undefined?planW:(machinePrompt?(carriedWeight(ex)||getAIEstimatedWeight(ex)):(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex)))));
+  let w=planW!==undefined?planW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
   const dl=!!deload&&ex.note!=='bodyweight'&&w>0;
   if(dl)w=Math.max(0,Math.round(w*0.7*2)/2);
-  return{w,deload:dl||undefined,firstTime:saved===undefined};
+  const start={w,deload:dl||undefined,firstTime:saved===undefined};
+  if(!deload&&planW===undefined&&LIFT_REL[ex.name]&&ex.note!=='bodyweight'&&!ex.holdSecs){
+    const hist=exHistory(ex.name),last=hist[hist.length-1],normal=hist.filter(s=>!s.deload).slice(-1)[0];
+    const dk=last&&ST.history[last.idx].dk,days=dk?dkDay(dkey(new Date()))-dkDay(dk):0;
+    if(days>=28&&(!normal||normal.exFeel!=='hard'&&normal.exFeel!=='max')){
+      const own=liftStrength(ex.name),est=liftEstimate(ex,estReps(ex),28);
+      if(own&&est&&est.src!==null&&own.e<est.e*.85){
+        const next=snapEstimate(ex,est.w);
+        if(next>w){start.w=next;start.prefill={from:w,src:est.src,weeks:Math.floor(days/7)};}
+      }
+    }
+  }
+  return start;
 }
 function buildSets(ex,savedW){
   const sets=[];const baseW=savedW!==undefined?savedW:defaultW(ex);
@@ -294,8 +306,9 @@ const LB_PER_KG=2.20462;
 // added to the final work set's reps, decayed 1%/week past 4 weeks (floor .85).
 // Body weight on a given day: the latest weigh-in on or before it.
 function bwAt(dk){let w=null;(ST.bw||[]).forEach(e=>{if(!dk||e.dk<=dk)w=e.w;});return w!==null?w:curBW();}
-function liftStrength(name){
-  const hist=exHistory(name).filter(s=>!s.deload).slice(-3);let best=null;
+function liftStrength(name,maxDays){
+  const today=dkDay(dkey(new Date()));
+  const hist=exHistory(name).filter(s=>!s.deload&&(maxDays===undefined||(ST.history[s.idx].dk&&today-dkDay(ST.history[s.idx].dk)<maxDays))).slice(-3);let best=null;
   const rel=LIFT_REL[name],meta=EXPOOL[name];
   const bwFrac=rel&&rel[2]==='w'?rel[4]:0,assist=!!(meta&&meta.note==='assist weight');
   hist.forEach(s=>{
@@ -322,21 +335,21 @@ function stabCurve(refE,from,to){
 // related lift except ex itself. The strongest candidate wins: a logged weight
 // only proves a lower bound on strength, so an under-loaded lift never drags
 // another down. Returns {w,e,src,cross} (w unsnapped) or null.
-function liftEstimate(ex,reps){
+function liftEstimate(ex,reps,maxDays){
   const me=LIFT_REL[ex.name];if(!me||me[2]==='w'||ex.note==='bodyweight'||ex.holdSecs)return null;
   const [fam,ratio,eq,iso]=me;const eqS=eq==='B'?'b':/[kD]/i.test(eq)?'d':eq;
   const fromFam=(f,k,cross)=>{
     let best=null;
     Object.keys(LIFT_REL).forEach(n=>{
       const r=LIFT_REL[n];if(n===ex.name||r[0]!==f||(r[2]==='c'&&eq!=='c')||/[KDB]/.test(r[2]))return;
-      const s=liftStrength(n);if(!s)return;
+      const s=liftStrength(n,maxDays);if(!s)return;
       const refE=s.e/r[1]*k;
       const conf=(eq==='c'?(r[2]==='c'?.85:.75):r[2]==='w'?.85:r[2]===eq?.95:(r[2]==='s'||eq==='s')?.85:.9)*((r[3]?1:0)!==(iso?1:0)?.85:1)*(cross?.85:1);
       const e=refE*ratio*stabCurve(refE,r[2]==='k'?'d':r[2],eqS)*conf;
       if(!best||e>best.e)best={e,src:n,cross};
     });
     if(!best&&!cross){
-      const logged=Object.keys(LIFT_REL).some(n=>{const r=LIFT_REL[n];return r[0]===f&&r[2]!=='w'&&!/[KDB]/.test(r[2])&&(r[2]!=='c'||eq==='c')&&exHistory(n).length;});
+      const logged=Object.keys(LIFT_REL).some(n=>{const r=LIFT_REL[n];return r[0]===f&&r[2]!=='w'&&!/[KDB]/.test(r[2])&&(r[2]!=='c'||eq==='c')&&(maxDays===undefined?exHistory(n).length:!!liftStrength(n,maxDays))&&exHistory(n).some(s=>!s.deload);});
       Object.keys(LIFT_SEED).forEach(key=>{
         const kl=(CFG.keyLifts||{})[key],sd=LIFT_SEED[key];
         const seq=sd[2]||'b';
@@ -499,6 +512,7 @@ function convertUnfinishedWeights(items,from,to){
   const cv=(o,k)=>{if(typeof o[k]==='number')o[k]=Math.round(o[k]*f*10)/10;};
   (items||[]).forEach(it=>{
     (it.sets||[]).forEach(s=>{if(!seen.has(s)){seen.add(s);cv(s,'w');}});
+    if(it.prefill&&!seen.has(it.prefill)){seen.add(it.prefill);cv(it.prefill,'from');}
     const ex=it.ex||it;if(!seen.has(ex)){seen.add(ex);cv(ex,'plannedW');}
   });
 }
@@ -544,7 +558,7 @@ function convertUnitData(from,to){
   const pl={};cvGear(Object.keys(CFG.gymPlates||{}).filter(d=>CFG.gymPlates[d]>0).map(Number),PLATES[to],'pl').forEach(d=>{pl[d]=1;});CFG.gymPlates=pl;
   CFG.gymDumbbells=cvGear(CFG.gymDumbbells||[],DUMBBELLS[to],'db');
   CFG.gymKettlebells=cvGear(CFG.gymKettlebells||[],KETTLEBELLS[to],'kb');
-  if(ST.day){(ST.sd||[]).forEach(it=>{cvSets(it.sets);cvPlan(it.ex);});if(ST.pendingRec){cvExs(ST.pendingRec.exercises);ST.pendingRec.unit=to;}}
+  if(ST.day){(ST.sd||[]).forEach(it=>{cvSets(it.sets);cvPlan(it.ex);if(it.prefill&&!seen.has(it.prefill)){seen.add(it.prefill);it.prefill.from=cv(it.prefill.from);}});if(ST.pendingRec){cvExs(ST.pendingRec.exercises);ST.pendingRec.unit=to;}}
   if(ST.editDay)(ST.editList||[]).forEach(cvPlan);
   CFG.unitMemo=next;CFG.unit=to;return true;
 }

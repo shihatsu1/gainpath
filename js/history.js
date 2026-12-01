@@ -48,6 +48,10 @@ function applySuggest(w){
   }
   item.sugDone=true;renderEx();
 }
+function undoPrefill(){
+  const item=ST.sd[ST.exi];if(!item.prefill||enteredWorkoutItem(item))return;
+  const w=item.prefill.from;delete item.prefill;applySuggest(w);
+}
 function dismissSuggest(){ST.sd[ST.exi].sugDone=true;renderEx();}
 function renderExHistory(name){
   const el=gid('ch-hist');if(!el)return;

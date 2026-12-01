@@ -8,7 +8,9 @@ function repeatLastWorkout(){
 function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
 function newWorkoutItem(ex){
   const start=sessionStartWeight(ex,ST.deload);
-  return{sets:buildSets(ex,start.w),ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+  const item={sets:buildSets(ex,start.w),ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+  if(start.prefill)item.prefill=start.prefill;
+  return item;
 }
 function startDay(k,exList){
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
@@ -87,7 +89,7 @@ function saveMW(skip){
   if(ST.mwCurrent){ST.mwCurrent=mwKey(ST.mwCurrent);ST.mw[ST.mwCurrent]=val;saveData();
     // Rebuilding the sets must not throw away a weight the user planned on the
     // day-edit screen — same precedence startDay() uses.
-    ST.sd.forEach((it,idx)=>{if(mwKey(it.ex.name)!==ST.mwCurrent||enteredWorkoutItem(it))return;const start=sessionStartWeight(it.ex,ST.deload,true);ST.sd[idx].sets=buildSets(it.ex,start.w);it.deload=start.deload;});
+    ST.sd.forEach((it,idx)=>{if(mwKey(it.ex.name)!==ST.mwCurrent||enteredWorkoutItem(it))return;const start=sessionStartWeight(it.ex,ST.deload);ST.sd[idx].sets=buildSets(it.ex,start.w);it.deload=start.deload;if(start.prefill)it.prefill=start.prefill;else delete it.prefill;});
   }
   processMWQueue();
 }
@@ -184,14 +186,17 @@ function renderEx(){
   const exImg=(()=>{const sq=(ex.webp&&!ex.custom?exLoopSeq(imgSlug):'');return '<div class="ex-imgbox'+(imgSeen?' collapsed':'')+(sq?' ex-hasloop':'')+(sq&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(exImgSrc(imgSlug,ex.webp))+'" alt="'+esc(ex.name)+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(ex.custom?1:0)+')">'+(imgSeen?'<button type="button" class="ex-img-toggle" aria-expanded="false" onclick="toggleExImg(this)" aria-label="'+esc(t('aria_ex_img_toggle'))+'"><span class="ex-img-hint" data-open="'+esc(t('ex_img_hide'))+'" data-closed="'+esc(t('ex_img_show'))+'">'+esc(t('ex_img_show'))+'</span></button>':'')+(sq?'<div class="ex-loop" data-seq="'+sq+'" style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+esc(ex.name)+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';})();
   if(!imgSeen){CFG.exImgSeen=(CFG.exImgSeen||[]).concat(imgSlug);saveCFG();}
   let sugHtml='';
-  if(!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&plannedWeight(ex)===undefined){
+  if(item.prefill){
+    sugHtml='<div class="sug-chip"><span>'+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
+  }
+  if(!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&plannedWeight(ex)===undefined){
     const fw=sets.find(s=>s.t!=='w');const brk=fw?breakSuggest(ex,fw.w):null;const sync=fw&&!brk?syncSuggest(ex,fw.w,fw.r):null;const sug=fw&&!brk&&!sync?suggestWeight(ex,fw.w):null;
     if(brk){const bd=ex.machine&&mwBase>0?(+(brk.newW-mwBase).toFixed(1)):brk.newW;sugHtml='<div class="sug-chip"><span><i class="ti ti-player-pause" aria-hidden="true"></i> '+t('break_chip').replace('{n}',brk.weeks).replace('{w}','<strong>'+bd+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+brk.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
     if(sync)sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('sync_chip').replace('{src}',esc(exDisplayName(sync.src))).replace('{w}','<strong>'+sync.newW+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+sync.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSync('+sync.newW+')">'+t('btn_dismiss')+'</button></div>';
     if(sug){const disp=ex.machine&&mwBase>0?(+(sug.newW-mwBase).toFixed(1)):sug.newW;const verb=t({easy:'wk_v_easy',good:'wk_v_good',max:'wk_v_max'}[sug.feel]||'wk_v_adjust');
       sugHtml='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_sug_chip').replace('{verb}',verb).replace('{w}',disp+CFG.unit).replace('{d}',(sug.delta>0?'+':'')+sug.delta)+'</span><button class="db ok" onclick="applySuggest('+sug.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
   }
-  if(!sets.some(s=>s.done||s.m)){
+  if(!item.prefill&&!item.sugDone&&!enteredWorkoutItem(item)){
     const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
     if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
   }
@@ -224,7 +229,7 @@ function showFSW(ex){
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }
-function saveFSW(){const w=parseFloat(gid('fsw-inp').value)||0;if(w>0){ST.sd[ST.exi].sets=buildSets(ST.sd[ST.exi].ex,w).map(s=>({...s,m:true}));ST.sd[ST.exi].wSet=true;}ss('wo');renderEx();}
+function saveFSW(){const w=parseFloat(gid('fsw-inp').value)||0;if(w>0){ST.sd[ST.exi].sets=buildSets(ST.sd[ST.exi].ex,w).map(s=>({...s,m:true}));ST.sd[ST.exi].wSet=true;delete ST.sd[ST.exi].prefill;}ss('wo');renderEx();}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;

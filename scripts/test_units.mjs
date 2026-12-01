@@ -1638,6 +1638,71 @@ async function main() {
     return out;
   }));
 
+  // ── Weight rules 4c: a lift not done for 4+ weeks is pre-filled upward from a fresh related lift.
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, mw: ST.mw, bw: ST.bw, b: ST.badges || {} });
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x; };
+    const sess = (d, ...exercises) => ({ dk: dkey(ago(d)), date: ago(d).toDateString(), day: 'push', cid: ago(d).getTime(), feel: 'good', exercises });
+    const lift = (name, w, r = 8, exFeel = 'good', extra = {}) => ({ name, exFeel, sets: [{ done: true, t: 'x', w, r }], ...extra });
+    const bench = 'Barbell bench press', db = EXPOOL['Dumbbell bench press'];
+    const reset = (history = [], cfg = {}) => {
+      ST.day = null; ST.sd = []; ST.pendingRec = null; ST.prs = {}; ST.mw = {}; ST.bw = []; ST.badges = {}; ST.history = history;
+      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, startingWeights: 'ai', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' }, cfg);
+      clearInProgress(); localStorage.removeItem('gp_done');
+    };
+    const old = (d = 40, w = 10, feel = 'good', src = 3) => [sess(d, lift(db.name, w, 8, feel)), sess(src, lift(bench, 100, 5))];
+    const start = (ex = db) => sessionStartWeight(ex, false);
+
+    reset(old()); const est = liftEstimate(db, 10), want = snapEstimate(db, est.w), carried = carriedWeight(db), r = start();
+    check('prefill: a rarely done lift starts from the fresh related lift', [r.w, r.prefill && r.prefill.from, r.prefill && r.prefill.src, r.prefill && r.prefill.weeks], [want, carried, bench, 5]);
+    check('prefill: the day editor shows the same number', plannedFor(db).w, want);
+    reset(old(27)); check('prefill: not at 27 days', start().prefill, undefined);
+    reset(old(28)); check('prefill: at 28 days', !!start().prefill, true);
+    reset(old(40, 10, 'good', 28)); check('prefill: a source older than 4 weeks is not used', start().prefill, undefined);
+    reset([...old(40, 10, 'good', 3), sess(60, lift(bench, 200, 5))]); check('prefill: the source number comes from the last 4 weeks only', start().w, want);
+    for (const feel of ['hard', 'max']) { reset(old(40, 10, feel)); check(`prefill: last rated ${feel} holds the weight`, [start().w, start().prefill], [carriedWeight(db), undefined]); }
+    reset(old(40, 60)); check('prefill: never lowers', [start().w, start().prefill], [carriedWeight(db), undefined]);
+    const atRatio = (q) => { const decay = Math.max(.85, 1 - Math.max(0, 40 / 7 - 4) * .01); return q * est.e / ((1 + 11.5 / 30) * decay); };
+    reset(old(40, atRatio(.9))); check('prefill: a gap under 15% is left alone', start().prefill, undefined);
+    reset(old(40, atRatio(.8))); check('prefill: a gap over 15% is filled', !!start().prefill, true);
+    reset(old()); check('prefill: not on a deload session', sessionStartWeight(db, true).prefill, undefined);
+    reset(old()); check('prefill: a typed day-plan weight wins', [start({ ...db, plannedW: 12, plannedWAt: Date.now() }).w, start({ ...db, plannedW: 12, plannedWAt: Date.now() }).prefill], [12, undefined]);
+    reset([sess(3, lift(bench, 100, 5))]); check('prefill: never-done lifts are unaffected', start().prefill, undefined);
+    reset([sess(40, lift(db.name, 10))], { keyLifts: { chest: { w: 100, r: 5 } } }); check('prefill: a setup lift is not a source', start().prefill, undefined);
+    const cable = EXPOOL['Cable curl'] || Object.values(EXPOOL).find((e) => LIFT_REL[e.name] && LIFT_REL[e.name][0] === 'curl' && LIFT_REL[e.name][2] === 'c');
+    reset([sess(40, lift(cable.name, 5)), sess(3, lift('Barbell curl', 50, 5))]); check('prefill: cable lifts are included', !!start(cable).prefill, true);
+
+    reset(old(), { warmup: true }); const saved = JSON.stringify(ST.history), ex = { ...db, doWU: true };
+    startDay('push', [ex]); const item = () => ST.sd[0], works = () => item().sets.filter((x) => x.t !== 'w').map((x) => x.w), area = () => gid('ex-area');
+    const note = t('prefill_note').replace('{src}', exDisplayName(bench)).replace('{n}', 5);
+    check('prefill: the workout starts there, with one note and Undo', [works()[0], area().textContent.includes(note), area().querySelectorAll('.sug-chip').length, !!area().querySelector('[data-act="undo-prefill"]')], [want, true, 1, true]);
+    check('prefill: it survives a reload and stores nothing', [!!JSON.parse(localStorage.getItem('gp_wip')).sd[0].prefill, JSON.stringify(ST.history) === saved], [true, true]);
+    const oldWarm = buildSets(ex, carried).filter((x) => x.t === 'w').map((x) => x.w);
+    area().querySelector('[data-act="undo-prefill"]').click();
+    check('prefill: Undo restores weight and warm-ups, and no other chip appears', [works().every((w) => w === carried), item().sets.filter((x) => x.t === 'w').map((x) => x.w), item().prefill, area().querySelectorAll('.sug-chip').length, enteredWorkoutItem(item())], [true, oldWarm, undefined, 0, true]);
+    clearInProgress(); reset(old()); startDay('push', [db]); dset(0); skip(); renderEx();
+    check('prefill: no Undo once a set is logged', !!area().querySelector('[data-act="undo-prefill"]'), false);
+    const parked = [{ ex: { name: db.name }, sets: [], prefill: { from: 10, src: bench, weeks: 5 } }]; convertUnfinishedWeights(parked, 'kg', 'lbs');
+    check('prefill: the Undo weight follows a unit change', parked[0].prefill.from, 22);
+
+    reset(old(), { deloadActive: true }); check('prefill: a pending deload leaves the day editor at the normal weight', plannedFor(db).w, carriedWeight(db));
+    reset([sess(3, lift(db.name, 20))], { deloadActive: true }); check('deload: the day editor never shows (or re-plans) the reduced number', plannedFor(db).w, 20);
+    reset([sess(3, lift(db.name, 20, 8, 'easy'))]); startDay('push', [db]); updSet(0, 22); renderEx();
+    check('chips: editing a weight does not hide the suggestion', gid('ex-area').querySelectorAll('.sug-chip').length, 1);
+    const mach = EXPOOL['Machine chest press'];
+    reset([sess(3, lift(bench, 80))], { startingWeights: 'defaults' }); startDay('push', [mach]); gid('mw-inp').value = ''; saveMW(true);
+    check('machine setup: program-defaults mode still starts at the default', ST.sd[0].sets[0].w, defaultW(mach));
+    reset([], { keyLifts: { chest: { w: 80, r: 8 } } }); const seeded = getAIEstimatedWeight(db);
+    reset([sess(3, lift(bench, 40, 8, 'good', { deload: true }))], { keyLifts: { chest: { w: 80, r: 8 } } });
+    check('seed: a deload-only history keeps the setup lift', getAIEstimatedWeight(db), seeded);
+
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
+    return out;
+  }));
+
   // ── Exercise picture URLs. A regenerated picture gets ?v=<rev> so a phone that already
   // cached the old file (cache-first, never renamed) fetches the new one once; every
   // other picture keeps its plain URL so it is not downloaded again.

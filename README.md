@@ -12,7 +12,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 
 ## ✨ What's new in v2.16.0
 
-- **Better starting weights.** A lift you have not done for 4 weeks or more can start higher, based on recent related lifts, with Undo. A first Machine chest press starts from your bench press.
+- **Better starting weights.** A lift you have not done for 4 weeks or more can start higher, based on recent related lifts, with Undo. A first Machine chest press can start from your bench press.
 - **Your numbers stay current.** Sets you typed or logged survive mid-workout edits, a day-plan weight lasts until you next log that exercise, and records follow your history.
 
 ## Features

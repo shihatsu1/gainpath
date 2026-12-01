@@ -187,7 +187,7 @@ function renderEx(){
   if(!imgSeen){CFG.exImgSeen=(CFG.exImgSeen||[]).concat(imgSlug);saveCFG();}
   let sugHtml='';
   if(item.prefill){
-    sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
+    sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" style="padding:4px 8px" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
   }
   if(!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&plannedWeight(ex)===undefined){
     const fw=sets.find(s=>s.t!=='w');const brk=fw?breakSuggest(ex,fw.w):null;const sync=fw&&!brk?syncSuggest(ex,fw.w,fw.r):null;const sug=fw&&!brk&&!sync?suggestWeight(ex,fw.w):null;

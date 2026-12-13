@@ -950,7 +950,7 @@ russian-twist,Bodyweight Russian twist,core,bodyweight,carry/twist,a,false,100,p
 windshield-wiper,Windshield wiper,core,bodyweight,carry/twist,a,false,100,pending,,40542,1774,887,,0-587;589-1186;1189-1774,,,,,,
 dumbbell-feet-down-russian-twist,Dumbbell feet-down Russian twist,core,dumbbell,carry/twist,a,false,100,pending,,57016,1774,887,,0-590;593-1183;1185-1774,,,,,,
 dumbbell-long-lever-russian-twist,Dumbbell long-lever Russian twist,core,dumbbell,carry/twist,a,false,100,pending,,56206,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-russian-twist,Dumbbell Russian twist,core,dumbbell,carry/twist,a,false,100,in review,sheet12,62966,1774,887,,0-592;594-1181;1183-1774,,,,,,redo passes Claude review; waiting for the user
+dumbbell-russian-twist,Dumbbell Russian twist,core,dumbbell,carry/twist,a,false,100,approved,sheet12,62966,1774,887,,0-592;594-1181;1183-1774,,,86282,,,redo passes; user approved
 farmers-carry,Dumbbell farmer walk,forearms,dumbbell,carry/twist,a,false,100,pending,,38930,1774,887,,0-585;587-1181;1183-1774,,,,,,
 kettlebell-farmers-carry,Kettlebell farmers carry,forearms,kettlebell,carry/twist,a,false,100,pending,,48096,1774,887,,0-589;592-1180;1183-1774,,,,,,
 kettlebell-farmers-march,Kettlebell farmers march,core,kettlebell,carry/twist,a,false,101,pending,,49172,1774,887,,0-592;594-1183;1185-1774,,,,,,

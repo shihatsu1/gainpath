@@ -37,7 +37,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 
 **During a workout**
 - One-tap set logging, with thumb-sized steppers to adjust the weight; plate calculator and delete sit behind each set's "…" button.
-- The exercise picture plays one pose at a time as a short loop the first time and folds to a strip afterwards, so the sets stay on screen; tap its button to see all three poses side by side.
+- Exercise pictures start expanded and fold to a strip on later views, so the sets stay on screen. When expanded, four lifts play a 12-frame demo, pictures with evenly spaced panels can loop through their poses, and pictures with uneven panels stay still. Tap the loop button to see all three poses side by side. With reduced motion on they stay still; the four demos keep the button for all three poses.
 - Rest timer with sound, vibration, form tips and a preview of the next set.
 - Hold timers for planks and carries, drop sets, notes that remind you next time, and a keep-screen-awake option.
 

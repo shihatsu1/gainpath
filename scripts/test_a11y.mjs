@@ -118,7 +118,8 @@ async function chartFailTests(engine, tag) {
   const { browser, page, errors } = await boot(engine);
   let block = true;
   await page.route('**/vendor/chart-*.js', (r) => (block ? r.abort() : r.continue()));
-  await page.evaluate(() => { ST.bw = [{ dk: '2026-11-01', w: 80 }, { dk: '2026-11-08', w: 79 }, { dk: '2026-11-14', w: 78.5 }]; stab('ch'); chSeg('body'); });
+  // Dates relative to today: fixed ones age out of the chart's 30-day window and leave nothing to draw.
+  await page.evaluate(() => { const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; ST.bw = [{ dk: ago(20), w: 80 }, { dk: ago(13), w: 79 }, { dk: ago(7), w: 78.5 }]; stab('ch'); chSeg('body'); });
   await page.waitForFunction(() => /couldn.t load/i.test(gid('bw-one').innerText), null, { timeout: 8000 });
   const failed = await page.evaluate(() => ({ text: gid('bw-one').innerText, canvas: getComputedStyle(gid('bw-cv')).display }));
   check(`${tag} GP-10: a blocked chart library shows a message, the latest and best values and Retry`, failed.canvas === 'none' && /78\.5/.test(failed.text) && /80/.test(failed.text) && /try again/i.test(failed.text), failed);

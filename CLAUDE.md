@@ -246,6 +246,15 @@ their own phone. Protect existing data first.
   The expanded picture loops one panel at a time from `EX_LOOP` (`c` = 1-2-3-2,
   `a` = 1-2-1-3, default 1-2-3; `EX_LOOP_OFF` = still strip); a new picture
   needs its panels at exact thirds and, if it returns to the start, a `c` entry.
+  **12-frame animations** (replacing the step loop, lift by lift): add a slug to
+  `EX_ANIM` only after the user approves it; the file is
+  `images/exercises/anim/<slug>.webp` (12 frames of 296x444 in one row, about
+  100 KB, hard cuts, 200 ms each, never precached). A failed lift keeps its
+  current picture. Make it as one 12-pose sheet from a single image request
+  (frame by frame, short strips and RIFE failed), assemble with
+  `scripts/anim/pilot.py`, then check every frame by eye: order of the movement,
+  hands and equipment, planted feet (`pin`), loop seam. Do not move a
+  three-panel original without asking; its place is `archive/exercise-panels/`.
 - **Generating images** costs money: `scripts/gen_exercise_image.py` (Gemini,
   ~$0.14/image, shared prepaid key) — ask before batch runs, pass approved
   images as references, write corrections as explicit geometry, log spend.

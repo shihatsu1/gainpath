@@ -102,20 +102,26 @@ body{background:var(--page-bg);min-height:100vh;display:flex;justify-content:cen
 .screen{display:none}.screen.active{display:block;animation:screen-in .16s ease-out}
 @keyframes screen-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pr-stamp{from{opacity:0;transform:rotate(-1.5deg) scale(1.35)}to{opacity:1;transform:rotate(-1.5deg) scale(1)}}
-@media (prefers-reduced-motion:reduce){.screen.active,.pr-stamp{animation:none !important}.ex-loop,.ex-loop-toggle{display:none !important}.ex-imgbox.ex-hasloop .ex-img{display:block !important}}
-.ex-loop,.ex-loop-toggle{display:none}
+.ex-loop{display:none;height:240px;aspect-ratio:591/887;margin:0 auto;border-radius:10px;background-color:var(--bg2);background-size:300% 100%;background-repeat:no-repeat;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
+.ex-loop-toggle{display:none}
 .ex-imgbox.ex-hasloop:not(.collapsed):not(.ex-flat) .ex-img{display:none}
-.ex-imgbox.ex-hasloop:not(.collapsed):not(.ex-flat) .ex-loop{display:block;height:240px;aspect-ratio:591/887;margin:0 auto;border-radius:10px;background-color:var(--bg2);background-size:300% 100%;background-repeat:no-repeat;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
+.ex-imgbox.ex-hasloop:not(.collapsed):not(.ex-flat) .ex-loop{display:block}
 .ex-loop[data-seq=p]{animation-name:exl-p;animation-duration:1.8s}
 .ex-loop[data-seq=c]{animation-name:exl-c;animation-duration:2.4s}
 .ex-loop[data-seq=a]{animation-name:exl-a;animation-duration:2.4s}
+.ex-loop[data-seq=n]{aspect-ratio:2/3;background-size:1200% 100%;animation:exl-n 2.4s steps(12,jump-none) infinite}
 @keyframes exl-p{0%{background-position:0 0}33.34%{background-position:50% 0}66.67%{background-position:100% 0}}
 @keyframes exl-c{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:100% 0}75%{background-position:50% 0}}
 @keyframes exl-a{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:0 0}75%{background-position:100% 0}}
+@keyframes exl-n{from{background-position:0 0}to{background-position:100% 0}}
 .ex-imgbox.ex-hasloop:not(.collapsed) .ex-loop-toggle{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:rgba(12,21,18,.78);color:var(--txt);cursor:pointer}
 .ex-loop-toggle .ex-ico-play{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-strip{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-play{display:block}
+@media (prefers-reduced-motion:reduce){
+  .screen.active,.pr-stamp{animation:none !important}.ex-loop,.ex-loop-toggle{display:none !important}.ex-imgbox.ex-hasloop .ex-img{display:block !important}
+  .ex-imgbox.ex-anim:not(.collapsed):not(.ex-flat) .ex-img{display:none !important}.ex-imgbox.ex-anim:not(.collapsed):not(.ex-flat) .ex-loop{display:block !important;animation:none;background-position:0 0}.ex-imgbox.ex-anim:not(.collapsed) .ex-loop-toggle{display:flex !important}
+}
 
 /* Display type & numerals — the "handwritten entries" of the logbook */
 .bp,.bs,.cal-tit,.tt,#wo-tit,#de-tit,#sw-tit,#se-tit,#ef-name,#mw-title,#r-en,#exinfo-name{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:-.01em}

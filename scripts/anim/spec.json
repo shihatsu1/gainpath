@@ -1,0 +1,217 @@
+{
+ "exercises": [
+  {
+   "slug": "flat-barbell-bench-press",
+   "keys": {
+    "A": 1,
+    "B": 2
+   },
+   "constant": "Flat bench, barbell with one plate per side, both hands gripping the bar at the same width. Head, upper back and hips stay on the bench. Both feet flat on the floor and unmoved.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "B",
+     "between": [
+      "ab1",
+      "ab2",
+      "ab3",
+      "ab4"
+     ],
+     "move": "The bar is lowered from arms straight above the shoulders to the mid chest. The elbows bend and travel down and slightly toward the hips, forearms stay vertical under the bar, and the bar moves in a gentle diagonal toward the lower chest. The bar and plates stay level and the same size."
+    }
+   ],
+   "sequence": [
+    "A",
+    "ab1",
+    "ab2",
+    "ab3",
+    "ab4",
+    "B",
+    "B",
+    "ab4",
+    "ab3",
+    "ab2",
+    "ab1",
+    "A"
+   ]
+  },
+  {
+   "slug": "dumbbell-bicep-curl",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Standing man, one hex dumbbell in each hand. Upper arms stay against the sides and elbows stay at the same point. Torso upright and still, feet unmoved. Only the forearms rotate at the elbows.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "B",
+     "between": [
+      "ab1",
+      "ab2"
+     ],
+     "move": "Both forearms rotate up from hanging straight down to about horizontal."
+    },
+    {
+     "from": "B",
+     "to": "C",
+     "between": [
+      "bc1",
+      "bc2"
+     ],
+     "move": "Both forearms rotate up from about horizontal to the dumbbells near the front of the shoulders."
+    }
+   ],
+   "sequence": [
+    "A",
+    "ab1",
+    "ab2",
+    "B",
+    "bc1",
+    "bc2",
+    "C",
+    "bc2",
+    "bc1",
+    "B",
+    "ab2",
+    "ab1"
+   ]
+  },
+  {
+   "slug": "romanian-deadlift",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Barbell with one plate per side held by both hands with straight arms. Feet flat and unmoved. Knees only softly bent. Back stays flat and straight, neck in line with the back.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "B",
+     "between": [
+      "ab1",
+      "ab2"
+     ],
+     "move": "The hips travel backward and the straight back tips forward; the bar slides down close along the front of the thighs."
+    },
+    {
+     "from": "B",
+     "to": "C",
+     "between": [
+      "bc1",
+      "bc2"
+     ],
+     "move": "The hips travel further back and the straight back tips further toward horizontal; the bar slides down close to the legs from just above the knees to just below them."
+    }
+   ],
+   "sequence": [
+    "A",
+    "ab1",
+    "ab2",
+    "B",
+    "bc1",
+    "bc2",
+    "C",
+    "bc2",
+    "bc1",
+    "B",
+    "ab2",
+    "ab1"
+   ],
+   "pin": [
+    60,
+    805,
+    420,
+    875
+   ]
+  },
+  {
+   "slug": "dumbbell-russian-twist",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Seated man seen from the front, one hex dumbbell held with both hands. Hips, knees and feet stay exactly still with feet together just off the floor. Two arms, two hands on the dumbbell.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "B",
+     "between": [
+      "ab1",
+      "ab2"
+     ],
+     "move": "The shoulders, chest, arms and head rotate together from facing the camera toward the side shown in Image 2, carrying the dumbbell beside the hip."
+    },
+    {
+     "from": "A",
+     "to": "C",
+     "between": [
+      "ac1",
+      "ac2"
+     ],
+     "move": "The shoulders, chest, arms and head rotate together from facing the camera toward the side shown in Image 2, carrying the dumbbell beside the other hip."
+    }
+   ],
+   "sequence": [
+    "A",
+    "ab1",
+    "ab2",
+    "B",
+    "ab2",
+    "ab1",
+    "A",
+    "ac1",
+    "ac2",
+    "C",
+    "ac2",
+    "ac1"
+   ]
+  },
+  {
+   "slug": "leg-press",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Angled leg press machine. The frame and rails never move. Back and hips stay on the pad, hands stay on the side handles, both feet stay flat on the foot platform at the same place on it.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "B",
+     "between": [
+      "ab1",
+      "ab2"
+     ],
+     "move": "The legs extend and the platform with its weight plates slides up along the rails at the same angle; knees track in line with the feet."
+    },
+    {
+     "from": "B",
+     "to": "C",
+     "between": [
+      "bc1",
+      "bc2"
+     ],
+     "move": "The legs extend further, to nearly straight with the knees not locked, and the platform with its weight plates slides further up along the rails."
+    }
+   ],
+   "sequence": [
+    "A",
+    "ab1",
+    "ab2",
+    "B",
+    "bc1",
+    "bc2",
+    "C",
+    "bc2",
+    "bc1",
+    "B",
+    "ab2",
+    "ab1"
+   ]
+  }
+ ]
+}

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- The bench press, dumbbell curl, Romanian deadlift and leg press now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
+
+### Fixed
+- Exercise pictures with uneven panels now show a still strip so the loop no longer cuts through the poses.
+
 ## [2.16.0] - 2026-12-01
 
 ### Changed

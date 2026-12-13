@@ -1736,15 +1736,14 @@ async function main() {
     pic('picture urls: every listed slug is a built-in exercise picture', u.orphans, []);
   }
 
-  // ── Picture loop. The expanded exercise picture plays one panel at a time on a CSS loop
-  // (no extra files). p = 1-2-3, c = 1-2-3-2, a = 1-2-1-3; p is the default and only the
-  // c and a slugs are listed. A tap on the picture switches back to the three-pose strip.
+  // ── Picture loop. Approved sprites play 12 frames. The strip loops use p = 1-2-3,
+  // c = 1-2-3-2, a = 1-2-1-3; uneven panels stay still.
   {
     const L = await page.evaluate(() => {
       const own = new Set(Object.keys(EXPOOL).filter((n) => !EXPOOL[n].custom).map((n) => exSlug(EX_OLD_NAME[n] || n)));
       const listed = typeof EX_LOOP === 'object' ? Object.keys(EX_LOOP) : [];
-      const ex = EXPOOL['Barbell bench press'], slug = exSlug(EX_OLD_NAME[ex.name] || ex.name);
-      const build = () => { ST.day = 'push'; ST.exi = 0; ST.sd = [{ ex: { ...ex }, sets: [{ w: 60, r: 8, t: 'x', done: false }], sugDone: true }]; CFG.exImgSeen = []; renderEx(); };
+      const ex = EXPOOL['Barbell squat'], slug = exSlug(EX_OLD_NAME[ex.name] || ex.name);
+      const build = (lift = ex) => { ST.day = 'push'; ST.exi = 0; ST.sd = [{ ex: { ...lift }, sets: [{ w: 60, r: 8, t: 'x', done: false }], sugDone: true }]; CFG.exImgSeen = []; renderEx(); };
       build();
       const box = document.querySelector('#ex-area .ex-imgbox'), loop = box && box.querySelector('.ex-loop');
       const info = {
@@ -1760,6 +1759,9 @@ async function main() {
       CFG.exImgSeen = [];
       const cust = { ...ex, name: 'My custom move', custom: true, webp: false }; ST.sd = [{ ex: cust, sets: [{ w: 1, r: 1, t: 'x', done: false }], sugDone: true }]; renderEx();
       info.customHasLoop = !!document.querySelector('#ex-area .ex-loop');
+      build(EXPOOL['Machine overhand overhead press']);
+      info.offHasLoop = !!document.querySelector('#ex-area .ex-loop');
+      build(EXPOOL['Barbell bench press']);
       return info;
     });
     const lp = (name, actual, expected) => results.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
@@ -1768,9 +1770,13 @@ async function main() {
     lp('loop: the c and a lists are long enough to be real (>300)', L.n > 300, true);
     lp('loop: an expanded built-in picture has a loop panel with its sequence', [L.hasLoop, L.seq === L.want], [true, true]);
     lp('loop: the loop animates (animation-name set)', /^exl-[pca]$/.test(L.anim || ''), true);
-    lp('loop: the loop panel draws the exercise picture', /images\/exercises\//.test(L.bg || ''), true);
+    lp('loop: the loop panel draws the usual three-panel picture', /images\/exercises\/barbell-back-squat\.webp/.test(L.bg || ''), true);
     lp('loop: one labelled toggle, switches to the strip, is remembered next render, and switches back', [L.toggles, L.labelled, L.afterToggle, L.persists, L.back], [1, true, true, true, true]);
     lp('loop: a custom exercise has no loop', L.customHasLoop, false);
+    lp('loop: Machine overhand overhead press has no loop', L.offHasLoop, false);
+    const sprite = page.locator('#ex-area .ex-loop[data-seq="n"]');
+    const spriteStyle = await sprite.getAttribute('style', { timeout: 3000 }).catch(() => '');
+    lp('loop: bench press plays the approved sprite', /images\/exercises\/anim\/flat-barbell-bench-press\.webp["']?\)/.test(spriteStyle || ''), true);
   }
 
   // ── Translations. Every language has every key, placeholders ({n}, {w}…) match,

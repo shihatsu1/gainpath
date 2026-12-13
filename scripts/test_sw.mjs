@@ -112,13 +112,15 @@ async function run(engine, tag) {
     const c = await caches.open('gainpath-img-v1');
     await c.put('/images/exercises/barbell-reverse-curl.webp', new Response('old-picture'));
     const plain = await (await fetch('images/exercises/barbell-reverse-curl.webp')).text();
-    const loaded = await load(exImgSrc('barbell-reverse-curl', true));
+    const anim = '/images/exercises/anim/flat-barbell-bench-press.webp';
+    const [loaded, animLoaded] = await Promise.all([load(exImgSrc('barbell-reverse-curl', true)), load(anim)]);
     const list = async () => (await c.keys()).map((k) => new URL(k.url).pathname + new URL(k.url).search);
     let keys = await list();
-    for (let i = 0; i < 30 && !keys.some((k) => k.endsWith('?v=1')); i++) { await new Promise((r) => setTimeout(r, 100)); keys = await list(); } // the worker stores the copy after answering
-    return { plain, loaded, keys, src: exImgSrc('barbell-reverse-curl', true) };
+    for (let i = 0; i < 30 && (!keys.some((k) => k.endsWith('?v=1')) || !keys.includes(anim)); i++) { await new Promise((r) => setTimeout(r, 100)); keys = await list(); } // the worker stores the copy after answering
+    return { plain, loaded, keys, src: exImgSrc('barbell-reverse-curl', true), anim, animLoaded };
   });
   check(`${tag} sw pictures: a versioned url skips the stale cached copy and is stored under its own key`, rev.plain === 'old-picture' && rev.loaded === 'ok' && rev.keys.includes('/images/exercises/barbell-reverse-curl.webp?v=1'), rev);
+  check(`${tag} sw pictures: the sprite is cached on demand in the image cache`, !inst.urls.includes(rev.anim) && rev.animLoaded === 'ok' && rev.keys.includes(rev.anim), rev);
   check(`${tag} sw update: the workout in progress is untouched`, await page.evaluate(() => ST.day === 'push' && ST.sd.length === 1 && ST.sd[0].sets[0].w === 60));
   const wipSaved = await page.evaluate(() => !!localStorage.getItem('gp_wip'));
   await page.evaluate(() => { finishWo(); submitFeel('good'); });

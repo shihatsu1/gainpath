@@ -12,6 +12,25 @@ from PIL import Image, ImageChops, ImageDraw
 ROOT = Path(__file__).resolve().parents[1] / ".gen/anim-pilot"
 
 
+def find_rows(image):
+    """Top, the drawn grid lines and the bottom, from full width lines that differ from the paper."""
+    gray = image.convert("L")
+    paper = gray.getpixel((12, 12))
+    mask = gray.point(lambda v: 255 if abs(v - paper) > 12 else 0)
+    share = list(mask.resize((1, gray.height), Image.Resampling.BOX).getdata())
+    edges = [0]
+    for y, value in enumerate(share):
+        if value > 230 and 200 < y < gray.height - 60 and y - edges[-1] > 200:
+            edges.append(y)
+    height = sorted(b - a for a, b in zip(edges, edges[1:]))
+    if len(edges) == 4:
+        # A fourth line closes the third row; anything below it is blank paper.
+        return edges
+    if len(edges) == 3:
+        return edges + [min(gray.height, edges[-1] + max(height))]
+    raise SystemExit(f"could not find the grid lines: {edges}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("slug")
@@ -25,7 +44,7 @@ def main():
     image = Image.open(original).convert("RGB")
     paper = image.getpixel((12, 12))
     if args.rows:
-        edges = [int(value) for value in args.rows.split(",")]
+        edges = find_rows(image) if args.rows == "auto" else [int(value) for value in args.rows.split(",")]
         spans = list(zip(edges, edges[1:]))
         height = max(bottom - top for top, bottom in spans)
         grid = Image.new("RGB", (image.width, height * len(spans)), paper)

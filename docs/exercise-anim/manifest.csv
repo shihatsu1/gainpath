@@ -56,22 +56,22 @@ landmine-concentration-curl,Landmine concentration curl,biceps,other,curl,c,fals
 plate-bicep-curl,Plate bicep curl,biceps,other,curl,c,false,6,approved,sheet12,51366,1774,887,,0-592;594-1182;1185-1774,,,75768,,,passes
 kettlebell-wrist-curl,Kettlebell wrist curl,forearms,kettlebell,wrist,c,false,6,approved,sheet12,64172,1774,887,,0-592;594-1184;1186-1774,,,100236,,,passes
 kettlebell-wrist-extension,Kettlebell wrist extension,forearms,kettlebell,wrist,c,false,6,approved,sheet12,57974,1774,887,,0-589;591-1184;1186-1774,,,88744,,,passes
-barbell-skull-crusher,Barbell skull crusher,triceps,barbell,extension,c,false,7,pending,,67910,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-overhead-ez-bar-tricep-extension,EZ bar overhead tricep extension,triceps,barbell,extension,c,false,7,pending,,52290,1774,887,,0-589;591-1181;1183-1774,,,,,,
-clamshells,Clamshells,abductors,bodyweight,extension,c,false,7,pending,,46250,1774,887,1,0-592;594-1180;1183-1774,,,,,,
-standing-hip-abduction,Bodyweight hip abduction,abductors,bodyweight,extension,c,false,7,pending,,63054,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-cable-v-bar-pushdown,Machine cable V-bar pushdown,triceps,cable,extension,c,false,7,pending,,64676,1774,887,,0-592;594-1183;1185-1774,,,,,,
-side-lying-dumbbell-hip-adduction,Side-lying dumbbell hip adduction,adductors,dumbbell,extension,c,false,7,pending,,49680,1774,887,,0-589;591-1182;1184-1774,,,,,,
-single-arm-dumbbell-overhead-tricep-extension,Dumbbell single-arm overhead tricep extension,triceps,dumbbell,extension,c,false,7,pending,,66418,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-single-arm-tricep-kickback,Dumbbell tricep kickback,triceps,dumbbell,extension,c,false,7,pending,,54098,1774,887,1,0-598;598-1190;1190-1774,divider_unknown,,,,,
-kettlebell-overhead-tricep-extension,Kettlebell overhead tricep extension,triceps,kettlebell,extension,c,false,8,pending,,38552,1774,887,,0-589;591-1181;1184-1774,,,,,,
-kettlebell-shoulder-extension,Kettlebell shoulder extension,rear_delts,kettlebell,extension,c,false,8,pending,,54104,1774,887,,0-591;593-1183;1185-1774,,,,,,
-kettlebell-single-arm-shoulder-extension,Kettlebell single-arm shoulder extension,rear_delts,kettlebell,extension,c,false,8,pending,,51642,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-skull-crusher,Kettlebell skull crusher,triceps,kettlebell,extension,c,false,8,pending,,43880,1774,887,,0-590;593-1181;1183-1774,,,,,,
-kettlebell-standing-tricep-extension,Kettlebell standing tricep extension,triceps,kettlebell,extension,c,false,8,pending,,41164,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-tate-press,Kettlebell Tate press,triceps,kettlebell,extension,c,false,8,pending,,60548,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-abduction,Machine hip abduction,abductors,machine,extension,c,false,8,pending,,85106,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-adduction,Machine hip adduction,adductors,machine,extension,c,false,8,pending,,83742,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+barbell-skull-crusher,Barbell skull crusher,triceps,barbell,extension,c,false,7,approved,sheet12,67910,1774,887,1,0-592;594-1181;1183-1774,,,115938,,,passes; prompt reworded after a safety refusal
+overhead-ez-bar-tricep-extension,EZ bar overhead tricep extension,triceps,barbell,extension,c,false,7,approved,sheet12,52290,1774,887,,0-589;591-1181;1183-1774,,,84344,,,passes
+clamshells,Clamshells,abductors,bodyweight,extension,c,false,7,approved,sheet12,46250,1774,887,1,0-592;594-1180;1183-1774,,,64212,,,passes
+standing-hip-abduction,Bodyweight hip abduction,abductors,bodyweight,extension,c,false,7,approved,sheet12,63054,1774,887,1,0-592;594-1181;1183-1774,,,95810,,,passes
+machine-cable-v-bar-pushdown,Machine cable V-bar pushdown,triceps,cable,extension,c,false,7,approved,sheet12,64676,1774,887,,0-592;594-1183;1185-1774,,,101348,,,passes
+side-lying-dumbbell-hip-adduction,Side-lying dumbbell hip adduction,adductors,dumbbell,extension,c,false,7,approved,sheet12,49680,1774,887,,0-589;591-1182;1184-1774,,,70426,,,passes
+single-arm-dumbbell-overhead-tricep-extension,Dumbbell single-arm overhead tricep extension,triceps,dumbbell,extension,c,false,7,approved,sheet12,66418,1774,887,1,0-589;591-1181;1183-1774,,,100314,,,passes
+single-arm-tricep-kickback,Dumbbell tricep kickback,triceps,dumbbell,extension,c,false,7,approved,sheet12,54098,1774,887,1,0-598;598-1190;1190-1774,divider_unknown,,85420,,,passes
+kettlebell-overhead-tricep-extension,Kettlebell overhead tricep extension,triceps,kettlebell,extension,c,false,8,approved,sheet12,38552,1774,887,,0-589;591-1181;1184-1774,,,59718,,,passes
+kettlebell-shoulder-extension,Kettlebell shoulder extension,rear_delts,kettlebell,extension,c,false,8,approved,sheet12,54104,1774,887,,0-591;593-1183;1185-1774,,,81136,,,passes
+kettlebell-single-arm-shoulder-extension,Kettlebell single-arm shoulder extension,rear_delts,kettlebell,extension,c,false,8,approved,sheet12,51642,1774,887,,0-592;594-1181;1183-1774,,,80534,,,passes
+kettlebell-skull-crusher,Kettlebell skull crusher,triceps,kettlebell,extension,c,false,8,approved,sheet12,43880,1774,887,,0-590;593-1181;1183-1774,,,70506,,,passes
+kettlebell-standing-tricep-extension,Kettlebell standing tricep extension,triceps,kettlebell,extension,c,false,8,approved,sheet12,41164,1774,887,,0-592;594-1181;1183-1774,,,53186,,,passes
+kettlebell-tate-press,Kettlebell Tate press,triceps,kettlebell,extension,c,false,8,approved,sheet12,60548,1774,887,,0-592;594-1181;1183-1774,,,86146,,,passes
+machine-abduction,Machine hip abduction,abductors,machine,extension,c,false,8,approved,sheet12,85106,1774,887,1,0-592;594-1181;1183-1774,,,134504,,,passes; locked on the machine top
+machine-adduction,Machine hip adduction,adductors,machine,extension,c,false,8,approved,sheet12,83742,1774,887,1,0-592;594-1181;1183-1774,,,132246,,,passes; locked on the machine top
 machine-hip-and-glute-abduction,Machine hip and glute abduction,abductors,machine,extension,c,false,9,pending,,75876,1774,887,,0-589;593-1179;1183-1774,,,,,,
 machine-hip-and-glute-adduction,Machine hip and glute adduction,adductors,machine,extension,c,false,9,pending,,79134,1774,887,,0-589;593-1183;1185-1774,,,,,,
 machine-hip-and-glute-kickback,Machine hip and glute kickback,glutes,machine,extension,c,false,9,pending,,72342,1774,887,,0-589;592-1180;1183-1774,,,,,,

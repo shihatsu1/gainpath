@@ -109,66 +109,66 @@ plate-loaded-standing-calf-raise,Machine plate-loaded calf raise,calves,machine,
 smith-machine-seated-calf-raise,Smith machine seated calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,84148,1774,887,,0-592;594-1181;1184-1774,,,119882,,,passes
 smith-machine-standing-calf-raise,Smith machine calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,102182,1774,887,1,0-592;594-1181;1183-1774,,,134672,,,passes
 landmine-calf-raise,Landmine calf raise,calves,other,calf raise,c,false,12,approved,sheet12,51130,1774,887,,0-598;601-1173;1175-1774,,,75362,,,passes
-kettlebell-pullover,Kettlebell pullover,back,kettlebell,pulldown/pull-up,c,false,13,pending,,41508,1774,887,,0-589;592-1181;1183-1774,,,,,,
-kettlebell-single-arm-pullover,Kettlebell single-arm pullover,back,kettlebell,pulldown/pull-up,c,false,13,pending,,38470,1774,887,,0-589;593-1181;1184-1774,,,,,,
-machine-pullover,Machine pullover,back,machine,pulldown/pull-up,c,false,13,pending,,104934,1774,887,1,0-589;592-1181;1183-1774,,,,,,
-single-arm-cable-fly,Cable standing single-arm chest fly,chest,cable,fly,c,false,13,pending,,72840,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-kettlebell-pec-fly,Kettlebell pec fly,chest,kettlebell,fly,c,false,13,pending,,42986,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-chest-fly,Kettlebell single-arm chest fly,chest,kettlebell,fly,c,false,13,pending,,54380,1774,887,,0-589;591-1181;1184-1774,,,,,,
-kettlebell-single-arm-floor-fly,Kettlebell single-arm floor fly,chest,kettlebell,fly,c,false,13,pending,,51882,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-single-arm-rear-delt-fly,Kettlebell single-arm rear delt fly,rear_delts,kettlebell,fly,c,false,13,pending,,61064,1774,887,,0-589;593-1183;1185-1774,,,,,,
-machine-bent-arm-pec-fly,Machine bent-arm pec fly,chest,machine,fly,c,false,13,pending,,70352,1774,887,,0-590;593-1180;1183-1774,,,,,,
-machine-chest-fly,Machine pec fly,chest,machine,fly,c,false,13,pending,,105672,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-trap-bar-shrug,Trap bar shrug,traps,barbell,shrug,c,false,14,pending,,68098,1774,887,,0-592;594-1181;1184-1774,,,,,,
-kettlebell-incline-shrug,Kettlebell incline shrug,traps,kettlebell,shrug,c,false,14,pending,,64726,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-shrug,Kettlebell shrug,traps,kettlebell,shrug,c,false,14,pending,,55862,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-shrug-single,Kettlebell shrug single,traps,kettlebell,shrug,c,false,14,pending,,52762,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-silverback-shrug,Kettlebell silverback shrug,traps,kettlebell,shrug,c,false,14,pending,,58354,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-silverback-shrug-single,Kettlebell silverback shrug single,traps,kettlebell,shrug,c,false,14,pending,,60584,1774,887,,0-592;594-1184;1186-1774,,,,,,
-machine-seated-shrug,Machine seated shrug,traps,machine,shrug,c,false,14,pending,,77260,1774,887,,0-592;594-1180;1182-1774,,,,,,
-plate-loaded-shrug,Machine standing shrug,traps,machine,shrug,c,false,14,pending,,108078,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-smith-machine-shrug,Smith machine shrug,traps,machine,shrug,c,false,14,pending,,107902,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-landmine-shrug,Landmine shrug,traps,other,shrug,c,false,14,pending,,63902,1774,887,,0-589;591-1184;1186-1774,,,,,,
-plate-overhead-shrug,Plate overhead shrug,traps,other,shrug,c,false,14,pending,,55618,1774,887,,0-589;591-1179;1181-1774,,,,,,
-21s-barbell-curl,21s barbell curl,biceps,barbell,curl,p,false,15,pending,,57856,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-barbell-reverse-curl,Barbell reverse curl,forearms,barbell,curl,p,false,15,pending,,50914,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-drag-curl,Barbell drag curl,biceps,barbell,curl,p,false,15,pending,,59506,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-ez-bar-close-grip-curl,EZ bar close-grip curl,biceps,barbell,curl,p,false,15,pending,,63746,1774,887,,0-592;594-1181;1183-1774,,,,,,
-ez-bar-curl,EZ bar curl,biceps,barbell,curl,p,false,15,pending,,64884,1774,887,,0-589;591-1171;1174-1774,,,,,,
-ez-bar-drag-curl,EZ bar drag curl,biceps,barbell,curl,p,false,15,pending,,44996,1774,887,,0-589;591-1180;1182-1774,,,,,,
-ez-bar-reverse-preacher-curl,EZ bar reverse preacher curl,forearms,barbell,curl,p,false,15,pending,,65474,1774,887,,0-589;591-1181;1183-1774,,,,,,
-ez-bar-reverse-spider-curl,EZ bar reverse spider curl,forearms,barbell,curl,p,false,15,pending,,65668,1774,887,,0-592;594-1181;1183-1774,,,,,,
-ez-bar-spider-curl,EZ bar spider curl,biceps,barbell,curl,p,false,15,pending,,60436,1774,887,,0-592;594-1181;1183-1774,,,,,,
-glute-ham-raise,Glute-ham raise,hamstrings,bodyweight,curl,p,false,16,pending,,44126,1774,887,,0-591;593-1181;1185-1774,,,,,,
+kettlebell-pullover,Kettlebell pullover,back,kettlebell,pulldown/pull-up,c,false,13,approved,sheet12,41508,1774,887,,0-589;592-1181;1183-1774,,,61654,,,12-pose sheet; all 12 frames checked
+kettlebell-single-arm-pullover,Kettlebell single-arm pullover,back,kettlebell,pulldown/pull-up,c,false,13,approved,sheet12,38470,1774,887,,0-589;593-1181;1184-1774,,,58780,,,12-pose sheet; all 12 frames checked
+machine-pullover,Machine pullover,back,machine,pulldown/pull-up,c,false,13,approved,sheet12,104934,1774,887,1,0-589;592-1181;1183-1774,,,143844,,,12-pose sheet; all 12 frames checked
+single-arm-cable-fly,Cable standing single-arm chest fly,chest,cable,fly,c,false,13,approved,sheet12,72840,1774,887,1,0-589;591-1181;1183-1774,,,107840,,,12-pose sheet; all 12 frames checked
+kettlebell-pec-fly,Kettlebell pec fly,chest,kettlebell,fly,c,false,13,approved,sheet12,42986,1774,887,,0-592;594-1181;1183-1774,,,58806,,,12-pose sheet; all 12 frames checked
+kettlebell-single-arm-chest-fly,Kettlebell single-arm chest fly,chest,kettlebell,fly,c,false,13,approved,sheet12,54380,1774,887,,0-589;591-1181;1184-1774,,,89920,,,12-pose sheet; all 12 frames checked
+kettlebell-single-arm-floor-fly,Kettlebell single-arm floor fly,chest,kettlebell,fly,c,false,13,approved,sheet12,51882,1774,887,,0-592;594-1184;1186-1774,,,90044,,,12-pose sheet; all 12 frames checked
+kettlebell-single-arm-rear-delt-fly,Kettlebell single-arm rear delt fly,rear_delts,kettlebell,fly,c,false,13,approved,sheet12,61064,1774,887,,0-589;593-1183;1185-1774,,,102514,,,12-pose sheet; all 12 frames checked
+machine-bent-arm-pec-fly,Machine bent-arm pec fly,chest,machine,fly,c,false,13,approved,sheet12,70352,1774,887,,0-590;593-1180;1183-1774,,,113936,,,12-pose sheet; all 12 frames checked
+machine-chest-fly,Machine pec fly,chest,machine,fly,c,false,13,approved,sheet12,105672,1774,887,1,0-592;594-1181;1183-1774,,,170530,,,12-pose sheet; all 12 frames checked
+trap-bar-shrug,Trap bar shrug,traps,barbell,shrug,c,false,14,approved,sheet12,68098,1774,887,,0-592;594-1181;1184-1774,,,104414,,,12-pose sheet; all 12 frames checked
+kettlebell-incline-shrug,Kettlebell incline shrug,traps,kettlebell,shrug,c,false,14,approved,sheet12,64726,1774,887,,0-588;590-1181;1183-1774,,,102234,,,12-pose sheet; all 12 frames checked
+kettlebell-shrug,Kettlebell shrug,traps,kettlebell,shrug,c,false,14,approved,sheet12,55862,1774,887,,0-588;590-1181;1183-1774,,,75842,,,12-pose sheet; all 12 frames checked
+kettlebell-shrug-single,Kettlebell shrug single,traps,kettlebell,shrug,c,false,14,approved,sheet12,52762,1774,887,,0-592;594-1184;1186-1774,,,73460,,,12-pose sheet; all 12 frames checked
+kettlebell-silverback-shrug,Kettlebell silverback shrug,traps,kettlebell,shrug,c,false,14,approved,sheet12,58354,1774,887,,0-592;594-1181;1183-1774,,,88502,,,12-pose sheet; all 12 frames checked
+kettlebell-silverback-shrug-single,Kettlebell silverback shrug single,traps,kettlebell,shrug,c,false,14,approved,sheet12,60584,1774,887,,0-592;594-1184;1186-1774,,,90552,,,12-pose sheet; all 12 frames checked
+machine-seated-shrug,Machine seated shrug,traps,machine,shrug,c,false,14,approved,sheet12,77260,1774,887,,0-592;594-1180;1182-1774,,,119810,,,12-pose sheet; all 12 frames checked
+plate-loaded-shrug,Machine standing shrug,traps,machine,shrug,c,false,14,approved,sheet12,108078,1774,887,1,0-592;594-1181;1183-1774,,,156780,,,12-pose sheet; all 12 frames checked
+smith-machine-shrug,Smith machine shrug,traps,machine,shrug,c,false,14,approved,sheet12,107902,1774,887,1,0-592;594-1181;1183-1774,,,148050,,,12-pose sheet; all 12 frames checked
+landmine-shrug,Landmine shrug,traps,other,shrug,c,false,14,approved,sheet12,63902,1774,887,,0-589;591-1184;1186-1774,,,99740,,,12-pose sheet; all 12 frames checked
+plate-overhead-shrug,Plate overhead shrug,traps,other,shrug,c,false,14,approved,sheet12,55618,1774,887,,0-589;591-1179;1181-1774,,,63014,,,12-pose sheet; all 12 frames checked
+21s-barbell-curl,21s barbell curl,biceps,barbell,curl,p,false,15,approved,sheet12,57856,1774,887,1,0-592;594-1181;1183-1774,,,88866,,,12-pose sheet; all 12 frames checked
+barbell-reverse-curl,Barbell reverse curl,forearms,barbell,curl,p,false,15,approved,sheet12,50914,1774,887,1,0-592;594-1181;1183-1774,,,79762,,,12-pose sheet; all 12 frames checked
+drag-curl,Barbell drag curl,biceps,barbell,curl,p,false,15,approved,sheet12,59506,1774,887,1,0-592;594-1181;1183-1774,,,99438,,,12-pose sheet; all 12 frames checked
+ez-bar-close-grip-curl,EZ bar close-grip curl,biceps,barbell,curl,p,false,15,approved,sheet12,63746,1774,887,,0-592;594-1181;1183-1774,,,85358,,,12-pose sheet; all 12 frames checked
+ez-bar-curl,EZ bar curl,biceps,barbell,curl,p,false,15,approved,sheet12,64884,1774,887,,0-589;591-1171;1174-1774,,,88036,,,12-pose sheet; all 12 frames checked
+ez-bar-drag-curl,EZ bar drag curl,biceps,barbell,curl,p,false,15,approved,sheet12,44996,1774,887,,0-589;591-1180;1182-1774,,,53112,,,12-pose sheet; all 12 frames checked
+ez-bar-reverse-preacher-curl,EZ bar reverse preacher curl,forearms,barbell,curl,p,false,15,approved,sheet12,65474,1774,887,,0-589;591-1181;1183-1774,,,99436,,,12-pose sheet; all 12 frames checked
+ez-bar-reverse-spider-curl,EZ bar reverse spider curl,forearms,barbell,curl,p,false,15,approved,sheet12,65668,1774,887,,0-592;594-1181;1183-1774,,,110002,,,12-pose sheet; all 12 frames checked
+ez-bar-spider-curl,EZ bar spider curl,biceps,barbell,curl,p,false,15,approved,sheet12,60436,1774,887,,0-592;594-1181;1183-1774,,,105422,,,12-pose sheet; all 12 frames checked
+glute-ham-raise,Glute-ham raise,hamstrings,bodyweight,curl,p,false,16,approved,sheet12,44126,1774,887,,0-591;593-1181;1185-1774,,,75154,,,12-pose sheet; all 12 frames checked
 inverted-curl,Inverted curl,biceps,bodyweight,curl,p,false,16,pending,,45676,1774,887,,0-589;591-1180;1182-1774,,,,,,
-cable-bar-reverse-grip-curl,Cable bar reverse-grip curl,forearms,cable,curl,p,false,16,pending,,67952,1774,887,,0-589;591-1184;1186-1774,,,,,,
-cable-bicep-curl,Cable bar curl,biceps,cable,curl,p,false,16,pending,,72546,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-cable-bilateral-bayesian-curl,Cable bilateral Bayesian curl,biceps,cable,curl,p,false,16,pending,,72818,1774,887,,0-592;594-1181;1183-1774,,,,,,
-cable-bilateral-cross-curl,Cable bilateral cross curl,biceps,cable,curl,p,false,16,pending,,79390,1774,887,,0-590;592-1181;1183-1774,,,,,,
-cable-bilateral-high-curl,Cable bilateral high curl,biceps,cable,curl,p,false,16,pending,,67398,1774,887,,0-583;599-1173;1191-1774,,,,,,
-cable-hamstring-curl,Cable hamstring curl,hamstrings,cable,curl,p,false,16,pending,,65628,1774,887,,0-588;590-1180;1183-1774,,,,,,
-cable-high-bayesian-curl,Cable high Bayesian curl,biceps,cable,curl,p,false,16,pending,,65630,1774,887,,0-591;593-1180;1183-1774,,,,,,
-cable-high-single-arm-rolling-curl,Cable high single-arm rolling curl,biceps,cable,curl,p,false,17,pending,,63524,1774,887,,0-593;595-1183;1185-1774,,,,,,
-cable-rope-hammer-curl,Cable rope hammer curl,biceps,cable,curl,p,false,17,pending,,80962,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-seated-bayesian-curl,Cable seated Bayesian curl,biceps,cable,curl,p,false,17,pending,,62614,1774,887,,0-589;592-1181;1183-1774,,,,,,
-cable-seated-leg-curl,Cable seated leg curl,hamstrings,cable,curl,p,false,17,pending,,61878,1774,887,,0-589;591-1181;1183-1774,,,,,,
-cable-single-arm-bayesian-curl,Cable single-arm Bayesian curl,biceps,cable,curl,p,false,17,pending,,66500,1774,887,,0-589;591-1181;1183-1774,,,,,,
-cable-single-arm-hammer-curl,Cable single-arm hammer curl,biceps,cable,curl,p,false,17,pending,,67462,1774,887,,0-589;593-1180;1182-1774,,,,,,
-cable-single-arm-reverse-curl,Cable single-arm reverse curl,forearms,cable,curl,p,false,17,pending,,63858,1774,887,,0-589;592-1181;1184-1774,,,,,,
-cable-single-leg-laying-leg-curl,Cable single-leg laying leg curl,hamstrings,cable,curl,p,false,17,pending,,43720,1774,887,,0-591;593-1179;1182-1774,,,,,,
-cable-spider-curl,Cable spider curl,biceps,cable,curl,p,false,17,pending,,88432,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-cable-twisting-curl,Cable twisting curl,biceps,cable,curl,p,false,17,pending,,76714,1774,887,,0-591;593-1178;1181-1774,,,,,,
-concentration-curl,Dumbbell concentration curl,biceps,dumbbell,curl,p,false,18,pending,,55570,1774,887,1,0-591;593-1183;1185-1774,,,,,,
-cross-body-hammer-curl,Cross-body hammer curl,biceps,dumbbell,curl,p,false,18,pending,,53024,1774,887,1,0-589;593-1181;1183-1774,,,,,,
-dumbbell-bench-braced-flat-curl,Dumbbell bench-braced flat curl,biceps,dumbbell,curl,p,false,18,pending,,56346,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-bench-braced-hammer-flat-curl,Dumbbell bench-braced hammer flat curl,biceps,dumbbell,curl,p,false,18,pending,,57274,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-bench-braced-hammer-incline-curl,Dumbbell bench-braced hammer incline curl,biceps,dumbbell,curl,p,false,18,pending,,49922,1774,887,,0-587;590-1181;1183-1774,,,,,,
-dumbbell-bench-braced-incline-curl,Dumbbell bench-braced incline curl,biceps,dumbbell,curl,p,false,18,pending,,48920,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-bench-braced-reverse-flat-curl,Dumbbell bench-braced reverse flat curl,forearms,dumbbell,curl,p,false,18,pending,,56604,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-dumbbell-bench-braced-reverse-incline-curl,Dumbbell bench-braced reverse incline curl,forearms,dumbbell,curl,p,false,18,pending,,50464,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-drag-curl,Dumbbell drag curl,biceps,dumbbell,curl,p,false,18,pending,,50098,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-flat-preacher-curl,Dumbbell flat preacher curl,biceps,dumbbell,curl,p,false,18,pending,,69042,1774,887,,0-588;590-1181;1183-1774,,,,,,
-dumbbell-incline-hammer-curl,Dumbbell incline hammer curl,biceps,dumbbell,curl,p,false,18,pending,,65622,1774,887,,0-592;594-1181;1183-1774,,,,,,
+cable-bar-reverse-grip-curl,Cable bar reverse-grip curl,forearms,cable,curl,p,false,16,approved,sheet12,67952,1774,887,,0-589;591-1184;1186-1774,,,104556,,,12-pose sheet; all 12 frames checked
+cable-bicep-curl,Cable bar curl,biceps,cable,curl,p,false,16,approved,sheet12,72546,1774,887,1,0-589;591-1181;1183-1774,,,123344,,,12-pose sheet; all 12 frames checked
+cable-bilateral-bayesian-curl,Cable bilateral Bayesian curl,biceps,cable,curl,p,false,16,approved,sheet12,72818,1774,887,,0-592;594-1181;1183-1774,,,105602,,,12-pose sheet; all 12 frames checked
+cable-bilateral-cross-curl,Cable bilateral cross curl,biceps,cable,curl,p,false,16,approved,sheet12,79390,1774,887,,0-590;592-1181;1183-1774,,,116986,,,12-pose sheet; all 12 frames checked
+cable-bilateral-high-curl,Cable bilateral high curl,biceps,cable,curl,p,false,16,approved,sheet12,67398,1774,887,,0-583;599-1173;1191-1774,,,101842,,,12-pose sheet; all 12 frames checked
+cable-hamstring-curl,Cable hamstring curl,hamstrings,cable,curl,p,false,16,approved,sheet12,65628,1774,887,,0-588;590-1180;1183-1774,,,94814,,,12-pose sheet; all 12 frames checked
+cable-high-bayesian-curl,Cable high Bayesian curl,biceps,cable,curl,p,false,16,approved,sheet12,65630,1774,887,,0-591;593-1180;1183-1774,,,98442,,,12-pose sheet; all 12 frames checked
+cable-high-single-arm-rolling-curl,Cable high single-arm rolling curl,biceps,cable,curl,p,false,17,approved,sheet12,63524,1774,887,,0-593;595-1183;1185-1774,,,102850,,,12-pose sheet; all 12 frames checked
+cable-rope-hammer-curl,Cable rope hammer curl,biceps,cable,curl,p,false,17,approved,sheet12,80962,1774,887,1,0-592;594-1181;1183-1774,,,115304,,,12-pose sheet; all 12 frames checked
+cable-seated-bayesian-curl,Cable seated Bayesian curl,biceps,cable,curl,p,false,17,approved,sheet12,62614,1774,887,,0-589;592-1181;1183-1774,,,103012,,,12-pose sheet; all 12 frames checked
+cable-seated-leg-curl,Cable seated leg curl,hamstrings,cable,curl,p,false,17,approved,sheet12,61878,1774,887,,0-589;591-1181;1183-1774,,,95540,,,12-pose sheet; all 12 frames checked
+cable-single-arm-bayesian-curl,Cable single-arm Bayesian curl,biceps,cable,curl,p,false,17,approved,sheet12,66500,1774,887,,0-589;591-1181;1183-1774,,,93084,,,12-pose sheet; all 12 frames checked
+cable-single-arm-hammer-curl,Cable single-arm hammer curl,biceps,cable,curl,p,false,17,approved,sheet12,67462,1774,887,,0-589;593-1180;1182-1774,,,101492,,,12-pose sheet; all 12 frames checked
+cable-single-arm-reverse-curl,Cable single-arm reverse curl,forearms,cable,curl,p,false,17,approved,sheet12,63858,1774,887,,0-589;592-1181;1184-1774,,,103974,,,12-pose sheet; all 12 frames checked
+cable-single-leg-laying-leg-curl,Cable single-leg laying leg curl,hamstrings,cable,curl,p,false,17,approved,sheet12,43720,1774,887,,0-591;593-1179;1182-1774,,,65734,,,12-pose sheet; all 12 frames checked
+cable-spider-curl,Cable spider curl,biceps,cable,curl,p,false,17,approved,sheet12,88432,1774,887,1,0-592;594-1184;1186-1774,,,136210,,,12-pose sheet; all 12 frames checked
+cable-twisting-curl,Cable twisting curl,biceps,cable,curl,p,false,17,approved,sheet12,76714,1774,887,,0-591;593-1178;1181-1774,,,106080,,,12-pose sheet; all 12 frames checked
+concentration-curl,Dumbbell concentration curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,55570,1774,887,1,0-591;593-1183;1185-1774,,,111120,,,12-pose sheet; all 12 frames checked
+cross-body-hammer-curl,Cross-body hammer curl,biceps,dumbbell,curl,p,false,18,held,,53024,1774,887,1,0-589;593-1181;1183-1774,,,,,,held: two sheets curl to the same-side shoulder partway up
+dumbbell-bench-braced-flat-curl,Dumbbell bench-braced flat curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,56346,1774,887,1,0-592;594-1181;1183-1774,,,100244,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-braced-hammer-flat-curl,Dumbbell bench-braced hammer flat curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,57274,1774,887,1,0-592;594-1181;1183-1774,,,100704,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-braced-hammer-incline-curl,Dumbbell bench-braced hammer incline curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,49922,1774,887,,0-587;590-1181;1183-1774,,,85402,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-braced-incline-curl,Dumbbell bench-braced incline curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,48920,1774,887,,0-589;592-1181;1183-1774,,,84342,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-braced-reverse-flat-curl,Dumbbell bench-braced reverse flat curl,forearms,dumbbell,curl,p,false,18,approved,sheet12,56604,1774,887,1,0-589;591-1181;1183-1774,,,108290,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-braced-reverse-incline-curl,Dumbbell bench-braced reverse incline curl,forearms,dumbbell,curl,p,false,18,approved,sheet12,50464,1774,887,,0-589;592-1181;1183-1774,,,88214,,,12-pose sheet; all 12 frames checked
+dumbbell-drag-curl,Dumbbell drag curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,50098,1774,887,,0-589;593-1181;1183-1774,,,60052,,,12-pose sheet; all 12 frames checked
+dumbbell-flat-preacher-curl,Dumbbell flat preacher curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,69042,1774,887,,0-588;590-1181;1183-1774,,,113904,,,12-pose sheet; all 12 frames checked
+dumbbell-incline-hammer-curl,Dumbbell incline hammer curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,65622,1774,887,,0-592;594-1181;1183-1774,,,110212,,,12-pose sheet; all 12 frames checked
 dumbbell-incline-reverse-curl,Dumbbell incline reverse curl,forearms,dumbbell,curl,p,false,19,pending,,64298,1774,887,,0-592;594-1181;1183-1774,,,,,,
 dumbbell-incline-twisting-curl,Dumbbell incline twisting curl,biceps,dumbbell,curl,p,false,19,pending,,72114,1774,887,,0-592;594-1181;1183-1774,,,,,,
 dumbbell-incline-zottman-curl,Dumbbell incline Zottman curl,biceps,dumbbell,curl,p,false,19,pending,,74774,1774,887,,0-592;594-1181;1183-1774,,,,,,

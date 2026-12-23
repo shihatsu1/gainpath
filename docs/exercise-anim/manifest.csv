@@ -36,26 +36,26 @@ dumbbell-lunge,Dumbbell forward lunge,quads,dumbbell,lunge/step-up,p,true,4,held
 cable-face-pull,Cable face pull,rear_delts,cable,row,p,true,4,approved,sheet12,63692,1774,887,1,0-592;594-1181;1183-1774,,,104152,,,passes; upright pose realigned; weight stack does not move
 incline-bench-dumbbell-press,Dumbbell incline bench press,chest,dumbbell,press,p,true,4,held,,67986,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: both sheets stop short of straight arms
 seated-dumbbell-shoulder-press,Dumbbell seated overhead press,shoulders,dumbbell,press,off,true,4,held,,70752,1774,887,1,0-610;610-1183;1185-1774,divider_partial|loop_off,,,,,held: both sheets stop short of straight arms
-reverse-ez-bar-curl,EZ bar reverse curl,forearms,barbell,curl,c,false,5,pending,,56546,1774,887,,0-589;591-1183;1185-1774,,,,,,
-wide-grip-barbell-curl,Wide-grip barbell curl,biceps,barbell,curl,c,false,5,pending,,60794,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-nordic-hamstring-curl,Nordic hamstring curl,hamstrings,bodyweight,curl,c,false,5,pending,,43782,1774,887,,0-592;594-1181;1183-1774,,,,,,
-spider-curl,Dumbbell spider curl,biceps,dumbbell,curl,c,false,5,pending,,82788,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-zottman-curl,Dumbbell Zottman curl,biceps,dumbbell,curl,c,false,5,pending,,57782,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-kettlebell-preacher-curl,Kettlebell preacher curl,biceps,kettlebell,curl,c,false,5,pending,,69630,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-reverse-curl,Kettlebell reverse curl,forearms,kettlebell,curl,c,false,5,pending,,53556,1774,887,,0-592;594-1181;1184-1774,,,,,,
-kettlebell-single-arm-curl,Kettlebell single-arm curl,biceps,kettlebell,curl,c,false,5,pending,,54210,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-single-arm-reverse-curl,Kettlebell single-arm reverse curl,forearms,kettlebell,curl,c,false,5,pending,,54836,1774,887,,0-589;593-1181;1183-1774,,,,,,
-machine-plate-loaded-kneeling-hamstring-curl,Machine plate-loaded kneeling hamstring curl,hamstrings,machine,curl,c,false,6,pending,,68274,1774,887,,0-588;590-1181;1183-1774,,,,,,
-machine-preacher-curl,Machine seated plate-loaded preacher curl,biceps,machine,curl,c,false,6,pending,,77264,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-machine-standing-plate-loaded-preacher-curl,Machine standing plate-loaded preacher curl,biceps,machine,curl,c,false,6,pending,,79382,1774,887,,0-589;591-1181;1183-1774,,,,,,
-plate-loaded-machine-bicep-curl,Machine bicep curl,biceps,machine,curl,c,false,6,pending,,100686,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-smith-machine-drag-curl,Smith machine drag curl,biceps,machine,curl,c,false,6,pending,,86958,1774,887,,0-592;594-1184;1186-1774,,,,,,
-standing-machine-hamstring-curl,Machine standing hamstring curl,hamstrings,machine,curl,c,false,6,pending,,80362,1774,887,,0-588;591-1177;1181-1774,,,,,,
-landmine-bicep-curl,Landmine bicep curl,biceps,other,curl,c,false,6,pending,,60804,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-concentration-curl,Landmine concentration curl,biceps,other,curl,c,false,6,pending,,61926,1774,887,,0-589;592-1184;1186-1774,,,,,,
-plate-bicep-curl,Plate bicep curl,biceps,other,curl,c,false,6,pending,,51366,1774,887,,0-592;594-1182;1185-1774,,,,,,
-kettlebell-wrist-curl,Kettlebell wrist curl,forearms,kettlebell,wrist,c,false,6,pending,,64172,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-wrist-extension,Kettlebell wrist extension,forearms,kettlebell,wrist,c,false,6,pending,,57974,1774,887,,0-589;591-1184;1186-1774,,,,,,
+reverse-ez-bar-curl,EZ bar reverse curl,forearms,barbell,curl,c,false,5,approved,sheet12,56546,1774,887,,0-589;591-1183;1185-1774,,,85862,,,passes
+wide-grip-barbell-curl,Wide-grip barbell curl,biceps,barbell,curl,c,false,5,approved,sheet12,60794,1774,887,1,0-592;594-1181;1183-1774,,,99578,,,passes
+nordic-hamstring-curl,Nordic hamstring curl,hamstrings,bodyweight,curl,c,false,5,held,,43782,1774,887,,0-592;594-1181;1183-1774,,,,,,held: the roller to knee distance and the mat change between source panels
+spider-curl,Dumbbell spider curl,biceps,dumbbell,curl,c,false,5,approved,sheet12,82788,1774,887,1,0-592;594-1184;1186-1774,,,137286,,,passes; bench foot trimmed a few px
+zottman-curl,Dumbbell Zottman curl,biceps,dumbbell,curl,c,false,5,approved,sheet12,57782,1774,887,1,0-592;594-1184;1186-1774,,,90598,,,passes; per-cell prompt
+kettlebell-preacher-curl,Kettlebell preacher curl,biceps,kettlebell,curl,c,false,5,approved,sheet12,69630,1774,887,,0-588;590-1181;1183-1774,,,107824,,,passes
+kettlebell-reverse-curl,Kettlebell reverse curl,forearms,kettlebell,curl,c,false,5,approved,sheet12,53556,1774,887,,0-592;594-1181;1184-1774,,,72220,,,passes on the second sheet
+kettlebell-single-arm-curl,Kettlebell single-arm curl,biceps,kettlebell,curl,c,false,5,approved,sheet12,54210,1774,887,,0-588;590-1181;1183-1774,,,83464,,,passes
+kettlebell-single-arm-reverse-curl,Kettlebell single-arm reverse curl,forearms,kettlebell,curl,c,false,5,approved,sheet12,54836,1774,887,,0-589;593-1181;1183-1774,,,83980,,,passes; sheet rows evened by regrid.py
+machine-plate-loaded-kneeling-hamstring-curl,Machine plate-loaded kneeling hamstring curl,hamstrings,machine,curl,c,false,6,held,,68274,1774,887,,0-588;590-1181;1183-1774,,,,,,"held: panel 1 stands, panels 2 and 3 kneel"
+machine-preacher-curl,Machine seated plate-loaded preacher curl,biceps,machine,curl,c,false,6,held,,77264,1774,887,1,0-589;591-1181;1183-1774,,,,,,held: the weight stack differs between source panels
+machine-standing-plate-loaded-preacher-curl,Machine standing plate-loaded preacher curl,biceps,machine,curl,c,false,6,approved,sheet12,79382,1774,887,,0-589;591-1181;1183-1774,,,121018,,,passes
+plate-loaded-machine-bicep-curl,Machine bicep curl,biceps,machine,curl,c,false,6,held,,100686,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: the machine changes between source panels
+smith-machine-drag-curl,Smith machine drag curl,biceps,machine,curl,c,false,6,approved,sheet12,86958,1774,887,,0-592;594-1184;1186-1774,,,124292,,,passes on the second sheet
+standing-machine-hamstring-curl,Machine standing hamstring curl,hamstrings,machine,curl,c,false,6,held,,80362,1774,887,,0-588;591-1177;1181-1774,,,,,,held: the lever linkage changes between source panels
+landmine-bicep-curl,Landmine bicep curl,biceps,other,curl,c,false,6,held,,60804,1774,887,,0-592;594-1181;1183-1774,,,,,,held: the bar bends in the source picture
+landmine-concentration-curl,Landmine concentration curl,biceps,other,curl,c,false,6,held,,61926,1774,887,,0-589;592-1184;1186-1774,,,,,,held: the landmine base moves between source panels
+plate-bicep-curl,Plate bicep curl,biceps,other,curl,c,false,6,approved,sheet12,51366,1774,887,,0-592;594-1182;1185-1774,,,75768,,,passes
+kettlebell-wrist-curl,Kettlebell wrist curl,forearms,kettlebell,wrist,c,false,6,approved,sheet12,64172,1774,887,,0-592;594-1184;1186-1774,,,100236,,,passes
+kettlebell-wrist-extension,Kettlebell wrist extension,forearms,kettlebell,wrist,c,false,6,approved,sheet12,57974,1774,887,,0-589;591-1184;1186-1774,,,88744,,,passes
 barbell-skull-crusher,Barbell skull crusher,triceps,barbell,extension,c,false,7,pending,,67910,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 overhead-ez-bar-tricep-extension,EZ bar overhead tricep extension,triceps,barbell,extension,c,false,7,pending,,52290,1774,887,,0-589;591-1181;1183-1774,,,,,,
 clamshells,Clamshells,abductors,bodyweight,extension,c,false,7,pending,,46250,1774,887,1,0-592;594-1180;1183-1774,,,,,,

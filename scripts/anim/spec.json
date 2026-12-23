@@ -438,6 +438,133 @@
   }
  ],
  "sequence": []
+},
+{
+ "slug": "barbell-curl",
+ "stable": [
+  130,
+  720,
+  460,
+  875
+ ],
+ "batch": 2,
+ "sheet": "updown",
+ "keys": {
+  "A": 1,
+  "B": 2,
+  "C": 3
+ },
+ "constant": "Standing man holding one barbell with both hands, elbows fixed at his sides, torso and feet still.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "The forearms curl the bar from arms straight at the thighs to the bar near the shoulders."
+  }
+ ],
+ "sequence": []
+},
+{
+ "slug": "dumbbell-lateral-raise",
+ "stable": [
+  130,
+  720,
+  460,
+  875
+ ],
+ "batch": 2,
+ "sheet": "two",
+ "keys": {
+  "A": 1,
+  "C": 3
+ },
+ "constant": "Standing man, one hex dumbbell in each hand, torso and feet still, a soft fixed bend in the elbows.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "Both arms raise out to the sides in equal steps: cell 1 arms down, then 15, 30, 45, 60, 75 and cell 7 90 degrees (level with the shoulders), then back the same way."
+  }
+ ],
+ "sequence": []
+},
+{
+ "slug": "cable-chest-fly",
+ "stable": [
+  20,
+  640,
+  570,
+  800
+ ],
+ "batch": 2,
+ "sheet": "two",
+ "keys": {
+  "A": 1,
+  "C": 3
+ },
+ "constant": "Standing in a staggered stance between two cable towers, towers and feet never move, elbows keep one soft bend; the top weight plates of both stacks lift off as the handles come together, leaving a gap.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "Both arms sweep forward in equal steps from wide open until the handles meet in front of the chest."
+  }
+ ],
+ "sequence": []
+},
+{
+ "slug": "dumbbell-fly",
+ "stable": [
+  60,
+  640,
+  540,
+  800
+ ],
+ "batch": 2,
+ "sheet": "two",
+ "keys": {
+  "A": 1,
+  "C": 3
+ },
+ "constant": "Lying on a flat bench, one hex dumbbell in each hand, head, back, hips and feet still, a soft fixed bend in the elbows; the bench never moves.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "The arms move in equal steps along a wide arc from above the chest out and down to chest level."
+  }
+ ],
+ "sequence": []
+},
+{
+ "slug": "machine-seated-crunch",
+ "stable": [
+  20,
+  700,
+  570,
+  870
+ ],
+ "batch": 2,
+ "sheet": "updown",
+ "keys": {
+  "A": 1,
+  "B": 2,
+  "C": 3
+ },
+ "constant": "Seated in a crunch machine, hands on the handles, hips and feet fixed, frame never moves; the top weight plates lift off as he crunches, leaving a gap.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "The upper body curls forward from upright to fully crunched."
+  }
+ ],
+ "sequence": []
 }
 ]
 }

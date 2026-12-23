@@ -4,10 +4,10 @@ hammer-curls,Dumbbell hammer curl,biceps,dumbbell,curl,c,true,1,approved,sheet12
 lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,held,sheet12,59676,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: lever shows only in f06-f09; source panels disagree
 overhead-cable-tricep-extension,Cable rope overhead tricep extension,triceps,cable,extension,c,true,1,approved,sheet12,100844,1774,887,1,0-582;582-1164;1164-1774,divider_unknown,,156384,,,passes; weight stack does not move
 triceps-pushdown,Cable bar pushdown,triceps,cable,extension,c,true,1,approved,sheet12,85518,1774,887,1,0-592;594-1181;1183-1774,,,129626,,,passes; stack top rises little
-leg-extension,Machine leg extension,quads,machine,extension,c,true,1,pending,,56072,1774,887,1,0-589;591-1181;1183-1774,,,,,,
+leg-extension,Machine leg extension,quads,machine,extension,c,true,1,approved,sheet12,58444,1774,887,2,0-590;593-1181;1184-1774,,,98960,,,passes; redrawn picture; pivot slides slightly
 seated-calf-raise,Machine seated calf raises,calves,machine,calf raise,c,true,1,approved,sheet12,67640,1774,887,1,0-592;592-1175;1175-1774,divider_unknown,,122040,,,passes; small knee rise (as source)
 straight-arm-cable-pulldown,Straight arm cable pulldown,back,machine,pulldown/pull-up,c,true,1,approved,sheet12,67466,1774,887,1,0-592;594-1181;1183-1774,,,98486,,,passes; f01 patched from f02
-machine-rear-delt-fly,Machine reverse fly,rear_delts,machine,fly,c,true,1,held,sheet12,78104,1774,887,1,0-588;590-1183;1185-1774,,,,,,held: machine arms change shape; source panels disagree
+machine-rear-delt-fly,Machine reverse fly,rear_delts,machine,fly,c,true,1,held,sheet12,80390,1774,887,2,0-590;593-1181;1184-1774,,,,,,picture redrawn with rigid arms; needs a new 12-frame sheet
 barbell-shrug,Barbell shrug,traps,barbell,shrug,c,true,1,approved,sheet12,54508,1774,887,1,0-592;594-1184;1186-1774,,,80452,,,passes
 barbell-curl,Barbell curl,biceps,barbell,curl,p,true,2,pending,,55182,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 dumbbell-bicep-curl,Dumbbell curl,biceps,dumbbell,curl,p,true,2,approved,sheet12,53416,1774,887,1,0-592;594-1181;1183-1774,,,84708,,,passes; last step down is larger

@@ -8,9 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Swapping an exercise opens its muscle group first, puts similar movements at the top, and highlights exercises you’ve logged before.
-- The bench press, dumbbell curl, Romanian deadlift, leg press, dumbbell Russian twist, EZ bar preacher curl, hammer curl, cable overhead tricep extension, cable bar pushdown, seated calf raise, straight arm cable pulldown and barbell shrug now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
+- The bench press, dumbbell curl, Romanian deadlift, leg press, dumbbell Russian twist, EZ bar preacher curl, hammer curl, cable overhead tricep extension, cable bar pushdown, seated calf raise, straight arm cable pulldown, barbell shrug and leg extension now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- The leg extension and reverse fly pictures are redrawn so the machine is drawn correctly.
 - Exercise names on the Swap and Add exercise lists were black on the dark background; they are now readable.
 - Rest timer notifications, muscle balance messages and the custom exercise button now follow your language setting.
 - Exercise pictures with uneven panels now show a still strip so the loop no longer cuts through the poses.

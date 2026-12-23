@@ -412,6 +412,32 @@
     }
    ],
    "sequence": []
+  },
+{
+ "slug": "leg-extension",
+ "stable": [
+  40,
+  560,
+  320,
+  780
+ ],
+ "batch": 1,
+ "sheet": "updown",
+ "keys": {
+  "A": 1,
+  "B": 2,
+  "C": 3
+ },
+ "constant": "Seated on a leg extension machine, back on the backrest, hands on the side handle, thighs never move. One pivot beside the knee; one rigid lever along the shin with a padded roller on the front of the lower shin; the lever always turns with the shin and never changes length. The seat and base frame never move.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "The knees extend, lifting the roller from shins vertical to legs almost straight, not locked."
   }
- ]
+ ],
+ "sequence": []
+}
+]
 }

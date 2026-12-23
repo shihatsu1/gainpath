@@ -1,33 +1,33 @@
 slug,names,mg,equipment,pattern,loop,in_program,batch,status,method,src_bytes,src_width,src_height,img_rev,crop_box,flags,ocr_text,anim_bytes,poster_bytes,registration_offset_px,review_notes
 preacher-curl,EZ bar preacher curl,biceps,barbell,curl,c,true,1,approved,sheet12,72944,1774,887,1,0-590;590-1179;1179-1774,divider_unknown,,112142,,,passes
 hammer-curls,Dumbbell hammer curl,biceps,dumbbell,curl,c,true,1,approved,sheet12,53090,1774,887,1,0-592;594-1181;1183-1774,,,77386,,,passes; two larger steps
-lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,approved,sheet12,61070,1774,887,2,0-590;593-1181;1184-1774,,,,,,
+lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,approved,sheet12,61070,1774,887,2,0-590;593-1181;1184-1774,,,99720,,,
 overhead-cable-tricep-extension,Cable rope overhead tricep extension,triceps,cable,extension,c,true,1,approved,sheet12,100844,1774,887,1,0-582;582-1164;1164-1774,divider_unknown,,156384,,,passes; weight stack does not move
 triceps-pushdown,Cable bar pushdown,triceps,cable,extension,c,true,1,approved,sheet12,85518,1774,887,1,0-592;594-1181;1183-1774,,,129626,,,passes; stack top rises little
 leg-extension,Machine leg extension,quads,machine,extension,c,true,1,approved,sheet12,58444,1774,887,2,0-590;593-1181;1184-1774,,,98960,,,passes; redrawn picture; pivot slides slightly
 seated-calf-raise,Machine seated calf raises,calves,machine,calf raise,c,true,1,approved,sheet12,67640,1774,887,1,0-592;592-1175;1175-1774,divider_unknown,,122040,,,passes; small knee rise (as source)
 straight-arm-cable-pulldown,Straight arm cable pulldown,back,machine,pulldown/pull-up,c,true,1,approved,sheet12,67466,1774,887,1,0-592;594-1181;1183-1774,,,98486,,,passes; f01 patched from f02
-machine-rear-delt-fly,Machine reverse fly,rear_delts,machine,fly,c,true,1,approved,sheet12,80390,1774,887,2,0-590;593-1181;1184-1774,,,,,,weight stack barely rises
+machine-rear-delt-fly,Machine reverse fly,rear_delts,machine,fly,c,true,1,approved,sheet12,80390,1774,887,2,0-590;593-1181;1184-1774,,,137262,,,weight stack barely rises
 barbell-shrug,Barbell shrug,traps,barbell,shrug,c,true,1,approved,sheet12,54508,1774,887,1,0-592;594-1184;1186-1774,,,80452,,,passes
-barbell-curl,Barbell curl,biceps,barbell,curl,p,true,2,approved,,55182,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+barbell-curl,Barbell curl,biceps,barbell,curl,p,true,2,approved,sheet12,55182,1774,887,1,0-592;594-1181;1183-1774,,,89824,,,
 dumbbell-bicep-curl,Dumbbell curl,biceps,dumbbell,curl,p,true,2,approved,sheet12,53416,1774,887,1,0-592;594-1181;1183-1774,,,84708,,,passes; last step down is larger
-dumbbell-lateral-raise,Dumbbell lateral raise,shoulders,dumbbell,raise,p,true,2,approved,,49662,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-chest-fly,Cable pec fly,chest,cable,fly,p,true,2,approved,,79726,1774,887,1,0-592;594-1181;1183-1774,,,,,,top plates jitter a little mid-movement
-dumbbell-fly,Dumbbell chest fly,chest,dumbbell,fly,p,true,2,approved,,57998,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-seated-crunch,Machine crunch,core,machine,core,c,true,2,approved,,79032,1774,887,1,0-592;592-1164;1164-1774,divider_unknown,,,,,
-hanging-leg-raise,Hanging leg raise,core,bodyweight,core,p,true,2,approved,,61792,1774,887,2,0-590;593-1181;1184-1774,,,,,,
+dumbbell-lateral-raise,Dumbbell lateral raise,shoulders,dumbbell,raise,p,true,2,approved,sheet12,49662,1774,887,1,0-592;594-1181;1183-1774,,,83080,,,
+cable-chest-fly,Cable pec fly,chest,cable,fly,p,true,2,approved,sheet12,79726,1774,887,1,0-592;594-1181;1183-1774,,,119372,,,top plates jitter a little mid-movement
+dumbbell-fly,Dumbbell chest fly,chest,dumbbell,fly,p,true,2,approved,sheet12,57998,1774,887,1,0-592;594-1181;1183-1774,,,95286,,,
+machine-seated-crunch,Machine crunch,core,machine,core,c,true,2,approved,sheet12,79032,1774,887,1,0-592;592-1164;1164-1774,divider_unknown,,141410,,,
+hanging-leg-raise,Hanging leg raise,core,bodyweight,core,p,true,2,approved,sheet12,61792,1774,887,2,0-590;593-1181;1184-1774,,,96222,,,
 plank,Forearm plank,core,bodyweight,core,p,true,2,still,,27704,1774,887,1,0-592;594-1181;1183-1774,,,,,,"static hold: keeps the three-panel picture, no demo"
-cable-crunch,Cable rope kneeling crunch,core,cable,core,p,true,2,held,,67128,1774,887,2,0-590;593-1181;1184-1774,,,,,,sheet lets the hips slide back to the heels; needs a new 12-frame sheet
+cable-crunch,Cable rope kneeling crunch,core,cable,core,p,true,2,approved,sheet12,67128,1774,887,2,0-590;593-1181;1184-1774,,,109338,,,passes; end pose realigned before the sheet
 romanian-deadlift,Barbell Romanian deadlift,hamstrings,barbell,hinge,c,true,3,approved,sheet12,54124,1774,887,1,0-588;591-1181;1183-1774,,,93742,,,passes with shoes pinned (spec.json pin)
-barbell-back-squat,Barbell squat,quads,barbell,squat,c,true,3,pending,,50074,1774,887,,0-581;599-1167;1186-1774,,,,,,
+barbell-back-squat,Barbell squat,quads,barbell,squat,c,true,3,held,,50074,1774,887,,0-581;599-1167;1186-1774,,,,,,held: stance widens between the source panels
 leg-press,Machine leg press,quads,machine,squat,c,true,3,approved,sheet12,75668,1774,887,1,0-592;594-1181;1183-1774,,,121298,,,passes; knees near straight at top
-pull-ups,Pull-ups,back,bodyweight,pulldown/pull-up,c,true,3,pending,,58812,1774,887,1,0-591;591-1182;1182-1774,divider_unknown,,,,,
-lat-pulldown,Machine pulldown,back,machine,pulldown/pull-up,c,true,3,pending,,84172,1774,887,1,0-588;590-1181;1183-1774,,,,,,
-barbell-row,Barbell bent over row,back,barbell,row,c,true,3,pending,,62656,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-single-arm-dumbbell-row,Dumbbell single-arm row,back,dumbbell,row,c,true,3,pending,,51906,1774,887,1,0-587;587-1179;1179-1774,divider_unknown,,,,,
-seated-cable-row,Machine seated cable row,back,machine,row,c,true,3,pending,,65020,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-tricep-dips,Parallel bar dips,triceps,bodyweight,dip,c,true,3,pending,,50270,1774,887,1,0-587;590-1180;1183-1774,,,,,,
-close-grip-bench-press,Barbell close-grip bench press,triceps,barbell,press,c,true,3,pending,,57546,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+pull-ups,Pull-ups,back,bodyweight,pulldown/pull-up,c,true,3,approved,sheet12,58812,1774,887,1,0-591;591-1182;1182-1774,divider_unknown,,95312,,,passes
+lat-pulldown,Machine pulldown,back,machine,pulldown/pull-up,c,true,3,approved,sheet12,84172,1774,887,1,0-588;590-1181;1183-1774,,,134300,,,passes on redo; end pose rebuilt on the start machine
+barbell-row,Barbell bent over row,back,barbell,row,c,true,3,approved,sheet12,62656,1774,887,1,0-592;594-1184;1186-1774,,,99784,,,passes
+single-arm-dumbbell-row,Dumbbell single-arm row,back,dumbbell,row,c,true,3,approved,sheet12,51906,1774,887,1,0-587;587-1179;1179-1774,divider_unknown,,81600,,,passes
+seated-cable-row,Machine seated cable row,back,machine,row,c,true,3,approved,sheet12,65020,1774,887,1,0-592;594-1181;1183-1774,,,98050,,,passes; end pose rebuilt on the start machine
+tricep-dips,Parallel bar dips,triceps,bodyweight,dip,c,true,3,approved,sheet12,50270,1774,887,1,0-587;590-1180;1183-1774,,,88752,,,passes; end pose shifted 5px
+close-grip-bench-press,Barbell close-grip bench press,triceps,barbell,press,c,true,3,held,,57546,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: grip changes between the source panels
 flat-barbell-bench-press,Barbell bench press,chest,barbell,press,c,true,4,approved,sheet12,61076,1774,887,1,0-592;594-1181;1183-1774,,,100660,,,passes
 bench-dumbbell-chest-press,Dumbbell bench press,chest,dumbbell,press,c,true,4,pending,,52728,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 dumbbell-romanian-deadlift,Dumbbell Romanian deadlift,hamstrings,dumbbell,hinge,p,true,4,pending,,51824,1774,887,1,0-589;591-1181;1183-1774,,,,,,

@@ -43,6 +43,9 @@ LIMIT_OR_AUTH = re.compile(
 
 def read_rgb(path):
     with Image.open(path) as image:
+        if image.mode == "RGBA":
+            # Some sheets come back with a transparent backdrop; give them the pictures' grey.
+            return Image.alpha_composite(Image.new("RGBA", image.size, (242, 242, 242, 255)), image).convert("RGB")
         return image.convert("RGB")
 
 

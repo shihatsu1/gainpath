@@ -568,19 +568,14 @@
 },
 {
  "slug": "cable-crunch",
- "stable": [
-  20,
-  600,
-  580,
-  880
- ],
+ "stable": [360, 740, 590, 840],
  "batch": 2,
  "sheet": "two",
  "keys": {
   "A": 1,
   "C": 3
  },
- "constant": "Kneeling below a cable tower with the rope held at the temples. Hips, thighs, knees and feet never move; only the spine curls. The tower never moves; the weight stack lifts as he crunches.",
+ "constant": "Kneeling below a cable tower with the rope held at the temples. The hips, shorts, thighs, knees, lower legs and shoes are drawn identically, at exactly the same position, in all 12 cells; only the spine, head and arms curl forward and down around the fixed hips. The tower never moves; one straight cable from the top pulley to the rope; the weight stack lifts as he crunches.",
  "pairs": [
   {
    "from": "A",
@@ -615,6 +610,145 @@
   }
  ],
  "sequence": []
-}
-]
+},
+  {
+   "slug": "pull-ups",
+   "stable": [30, 40, 140, 860],
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 2
+   },
+   "constant": "Hanging from a fixed pull-up bar, both hands gripping the bar at exactly the same places. The bar and the two posts never move or change. Feet stay together and do not touch the floor.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 hanging with straight arms, cell 7 chin above the bar; the whole body rises by one sixth of that height per cell, elbows bending down and out. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "barbell-row",
+   "stable": [150, 760, 420, 860],
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 2
+   },
+   "constant": "Standing bent over, back flat at the same angle and feet flat and unmoved in every cell, both hands gripping the barbell at the same width. Head and hips do not move. Plates stay the same size.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 arms hanging straight with the bar below the knees, cell 7 bar against the lower stomach with elbows behind the back; the bar rises by one sixth of that distance per cell. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "single-arm-dumbbell-row",
+   "stable": [30, 700, 560, 860],
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 2
+   },
+   "constant": "One knee and one hand on a flat bench, back flat. The bench, the supporting hand, the knee and the standing foot never move. One dumbbell in the free hand.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 the rowing arm hanging straight, cell 7 the dumbbell beside the ribs with the elbow above the back; the elbow rises by one sixth per cell. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "tricep-dips",
+   "stable": [20, 800, 590, 880],
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 2
+   },
+   "constant": "On parallel dip bars, both hands gripping the bars at exactly the same place. The frame never moves. Knees bent, ankles crossed behind.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 arms straight at the top, cell 7 elbows bent about 90 degrees; the whole body lowers by one sixth of that distance per cell. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "seated-cable-row",
+   "stable": [20, 700, 590, 850],
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 3
+   },
+   "constant": "Seated on a cable row bench, feet on the foot plates and unmoved, hips unmoved, torso upright. The frame never moves. One straight cable from the handle to the tower at the same point in every cell. The weight stack is a set of equal plates that never stretches.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 arms straight forward, cell 7 handle against the stomach with elbows behind. The selected plates lift straight up as the handle comes back, leaving a gap that is widest in cell 7. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "lat-pulldown",
+   "stable": [90, 720, 580, 860],
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 3
+   },
+   "constant": "Seated at a lat pulldown machine seen from behind, thighs under the pads, feet, hips and seat unmoved, both hands on the bar at the same places. The frame never moves; one straight cable from the top pulley to the bar. The weight stack is a set of equal plates that never stretches.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 arms straight overhead, cell 7 bar at upper chest level. The weight stack splits the same way in every cell: a lower block of plates, identical to the lower block in Image 2, never leaves the base in any of the 12 cells, and only the upper block rises in equal steps from resting directly on it in cell 1 to its highest point in cell 7, then lowers the same way. The whole stack never lifts off the base. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "barbell-back-squat",
+   "batch": 3,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 2
+   },
+   "constant": "Barbell across the upper back, both hands on the bar at the same places. Feet flat, same stance width, unmoved in every cell. The faint rack in the background never moves.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Exactly equal steps: cell 1 standing tall, cell 7 the bottom of the squat with thighs about parallel to the floor; the hips and bar lower by one sixth of that depth per cell, back angle tilting gradually. Cells 2 to 6 are the in-between positions, each clearly different from its neighbours, then cells 8 to 12 go back through the same positions."
+    }
+   ],
+   "sequence": []
+  }
+ ]
 }

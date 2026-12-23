@@ -12,6 +12,14 @@ from PIL import Image, ImageChops, ImageDraw
 ROOT = Path(__file__).resolve().parents[1] / ".gen/anim-pilot"
 
 
+def flatten(image):
+    """Composite transparency over paper, as pilot.py does."""
+    if image.mode == "RGB":
+        return image
+    image = image.convert("RGBA")
+    return Image.alpha_composite(Image.new("RGBA", image.size, (242, 242, 242, 255)), image).convert("RGB")
+
+
 def find_rows(image):
     """Top, the drawn grid lines and the bottom, from full width lines that differ from the paper."""
     gray = image.convert("L")
@@ -41,7 +49,7 @@ def main():
     original = path.with_name("sheet.orig.png")
     if not original.exists():
         original.write_bytes(path.read_bytes())
-    image = Image.open(original).convert("RGB")
+    image = flatten(Image.open(original))
     paper = image.getpixel((12, 12))
     if args.rows:
         edges = find_rows(image) if args.rows == "auto" else [int(value) for value in args.rows.split(",")]

@@ -61,7 +61,7 @@ overhead-ez-bar-tricep-extension,EZ bar overhead tricep extension,triceps,barbel
 clamshells,Clamshells,abductors,bodyweight,extension,c,false,7,approved,sheet12,46250,1774,887,1,0-592;594-1180;1183-1774,,,64212,,,passes
 standing-hip-abduction,Bodyweight hip abduction,abductors,bodyweight,extension,c,false,7,approved,sheet12,63054,1774,887,1,0-592;594-1181;1183-1774,,,95810,,,passes
 machine-cable-v-bar-pushdown,Machine cable V-bar pushdown,triceps,cable,extension,c,false,7,approved,sheet12,64676,1774,887,,0-592;594-1183;1185-1774,,,101348,,,passes
-side-lying-dumbbell-hip-adduction,Side-lying dumbbell hip adduction,adductors,dumbbell,extension,c,false,7,approved,sheet12,49680,1774,887,,0-589;591-1182;1184-1774,,,70426,,,passes
+side-lying-dumbbell-hip-adduction,Side-lying dumbbell hip adduction,adductors,dumbbell,extension,c,false,7,approved,sheet12,49680,1774,887,,0-589;591-1182;1184-1774,,,73608,,,passes; rows recut at their true spacing
 single-arm-dumbbell-overhead-tricep-extension,Dumbbell single-arm overhead tricep extension,triceps,dumbbell,extension,c,false,7,approved,sheet12,66418,1774,887,1,0-589;591-1181;1183-1774,,,100314,,,passes
 single-arm-tricep-kickback,Dumbbell tricep kickback,triceps,dumbbell,extension,c,false,7,approved,sheet12,54098,1774,887,1,0-598;598-1190;1190-1774,divider_unknown,,85420,,,passes
 kettlebell-overhead-tricep-extension,Kettlebell overhead tricep extension,triceps,kettlebell,extension,c,false,8,approved,sheet12,38552,1774,887,,0-589;591-1181;1184-1774,,,59718,,,passes
@@ -72,43 +72,43 @@ kettlebell-standing-tricep-extension,Kettlebell standing tricep extension,tricep
 kettlebell-tate-press,Kettlebell Tate press,triceps,kettlebell,extension,c,false,8,approved,sheet12,60548,1774,887,,0-592;594-1181;1183-1774,,,86146,,,passes
 machine-abduction,Machine hip abduction,abductors,machine,extension,c,false,8,approved,sheet12,85106,1774,887,1,0-592;594-1181;1183-1774,,,134504,,,passes; locked on the machine top
 machine-adduction,Machine hip adduction,adductors,machine,extension,c,false,8,approved,sheet12,83742,1774,887,1,0-592;594-1181;1183-1774,,,132246,,,passes; locked on the machine top
-machine-hip-and-glute-abduction,Machine hip and glute abduction,abductors,machine,extension,c,false,9,pending,,75876,1774,887,,0-589;593-1179;1183-1774,,,,,,
-machine-hip-and-glute-adduction,Machine hip and glute adduction,adductors,machine,extension,c,false,9,pending,,79134,1774,887,,0-589;593-1183;1185-1774,,,,,,
-machine-hip-and-glute-kickback,Machine hip and glute kickback,glutes,machine,extension,c,false,9,pending,,72342,1774,887,,0-589;592-1180;1183-1774,,,,,,
-machine-overhead-tricep-extension,Machine overhead tricep extension,triceps,machine,extension,c,false,9,pending,,80706,1774,887,,0-592;594-1181;1183-1774,,,,,,
-seated-machine-tricep-extension,Seated machine tricep extension,triceps,machine,extension,c,false,9,pending,,91442,1774,887,1,0-596;596-1188;1188-1774,divider_unknown,,,,,
-smith-machine-bodyweight-skull-crusher,Smith machine bodyweight skull crusher,triceps,machine,extension,c,false,9,pending,,70064,1774,887,,0-593;595-1199;1201-1774,,,,,,
-smith-machine-glute-kickback,Smith machine glute kickback,glutes,machine,extension,c,false,9,pending,,80644,1774,887,,0-589;591-1181;1183-1774,,,,,,
-smith-machine-skull-crusher,Smith machine skull crusher,triceps,machine,extension,c,false,9,pending,,81348,1774,887,,0-589;593-1181;1183-1774,,,,,,
-landmine-glute-kickback,Landmine glute kickback,glutes,other,extension,c,false,9,pending,,40798,1774,887,,0-587;589-1183;1187-1774,,,,,,
-landmine-lying-tricep-extension,Landmine lying tricep extension,triceps,other,extension,c,false,9,pending,,52984,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-overhead-press-to-tricep-extension,Plate overhead press to tricep extension,triceps,other,extension,c,false,9,pending,,44190,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-overhead-tricep-extension,Plate overhead tricep extension,triceps,other,extension,c,false,9,pending,,36988,1774,887,,0-589;592-1181;1184-1774,,,,,,
-side-lying-leg-raise,Abductor leg raise side lying,abductors,bodyweight,raise,c,false,10,pending,,38384,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-front-raise,Dumbbell front raise,shoulders,dumbbell,raise,c,false,10,pending,,46104,1774,887,1,0-588;590-1183;1185-1774,,,,,,
-prone-dumbbell-y-raise,Prone dumbbell Y-raise,rear_delts,dumbbell,raise,c,false,10,pending,,63262,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-long-lever-lateral-raise,Kettlebell long-lever lateral raise,shoulders,kettlebell,raise,c,false,10,pending,,56664,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-lateral-raise,Kettlebell single-arm lateral raise,shoulders,kettlebell,raise,c,false,10,pending,,54992,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-lateral-raise,Machine standing lateral raise,shoulders,machine,raise,c,false,10,pending,,68122,1774,887,1,0-587;589-1182;1185-1774,,,,,,
-landmine-lateral-raise,Landmine lateral raise,shoulders,other,raise,c,false,10,pending,,56292,1774,887,,0-588;590-1181;1183-1774,,,,,,
-plate-front-raise,Plate front raise,shoulders,other,raise,c,false,10,pending,,58214,1774,887,,0-589;591-1181;1183-1774,,,,,,
-barbell-standing-calf-raise,Barbell calf raises,calves,barbell,calf raise,c,false,11,pending,,60788,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-single-leg-bodyweight-calf-raise,Bodyweight single-leg calf raise,calves,bodyweight,calf raise,c,false,11,pending,,55590,1774,887,1,0-590;593-1183;1185-1774,,,,,,
-standing-bodyweight-calf-raise,Calf raises,calves,bodyweight,calf raise,c,false,11,pending,,46566,1774,887,1,0-589;591-1180;1183-1774,,,,,,
-standing-tibialis-raise,Standing tibialis raise,calves,bodyweight,calf raise,c,false,11,pending,,44516,1774,887,,0-589;591-1180;1183-1774,,,,,,
-single-leg-dumbbell-calf-raise,Dumbbell single-leg calf raise,calves,dumbbell,calf raise,c,false,11,pending,,55096,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-kettlebell-seated-calf-raise,Kettlebell seated calf raise,calves,kettlebell,calf raise,c,false,11,pending,,56936,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-seated-calf-raise-double,Kettlebell seated calf raise double,calves,kettlebell,calf raise,c,false,11,pending,,59828,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-single-arm-calf-raise,Kettlebell single-arm calf raise,calves,kettlebell,calf raise,c,false,11,pending,,41030,1774,887,,0-589;593-1184;1186-1774,,,,,,
-kettlebell-single-leg-calf-raise,Kettlebell single-leg calf raise,calves,kettlebell,calf raise,c,false,11,pending,,56592,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-leg-single-arm-calf-raise,Kettlebell single-leg single-arm calf raise,calves,kettlebell,calf raise,c,false,12,pending,,56964,1774,887,,0-589;591-1181;1183-1774,,,,,,
-kettlebell-tibialis-raise,Kettlebell tibialis raise,calves,kettlebell,calf raise,c,false,12,pending,,53268,1774,887,,0-589;591-1181;1183-1774,,,,,,
-leg-press-calf-raise,Machine horizontal leg press calf raise,calves,machine,calf raise,c,false,12,pending,,72586,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-45-degree-calf-raise,Machine 45-degree calf raise,calves,machine,calf raise,c,false,12,pending,,71196,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-loaded-standing-calf-raise,Machine plate-loaded calf raise,calves,machine,calf raise,c,false,12,pending,,68696,1774,887,1,0-624;624-1214;1214-1774,divider_unknown,,,,,
-smith-machine-seated-calf-raise,Smith machine seated calf raise,calves,machine,calf raise,c,false,12,pending,,84148,1774,887,,0-592;594-1181;1184-1774,,,,,,
-smith-machine-standing-calf-raise,Smith machine calf raise,calves,machine,calf raise,c,false,12,pending,,102182,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-landmine-calf-raise,Landmine calf raise,calves,other,calf raise,c,false,12,pending,,51130,1774,887,,0-598;601-1173;1175-1774,,,,,,
+machine-hip-and-glute-abduction,Machine hip and glute abduction,abductors,machine,extension,c,false,9,held,,75876,1774,887,,0-589;593-1179;1183-1774,,,,,,held: weight stack or machine changes between source panels
+machine-hip-and-glute-adduction,Machine hip and glute adduction,adductors,machine,extension,c,false,9,held,,79134,1774,887,,0-589;593-1183;1185-1774,,,,,,held: weight stack or machine changes between source panels
+machine-hip-and-glute-kickback,Machine hip and glute kickback,glutes,machine,extension,c,false,9,held,,72342,1774,887,,0-589;592-1180;1183-1774,,,,,,held: weight stack or machine changes between source panels
+machine-overhead-tricep-extension,Machine overhead tricep extension,triceps,machine,extension,c,false,9,held,,80706,1774,887,,0-592;594-1181;1183-1774,,,,,,held: machine changes between source panels
+seated-machine-tricep-extension,Seated machine tricep extension,triceps,machine,extension,c,false,9,approved,sheet12,91442,1774,887,1,0-596;596-1188;1188-1774,divider_unknown,,142158,,,passes
+smith-machine-bodyweight-skull-crusher,Smith machine bodyweight skull crusher,triceps,machine,extension,c,false,9,approved,sheet12,70064,1774,887,,0-593;595-1199;1201-1774,,,105868,,,passes
+smith-machine-glute-kickback,Smith machine glute kickback,glutes,machine,extension,c,false,9,approved,sheet12,80644,1774,887,,0-589;591-1181;1183-1774,,,112918,,,passes
+smith-machine-skull-crusher,Smith machine skull crusher,triceps,machine,extension,c,false,9,approved,sheet12,81348,1774,887,,0-589;593-1181;1183-1774,,,116746,,,passes
+landmine-glute-kickback,Landmine glute kickback,glutes,other,extension,c,false,9,approved,sheet12,40798,1774,887,,0-587;589-1183;1187-1774,,,62772,,,passes
+landmine-lying-tricep-extension,Landmine lying tricep extension,triceps,other,extension,c,false,9,approved,sheet12,52984,1774,887,,0-592;594-1181;1183-1774,,,90352,,,passes
+plate-overhead-press-to-tricep-extension,Plate overhead press to tricep extension,triceps,other,extension,c,false,9,approved,sheet12,44190,1774,887,,0-592;594-1181;1183-1774,,,62682,,,passes
+plate-overhead-tricep-extension,Plate overhead tricep extension,triceps,other,extension,c,false,9,approved,sheet12,36988,1774,887,,0-589;592-1181;1184-1774,,,52862,,,passes
+side-lying-leg-raise,Abductor leg raise side lying,abductors,bodyweight,raise,c,false,10,approved,sheet12,38384,1774,887,,0-592;594-1181;1183-1774,,,62764,,,passes
+dumbbell-front-raise,Dumbbell front raise,shoulders,dumbbell,raise,c,false,10,approved,sheet12,46104,1774,887,1,0-588;590-1183;1185-1774,,,72320,,,passes
+prone-dumbbell-y-raise,Prone dumbbell Y-raise,rear_delts,dumbbell,raise,c,false,10,held,,63262,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: bench differs between source panels
+kettlebell-long-lever-lateral-raise,Kettlebell long-lever lateral raise,shoulders,kettlebell,raise,c,false,10,approved,sheet12,56664,1774,887,,0-592;594-1181;1183-1774,,,80928,,,passes
+kettlebell-single-arm-lateral-raise,Kettlebell single-arm lateral raise,shoulders,kettlebell,raise,c,false,10,approved,sheet12,54992,1774,887,,0-592;594-1181;1183-1774,,,75010,,,passes
+machine-lateral-raise,Machine standing lateral raise,shoulders,machine,raise,c,false,10,held,,68122,1774,887,1,0-587;589-1182;1185-1774,,,,,,held: machine changes between source panels
+landmine-lateral-raise,Landmine lateral raise,shoulders,other,raise,c,false,10,held,,56292,1774,887,,0-588;590-1181;1183-1774,,,,,,held: third source panel is drawn at a different scale
+plate-front-raise,Plate front raise,shoulders,other,raise,c,false,10,approved,sheet12,58214,1774,887,,0-589;591-1181;1183-1774,,,82866,,,passes
+barbell-standing-calf-raise,Barbell calf raises,calves,barbell,calf raise,c,false,11,approved,sheet12,60788,1774,887,1,0-589;591-1181;1183-1774,,,98634,,,passes
+single-leg-bodyweight-calf-raise,Bodyweight single-leg calf raise,calves,bodyweight,calf raise,c,false,11,approved,sheet12,55590,1774,887,1,0-590;593-1183;1185-1774,,,92122,,,passes
+standing-bodyweight-calf-raise,Calf raises,calves,bodyweight,calf raise,c,false,11,approved,sheet12,46566,1774,887,1,0-589;591-1180;1183-1774,,,69682,,,passes
+standing-tibialis-raise,Standing tibialis raise,calves,bodyweight,calf raise,c,false,11,approved,sheet12,44516,1774,887,,0-589;591-1180;1183-1774,,,63484,,,passes
+single-leg-dumbbell-calf-raise,Dumbbell single-leg calf raise,calves,dumbbell,calf raise,c,false,11,approved,sheet12,55096,1774,887,1,0-589;591-1181;1183-1774,,,75978,,,passes
+kettlebell-seated-calf-raise,Kettlebell seated calf raise,calves,kettlebell,calf raise,c,false,11,approved,sheet12,56936,1774,887,,0-592;594-1181;1183-1774,,,90412,,,passes
+kettlebell-seated-calf-raise-double,Kettlebell seated calf raise double,calves,kettlebell,calf raise,c,false,11,approved,sheet12,59828,1774,887,,0-589;593-1181;1183-1774,,,95118,,,passes
+kettlebell-single-arm-calf-raise,Kettlebell single-arm calf raise,calves,kettlebell,calf raise,c,false,11,approved,sheet12,41030,1774,887,,0-589;593-1184;1186-1774,,,60598,,,passes
+kettlebell-single-leg-calf-raise,Kettlebell single-leg calf raise,calves,kettlebell,calf raise,c,false,11,approved,sheet12,56592,1774,887,,0-592;594-1181;1183-1774,,,81224,,,passes
+kettlebell-single-leg-single-arm-calf-raise,Kettlebell single-leg single-arm calf raise,calves,kettlebell,calf raise,c,false,12,approved,sheet12,56964,1774,887,,0-589;591-1181;1183-1774,,,82800,,,passes
+kettlebell-tibialis-raise,Kettlebell tibialis raise,calves,kettlebell,calf raise,c,false,12,approved,sheet12,53268,1774,887,,0-589;591-1181;1183-1774,,,84212,,,passes
+leg-press-calf-raise,Machine horizontal leg press calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,72586,1774,887,1,0-592;594-1181;1183-1774,,,114794,,,passes
+machine-45-degree-calf-raise,Machine 45-degree calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,71196,1774,887,,0-592;594-1181;1183-1774,,,99216,,,passes
+plate-loaded-standing-calf-raise,Machine plate-loaded calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,68696,1774,887,1,0-624;624-1214;1214-1774,divider_unknown,,105662,,,passes
+smith-machine-seated-calf-raise,Smith machine seated calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,84148,1774,887,,0-592;594-1181;1184-1774,,,119882,,,passes
+smith-machine-standing-calf-raise,Smith machine calf raise,calves,machine,calf raise,c,false,12,approved,sheet12,102182,1774,887,1,0-592;594-1181;1183-1774,,,134672,,,passes
+landmine-calf-raise,Landmine calf raise,calves,other,calf raise,c,false,12,approved,sheet12,51130,1774,887,,0-598;601-1173;1175-1774,,,75362,,,passes
 kettlebell-pullover,Kettlebell pullover,back,kettlebell,pulldown/pull-up,c,false,13,pending,,41508,1774,887,,0-589;592-1181;1183-1774,,,,,,
 kettlebell-single-arm-pullover,Kettlebell single-arm pullover,back,kettlebell,pulldown/pull-up,c,false,13,pending,,38470,1774,887,,0-589;593-1181;1184-1774,,,,,,
 machine-pullover,Machine pullover,back,machine,pulldown/pull-up,c,false,13,pending,,104934,1774,887,1,0-589;592-1181;1183-1774,,,,,,

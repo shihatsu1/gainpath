@@ -516,8 +516,12 @@ def assemble(exercise, folder, method):
         unregistered = [fit_canvas(cell, color, padded_size) for cell in cells]
         reference = keys["A"]
         mask = static_mask(reference)
-        first, fit = align(unregistered[0], reference, mask, robust=True,
-                           scale_steps=SHEET_SCALE_STEPS, max_shift=SHEET_MAX_SHIFT, search_stride=4)
+        if exercise.get("noalign"):
+            # The fit to key A can push a tall figure off the canvas; keep the sheet's own framing.
+            first, fit = unregistered[0], {"scale": 1.0, "dx": 0, "dy": 0, "static_residual": 0.0}
+        else:
+            first, fit = align(unregistered[0], reference, mask, robust=True,
+                               scale_steps=SHEET_SCALE_STEPS, max_shift=SHEET_MAX_SHIFT, search_stride=4)
         registration["f01"] = fit
         transform = {name: fit[name] for name in ("scale", "dx", "dy")}
         aligned = [first] + [apply_registration(frame, color, **transform) for frame in unregistered[1:]]

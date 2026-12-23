@@ -522,6 +522,17 @@ def assemble(exercise, folder, method):
         poses = {pose: normalize_background(frame, color, source=color)
                  for pose, frame in zip(sequence, aligned)}
         aligned_names = sequence
+        if "stable" in exercise:
+            # The whole drawing drifts between cells: lock each one to the static parts inside this box.
+            x0, y0, x1, y1 = exercise["stable"]
+            first = poses["f01"]
+            box = np.zeros((CANVAS[1], CANVAS[0]), dtype=bool)
+            box[y0:y1, x0:x1] = True
+            ink = np.abs(np.asarray(first, dtype=np.int16) - color).max(axis=2) >= 24
+            for pose in sequence[1:]:
+                poses[pose] = normalize_background(
+                    align(poses[pose], first, box & ink, robust=True, scale_steps=SHEET_SCALE_STEPS,
+                          max_shift=SHEET_MAX_SHIFT, search_stride=4)[0], color, source=color)
         if "pin" in exercise:
             # Planted feet must not slide; the generator re-centres the man in each cell.
             offsets = {}
@@ -531,6 +542,9 @@ def assemble(exercise, folder, method):
                                                     fillcolor=color)
                 offsets[pose] = (dx, dy)
             metrics["pin_offsets"] = offsets
+        for pose, boxes in exercise.get("erase", {}).items():
+            for box in boxes:
+                poses[pose].paste(color, tuple(box))
     else:
         poses = keys.copy()
         raw = destination / "raw"
@@ -690,6 +704,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cmd", choices=("prep", "gen", "rife", "assemble", "check", "review"))
     parser.add_argument("--slug", help="limit work to one exercise")
+    parser.add_argument("--batch", type=int, help="limit work to the spec entries of one batch")
     parser.add_argument("--method", choices=METHODS)
     parser.add_argument("--dry-run", action="store_true", help="print external commands for gen or rife")
     args = parser.parse_args(argv)
@@ -705,6 +720,8 @@ def main(argv=None):
         exercises = [exercise for exercise in exercises if exercise["slug"] == args.slug]
         if not exercises:
             parser.error(f"unknown slug {args.slug!r}")
+    if args.batch:
+        exercises = [exercise for exercise in exercises if exercise.get("batch") == args.batch]
     methods = (args.method,) if args.method else METHODS
     if args.cmd == "review":
         review(exercises, methods, ROOT)

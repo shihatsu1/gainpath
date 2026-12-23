@@ -212,6 +212,206 @@
     "ab2",
     "ab1"
    ]
+  },
+  {
+   "slug": "preacher-curl",
+   "stable": [40, 720, 540, 870],
+   "batch": 1,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Seated at a preacher bench, upper arms flat on the angled pad the whole time, both hands on one bar, feet flat and unmoved. The bench never moves.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The forearms curl the EZ bar up from nearly straight arms to the bar near the shoulders."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "hammer-curls",
+   "stable": [130, 720, 450, 870],
+   "batch": 1,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Standing man, one hex dumbbell held upright in each hand. Elbows stay at the sides, torso still, feet unmoved.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Both forearms rotate up at the elbows with palms facing each other, from arms hanging straight to dumbbells near the shoulders."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "lying-hamstring-curl",
+   "batch": 1,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 3
+   },
+   "constant": "Lying face down on a leg curl machine, hips and chest on the pad, hands on the handles. The frame never moves; the roller stays against the lower legs just above the heels; the weight stack rises as the legs curl.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The knees bend in exactly equal steps: cell 1 legs straight (knee angle 0 degrees of bend), cell 2 15 degrees, cell 3 30 degrees, cell 4 45 degrees, cell 5 60 degrees, cell 6 75 degrees, cell 7 90 degrees, then the same angles back down. Every cell differs visibly from its neighbours. The roller stays against the lower legs and turns about the knee pivot. The weight stack is a fixed set of equal plates that never stretches or grows: in cell 1 all plates rest together at the bottom; as the legs curl only the top few selected plates lift straight up on the guide rods, leaving a visible empty gap above the plates that stay at the bottom, and the gap is widest in cell 7."
+    }
+   ],
+   "sequence": [],
+   "stable": [
+    150,
+    560,
+    500,
+    730
+   ]
+  },
+  {
+   "slug": "overhead-cable-tricep-extension",
+   "stable": [20, 780, 330, 870],
+   "batch": 1,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Standing with back to a cable tower, both hands on one rope, upper arms stay beside the head, elbows stay at the same point, torso and feet still. The tower never moves; the cable stays straight from the low pulley to the rope.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The forearms extend from hands behind the head to arms nearly straight overhead."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "triceps-pushdown",
+   "batch": 1,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 3
+   },
+   "constant": "Standing at a cable tower, both hands on one short bar, elbows fixed against the sides, torso and feet still. The tower never moves; one straight cable from the top pulley to the bar; the weight stack rises as the bar goes down.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The forearms push the bar down from chest height to arms straight in front of the thighs."
+    }
+   ],
+   "sequence": [],
+   "stable": [
+    30,
+    700,
+    580,
+    885
+   ]
+  },
+  {
+   "slug": "seated-calf-raise",
+   "batch": 1,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Seated at a calf raise machine, balls of both feet stay on the foot plate at the same place, pad on the thighs, hands on the handles, torso still. The frame never moves.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The heels rise from low to high as the ankles extend; the thigh pad and knees lift a little with them."
+    }
+   ],
+   "sequence": [],
+   "stable": [
+    20,
+    620,
+    585,
+    885
+   ]
+  },
+  {
+   "slug": "straight-arm-cable-pulldown",
+   "stable": [10, 730, 430, 860],
+   "erase": {"f01": [[189, 152, 202, 714]]},
+   "batch": 1,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 3
+   },
+   "constant": "Standing facing a cable tower, both hands on one bar, elbows almost straight, torso and feet still. The tower never moves; one straight cable from the top pulley to the bar; the weight stack rises as the bar goes down.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Straight arms sweep down in exactly equal angle steps, rotating only at the shoulders: cell 1 bar well above the head, cell 2 bar just above the head, cell 3 bar at forehead height in front, cell 4 bar at shoulder height, cell 5 bar at lower chest height, cell 6 bar at waist height, cell 7 bar against the front of the thighs, then back up through the same positions. Never skip the forehead, shoulder or chest positions. The weight stack rises one equal step per cell from rest."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "machine-rear-delt-fly",
+   "stable": [40, 640, 540, 800],
+   "batch": 1,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 3
+   },
+   "constant": "Seated facing a reverse fly machine, chest on the pad, one handle in each hand, arms slightly bent, seat and feet unmoved. The frame never moves; the two machine arms rotate with the hands.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "Both arms sweep from together in front of the chest out and back to level with the shoulders."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "barbell-shrug",
+   "stable": [130, 740, 450, 875],
+   "batch": 1,
+   "sheet": "two",
+   "keys": {
+    "A": 1,
+    "C": 2
+   },
+   "constant": "Standing man holding a barbell in front of the thighs, elbows straight, head, torso and feet still.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The shoulders lift straight up toward the ears, raising the barbell a few centimetres with straight arms."
+    }
+   ],
+   "sequence": []
   }
  ]
 }

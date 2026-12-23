@@ -328,7 +328,7 @@ function swapExBtn(ex,logged=false){
   return '<button class="day-btn" onclick="pickSwapEx('+jsArg(ex.name)+')"><span>'+esc(ex.name)+(logged?'<small style="display:block;font-size:11px;color:var(--txt2)">'+esc(t('de_done_before'))+'</small>':'')+'</span><span style="font-size:11px;color:var(--txt3);flex-shrink:0;margin-left:8px">'+EQUIP_LABELS[equipRank(ex)]+'</span></button>';
 }
 function renderSwapMatches(target,list){
-  const words=name=>Array.from(name.toLowerCase().matchAll(/\b(press|fly|row|curl|raise|extension|pushdown|pulldown|pull-up|squat|lunge|deadlift|crunch|thrust|shrug|dip)(?:es|s)?\b/g),m=>m[1]);
+  const words=name=>Array.from(name.toLowerCase().matchAll(/\b(press|fly|row|curl|raise|extension|pushdown|pulldown|pull-up|push-up|squat|lunge|deadlift|crunch|thrust|shrug|dip)(?:es|s)?\b/g),m=>m[1]);
   const movement=words(target.name),same=ex=>words(ex.name).some(word=>movement.includes(word));
   const logged=new Set();
   ST.history.forEach(h=>(h.exercises||[]).forEach(ex=>{if((ex.sets||[]).some(s=>s.done))logged.add(ex.name);}));

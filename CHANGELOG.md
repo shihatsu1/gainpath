@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
-- The bench press, dumbbell curl, Romanian deadlift, leg press and dumbbell Russian twist now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
+- The bench press, dumbbell curl, Romanian deadlift, leg press, dumbbell Russian twist, EZ bar preacher curl, hammer curl, cable overhead tricep extension, cable bar pushdown, seated calf raise, straight arm cable pulldown and barbell shrug now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
 - Exercise pictures with uneven panels now show a still strip so the loop no longer cuts through the poses.

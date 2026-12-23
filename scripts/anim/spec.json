@@ -355,7 +355,7 @@
   {
    "slug": "straight-arm-cable-pulldown",
    "stable": [10, 730, 430, 860],
-   "erase": {"f01": [[189, 152, 202, 714]]},
+   "patch": [["f01", "f02", [186, 152, 205, 742]]],
    "batch": 1,
    "sheet": "two",
    "keys": {

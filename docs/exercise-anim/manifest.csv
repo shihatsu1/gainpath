@@ -1,14 +1,14 @@
 slug,names,mg,equipment,pattern,loop,in_program,batch,status,method,src_bytes,src_width,src_height,img_rev,crop_box,flags,ocr_text,anim_bytes,poster_bytes,registration_offset_px,review_notes
-preacher-curl,EZ bar preacher curl,biceps,barbell,curl,c,true,1,pending,,72944,1774,887,1,0-590;590-1179;1179-1774,divider_unknown,,,,,
-hammer-curls,Dumbbell hammer curl,biceps,dumbbell,curl,c,true,1,pending,,53090,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,pending,,59676,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-overhead-cable-tricep-extension,Cable rope overhead tricep extension,triceps,cable,extension,c,true,1,pending,,100844,1774,887,1,0-582;582-1164;1164-1774,divider_unknown,,,,,
-triceps-pushdown,Cable bar pushdown,triceps,cable,extension,c,true,1,pending,,85518,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+preacher-curl,EZ bar preacher curl,biceps,barbell,curl,c,true,1,approved,sheet12,72944,1774,887,1,0-590;590-1179;1179-1774,divider_unknown,,112142,,,passes
+hammer-curls,Dumbbell hammer curl,biceps,dumbbell,curl,c,true,1,approved,sheet12,53090,1774,887,1,0-592;594-1181;1183-1774,,,77386,,,passes; two larger steps
+lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,held,sheet12,59676,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: lever shows only in f06-f09; source panels disagree
+overhead-cable-tricep-extension,Cable rope overhead tricep extension,triceps,cable,extension,c,true,1,approved,sheet12,100844,1774,887,1,0-582;582-1164;1164-1774,divider_unknown,,156384,,,passes; weight stack does not move
+triceps-pushdown,Cable bar pushdown,triceps,cable,extension,c,true,1,approved,sheet12,85518,1774,887,1,0-592;594-1181;1183-1774,,,129626,,,passes; stack top rises little
 leg-extension,Machine leg extension,quads,machine,extension,c,true,1,pending,,56072,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-seated-calf-raise,Machine seated calf raises,calves,machine,calf raise,c,true,1,pending,,67640,1774,887,1,0-592;592-1175;1175-1774,divider_unknown,,,,,
-straight-arm-cable-pulldown,Straight arm cable pulldown,back,machine,pulldown/pull-up,c,true,1,pending,,67466,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-rear-delt-fly,Machine reverse fly,rear_delts,machine,fly,c,true,1,pending,,78104,1774,887,1,0-588;590-1183;1185-1774,,,,,,
-barbell-shrug,Barbell shrug,traps,barbell,shrug,c,true,1,pending,,54508,1774,887,1,0-592;594-1184;1186-1774,,,,,,
+seated-calf-raise,Machine seated calf raises,calves,machine,calf raise,c,true,1,approved,sheet12,67640,1774,887,1,0-592;592-1175;1175-1774,divider_unknown,,122040,,,passes; small knee rise (as source)
+straight-arm-cable-pulldown,Straight arm cable pulldown,back,machine,pulldown/pull-up,c,true,1,approved,sheet12,67466,1774,887,1,0-592;594-1181;1183-1774,,,98486,,,passes; f01 patched from f02
+machine-rear-delt-fly,Machine reverse fly,rear_delts,machine,fly,c,true,1,held,sheet12,78104,1774,887,1,0-588;590-1183;1185-1774,,,,,,held: machine arms change shape; source panels disagree
+barbell-shrug,Barbell shrug,traps,barbell,shrug,c,true,1,approved,sheet12,54508,1774,887,1,0-592;594-1184;1186-1774,,,80452,,,passes
 barbell-curl,Barbell curl,biceps,barbell,curl,p,true,2,pending,,55182,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 dumbbell-bicep-curl,Dumbbell curl,biceps,dumbbell,curl,p,true,2,approved,sheet12,53416,1774,887,1,0-592;594-1181;1183-1774,,,84708,,,passes; last step down is larger
 dumbbell-lateral-raise,Dumbbell lateral raise,shoulders,dumbbell,raise,p,true,2,pending,,49662,1774,887,1,0-592;594-1181;1183-1774,,,,,,

@@ -542,9 +542,9 @@ def assemble(exercise, folder, method):
                                                     fillcolor=color)
                 offsets[pose] = (dx, dy)
             metrics["pin_offsets"] = offsets
-        for pose, boxes in exercise.get("erase", {}).items():
-            for box in boxes:
-                poses[pose].paste(color, tuple(box))
+        for pose, clean, box in exercise.get("patch", []):
+            # Frames are locked, so a stray mark is covered with the same area of a clean pose.
+            poses[pose].paste(poses[clean].crop(tuple(box)), tuple(box[:2]))
     else:
         poses = keys.copy()
         raw = destination / "raw"

@@ -17,7 +17,7 @@ dumbbell-fly,Dumbbell chest fly,chest,dumbbell,fly,p,true,2,approved,sheet12,579
 machine-seated-crunch,Machine crunch,core,machine,core,c,true,2,approved,sheet12,79032,1774,887,1,0-592;592-1164;1164-1774,divider_unknown,,141410,,,
 hanging-leg-raise,Hanging leg raise,core,bodyweight,core,p,true,2,approved,sheet12,61792,1774,887,2,0-590;593-1181;1184-1774,,,96222,,,
 plank,Forearm plank,core,bodyweight,core,p,true,2,still,,27704,1774,887,1,0-592;594-1181;1183-1774,,,,,,"static hold: keeps the three-panel picture, no demo"
-cable-crunch,Cable rope kneeling crunch,core,cable,core,p,true,2,approved,sheet12,67128,1774,887,2,0-590;593-1181;1184-1774,,,109338,,,passes; end pose realigned before the sheet
+cable-crunch,Cable rope kneeling crunch,core,cable,core,p,true,2,held,,67128,1774,887,2,0-590;593-1181;1184-1774,,,,,,held: hips still slide back after a redo with a realigned end pose
 romanian-deadlift,Barbell Romanian deadlift,hamstrings,barbell,hinge,c,true,3,approved,sheet12,54124,1774,887,1,0-588;591-1181;1183-1774,,,93742,,,passes with shoes pinned (spec.json pin)
 barbell-back-squat,Barbell squat,quads,barbell,squat,c,true,3,held,,50074,1774,887,,0-581;599-1167;1186-1774,,,,,,held: stance widens between the source panels
 leg-press,Machine leg press,quads,machine,squat,c,true,3,approved,sheet12,75668,1774,887,1,0-592;594-1181;1183-1774,,,121298,,,passes; knees near straight at top

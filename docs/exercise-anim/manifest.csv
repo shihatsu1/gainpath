@@ -25,7 +25,7 @@ pull-ups,Pull-ups,back,bodyweight,pulldown/pull-up,c,true,3,approved,sheet12,588
 lat-pulldown,Machine pulldown,back,machine,pulldown/pull-up,c,true,3,approved,sheet12,84172,1774,887,1,0-588;590-1181;1183-1774,,,134300,,,passes on redo; end pose rebuilt on the start machine
 barbell-row,Barbell bent over row,back,barbell,row,c,true,3,approved,sheet12,62656,1774,887,1,0-592;594-1184;1186-1774,,,99784,,,passes
 single-arm-dumbbell-row,Dumbbell single-arm row,back,dumbbell,row,c,true,3,approved,sheet12,51906,1774,887,1,0-587;587-1179;1179-1774,divider_unknown,,81600,,,passes
-seated-cable-row,Machine seated cable row,back,machine,row,c,true,3,approved,sheet12,65020,1774,887,1,0-592;594-1181;1183-1774,,,98050,,,passes; end pose rebuilt on the start machine
+seated-cable-row,Machine seated cable row,back,machine,row,c,true,3,approved,sheet12,65020,1774,887,1,0-592;594-1181;1183-1774,,,99920,,,passes; stack rebuilt from frame 1 by stack_fix.py
 tricep-dips,Parallel bar dips,triceps,bodyweight,dip,c,true,3,approved,sheet12,50270,1774,887,1,0-587;590-1180;1183-1774,,,88752,,,passes; end pose shifted 5px
 close-grip-bench-press,Barbell close-grip bench press,triceps,barbell,press,c,true,3,held,,57546,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: grip changes between the source panels
 flat-barbell-bench-press,Barbell bench press,chest,barbell,press,c,true,4,approved,sheet12,61076,1774,887,1,0-592;594-1181;1183-1774,,,100660,,,passes

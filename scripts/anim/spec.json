@@ -565,6 +565,56 @@
   }
  ],
  "sequence": []
+},
+{
+ "slug": "cable-crunch",
+ "stable": [
+  20,
+  600,
+  580,
+  880
+ ],
+ "batch": 2,
+ "sheet": "two",
+ "keys": {
+  "A": 1,
+  "C": 3
+ },
+ "constant": "Kneeling below a cable tower with the rope held at the temples. Hips, thighs, knees and feet never move; only the spine curls. The tower never moves; the weight stack lifts as he crunches.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "The spine rounds down in equal steps from upright to fully crunched."
+  }
+ ],
+ "sequence": []
+},
+{
+ "slug": "hanging-leg-raise",
+ "stable": [
+  20,
+  740,
+  580,
+  880
+ ],
+ "batch": 2,
+ "sheet": "two",
+ "keys": {
+  "A": 1,
+  "C": 3
+ },
+ "constant": "Hanging from the top bar of a power tower, hands, arms, head and shoulders fixed, legs straight and together, feet never touching anything. The tower never moves.",
+ "pairs": [
+  {
+   "from": "A",
+   "to": "C",
+   "between": [],
+   "move": "The straight legs raise in equal steps: cell 1 straight down, then 20, 40, 60, 80, 105 and cell 7 135 degrees from vertical, then back the same way."
+  }
+ ],
+ "sequence": []
 }
 ]
 }

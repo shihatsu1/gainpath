@@ -1,7 +1,7 @@
 slug,names,mg,equipment,pattern,loop,in_program,batch,status,method,src_bytes,src_width,src_height,img_rev,crop_box,flags,ocr_text,anim_bytes,poster_bytes,registration_offset_px,review_notes
 preacher-curl,EZ bar preacher curl,biceps,barbell,curl,c,true,1,approved,sheet12,72944,1774,887,1,0-590;590-1179;1179-1774,divider_unknown,,112142,,,passes
 hammer-curls,Dumbbell hammer curl,biceps,dumbbell,curl,c,true,1,approved,sheet12,53090,1774,887,1,0-592;594-1181;1183-1774,,,77386,,,passes; two larger steps
-lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,held,sheet12,59676,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: lever shows only in f06-f09; source panels disagree
+lying-hamstring-curl,Machine hamstring curl,hamstrings,machine,curl,c,true,1,held,sheet12,61070,1774,887,2,0-590;593-1181;1184-1774,,,,,,picture redrawn; needs a 12-frame sheet
 overhead-cable-tricep-extension,Cable rope overhead tricep extension,triceps,cable,extension,c,true,1,approved,sheet12,100844,1774,887,1,0-582;582-1164;1164-1774,divider_unknown,,156384,,,passes; weight stack does not move
 triceps-pushdown,Cable bar pushdown,triceps,cable,extension,c,true,1,approved,sheet12,85518,1774,887,1,0-592;594-1181;1183-1774,,,129626,,,passes; stack top rises little
 leg-extension,Machine leg extension,quads,machine,extension,c,true,1,approved,sheet12,58444,1774,887,2,0-590;593-1181;1184-1774,,,98960,,,passes; redrawn picture; pivot slides slightly
@@ -15,9 +15,9 @@ dumbbell-lateral-raise,Dumbbell lateral raise,shoulders,dumbbell,raise,p,true,2,
 cable-chest-fly,Cable pec fly,chest,cable,fly,p,true,2,pending,,79726,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 dumbbell-fly,Dumbbell chest fly,chest,dumbbell,fly,p,true,2,pending,,57998,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 machine-seated-crunch,Machine crunch,core,machine,core,c,true,2,pending,,79032,1774,887,1,0-592;592-1164;1164-1774,divider_unknown,,,,,
-hanging-leg-raise,Hanging leg raise,core,bodyweight,core,p,true,2,pending,,61686,1774,887,1,0-592;594-1181;1183-1774,,,,,,Core loop draft: hanging-leg-raise-revision-2.png | Source check: in panel 1 the feet rest on the base rail (not hanging). Ask the user before animating.
+hanging-leg-raise,Hanging leg raise,core,bodyweight,core,p,true,2,pending,,61792,1774,887,2,0-590;593-1181;1184-1774,,,,,,picture redrawn; needs a 12-frame sheet
 plank,Forearm plank,core,bodyweight,core,p,true,2,still,,27704,1774,887,1,0-592;594-1181;1183-1774,,,,,,"static hold: keeps the three-panel picture, no demo"
-cable-crunch,Cable rope kneeling crunch,core,cable,core,p,true,2,pending,,66504,1774,887,1,0-592;594-1183;1185-1774,,,,,,
+cable-crunch,Cable rope kneeling crunch,core,cable,core,p,true,2,pending,,67128,1774,887,2,0-590;593-1181;1184-1774,,,,,,picture redrawn; needs a 12-frame sheet
 romanian-deadlift,Barbell Romanian deadlift,hamstrings,barbell,hinge,c,true,3,approved,sheet12,54124,1774,887,1,0-588;591-1181;1183-1774,,,93742,,,passes with shoes pinned (spec.json pin)
 barbell-back-squat,Barbell squat,quads,barbell,squat,c,true,3,pending,,50074,1774,887,,0-581;599-1167;1186-1774,,,,,,
 leg-press,Machine leg press,quads,machine,squat,c,true,3,approved,sheet12,75668,1774,887,1,0-592;594-1181;1183-1774,,,121298,,,passes; knees near straight at top

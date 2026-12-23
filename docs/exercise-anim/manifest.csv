@@ -169,52 +169,52 @@ dumbbell-bench-braced-reverse-incline-curl,Dumbbell bench-braced reverse incline
 dumbbell-drag-curl,Dumbbell drag curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,50098,1774,887,,0-589;593-1181;1183-1774,,,60052,,,12-pose sheet; all 12 frames checked
 dumbbell-flat-preacher-curl,Dumbbell flat preacher curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,69042,1774,887,,0-588;590-1181;1183-1774,,,113904,,,12-pose sheet; all 12 frames checked
 dumbbell-incline-hammer-curl,Dumbbell incline hammer curl,biceps,dumbbell,curl,p,false,18,approved,sheet12,65622,1774,887,,0-592;594-1181;1183-1774,,,110212,,,12-pose sheet; all 12 frames checked
-dumbbell-incline-reverse-curl,Dumbbell incline reverse curl,forearms,dumbbell,curl,p,false,19,pending,,64298,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-incline-twisting-curl,Dumbbell incline twisting curl,biceps,dumbbell,curl,p,false,19,pending,,72114,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-incline-zottman-curl,Dumbbell incline Zottman curl,biceps,dumbbell,curl,p,false,19,pending,,74774,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-laying-curl,Dumbbell laying curl,biceps,dumbbell,curl,p,false,19,pending,,48884,1774,887,,0-593;595-1179;1182-1774,,,,,,
-dumbbell-leg-curl,Dumbbell leg curl,hamstrings,dumbbell,curl,p,false,19,pending,,37622,1774,887,,0-588;590-1180;1183-1774,,,,,,
-dumbbell-preacher-curl,Dumbbell preacher curl,biceps,dumbbell,curl,p,false,19,pending,,80844,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-reverse-curl,Dumbbell reverse curl,forearms,dumbbell,curl,p,false,19,pending,,56128,1774,887,,0-589;593-1181;1183-1774,,,,,,
+dumbbell-incline-reverse-curl,Dumbbell incline reverse curl,forearms,dumbbell,curl,p,false,19,approved,sheet12,64298,1774,887,,0-592;594-1181;1183-1774,,,115472,,,12-pose sheet; all 12 frames checked
+dumbbell-incline-twisting-curl,Dumbbell incline twisting curl,biceps,dumbbell,curl,p,false,19,approved,sheet12,72114,1774,887,,0-592;594-1181;1183-1774,,,125238,,,12-pose sheet; all 12 frames checked
+dumbbell-incline-zottman-curl,Dumbbell incline Zottman curl,biceps,dumbbell,curl,p,false,19,approved,sheet12,74774,1774,887,,0-592;594-1181;1183-1774,,,127634,,,12-pose sheet; all 12 frames checked
+dumbbell-laying-curl,Dumbbell laying curl,biceps,dumbbell,curl,p,false,19,approved,sheet12,48884,1774,887,,0-593;595-1179;1182-1774,,,72912,,,12-pose sheet; all 12 frames checked
+dumbbell-leg-curl,Dumbbell leg curl,hamstrings,dumbbell,curl,p,false,19,approved,sheet12,37622,1774,887,,0-588;590-1180;1183-1774,,,55810,,,12-pose sheet; all 12 frames checked
+dumbbell-preacher-curl,Dumbbell preacher curl,biceps,dumbbell,curl,p,false,19,approved,sheet12,80844,1774,887,,0-592;594-1184;1186-1774,,,124300,,,12-pose sheet; all 12 frames checked
+dumbbell-reverse-curl,Dumbbell reverse curl,forearms,dumbbell,curl,p,false,19,approved,sheet12,56128,1774,887,,0-589;593-1181;1183-1774,,,80192,,,12-pose sheet; all 12 frames checked
 dumbbell-seated-curl,Dumbbell seated curl,biceps,dumbbell,curl,p,false,19,pending,,69964,1774,887,,0-588;590-1181;1183-1774,,,,,,
 dumbbell-seated-hammer-curl,Dumbbell seated hammer curl,biceps,dumbbell,curl,p,false,19,pending,,67454,1774,887,,0-589;593-1179;1182-1774,,,,,,
 dumbbell-seated-reverse-curl,Dumbbell seated reverse curl,forearms,dumbbell,curl,p,false,19,pending,,62248,1774,887,,0-589;592-1184;1186-1774,,,,,,
 dumbbell-seated-single-arm-curl,Dumbbell seated single-arm curl,biceps,dumbbell,curl,p,false,19,pending,,71210,1774,887,,0-589;592-1184;1186-1774,,,,,,
-dumbbell-seated-single-arm-hammer-curl,Dumbbell seated single-arm hammer curl,biceps,dumbbell,curl,p,false,20,pending,,73048,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-seated-single-arm-reverse-curl,Dumbbell seated single-arm reverse curl,forearms,dumbbell,curl,p,false,20,pending,,67858,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-seated-single-arm-zottman-curl,Dumbbell seated single-arm Zottman curl,biceps,dumbbell,curl,p,false,20,pending,,70906,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-seated-zottman-curl,Dumbbell seated Zottman curl,biceps,dumbbell,curl,p,false,20,pending,,72894,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-single-arm-bench-braced-flat-curl,Dumbbell single-arm bench-braced flat curl,biceps,dumbbell,curl,p,false,20,pending,,57160,1774,887,1,0-589;592-1181;1185-1774,,,,,,
-dumbbell-single-arm-bench-braced-hammer-flat-curl,Dumbbell single-arm bench-braced hammer flat curl,biceps,dumbbell,curl,p,false,20,pending,,56568,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-dumbbell-single-arm-bench-braced-hammer-incline-curl,Dumbbell single-arm bench-braced hammer incline curl,biceps,dumbbell,curl,p,false,20,pending,,51012,1774,887,,0-588;591-1180;1183-1774,,,,,,
-dumbbell-single-arm-bench-braced-incline-curl,Dumbbell single-arm bench-braced incline curl,biceps,dumbbell,curl,p,false,20,pending,,50226,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-single-arm-bench-braced-reverse-flat-curl,Dumbbell single-arm bench-braced reverse flat curl,forearms,dumbbell,curl,p,false,20,pending,,56132,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-dumbbell-single-arm-bench-braced-reverse-incline-curl,Dumbbell single-arm bench-braced reverse incline curl,forearms,dumbbell,curl,p,false,20,pending,,51142,1774,887,,0-589;591-1180;1183-1774,,,,,,
-dumbbell-single-arm-hammer-curl,Dumbbell single-arm hammer curl,biceps,dumbbell,curl,p,false,20,pending,,55228,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-arm-incline-curl,Dumbbell single-arm incline curl,biceps,dumbbell,curl,p,false,21,pending,,64330,1774,887,,0-591;593-1181;1183-1774,,,,,,
-dumbbell-single-arm-incline-hammer-curl,Dumbbell single-arm incline hammer curl,biceps,dumbbell,curl,p,false,21,pending,,65500,1774,887,,0-592;594-1180;1183-1774,,,,,,
-dumbbell-single-arm-incline-reverse-curl,Dumbbell single-arm incline reverse curl,forearms,dumbbell,curl,p,false,21,pending,,64724,1774,887,,0-590;593-1181;1183-1774,,,,,,
-dumbbell-single-arm-incline-twisting-curl,Dumbbell single-arm incline twisting curl,biceps,dumbbell,curl,p,false,21,pending,,68108,1774,887,,0-590;593-1180;1183-1774,,,,,,
-dumbbell-single-arm-preacher-curl,Dumbbell single-arm preacher curl,biceps,dumbbell,curl,p,false,21,pending,,68612,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-single-arm-spider-curl,Dumbbell single-arm spider curl,biceps,dumbbell,curl,p,false,21,pending,,63824,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-standing-single-arm-curl,Dumbbell standing single-arm curl,biceps,dumbbell,curl,p,false,21,pending,,53908,1774,887,,0-592;594-1181;1184-1774,,,,,,
-dumbbell-standing-single-arm-reverse-curl,Dumbbell standing single-arm reverse curl,forearms,dumbbell,curl,p,false,21,pending,,54524,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-standing-single-arm-twisting-curl,Dumbbell standing single-arm twisting curl,biceps,dumbbell,curl,p,false,21,pending,,55952,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-twisting-curl,Dumbbell twisting curl,biceps,dumbbell,curl,p,false,21,pending,,55916,1774,887,,0-589;591-1181;1183-1774,,,,,,
-incline-dumbbell-curl,Dumbbell incline curl,biceps,dumbbell,curl,p,false,21,pending,,55084,1774,887,,0-589;592-1181;1184-1774,,,,,,
-kettlebell-concentration-curl,Kettlebell concentration curl,biceps,kettlebell,curl,p,false,22,pending,,73992,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-curl,Kettlebell curl,biceps,kettlebell,curl,p,false,22,pending,,48624,1774,887,,0-591;594-1181;1183-1774,,,,,,
-kettlebell-drag-curl,Kettlebell drag curl,biceps,kettlebell,curl,p,false,22,pending,,48954,1774,887,,0-590;593-1181;1184-1774,,,,,,
-kettlebell-goblet-curl,Kettlebell goblet curl,biceps,kettlebell,curl,p,false,22,pending,,60258,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-plate-curl-to-overhead-press,Plate curl to overhead press,shoulders,other,curl,p,false,22,pending,,38918,1774,887,,0-592;594-1184;1186-1774,,,,,,
-plate-curl-to-overhead-press-to-tricep-extension,Plate curl to overhead press to tricep extension,shoulders,other,curl,p,false,22,pending,,38506,1774,887,,0-588;590-1183;1185-1774,,,,,,
-barbell-behind-the-back-wrist-curl,Barbell behind-the-back wrist curl,forearms,barbell,wrist,p,false,22,pending,,49686,1774,887,,0-588;590-1181;1184-1774,,,,,,
-barbell-wrist-curl,Barbell wrist curl,forearms,barbell,wrist,p,false,22,pending,,61602,1774,887,,0-589;591-1181;1183-1774,,,,,,
-barbell-wrist-extension,Barbell wrist extension,forearms,barbell,wrist,p,false,23,pending,,69658,1774,887,,0-592;594-1184;1186-1774,,,,,,
-cable-reverse-wrist-curl,Cable wrist extension,forearms,cable,wrist,p,false,23,pending,,73766,1774,887,1,0-592;594-1179;1183-1774,,,,,,
-cable-wrist-curl,Cable wrist curl,forearms,cable,wrist,p,false,23,pending,,84290,1774,887,1,0-592;592-1183;1183-1774,,,,,,
-dumbbell-bench-wrist-curl,Dumbbell bench wrist curl,forearms,dumbbell,wrist,p,false,23,pending,,58946,1774,887,,0-588;591-1181;1184-1774,,,,,,
-dumbbell-bench-wrist-extension,Dumbbell bench wrist extension,forearms,dumbbell,wrist,p,false,23,pending,,56584,1774,887,,0-592;594-1181;1183-1774,,,,,,
+dumbbell-seated-single-arm-hammer-curl,Dumbbell seated single-arm hammer curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,73048,1774,887,,0-592;594-1183;1185-1774,,,118982,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-single-arm-reverse-curl,Dumbbell seated single-arm reverse curl,forearms,dumbbell,curl,p,false,20,approved,sheet12,67858,1774,887,,0-589;592-1181;1183-1774,,,109632,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-single-arm-zottman-curl,Dumbbell seated single-arm Zottman curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,70906,1774,887,,0-592;594-1184;1186-1774,,,112364,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-zottman-curl,Dumbbell seated Zottman curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,72894,1774,887,,0-589;593-1181;1183-1774,,,111680,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-braced-flat-curl,Dumbbell single-arm bench-braced flat curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,57160,1774,887,1,0-589;592-1181;1185-1774,,,100650,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-braced-hammer-flat-curl,Dumbbell single-arm bench-braced hammer flat curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,56568,1774,887,1,0-589;591-1181;1183-1774,,,102476,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-braced-hammer-incline-curl,Dumbbell single-arm bench-braced hammer incline curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,51012,1774,887,,0-588;591-1180;1183-1774,,,82886,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-braced-incline-curl,Dumbbell single-arm bench-braced incline curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,50226,1774,887,,0-589;592-1181;1183-1774,,,86564,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-braced-reverse-flat-curl,Dumbbell single-arm bench-braced reverse flat curl,forearms,dumbbell,curl,p,false,20,approved,sheet12,56132,1774,887,1,0-589;591-1181;1183-1774,,,99570,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-braced-reverse-incline-curl,Dumbbell single-arm bench-braced reverse incline curl,forearms,dumbbell,curl,p,false,20,approved,sheet12,51142,1774,887,,0-589;591-1180;1183-1774,,,87100,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-hammer-curl,Dumbbell single-arm hammer curl,biceps,dumbbell,curl,p,false,20,approved,sheet12,55228,1774,887,,0-592;594-1181;1183-1774,,,80684,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-incline-curl,Dumbbell single-arm incline curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,64330,1774,887,,0-591;593-1181;1183-1774,,,116148,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-incline-hammer-curl,Dumbbell single-arm incline hammer curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,65500,1774,887,,0-592;594-1180;1183-1774,,,110526,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-incline-reverse-curl,Dumbbell single-arm incline reverse curl,forearms,dumbbell,curl,p,false,21,approved,sheet12,64724,1774,887,,0-590;593-1181;1183-1774,,,118948,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-incline-twisting-curl,Dumbbell single-arm incline twisting curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,68108,1774,887,,0-590;593-1180;1183-1774,,,119884,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-preacher-curl,Dumbbell single-arm preacher curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,68612,1774,887,,0-592;594-1184;1186-1774,,,110570,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-spider-curl,Dumbbell single-arm spider curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,63824,1774,887,,0-592;594-1183;1185-1774,,,108528,,,12-pose sheet; all 12 frames checked
+dumbbell-standing-single-arm-curl,Dumbbell standing single-arm curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,53908,1774,887,,0-592;594-1181;1184-1774,,,80220,,,12-pose sheet; all 12 frames checked
+dumbbell-standing-single-arm-reverse-curl,Dumbbell standing single-arm reverse curl,forearms,dumbbell,curl,p,false,21,approved,sheet12,54524,1774,887,,0-589;593-1181;1183-1774,,,72808,,,12-pose sheet; all 12 frames checked
+dumbbell-standing-single-arm-twisting-curl,Dumbbell standing single-arm twisting curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,55952,1774,887,,0-592;594-1184;1186-1774,,,86200,,,12-pose sheet; all 12 frames checked
+dumbbell-twisting-curl,Dumbbell twisting curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,55916,1774,887,,0-589;591-1181;1183-1774,,,75500,,,12-pose sheet; all 12 frames checked
+incline-dumbbell-curl,Dumbbell incline curl,biceps,dumbbell,curl,p,false,21,approved,sheet12,55084,1774,887,,0-589;592-1181;1184-1774,,,99508,,,12-pose sheet; all 12 frames checked
+kettlebell-concentration-curl,Kettlebell concentration curl,biceps,kettlebell,curl,p,false,22,approved,sheet12,73992,1774,887,,0-589;593-1181;1183-1774,,,119154,,,12-pose sheet; all 12 frames checked
+kettlebell-curl,Kettlebell curl,biceps,kettlebell,curl,p,false,22,approved,sheet12,48624,1774,887,,0-591;594-1181;1183-1774,,,69514,,,12-pose sheet; all 12 frames checked
+kettlebell-drag-curl,Kettlebell drag curl,biceps,kettlebell,curl,p,false,22,approved,sheet12,48954,1774,887,,0-590;593-1181;1184-1774,,,62790,,,12-pose sheet; all 12 frames checked
+kettlebell-goblet-curl,Kettlebell goblet curl,biceps,kettlebell,curl,p,false,22,approved,sheet12,60258,1774,887,1,0-592;594-1181;1183-1774,,,102768,,,12-pose sheet; all 12 frames checked
+plate-curl-to-overhead-press,Plate curl to overhead press,shoulders,other,curl,p,false,22,approved,sheet12,38918,1774,887,,0-592;594-1184;1186-1774,,,56700,,,12-pose sheet; all 12 frames checked
+plate-curl-to-overhead-press-to-tricep-extension,Plate curl to overhead press to tricep extension,shoulders,other,curl,p,false,22,approved,sheet12,38506,1774,887,,0-588;590-1183;1185-1774,,,54462,,,12-pose sheet; all 12 frames checked
+barbell-behind-the-back-wrist-curl,Barbell behind-the-back wrist curl,forearms,barbell,wrist,p,false,22,held,,49686,1774,887,,0-588;590-1181;1184-1774,,,,,,held: the wrist movement is too small to see at demo size
+barbell-wrist-curl,Barbell wrist curl,forearms,barbell,wrist,p,false,22,approved,sheet12,61602,1774,887,,0-589;591-1181;1183-1774,,,96856,,,12-pose sheet; all 12 frames checked
+barbell-wrist-extension,Barbell wrist extension,forearms,barbell,wrist,p,false,23,approved,sheet12,69658,1774,887,,0-592;594-1184;1186-1774,,,114870,,,12-pose sheet; all 12 frames checked
+cable-reverse-wrist-curl,Cable wrist extension,forearms,cable,wrist,p,false,23,approved,sheet12,73766,1774,887,1,0-592;594-1179;1183-1774,,,133296,,,12-pose sheet; all 12 frames checked
+cable-wrist-curl,Cable wrist curl,forearms,cable,wrist,p,false,23,approved,sheet12,84290,1774,887,1,0-592;592-1183;1183-1774,,,141660,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-wrist-curl,Dumbbell bench wrist curl,forearms,dumbbell,wrist,p,false,23,approved,sheet12,58946,1774,887,,0-588;591-1181;1184-1774,,,104818,,,12-pose sheet; all 12 frames checked
+dumbbell-bench-wrist-extension,Dumbbell bench wrist extension,forearms,dumbbell,wrist,p,false,23,approved,sheet12,56584,1774,887,,0-592;594-1181;1183-1774,,,98962,,,12-pose sheet; all 12 frames checked
 dumbbell-finger-curl,Dumbbell finger curl,forearms,dumbbell,wrist,p,false,23,pending,,74566,1774,887,1,0-592;594-1184;1186-1774,,,,,,
 dumbbell-reverse-wrist-curl,Dumbbell wrist extension,forearms,dumbbell,wrist,p,false,23,pending,,70414,1774,887,1,0-589;593-1181;1183-1774,,,,,,
 dumbbell-single-arm-bench-wrist-curl,Dumbbell single-arm bench wrist curl,forearms,dumbbell,wrist,p,false,23,pending,,56172,1774,887,,0-589;593-1183;1185-1774,,,,,,

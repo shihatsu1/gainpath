@@ -749,6 +749,111 @@
     }
    ],
    "sequence": []
+  },
+  {
+   "slug": "bench-dumbbell-chest-press",
+   "stable": [20, 600, 560, 860],
+   "batch": 4,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Lying on a flat bench, one dumbbell in each hand. The bench, head, back, hips and both feet never move.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The dumbbells press straight up from beside the chest until the arms are straight above the shoulders, in equal steps."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "dumbbell-romanian-deadlift",
+   "stable": [150, 760, 420, 880],
+   "batch": 4,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "One dumbbell in each hand with straight arms. Both feet flat and unmoved. Knees only softly bent, back flat.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The hips travel back and the straight back tips forward while the dumbbells slide down close along the legs, in equal steps."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "cable-face-pull",
+   "stable": [370, 700, 590, 870],
+   "batch": 4,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Standing facing a cable tower, both hands on one rope, torso, hips and feet still. The tower never moves; one straight rope cable to the tower; the weight stack is a set of equal plates that never stretches.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The rope is pulled from straight arms toward the face, elbows out and high, in equal steps."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "incline-bench-dumbbell-press",
+   "stable": [20, 720, 590, 860],
+   "batch": 4,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Seated back on an incline bench, one dumbbell in each hand. The bench, head, back, hips and both feet never move.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The dumbbells press straight up from beside the chest until the arms are straight above the shoulders, in equal steps. Cell 7 must equal Image 3 exactly: elbows fully straight, the dumbbells a full forearm length above the top of the head."
+    }
+   ],
+   "sequence": []
+  },
+  {
+   "slug": "seated-dumbbell-shoulder-press",
+   "stable": [60, 700, 560, 860],
+   "batch": 4,
+   "sheet": "updown",
+   "keys": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+   },
+   "constant": "Seated upright against a bench backrest, one dumbbell in each hand. The bench, torso, hips and both feet never move.",
+   "pairs": [
+    {
+     "from": "A",
+     "to": "C",
+     "between": [],
+     "move": "The dumbbells press straight up from shoulder height until the arms are straight overhead, in equal steps. Cell 7 must equal Image 3 exactly: elbows fully straight, the dumbbells a full forearm length above the top of the head."
+    }
+   ],
+   "sequence": []
   }
  ]
 }

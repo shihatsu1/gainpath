@@ -29,13 +29,13 @@ seated-cable-row,Machine seated cable row,back,machine,row,c,true,3,approved,she
 tricep-dips,Parallel bar dips,triceps,bodyweight,dip,c,true,3,approved,sheet12,50270,1774,887,1,0-587;590-1180;1183-1774,,,88752,,,passes; end pose shifted 5px
 close-grip-bench-press,Barbell close-grip bench press,triceps,barbell,press,c,true,3,held,,57546,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: grip changes between the source panels
 flat-barbell-bench-press,Barbell bench press,chest,barbell,press,c,true,4,approved,sheet12,61076,1774,887,1,0-592;594-1181;1183-1774,,,100660,,,passes
-bench-dumbbell-chest-press,Dumbbell bench press,chest,dumbbell,press,c,true,4,pending,,52728,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-romanian-deadlift,Dumbbell Romanian deadlift,hamstrings,dumbbell,hinge,p,true,4,pending,,51824,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-barbell-hip-thrust,Barbell hip thrust,glutes,barbell,hip thrust/bridge,p,true,4,pending,,45114,1536,1024,,0-503;516-1014;1026-1536,nonstandard_size,,,,,
-dumbbell-lunge,Dumbbell forward lunge,quads,dumbbell,lunge/step-up,p,true,4,pending,,51976,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-face-pull,Cable face pull,rear_delts,cable,row,p,true,4,pending,,63692,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-incline-bench-dumbbell-press,Dumbbell incline bench press,chest,dumbbell,press,p,true,4,pending,,67986,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-seated-dumbbell-shoulder-press,Dumbbell seated overhead press,shoulders,dumbbell,press,off,true,4,pending,,70752,1774,887,1,0-610;610-1183;1185-1774,divider_partial|loop_off,,,,,
+bench-dumbbell-chest-press,Dumbbell bench press,chest,dumbbell,press,c,true,4,approved,sheet12,52728,1774,887,1,0-592;594-1181;1183-1774,,,87374,,,passes
+dumbbell-romanian-deadlift,Dumbbell Romanian deadlift,hamstrings,dumbbell,hinge,p,true,4,approved,sheet12,51824,1774,887,1,0-589;591-1181;1183-1774,,,82172,,,passes; bottom poses realigned before the sheet
+barbell-hip-thrust,Barbell hip thrust,glutes,barbell,hip thrust/bridge,p,true,4,held,,45114,1536,1024,,0-503;516-1014;1026-1536,nonstandard_size,,,,,held: non-standard size and the bench moves between panels
+dumbbell-lunge,Dumbbell forward lunge,quads,dumbbell,lunge/step-up,p,true,4,held,,51976,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: the feet step between panels and no mid-step pose exists
+cable-face-pull,Cable face pull,rear_delts,cable,row,p,true,4,approved,sheet12,63692,1774,887,1,0-592;594-1181;1183-1774,,,104152,,,passes; upright pose realigned; weight stack does not move
+incline-bench-dumbbell-press,Dumbbell incline bench press,chest,dumbbell,press,p,true,4,held,,67986,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: both sheets stop short of straight arms
+seated-dumbbell-shoulder-press,Dumbbell seated overhead press,shoulders,dumbbell,press,off,true,4,held,,70752,1774,887,1,0-610;610-1183;1185-1774,divider_partial|loop_off,,,,,held: both sheets stop short of straight arms
 reverse-ez-bar-curl,EZ bar reverse curl,forearms,barbell,curl,c,false,5,pending,,56546,1774,887,,0-589;591-1183;1185-1774,,,,,,
 wide-grip-barbell-curl,Wide-grip barbell curl,biceps,barbell,curl,c,false,5,pending,,60794,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 nordic-hamstring-curl,Nordic hamstring curl,hamstrings,bodyweight,curl,c,false,5,pending,,43782,1774,887,,0-592;594-1181;1183-1774,,,,,,

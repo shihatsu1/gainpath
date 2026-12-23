@@ -307,8 +307,12 @@ function rowSwipeStart(e,i){
   };
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);
 }
+function swapTarget(){
+  const ex=ST.swapIdx===null?null:EXPOOL[ST.editList[ST.swapIdx]?.name];
+  return ex&&!ex.custom&&EXPOOL_BY_MG[ex.mg]?ex:null;
+}
 function openSwap(i){
-  ST.swapIdx=i;ST.swapPart=null;ST.swapSearch='';
+  ST.swapIdx=i;ST.swapPart=swapTarget()?.mg||null;ST.swapSearch='';
   gid('sw-tit').textContent=t('de_swap_title').replace('{name}',ST.editList[i].name);
   ss('swap');renderSwapParts();
   saveInProgress();
@@ -320,29 +324,46 @@ function openAddEx(){
   saveInProgress();
 }
 function closeSwap(){ss('dayedit');saveInProgress();}
-function swapExBtn(ex){
-  return '<button class="day-btn" onclick="pickSwapEx('+jsArg(ex.name)+')"><span>'+esc(ex.name)+'</span><span style="font-size:11px;color:var(--txt3);flex-shrink:0;margin-left:8px">'+EQUIP_LABELS[equipRank(ex)]+'</span></button>';
+function swapExBtn(ex,logged=false){
+  return '<button class="day-btn" onclick="pickSwapEx('+jsArg(ex.name)+')"><span>'+esc(ex.name)+(logged?'<small style="display:block;font-size:11px;color:var(--txt2)">'+esc(t('de_done_before'))+'</small>':'')+'</span><span style="font-size:11px;color:var(--txt3);flex-shrink:0;margin-left:8px">'+EQUIP_LABELS[equipRank(ex)]+'</span></button>';
+}
+function renderSwapMatches(target,list){
+  const words=name=>Array.from(name.toLowerCase().matchAll(/\b(press|fly|row|curl|raise|extension|pushdown|pulldown|pull-up|squat|lunge|deadlift|crunch|thrust|shrug|dip)(?:es|s)?\b/g),m=>m[1]);
+  const movement=words(target.name),same=ex=>words(ex.name).some(word=>movement.includes(word));
+  const logged=new Set();
+  ST.history.forEach(h=>(h.exercises||[]).forEach(ex=>{if((ex.sets||[]).some(s=>s.done))logged.add(ex.name);}));
+  const alternatives=list.filter(ex=>ex.name!==target.name);
+  const ranked=alternatives.filter(ex=>!ex.custom)
+    .sort((a,b)=>same(b)-same(a)||logged.has(b.name)-logged.has(a.name)||equipSort(a,b));
+  let i=0;
+  return alternatives.map(ex=>{
+    if(ex.custom)return swapExBtn(ex);
+    const match=ranked[i++];
+    return swapExBtn(match,logged.has(match.name));
+  }).join('');
 }
 function renderSwapParts(){
   const sEl=gid('sw-search');if(sEl&&sEl.value!==(ST.swapSearch||''))sEl.value=ST.swapSearch||'';
   const q=(ST.swapSearch||'').trim().toLowerCase();
-  const addCexBtn='<button class="bg" style="width:100%;justify-content:center;border:1px dashed var(--bdr);border-radius:var(--radius);padding:11px" onclick="openCustomEx()"><i class="ti ti-plus" aria-hidden="true"></i> Can\'t find it? Add a custom exercise</button>';
+  const addCexBtn='<button class="bg" style="width:100%;justify-content:center;border:1px dashed var(--bdr);border-radius:var(--radius);padding:11px" onclick="openCustomEx()"><i class="ti ti-plus" aria-hidden="true"></i> '+esc(t('de_add_custom'))+'</button>';
   if(q){
     const matches=Object.values(EXPOOL).filter(ex=>ex.name.toLowerCase().includes(q)).sort(equipSort);
-    gid('sw-parts').innerHTML=(matches.length?matches.map(swapExBtn).join(''):'<div style="font-size:13px;color:var(--txt2);text-align:center;padding:16px 0">'+t('de_no_match')+'</div>')+addCexBtn;
+    gid('sw-parts').innerHTML=(matches.length?matches.map(ex=>swapExBtn(ex)).join(''):'<div style="font-size:13px;color:var(--txt2);text-align:center;padding:16px 0">'+t('de_no_match')+'</div>')+addCexBtn;
     return;
   }
+  const target=swapTarget(),groups=Object.keys(EXPOOL_BY_MG).sort();
+  if(target)groups.unshift(...groups.splice(groups.indexOf(target.mg),1));
   gid('sw-parts').innerHTML='<div style="font-size:13px;color:var(--txt2);margin-bottom:8px">'+t('de_choose_part')+'</div>'+
-    Object.keys(EXPOOL_BY_MG).sort().map(mg=>{
+    groups.map(mg=>{
       const open=ST.swapPart===mg;
       const exList=open?'<div style="margin:8px 0 16px">'+
-        EXPOOL_BY_MG[mg].map(swapExBtn).join('')+
+        (mg===target?.mg?renderSwapMatches(target,EXPOOL_BY_MG[mg]):EXPOOL_BY_MG[mg].map(ex=>swapExBtn(ex)).join(''))+
       '</div>':'';
       return '<button class="opt-btn'+(open?' on':'')+'" style="margin-bottom:8px" onclick="pickSwapPart('+jsArg(mg)+')">'+esc(humanizeMG(mg))+'</button>'+exList;
     }).join('')+addCexBtn;
 }
 function pickSwapPart(mg){
-  ST.swapPart=mg;
+  ST.swapPart=ST.swapPart===mg&&swapTarget()?.mg===mg?null:mg;
   renderSwapParts();
   saveInProgress();
 }

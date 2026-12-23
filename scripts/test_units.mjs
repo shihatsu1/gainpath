@@ -632,6 +632,41 @@ async function main() {
     check('resetting the day edit screen clears a previously remembered plan',
       CFG.dayPlan.push, undefined);
 
+    {
+      const keepHistory = ST.history;
+      openDayEdit('push');
+      const keepFirst = ST.editList[0];
+      const target = poolEx('Barbell bench press');
+      const loggedPress = 'Machine chest press', loggedFly = 'Dumbbell chest fly';
+      const chest = EXPOOL_BY_MG.chest.map(ex => ex.name);
+      ST.editList[0] = target;
+      ST.history = [{ exercises: [loggedPress, loggedFly].map(name => ({ name, sets: [set(20, 8)] })) }];
+      const parts = () => [...gid('sw-parts').querySelectorAll('.opt-btn')].map(btn => btn.textContent);
+      const rows = () => [...gid('sw-parts').querySelectorAll('.day-btn')].map(btn => btn.firstElementChild.firstChild.textContent);
+      const groups = Object.keys(EXPOOL_BY_MG).sort();
+      const others = chest.filter(name => name !== target.name && !/\bpress\b/i.test(name));
+      const expected = [loggedPress, ...chest.filter(name => /\bpress\b/i.test(name) && name !== target.name && name !== loggedPress),
+        loggedFly, ...others.filter(name => name !== loggedFly)];
+      openSwap(0);
+      check('swap opens the matching group first, then ranks by movement, history and equipment',
+        [parts()[0], ST.swapPart, rows()], [humanizeMG('chest'), 'chest', expected]);
+      check('swap labels the logged alternatives',
+        [...gid('sw-parts').querySelectorAll('.day-btn small')].map(label => label.textContent), [t('de_done_before'), t('de_done_before')]);
+      pickSwapPart('chest'); renderSwapParts();
+      check('swap group stays collapsed on rerender', [ST.swapPart, rows()], [null, []]);
+      closeSwap(); openSwap(0);
+      check('reopening swap expands the matching group again', rows(), expected);
+      closeSwap();
+      ST.editList[0] = { name: 'Unknown press', mg: 'chest' };
+      openSwap(0);
+      check('swap with unknown metadata opens the ordinary picker',
+        [parts(), ST.swapPart, rows()], [groups.map(humanizeMG), null, []]);
+      pickSwapPart('chest');
+      check('unknown swap keeps equipment order', rows(), chest);
+      ST.editList[0] = keepFirst; ST.history = keepHistory;
+      closeSwap(); closeDayEdit();
+    }
+
     // ── Mid-workout edits are session-only. The organized day (set before
     // pressing Start) must survive "go back and do another exercise first":
     // openMidWorkoutEdit() -> doExNow()/delete used to run the same

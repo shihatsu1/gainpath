@@ -88,13 +88,13 @@ function renderMGBalance(){
   const sorted=mgs.sort((a,b)=>counts[b]-counts[a]);
   let html=sorted.map(mg=>{
     const pct=Math.round(counts[mg]/max*100);
-    return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--txt);margin-bottom:4px"><span>'+humanizeMG(mg)+'</span><span style="color:var(--txt2)">'+counts[mg]+' sets</span></div><div style="height:7px;background:var(--bg2);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:8px"></div></div></div>';
+    return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--txt);margin-bottom:4px"><span>'+humanizeMG(mg)+'</span><span style="color:var(--txt2)">'+esc(t('cl_balance_sets').replace('{n}',counts[mg]))+'</span></div><div style="height:7px;background:var(--bg2);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:8px"></div></div></div>';
   }).join('');
   const flags=MIRROR_PAIRS.filter(([a,b])=>(counts[a]||0)>0||(counts[b]||0)>0).filter(([a,b])=>{
     const ca=counts[a]||0,cb=counts[b]||0;const lo=Math.min(ca,cb),hi=Math.max(ca,cb);
     return hi>=4&&(lo===0||hi/lo>=2);
   });
-  if(flags.length)html+='<div style="font-size:11px;color:var(--tint-amber-text);margin-top:8px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-alert-triangle" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i><span>Possible imbalance: '+flags.map(([a,b])=>humanizeMG(a)+' vs '+humanizeMG(b)).join(', ')+'</span></div>';
+  if(flags.length)html+='<div style="font-size:11px;color:var(--tint-amber-text);margin-top:8px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-alert-triangle" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i><span>'+esc(t('cl_imbalance').replace('{pairs}',flags.map(([a,b])=>t('cl_imbalance_pair').replace('{a}',humanizeMG(a)).replace('{b}',humanizeMG(b))).join(', ')))+'</span></div>';
   el.innerHTML=html;
 }
 function openLogBW(){

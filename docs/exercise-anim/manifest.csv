@@ -278,14 +278,14 @@ dumbbell-full-front-raise,Dumbbell full front raise,shoulders,dumbbell,raise,p,f
 dumbbell-incline-front-raise,Dumbbell incline front raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,66258,1774,887,,0-592;594-1181;1183-1774,,,119058,,,12-pose sheet; all 12 frames checked
 dumbbell-laying-incline-lateral-raise,Dumbbell laying incline lateral raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,72218,1774,887,,0-592;594-1183;1185-1774,,,117822,,,12-pose sheet; all 12 frames checked
 dumbbell-scaption-raise,Dumbbell scaption raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,54940,1774,887,1,0-590;593-1184;1186-1774,,,85208,,,12-pose sheet; all 12 frames checked
-dumbbell-seated-bent-arm-lateral-raise,Dumbbell seated bent-arm lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,59494,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-seated-full-lateral-raise,Dumbbell seated full lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,52826,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-seated-single-arm-full-lateral-raise,Dumbbell seated single-arm full lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,56392,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-seated-single-arm-lateral-raise,Dumbbell seated single-arm lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,54034,1774,887,,0-589;591-1180;1182-1774,,,,,,
-dumbbell-single-arm-full-lateral-raise,Dumbbell single-arm full lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,48794,1774,887,,0-590;593-1180;1182-1774,,,,,,
-dumbbell-single-arm-lateral-raise,Dumbbell single-arm lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,50860,1774,887,,0-589;593-1181;1184-1774,,,,,,
-dumbbell-standing-bayesian-lateral-raise,Dumbbell standing Bayesian lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,60098,1774,887,,0-587;590-1181;1183-1774,,,,,,
-kettlebell-front-raise,Kettlebell front raise,shoulders,kettlebell,raise,p,false,30,pending,,43928,1774,887,,0-592;594-1181;1184-1774,,,,,,
+dumbbell-seated-bent-arm-lateral-raise,Dumbbell seated bent-arm lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,59494,1774,887,,0-589;592-1181;1183-1774,,,107508,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-full-lateral-raise,Dumbbell seated full lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,52826,1774,887,,0-592;594-1184;1186-1774,,,83960,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-single-arm-full-lateral-raise,Dumbbell seated single-arm full lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,56392,1774,887,,0-592;594-1181;1183-1774,,,95922,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-single-arm-lateral-raise,Dumbbell seated single-arm lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,54034,1774,887,,0-589;591-1180;1182-1774,,,96898,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-full-lateral-raise,Dumbbell single-arm full lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,48794,1774,887,,0-590;593-1180;1182-1774,,,74012,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-lateral-raise,Dumbbell single-arm lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,50860,1774,887,,0-589;593-1181;1184-1774,,,86246,,,12-pose sheet; all 12 frames checked
+dumbbell-standing-bayesian-lateral-raise,Dumbbell standing Bayesian lateral raise,shoulders,dumbbell,raise,p,false,30,approved,sheet12,60098,1774,887,,0-587;590-1181;1183-1774,,,84284,,,12-pose sheet; all 12 frames checked
+kettlebell-front-raise,Kettlebell front raise,shoulders,kettlebell,raise,p,false,30,approved,sheet12,43928,1774,887,,0-592;594-1181;1184-1774,,,57856,,,12-pose sheet; all 12 frames checked
 barbell-seated-calf-raise,Barbell seated calf raise,calves,barbell,calf raise,p,false,31,pending,,53832,1774,887,,0-589;593-1181;1183-1774,,,,,,
 barbell-toes-up-calf-raise,Barbell toes-up calf raise,calves,barbell,calf raise,p,false,31,pending,,41496,1774,887,,0-592;594-1181;1184-1774,,,,,,
 bodyweight-donkey-calf-raise,Bodyweight donkey calf raise,calves,bodyweight,calf raise,p,false,31,pending,,45614,1774,887,,0-589;593-1179;1182-1774,,,,,,

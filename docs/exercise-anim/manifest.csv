@@ -348,9 +348,9 @@ dumbbell-laying-silverback-shrug,Dumbbell laying silverback shrug,traps,dumbbell
 dumbbell-seated-shrug,Dumbbell seated shrug,traps,dumbbell,shrug,p,false,36,pending,,61912,1774,887,,0-591;593-1180;1182-1774,,,,,,
 dumbbell-shrug,Dumbbell shrug,traps,dumbbell,shrug,p,false,36,pending,,49838,1774,887,1,0-592;594-1184;1186-1774,,,,,,
 dumbbell-silverback-shrug,Dumbbell silverback shrug,traps,dumbbell,shrug,p,false,36,pending,,57354,1774,887,,0-592;594-1181;1183-1774,,,,,,
-seated-hamstring-curl,Machine seated leg curl,hamstrings,machine,curl,off,false,37,pending,,98660,1774,887,1,0-584;584-1166;1166-1774,divider_unknown|loop_off,,,,,
+seated-hamstring-curl,Machine seated leg curl,hamstrings,machine,curl,off,false,37,approved,sheet12,98660,1774,887,1,0-584;584-1166;1166-1774,divider_unknown|loop_off,,168646,,,passes
 cable-single-arm-cross-pushdown,Cable single-arm cross pushdown,triceps,cable,extension,off,false,37,approved,sheet12,72682,1774,887,,0-543;547-1150;1153-1774,nonthirds|loop_off,,107470,,,passes
-standing-plate-loaded-glute-kickback,Machine glute kickback,glutes,machine,extension,off,false,37,pending,,67344,1774,887,,0-563;567-1133;1135-1774,nonthirds|loop_off,,,,,
+standing-plate-loaded-glute-kickback,Machine glute kickback,glutes,machine,extension,off,false,37,approved,sheet12,67344,1774,887,,0-563;567-1133;1135-1774,nonthirds|loop_off,,113906,,,passes
 cable-behind-the-back-lateral-raise,Cable behind-the-back lateral raise,shoulders,cable,raise,off,false,37,approved,sheet12,67562,1774,887,,0-565;567-1151;1153-1774,nonthirds|loop_off,,94090,,,passes
 cable-rope-mid-lateral-raise,Cable rope mid lateral raise,shoulders,cable,raise,off,false,37,approved,sheet12,68602,1774,887,,0-514;516-1096;1098-1774,nonthirds|loop_off,,87980,,,passes
 dumbbell-full-lateral-raise,Dumbbell full lateral raise,shoulders,dumbbell,raise,off,false,37,pending,,38414,1774,887,,0-574;576-1199;1203-1774,nonthirds|loop_off,,,,,
@@ -359,24 +359,24 @@ plate-lateral-raise,Plate lateral raise,shoulders,other,raise,off,false,37,appro
 dumbbell-floor-fly,Dumbbell floor fly,chest,dumbbell,fly,off,false,37,approved,sheet12,38658,1774,887,,0-570;573-1182;1184-1774,nonthirds|loop_off,,67356,,,passes
 plate-internally-rotated-rear-delt-fly,Plate internally rotated rear delt fly,rear_delts,other,fly,off,false,37,approved,sheet12,49062,1774,887,,0-531;533-1112;1114-1774,nonthirds|loop_off,,81134,,,passes
 plate-rear-delt-fly,Plate rear delt fly,rear_delts,other,fly,off,false,37,approved,sheet12,52310,1774,887,,0-564;566-1149;1151-1774,nonthirds|loop_off,,80480,,,passes
-smith-machine-side-bend,Smith machine side bend,core,machine,carry/twist,c,false,38,pending,,79724,1774,887,,0-592;594-1181;1183-1774,,,,,,
-decline-sit-ups,Decline sit-ups,core,bodyweight,core,c,false,38,pending,,52070,1774,887,1,0-592;594-1181;1183-1774,,,,,,Core loop draft: decline-sit-ups-draft.png
-laying-bent-leg-raise,Laying bent leg raise,core,bodyweight,core,c,false,38,pending,,32836,1774,887,,0-592;594-1184;1186-1774,,,,,,
-leg-raise,Laying leg raises,core,bodyweight,core,c,false,38,pending,,34550,1774,887,1,0-589;592-1184;1186-1774,,,,,,
+smith-machine-side-bend,Smith machine side bend,core,machine,carry/twist,c,false,38,approved,sheet12,79724,1774,887,,0-592;594-1181;1183-1774,,,102738,,,passes
+decline-sit-ups,Decline sit-ups,core,bodyweight,core,c,false,38,approved,sheet12,52070,1774,887,1,0-592;594-1181;1183-1774,,,83204,,,passes
+laying-bent-leg-raise,Laying bent leg raise,core,bodyweight,core,c,false,38,approved,sheet12,32836,1774,887,,0-592;594-1184;1186-1774,,,47976,,,passes
+leg-raise,Laying leg raises,core,bodyweight,core,c,false,38,approved,sheet12,34550,1774,887,1,0-589;592-1184;1186-1774,,,56586,,,passes
 long-lever-forearm-plank,Long-lever forearm plank,core,bodyweight,core,c,false,38,pending,,31274,1774,887,,0-586;588-1182;1185-1774,,,,,,
-oblique-crunch,Oblique crunch,core,bodyweight,core,c,false,38,pending,,51778,1774,887,,0-592;594-1184;1186-1774,,,,,,
-oblique-jackknife,Oblique jackknife,core,bodyweight,core,c,false,38,pending,,42096,1774,887,,0-589;591-1181;1183-1774,,,,,,
-reverse-crunch,Reverse crunch,core,bodyweight,core,c,false,38,pending,,37336,1774,887,,0-589;593-1181;1183-1774,,,,,,
+oblique-crunch,Oblique crunch,core,bodyweight,core,c,false,38,approved,sheet12,51778,1774,887,,0-592;594-1184;1186-1774,,,83134,,,passes
+oblique-jackknife,Oblique jackknife,core,bodyweight,core,c,false,38,approved,sheet12,42096,1774,887,,0-589;591-1181;1183-1774,,,59916,,,passes
+reverse-crunch,Reverse crunch,core,bodyweight,core,c,false,38,approved,sheet12,37336,1774,887,,0-589;593-1181;1183-1774,,,59854,,,passes
 side-plank,Elbow side plank,core,bodyweight,core,c,false,38,pending,,38348,1774,887,1,0-589;591-1180;1183-1774,,,,,,
-sit-up,Sit-up,core,bodyweight,core,c,false,39,pending,,34838,1774,887,,0-592;594-1181;1183-1774,,,,,,
-superman,Supermans,back,bodyweight,core,c,false,39,pending,,26690,1774,887,1,0-592;594-1181;1184-1774,,,,,,
-superman-pull,Superman pull,back,bodyweight,core,c,false,39,pending,,26760,1774,887,,0-589;591-1181;1183-1774,,,,,,
-v-ups,V-ups,core,bodyweight,core,c,false,39,pending,,34382,1774,887,1,0-589;591-1180;1183-1774,,,,,,
-kettlebell-sit-up,Kettlebell sit-up,core,kettlebell,core,c,false,39,pending,,43046,1774,887,,0-589;593-1184;1186-1774,,,,,,
-smith-machine-hanging-knee-tuck,Smith machine hanging knee tuck,core,machine,core,c,false,39,pending,,86856,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-sit-up,Landmine sit-up,core,other,core,c,false,39,pending,,42824,1774,887,,0-592;594-1184;1186-1774,,,,,,
+sit-up,Sit-up,core,bodyweight,core,c,false,39,approved,sheet12,34838,1774,887,,0-592;594-1181;1183-1774,,,62158,,,passes
+superman,Supermans,back,bodyweight,core,c,false,39,approved,sheet12,26690,1774,887,1,0-592;594-1181;1184-1774,,,38416,,,passes
+superman-pull,Superman pull,back,bodyweight,core,c,false,39,approved,sheet12,26760,1774,887,,0-589;591-1181;1183-1774,,,36230,,,passes
+v-ups,V-ups,core,bodyweight,core,c,false,39,approved,sheet12,34382,1774,887,1,0-589;591-1180;1183-1774,,,47832,,,passes
+kettlebell-sit-up,Kettlebell sit-up,core,kettlebell,core,c,false,39,approved,sheet12,43046,1774,887,,0-589;593-1184;1186-1774,,,43420,,,passes
+smith-machine-hanging-knee-tuck,Smith machine hanging knee tuck,core,machine,core,c,false,39,approved,sheet12,86856,1774,887,,0-592;594-1181;1183-1774,,,110464,,,passes
+landmine-sit-up,Landmine sit-up,core,other,core,c,false,39,approved,sheet12,42824,1774,887,,0-592;594-1184;1186-1774,,,50614,,,passes
 weighted-forearm-plank,Weighted forearm plank,core,other,core,c,false,39,pending,,32968,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-weighted-sit-up,Plate sit-up,core,other,core,c,false,39,pending,,43422,1774,887,1,0-590;592-1181;1183-1774,,,,,,
+weighted-sit-up,Plate sit-up,core,other,core,c,false,39,approved,sheet12,43422,1774,887,1,0-590;592-1181;1183-1774,,,50544,,,passes
 dead-hang,Dead hang,forearms,bodyweight,carry/twist,p,false,40,pending,,56548,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 cable-half-kneeling-high-to-low-wood-chopper,Cable half-kneeling high-to-low wood chopper,core,cable,carry/twist,p,false,40,pending,,71888,1774,887,,0-589;591-1183;1185-1774,,,,,,
 cable-half-kneeling-low-to-high-wood-chopper,Cable half-kneeling low-to-high wood chopper,core,cable,carry/twist,p,false,40,pending,,69912,1774,887,,0-589;591-1180;1183-1774,,,,,,
@@ -494,28 +494,28 @@ landmine-goblet-curtsy-lunge,Landmine goblet curtsy lunge,glutes,other,lunge/ste
 landmine-goblet-step-up,Landmine goblet step-up,quads,other,lunge/step-up,c,false,52,pending,,54552,1774,887,,0-590;593-1184;1186-1774,,,,,,
 plate-forward-lunge,Plate forward lunge,quads,other,lunge/step-up,c,false,52,pending,,49804,1774,887,,0-589;591-1183;1185-1774,,,,,,
 plate-reverse-lunge,Plate reverse lunge,quads,other,lunge/step-up,c,false,52,pending,,47104,1774,887,,0-592;594-1181;1184-1774,,,,,,
-trap-bar-squat,Trap bar squat,quads,barbell,squat,c,false,53,pending,,50064,1774,887,,0-592;594-1181;1183-1774,,,,,,
+trap-bar-squat,Trap bar squat,quads,barbell,squat,c,false,53,approved,sheet12,50064,1774,887,,0-592;594-1181;1183-1774,,,78300,,,passes
 sumo-squat-hold,Sumo squat hold,adductors,bodyweight,squat,c,false,53,pending,,50494,1774,887,1,0-589;593-1181;1183-1774,,,,,,
 wall-sit,Wall sit,quads,bodyweight,squat,c,false,53,pending,,57310,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-machine-goblet-sissy-squat,Machine goblet sissy squat,quads,dumbbell,squat,c,false,53,pending,,48680,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-heels-up-goblet-squat,Kettlebell heels-up goblet squat,quads,kettlebell,squat,c,false,53,pending,,48118,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-kickstand-squat,Kettlebell kickstand squat,quads,kettlebell,squat,c,false,53,pending,,50972,1774,887,,0-589;591-1184;1186-1774,,,,,,
-machine-horizontal-leg-press,Machine horizontal leg press,quads,machine,squat,c,false,53,pending,,65156,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-horizontal-sissy-leg-press,Machine horizontal sissy leg press,quads,machine,squat,c,false,53,pending,,54824,1774,887,,0-590;593-1181;1184-1774,,,,,,
-machine-single-leg-leg-press,Machine single-leg leg press,quads,machine,squat,c,false,53,pending,,86756,1774,887,,0-592;594-1180;1182-1774,,,,,,
-machine-sissy-squat,Machine sissy squat,quads,machine,squat,c,false,53,pending,,51216,1774,887,,0-589;593-1181;1183-1774,,,,,,
-pendulum-squat,Machine pendulum squat,quads,machine,squat,c,false,53,pending,,94924,1774,887,,0-585;588-1181;1184-1774,,,,,,
-smith-machine-narrow-stance-squat,Smith machine narrow-stance squat,quads,machine,squat,c,false,53,pending,,83724,1774,887,,0-592;594-1181;1183-1774,,,,,,
-smith-machine-sissy-squat,Smith machine sissy squat,quads,machine,squat,c,false,54,pending,,69742,1774,887,,0-589;591-1184;1186-1774,,,,,,
-smith-machine-squat,Smith machine squat,quads,machine,squat,c,false,54,pending,,103454,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-vertical-leg-press,Vertical leg press,quads,machine,squat,c,false,54,pending,,79406,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-landmine-goblet-cossack-squat,Landmine goblet cossack squat,adductors,other,squat,c,false,54,pending,,58246,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-hack-squat,Landmine hack squat,quads,other,squat,c,false,54,pending,,45700,1774,887,,0-589;593-1179;1182-1774,,,,,,
-landmine-squat,Landmine squat,quads,other,squat,c,false,54,pending,,52794,1774,887,,0-592;594-1181;1183-1774,,,,,,
+machine-goblet-sissy-squat,Machine goblet sissy squat,quads,dumbbell,squat,c,false,53,approved,sheet12,48680,1774,887,,0-592;594-1181;1183-1774,,,73784,,,passes
+kettlebell-heels-up-goblet-squat,Kettlebell heels-up goblet squat,quads,kettlebell,squat,c,false,53,approved,sheet12,48118,1774,887,,0-589;593-1181;1183-1774,,,71128,,,passes
+kettlebell-kickstand-squat,Kettlebell kickstand squat,quads,kettlebell,squat,c,false,53,approved,sheet12,50972,1774,887,,0-589;591-1184;1186-1774,,,71530,,,passes
+machine-horizontal-leg-press,Machine horizontal leg press,quads,machine,squat,c,false,53,approved,sheet12,65156,1774,887,,0-592;594-1181;1183-1774,,,116546,,,passes
+machine-horizontal-sissy-leg-press,Machine horizontal sissy leg press,quads,machine,squat,c,false,53,approved,sheet12,54824,1774,887,,0-590;593-1181;1184-1774,,,97464,,,passes
+machine-single-leg-leg-press,Machine single-leg leg press,quads,machine,squat,c,false,53,approved,sheet12,86756,1774,887,,0-592;594-1180;1182-1774,,,152140,,,passes
+machine-sissy-squat,Machine sissy squat,quads,machine,squat,c,false,53,approved,sheet12,51216,1774,887,,0-589;593-1181;1183-1774,,,68954,,,passes
+pendulum-squat,Machine pendulum squat,quads,machine,squat,c,false,53,approved,sheet12,94924,1774,887,,0-585;588-1181;1184-1774,,,143418,,,passes
+smith-machine-narrow-stance-squat,Smith machine narrow-stance squat,quads,machine,squat,c,false,53,approved,sheet12,83724,1774,887,,0-592;594-1181;1183-1774,,,116178,,,passes
+smith-machine-sissy-squat,Smith machine sissy squat,quads,machine,squat,c,false,54,approved,sheet12,69742,1774,887,,0-589;591-1184;1186-1774,,,92916,,,passes
+smith-machine-squat,Smith machine squat,quads,machine,squat,c,false,54,approved,sheet12,103454,1774,887,1,0-592;594-1181;1183-1774,,,138268,,,passes
+vertical-leg-press,Vertical leg press,quads,machine,squat,c,false,54,approved,sheet12,79406,1774,887,1,0-589;591-1181;1183-1774,,,131560,,,passes
+landmine-goblet-cossack-squat,Landmine goblet cossack squat,adductors,other,squat,c,false,54,approved,sheet12,58246,1774,887,,0-592;594-1181;1183-1774,,,95858,,,passes
+landmine-hack-squat,Landmine hack squat,quads,other,squat,c,false,54,approved,sheet12,45700,1774,887,,0-589;593-1179;1182-1774,,,75798,,,passes
+landmine-squat,Landmine squat,quads,other,squat,c,false,54,approved,sheet12,52794,1774,887,,0-592;594-1181;1183-1774,,,91700,,,passes
 plate-overhead-squat,Plate overhead squat,quads,other,squat,c,false,54,pending,,50716,1774,887,,0-592;594-1184;1186-1774,,,,,,
-plate-squat,Plate squat,quads,other,squat,c,false,54,pending,,51668,1774,887,,0-592;594-1181;1183-1774,,,,,,
+plate-squat,Plate squat,quads,other,squat,c,false,54,approved,sheet12,51668,1774,887,,0-592;594-1181;1183-1774,,,75152,,,passes
 plate-squat-hold,Plate squat hold,quads,other,squat,c,false,54,pending,,45946,1774,887,,0-589;592-1184;1186-1774,,,,,,
-plate-reach,Plate reach,shoulders,other,other,c,false,54,pending,,45002,1774,887,,0-589;591-1180;1182-1774,,,,,,
+plate-reach,Plate reach,shoulders,other,other,c,false,54,approved,sheet12,45002,1774,887,,0-589;591-1180;1182-1774,,,58012,,,passes
 l-sit-chin-up,L-sit chin-up,back,bodyweight,pulldown/pull-up,c,false,55,pending,,47232,1774,887,,0-592;594-1184;1186-1774,,,,,,
 l-sit-pull-up,L-sit pull-up,back,bodyweight,pulldown/pull-up,c,false,55,pending,,60108,1774,887,,0-592;594-1181;1183-1774,,,,,,
 scapular-pull-ups,Scapular pull-ups,back,bodyweight,pulldown/pull-up,c,false,55,pending,,59206,1774,887,1,0-589;592-1181;1183-1774,,,,,,

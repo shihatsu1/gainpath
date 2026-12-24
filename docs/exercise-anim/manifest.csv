@@ -473,27 +473,27 @@ plate-glute-bridge-to-chest-press,Plate glute bridge to chest press,glutes,other
 alternating-jump-lunge,Alternating jump lunge,quads,bodyweight,jump/conditioning,c,false,50,pending,,55886,1774,887,,0-591;593-1181;1184-1774,,,,,,
 jumping-mountain-climber,Jumping mountain climber,core,bodyweight,jump/conditioning,c,false,50,pending,,47398,1774,887,,0-592;594-1180;1182-1774,,,,,,
 jump-rope,Jump rope,calves,cable,jump/conditioning,c,false,50,pending,,57194,1774,887,,0-592;594-1184;1186-1774,,,,,,
-trap-bar-reverse-lunge,Trap bar reverse lunge,quads,barbell,lunge/step-up,c,false,50,pending,,48592,1774,887,,0-589;591-1181;1183-1774,,,,,,
-trap-bar-split-squat,Trap bar split squat,quads,barbell,lunge/step-up,c,false,50,pending,,50506,1774,887,,0-589;591-1181;1183-1774,,,,,,
-plate-deficit-lunge,Plate deficit lunge,quads,bodyweight,lunge/step-up,c,false,50,pending,,41402,1774,887,,0-589;591-1181;1184-1774,,,,,,
-step-up-knee-drive,Step-up knee drive,quads,bodyweight,lunge/step-up,c,false,50,pending,,53950,1774,887,,0-589;592-1184;1186-1774,,,,,,
-bulgarian-split-squat,Bulgarian split squat,quads,dumbbell,lunge/step-up,c,false,50,pending,,47288,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-lateral-lunge-single,Kettlebell lateral lunge single,adductors,kettlebell,lunge/step-up,c,false,51,pending,,47904,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-reverse-lunge,Kettlebell reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,pending,,48396,1774,887,,0-589;592-1181;1183-1774,,,,,,
-kettlebell-single-arm-forward-lunge,Kettlebell single-arm forward lunge,quads,kettlebell,lunge/step-up,c,false,51,pending,,44636,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-single-arm-front-rack-forward-lunge,Kettlebell single-arm front rack forward lunge,quads,kettlebell,lunge/step-up,c,false,51,pending,,46352,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-single-arm-front-rack-reverse-lunge,Kettlebell single-arm front rack reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,pending,,49116,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-single-arm-front-rack-step-up,Kettlebell single-arm front rack step-up,quads,kettlebell,lunge/step-up,c,false,51,pending,,48500,1774,887,,0-590;593-1183;1185-1774,,,,,,
+trap-bar-reverse-lunge,Trap bar reverse lunge,quads,barbell,lunge/step-up,c,false,50,approved,sheet12,48592,1774,887,,0-589;591-1181;1183-1774,,,76812,,,passes
+trap-bar-split-squat,Trap bar split squat,quads,barbell,lunge/step-up,c,false,50,approved,sheet12,50506,1774,887,,0-589;591-1181;1183-1774,,,85136,,,passes
+plate-deficit-lunge,Plate deficit lunge,quads,bodyweight,lunge/step-up,c,false,50,approved,sheet12,41402,1774,887,,0-589;591-1181;1184-1774,,,62178,,,passes
+step-up-knee-drive,Step-up knee drive,quads,bodyweight,lunge/step-up,c,false,50,held,,53950,1774,887,,0-589;592-1184;1186-1774,,,,,,"the standing foot and the lifted leg are swapped, and the foot leaves the box (redo)"
+bulgarian-split-squat,Bulgarian split squat,quads,dumbbell,lunge/step-up,c,false,50,approved,sheet12,47288,1774,887,1,0-592;594-1181;1183-1774,,,81970,,,passes
+kettlebell-lateral-lunge-single,Kettlebell lateral lunge single,adductors,kettlebell,lunge/step-up,c,false,51,approved,sheet12,47904,1774,887,,0-592;594-1181;1183-1774,,,73916,,,passes
+kettlebell-reverse-lunge,Kettlebell reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,48396,1774,887,,0-589;592-1181;1183-1774,,,67270,,,passes
+kettlebell-single-arm-forward-lunge,Kettlebell single-arm forward lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,44636,1774,887,,0-589;593-1181;1183-1774,,,68810,,,passes
+kettlebell-single-arm-front-rack-forward-lunge,Kettlebell single-arm front rack forward lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,46352,1774,887,,0-592;594-1184;1186-1774,,,67798,,,passes
+kettlebell-single-arm-front-rack-reverse-lunge,Kettlebell single-arm front rack reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,49116,1774,887,,0-592;594-1184;1186-1774,,,73720,,,passes
+kettlebell-single-arm-front-rack-step-up,Kettlebell single-arm front rack step-up,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,48500,1774,887,,0-590;593-1183;1185-1774,,,78946,,,passes
 kettlebell-single-arm-front-rack-step-up-knee-drive,Kettlebell single-arm front rack step-up knee drive,quads,kettlebell,lunge/step-up,c,false,51,pending,,43192,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-reverse-lunge,Kettlebell single-arm reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,pending,,45750,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-step-up-balance,Kettlebell single-arm step-up balance,glutes,kettlebell,lunge/step-up,c,false,52,pending,,47776,1774,887,,0-588;590-1179;1182-1774,,,,,,
+kettlebell-single-arm-reverse-lunge,Kettlebell single-arm reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,45750,1774,887,,0-592;594-1181;1183-1774,,,69112,,,passes
+kettlebell-single-arm-step-up-balance,Kettlebell single-arm step-up balance,glutes,kettlebell,lunge/step-up,c,false,52,approved,sheet12,47776,1774,887,,0-588;590-1179;1182-1774,,,68132,,,passes
 kettlebell-single-arm-step-up-knee-drive,Kettlebell single-arm step-up knee drive,quads,kettlebell,lunge/step-up,c,false,52,pending,,43516,1774,887,,0-592;594-1181;1183-1774,,,,,,
-smith-machine-reverse-lunge,Smith machine reverse lunge,quads,machine,lunge/step-up,c,false,52,pending,,83966,1774,887,,0-588;590-1183;1185-1774,,,,,,
-smith-machine-split-squat,Smith machine split squat,quads,machine,lunge/step-up,c,false,52,pending,,84212,1774,887,,0-592;594-1184;1186-1774,,,,,,
+smith-machine-reverse-lunge,Smith machine reverse lunge,quads,machine,lunge/step-up,c,false,52,approved,sheet12,83966,1774,887,,0-588;590-1183;1185-1774,,,107920,,,passes
+smith-machine-split-squat,Smith machine split squat,quads,machine,lunge/step-up,c,false,52,approved,sheet12,84212,1774,887,,0-592;594-1184;1186-1774,,,112868,,,passes
 landmine-goblet-curtsy-lunge,Landmine goblet curtsy lunge,glutes,other,lunge/step-up,c,false,52,pending,,58076,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-goblet-step-up,Landmine goblet step-up,quads,other,lunge/step-up,c,false,52,pending,,54552,1774,887,,0-590;593-1184;1186-1774,,,,,,
-plate-forward-lunge,Plate forward lunge,quads,other,lunge/step-up,c,false,52,pending,,49804,1774,887,,0-589;591-1183;1185-1774,,,,,,
-plate-reverse-lunge,Plate reverse lunge,quads,other,lunge/step-up,c,false,52,pending,,47104,1774,887,,0-592;594-1181;1184-1774,,,,,,
+landmine-goblet-step-up,Landmine goblet step-up,quads,other,lunge/step-up,c,false,52,approved,sheet12,54552,1774,887,,0-590;593-1184;1186-1774,,,96218,,,passes
+plate-forward-lunge,Plate forward lunge,quads,other,lunge/step-up,c,false,52,approved,sheet12,49804,1774,887,,0-589;591-1183;1185-1774,,,77470,,,passes
+plate-reverse-lunge,Plate reverse lunge,quads,other,lunge/step-up,c,false,52,approved,sheet12,47104,1774,887,,0-592;594-1181;1184-1774,,,75736,,,passes
 trap-bar-squat,Trap bar squat,quads,barbell,squat,c,false,53,approved,sheet12,50064,1774,887,,0-592;594-1181;1183-1774,,,78300,,,passes
 sumo-squat-hold,Sumo squat hold,adductors,bodyweight,squat,c,false,53,pending,,50494,1774,887,1,0-589;593-1181;1183-1774,,,,,,
 wall-sit,Wall sit,quads,bodyweight,squat,c,false,53,pending,,57310,1774,887,1,0-589;591-1181;1183-1774,,,,,,

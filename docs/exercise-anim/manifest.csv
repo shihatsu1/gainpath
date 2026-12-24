@@ -437,7 +437,7 @@ kettlebell-half-kneeling-goblet-romanian-deadlift,Kettlebell half-kneeling goble
 kettlebell-half-kneeling-romanian-deadlift,Kettlebell half-kneeling Romanian deadlift,glutes,kettlebell,hinge,c,false,46,approved,sheet12,53844,1774,887,,0-589;592-1184;1186-1774,,,105212,,,passes
 kettlebell-romanian-deadlift,Kettlebell Romanian deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,46218,1774,887,,0-589;593-1181;1183-1774,,,74360,,,passes
 kettlebell-single-arm-swing,Kettlebell single-arm swing,glutes,kettlebell,hinge,c,false,46,approved,sheet12,52822,1774,887,,0-590;593-1184;1186-1774,,,78298,,,passes
-kettlebell-single-leg-deadlift,Kettlebell single-leg deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,40796,1774,887,,0-592;594-1181;1183-1774,,,61716,,,passes
+kettlebell-single-leg-deadlift,Kettlebell single-leg deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,40796,1774,887,,0-592;594-1181;1183-1774,,,61166,,,passes
 kettlebell-spinal-jefferson-curl,Kettlebell spinal Jefferson curl,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,43416,1774,887,,0-591;593-1181;1183-1774,,,62166,,,passes
 kettlebell-staggered-deadlift,Kettlebell staggered deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,55312,1774,887,,0-589;593-1181;1183-1774,,,90528,,,passes
 kettlebell-staggered-deadlift-single,Kettlebell staggered deadlift single,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,52712,1774,887,,0-592;594-1181;1183-1774,,,90356,,,passes
@@ -450,26 +450,26 @@ smith-machine-staggered-deadlift,Smith machine staggered deadlift,hamstrings,mac
 smith-machine-sumo-romanian-deadlift,Smith machine sumo Romanian deadlift,hamstrings,machine,hinge,c,false,47,approved,sheet12,76554,1774,887,,0-593;597-1177;1180-1774,,,117200,,,passes
 landmine-romanian-deadlift,Landmine Romanian deadlift,hamstrings,other,hinge,c,false,47,approved,sheet12,48490,1774,887,,0-592;594-1181;1183-1774,,,80244,,,passes
 landmine-single-leg-romanian-deadlift,Landmine single-leg Romanian deadlift,hamstrings,other,hinge,c,false,47,approved,sheet12,51026,1774,887,,0-584;590-1174;1177-1774,,,82316,,,passes
-landmine-staggered-romanian-deadlift,Landmine staggered Romanian deadlift,hamstrings,other,hinge,c,false,48,pending,,50026,1774,887,,0-587;589-1183;1185-1774,,,,,,
-landmine-sumo-deadlift,Landmine sumo deadlift,glutes,other,hinge,c,false,48,pending,,60004,1774,887,,0-589;593-1181;1183-1774,,,,,,
-plate-deadlift,Plate deadlift,hamstrings,other,hinge,c,false,48,pending,,49848,1774,887,,0-589;593-1181;1183-1774,,,,,,
-plate-good-morning,Plate good morning,hamstrings,other,hinge,c,false,48,pending,,50044,1774,887,,0-590;593-1184;1186-1774,,,,,,
-plate-good-morning-anterior,Plate good morning anterior,hamstrings,other,hinge,c,false,48,pending,,48602,1774,887,,0-589;591-1181;1183-1774,,,,,,
-plate-pinch-grip-deadlift,Plate pinch-grip deadlift,forearms,other,hinge,c,false,48,pending,,51080,1774,887,,0-592;594-1184;1186-1774,,,,,,
-plate-single-leg-deadlift,Plate single-leg deadlift,hamstrings,other,hinge,c,false,48,pending,,48224,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-single-leg-pinch-grip-deadlift,Plate single-leg pinch-grip deadlift,hamstrings,other,hinge,c,false,48,pending,,49420,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-staggered-deadlift,Plate staggered deadlift,hamstrings,other,hinge,c,false,48,pending,,53386,1774,887,,0-592;594-1184;1186-1774,,,,,,
-plate-staggered-pinch-grip-deadlift,Plate staggered pinch-grip deadlift,hamstrings,other,hinge,c,false,48,pending,,58422,1774,887,,0-592;594-1182;1184-1774,,,,,,
-single-leg-glute-bridge,Single-leg glute bridge,glutes,bodyweight,hip thrust/bridge,c,false,49,pending,,35614,1774,887,1,0-585;587-1181;1183-1774,,,,,,
-kettlebell-hip-thrust,Kettlebell hip thrust,glutes,kettlebell,hip thrust/bridge,c,false,49,pending,,46290,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-leg-glute-bridge,Kettlebell single-leg glute bridge,glutes,kettlebell,hip thrust/bridge,c,false,49,pending,,35764,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-single-leg-hip-thrust,Kettlebell single-leg hip thrust,glutes,kettlebell,hip thrust/bridge,c,false,49,pending,,37054,1774,887,,0-589;592-1184;1186-1774,,,,,,
-machine-hip-thrust,Machine hip thrust,glutes,machine,hip thrust/bridge,c,false,49,pending,,103416,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+landmine-staggered-romanian-deadlift,Landmine staggered Romanian deadlift,hamstrings,other,hinge,c,false,48,approved,sheet12,50026,1774,887,,0-587;589-1183;1185-1774,,,75182,,,passes
+landmine-sumo-deadlift,Landmine sumo deadlift,glutes,other,hinge,c,false,48,approved,sheet12,60004,1774,887,,0-589;593-1181;1183-1774,,,95422,,,passes
+plate-deadlift,Plate deadlift,hamstrings,other,hinge,c,false,48,approved,sheet12,49848,1774,887,,0-589;593-1181;1183-1774,,,83882,,,passes
+plate-good-morning,Plate good morning,hamstrings,other,hinge,c,false,48,approved,sheet12,50044,1774,887,,0-590;593-1184;1186-1774,,,70104,,,passes
+plate-good-morning-anterior,Plate good morning anterior,hamstrings,other,hinge,c,false,48,approved,sheet12,48602,1774,887,,0-589;591-1181;1183-1774,,,70066,,,passes
+plate-pinch-grip-deadlift,Plate pinch-grip deadlift,forearms,other,hinge,c,false,48,approved,sheet12,51080,1774,887,,0-592;594-1184;1186-1774,,,81224,,,passes
+plate-single-leg-deadlift,Plate single-leg deadlift,hamstrings,other,hinge,c,false,48,approved,sheet12,48224,1774,887,,0-592;594-1181;1183-1774,,,73652,,,passes
+plate-single-leg-pinch-grip-deadlift,Plate single-leg pinch-grip deadlift,hamstrings,other,hinge,c,false,48,approved,sheet12,49420,1774,887,,0-592;594-1181;1183-1774,,,71474,,,passes
+plate-staggered-deadlift,Plate staggered deadlift,hamstrings,other,hinge,c,false,48,approved,sheet12,53386,1774,887,,0-592;594-1184;1186-1774,,,69154,,,passes
+plate-staggered-pinch-grip-deadlift,Plate staggered pinch-grip deadlift,hamstrings,other,hinge,c,false,48,approved,sheet12,58422,1774,887,,0-592;594-1182;1184-1774,,,87732,,,passes
+single-leg-glute-bridge,Single-leg glute bridge,glutes,bodyweight,hip thrust/bridge,c,false,49,approved,sheet12,35614,1774,887,1,0-585;587-1181;1183-1774,,,50674,,,passes
+kettlebell-hip-thrust,Kettlebell hip thrust,glutes,kettlebell,hip thrust/bridge,c,false,49,approved,sheet12,46290,1774,887,,0-592;594-1181;1183-1774,,,78826,,,passes
+kettlebell-single-leg-glute-bridge,Kettlebell single-leg glute bridge,glutes,kettlebell,hip thrust/bridge,c,false,49,approved,sheet12,35764,1774,887,,0-592;594-1184;1186-1774,,,58906,,,passes
+kettlebell-single-leg-hip-thrust,Kettlebell single-leg hip thrust,glutes,kettlebell,hip thrust/bridge,c,false,49,approved,sheet12,37054,1774,887,,0-589;592-1184;1186-1774,,,66442,,,passes
+machine-hip-thrust,Machine hip thrust,glutes,machine,hip thrust/bridge,c,false,49,approved,sheet12,103416,1774,887,1,0-592;594-1181;1183-1774,,,158726,,,passes
 smith-machine-hip-thrust,Smith machine hip thrust,glutes,machine,hip thrust/bridge,c,false,49,pending,,59138,1536,1024,,0-505;518-1014;1027-1536,nonstandard_size,,,,,
-smith-machine-single-leg-hip-thrust,Smith machine single-leg hip thrust,glutes,machine,hip thrust/bridge,c,false,49,pending,,81290,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-hip-thrust,Landmine hip thrust,glutes,other,hip thrust/bridge,c,false,49,pending,,44432,1774,887,,0-575;578-1185;1188-1774,,,,,,
-landmine-single-leg-hip-thrust,Landmine single-leg hip thrust,glutes,other,hip thrust/bridge,c,false,49,pending,,55212,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-glute-bridge-to-chest-press,Plate glute bridge to chest press,glutes,other,hip thrust/bridge,c,false,49,pending,,39446,1774,887,,0-589;591-1181;1183-1774,,,,,,
+smith-machine-single-leg-hip-thrust,Smith machine single-leg hip thrust,glutes,machine,hip thrust/bridge,c,false,49,approved,sheet12,81290,1774,887,,0-592;594-1181;1183-1774,,,126364,,,passes
+landmine-hip-thrust,Landmine hip thrust,glutes,other,hip thrust/bridge,c,false,49,approved,sheet12,44432,1774,887,,0-575;578-1185;1188-1774,,,77156,,,passes
+landmine-single-leg-hip-thrust,Landmine single-leg hip thrust,glutes,other,hip thrust/bridge,c,false,49,approved,sheet12,55212,1774,887,,0-592;594-1181;1183-1774,,,99682,,,passes
+plate-glute-bridge-to-chest-press,Plate glute bridge to chest press,glutes,other,hip thrust/bridge,c,false,49,approved,sheet12,39446,1774,887,,0-589;591-1181;1183-1774,,,62238,,,passes
 alternating-jump-lunge,Alternating jump lunge,quads,bodyweight,jump/conditioning,c,false,50,pending,,55886,1774,887,,0-591;593-1181;1184-1774,,,,,,
 jumping-mountain-climber,Jumping mountain climber,core,bodyweight,jump/conditioning,c,false,50,pending,,47398,1774,887,,0-592;594-1180;1182-1774,,,,,,
 jump-rope,Jump rope,calves,cable,jump/conditioning,c,false,50,pending,,57194,1774,887,,0-592;594-1184;1186-1774,,,,,,

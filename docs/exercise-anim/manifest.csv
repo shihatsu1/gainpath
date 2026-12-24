@@ -484,13 +484,13 @@ kettlebell-single-arm-forward-lunge,Kettlebell single-arm forward lunge,quads,ke
 kettlebell-single-arm-front-rack-forward-lunge,Kettlebell single-arm front rack forward lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,46352,1774,887,,0-592;594-1184;1186-1774,,,67798,,,passes
 kettlebell-single-arm-front-rack-reverse-lunge,Kettlebell single-arm front rack reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,49116,1774,887,,0-592;594-1184;1186-1774,,,73720,,,passes
 kettlebell-single-arm-front-rack-step-up,Kettlebell single-arm front rack step-up,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,48500,1774,887,,0-590;593-1183;1185-1774,,,70370,,,passes
-kettlebell-single-arm-front-rack-step-up-knee-drive,Kettlebell single-arm front rack step-up knee drive,quads,kettlebell,lunge/step-up,c,false,51,pending,,43192,1774,887,,0-592;594-1181;1183-1774,,,,,,
+kettlebell-single-arm-front-rack-step-up-knee-drive,Kettlebell single-arm front rack step-up knee drive,quads,kettlebell,lunge/step-up,c,false,51,held,,43192,1774,887,,0-592;594-1181;1183-1774,,,,,,"the standing foot and the lifted leg are swapped, and the foot leaves the box (redo with three keys)"
 kettlebell-single-arm-reverse-lunge,Kettlebell single-arm reverse lunge,quads,kettlebell,lunge/step-up,c,false,51,approved,sheet12,45750,1774,887,,0-592;594-1181;1183-1774,,,69112,,,passes
 kettlebell-single-arm-step-up-balance,Kettlebell single-arm step-up balance,glutes,kettlebell,lunge/step-up,c,false,52,approved,sheet12,47776,1774,887,,0-588;590-1179;1182-1774,,,68132,,,passes
-kettlebell-single-arm-step-up-knee-drive,Kettlebell single-arm step-up knee drive,quads,kettlebell,lunge/step-up,c,false,52,pending,,43516,1774,887,,0-592;594-1181;1183-1774,,,,,,
+kettlebell-single-arm-step-up-knee-drive,Kettlebell single-arm step-up knee drive,quads,kettlebell,lunge/step-up,c,false,52,held,,43516,1774,887,,0-592;594-1181;1183-1774,,,,,,"the standing foot and the lifted leg are swapped, and the foot leaves the box (redo with three keys)"
 smith-machine-reverse-lunge,Smith machine reverse lunge,quads,machine,lunge/step-up,c,false,52,approved,sheet12,83966,1774,887,,0-588;590-1183;1185-1774,,,107920,,,passes
 smith-machine-split-squat,Smith machine split squat,quads,machine,lunge/step-up,c,false,52,approved,sheet12,84212,1774,887,,0-592;594-1184;1186-1774,,,112868,,,passes
-landmine-goblet-curtsy-lunge,Landmine goblet curtsy lunge,glutes,other,lunge/step-up,c,false,52,pending,,58076,1774,887,,0-592;594-1181;1183-1774,,,,,,
+landmine-goblet-curtsy-lunge,Landmine goblet curtsy lunge,glutes,other,lunge/step-up,c,false,52,approved,sheet12,58076,1774,887,,0-592;594-1181;1183-1774,,,81532,,,passes
 landmine-goblet-step-up,Landmine goblet step-up,quads,other,lunge/step-up,c,false,52,approved,sheet12,54552,1774,887,,0-590;593-1184;1186-1774,,,96218,,,passes
 plate-forward-lunge,Plate forward lunge,quads,other,lunge/step-up,c,false,52,approved,sheet12,49804,1774,887,,0-589;591-1183;1185-1774,,,77470,,,passes
 plate-reverse-lunge,Plate reverse lunge,quads,other,lunge/step-up,c,false,52,approved,sheet12,47104,1774,887,,0-592;594-1181;1184-1774,,,75736,,,passes
@@ -520,7 +520,7 @@ l-sit-chin-up,L-sit chin-up,back,bodyweight,pulldown/pull-up,c,false,55,approved
 l-sit-pull-up,L-sit pull-up,back,bodyweight,pulldown/pull-up,c,false,55,approved,sheet12,60108,1774,887,,0-592;594-1181;1183-1774,,,102536,,,passes
 scapular-pull-ups,Scapular pull-ups,back,bodyweight,pulldown/pull-up,c,false,55,pending,,59206,1774,887,1,0-589;592-1181;1183-1774,,,,,,
 machine-assisted-chin-up,Machine assisted chin-up,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,68968,1774,887,,0-589;591-1179;1182-1774,,,101972,,,passes
-machine-assisted-narrow-pull-up,Machine assisted narrow pull-up,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,90018,1774,887,,0-590;593-1181;1183-1774,,,128366,,,passes
+machine-assisted-narrow-pull-up,Machine assisted narrow pull-up,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,90018,1774,887,,0-590;593-1181;1183-1774,,,138132,,,passes
 machine-assisted-neutral-chin-up,Machine assisted neutral chin-up,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,84362,1774,887,,0-592;594-1181;1183-1774,,,119540,,,passes
 machine-assisted-pull-up,Machine assisted pull-up,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,79776,1774,887,1,0-589;592-1180;1183-1774,,,100810,,,passes
 machine-plate-loaded-pulldown,Machine plate-loaded pulldown,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,94142,1774,887,,0-589;593-1180;1183-1774,,,135654,,,passes

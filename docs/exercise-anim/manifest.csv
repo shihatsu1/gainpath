@@ -215,45 +215,45 @@ cable-reverse-wrist-curl,Cable wrist extension,forearms,cable,wrist,p,false,23,a
 cable-wrist-curl,Cable wrist curl,forearms,cable,wrist,p,false,23,approved,sheet12,84290,1774,887,1,0-592;592-1183;1183-1774,,,141660,,,12-pose sheet; all 12 frames checked
 dumbbell-bench-wrist-curl,Dumbbell bench wrist curl,forearms,dumbbell,wrist,p,false,23,approved,sheet12,58946,1774,887,,0-588;591-1181;1184-1774,,,104818,,,12-pose sheet; all 12 frames checked
 dumbbell-bench-wrist-extension,Dumbbell bench wrist extension,forearms,dumbbell,wrist,p,false,23,approved,sheet12,56584,1774,887,,0-592;594-1181;1183-1774,,,98962,,,12-pose sheet; all 12 frames checked
-dumbbell-finger-curl,Dumbbell finger curl,forearms,dumbbell,wrist,p,false,23,pending,,74566,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-dumbbell-reverse-wrist-curl,Dumbbell wrist extension,forearms,dumbbell,wrist,p,false,23,pending,,70414,1774,887,1,0-589;593-1181;1183-1774,,,,,,
-dumbbell-single-arm-bench-wrist-curl,Dumbbell single-arm bench wrist curl,forearms,dumbbell,wrist,p,false,23,pending,,56172,1774,887,,0-589;593-1183;1185-1774,,,,,,
-dumbbell-single-arm-bench-wrist-extension,Dumbbell single-arm bench wrist extension,forearms,dumbbell,wrist,p,false,23,pending,,57130,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-wrist-curl,Dumbbell wrist curl,forearms,dumbbell,wrist,p,false,23,pending,,70752,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-bench-wrist-curl,Kettlebell bench wrist curl,forearms,kettlebell,wrist,p,false,23,pending,,58312,1774,887,,0-591;593-1181;1183-1774,,,,,,
-kettlebell-bench-wrist-extension,Kettlebell bench wrist extension,forearms,kettlebell,wrist,p,false,23,pending,,58414,1774,887,,0-591;593-1184;1186-1774,,,,,,
-barbell-overhead-tricep-extension,Barbell overhead tricep extension,triceps,barbell,extension,p,false,24,pending,,46528,1774,887,,0-588;590-1183;1185-1774,,,,,,
-barbell-shoulder-extension,Barbell shoulder extension,back,barbell,extension,p,false,24,pending,,51178,1774,887,,0-589;592-1181;1183-1774,,,,,,
-bodyweight-tricep-extension,Bodyweight tricep extension,triceps,bodyweight,extension,p,false,24,pending,,36988,1774,887,,0-592;594-1181;1183-1774,,,,,,
-donkey-kicks,Donkey kicks,glutes,bodyweight,extension,p,false,24,pending,,38356,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-bar-reverse-grip-pushdown,Cable bar reverse-grip pushdown,triceps,cable,extension,p,false,24,pending,,66548,1774,887,,0-592;594-1180;1183-1774,,,,,,
-cable-bar-rolling-pushdown,Cable bar rolling pushdown,triceps,cable,extension,p,false,24,pending,,67438,1774,887,,0-588;590-1181;1183-1774,,,,,,
-cable-bar-skull-crusher,Cable bar skull crusher,triceps,cable,extension,p,false,24,pending,,63078,1774,887,,0-581;585-1186;1189-1774,,,,,,
-cable-bench-straight-leg-kickback,Cable bench straight-leg kickback,glutes,cable,extension,p,false,24,pending,,54994,1774,887,,0-592;594-1183;1185-1774,,,,,,
-cable-bent-over-single-arm-overhead-tricep-extension,Cable bent-over single-arm overhead tricep extension,triceps,cable,extension,p,false,24,pending,,57564,1774,887,,0-589;591-1179;1182-1774,,,,,,
-cable-bilateral-cross-skull-crusher,Cable bilateral cross skull crusher,triceps,cable,extension,p,false,24,pending,,81202,1774,887,,0-592;594-1181;1183-1774,,,,,,
-cable-cross-pushdown,Cable cross pushdown,triceps,cable,extension,p,false,24,pending,,87076,1774,887,,0-587;590-1183;1186-1774,,,,,,
-cable-glute-kickback,Cable standing glute kickback,glutes,cable,extension,p,false,24,pending,,58902,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-cable-hip-abduction,Cable standing hip abduction,abductors,cable,extension,p,false,25,pending,,69618,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-hip-adduction,Cable standing hip adduction,adductors,cable,extension,p,false,25,pending,,76248,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-overhead-tricep-press,Cable overhead tricep press,triceps,cable,extension,p,false,25,pending,,67758,1774,887,,0-590;593-1180;1183-1774,,,,,,
-cable-quadruped-hip-abduction,Cable quadruped hip abduction,abductors,cable,extension,p,false,25,pending,,55906,1774,887,,0-589;592-1181;1183-1774,,,,,,
-cable-rope-tricep-extension,Cable rope pushdown,triceps,cable,extension,p,false,25,pending,,74432,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-seated-leg-extension,Cable seated leg extension,quads,cable,extension,p,false,25,pending,,56364,1774,887,,0-589;591-1184;1186-1774,,,,,,
-cable-single-arm-overhead-tricep-extension,Cable single-arm overhead tricep extension,triceps,cable,extension,p,false,25,pending,,62714,1774,887,,0-588;590-1179;1181-1774,,,,,,
-cable-single-arm-pushdown,Cable single-arm pushdown,triceps,cable,extension,p,false,25,pending,,65718,1774,887,,0-592;594-1179;1182-1774,,,,,,
-cable-single-arm-skull-crusher,Cable single-arm skull crusher,triceps,cable,extension,p,false,25,pending,,66060,1774,887,,0-592;594-1181;1183-1774,,,,,,
-cable-standing-leg-extension,Cable standing leg extension,quads,cable,extension,p,false,25,pending,,60872,1774,887,,0-589;592-1183;1185-1774,,,,,,
-cable-standing-mid-kickback,Cable standing mid kickback,glutes,cable,extension,p,false,25,pending,,61952,1774,887,,0-588;590-1183;1185-1774,,,,,,
-cable-tricep-kickback,Cable tricep kickback,triceps,cable,extension,p,false,25,pending,,69688,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-bench-braced-single-arm-overhead-tricep-extension,Dumbbell bench-braced single-arm overhead tricep extension,triceps,dumbbell,extension,p,false,26,pending,,79348,1774,887,,0-589;591-1180;1182-1774,,,,,,
-dumbbell-decline-skull-crusher,Dumbbell decline skull crusher,triceps,dumbbell,extension,p,false,26,pending,,56684,1774,887,,0-589;592-1181;1185-1774,,,,,,
-dumbbell-incline-skull-crusher,Dumbbell incline skull crusher,triceps,dumbbell,extension,p,false,26,pending,,59944,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-leg-extension,Dumbbell leg extension,quads,dumbbell,extension,p,false,26,pending,,47312,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-overhead-tricep-extension,Dumbbell overhead tricep extension,triceps,dumbbell,extension,p,false,26,pending,,39900,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-rolling-tricep-extension,Dumbbell rolling tricep extension,triceps,dumbbell,extension,p,false,26,pending,,42928,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-seated-overhead-tricep-extension,Dumbbell seated overhead tricep extension,triceps,dumbbell,extension,p,false,26,pending,,54748,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-shoulder-extension,Dumbbell shoulder extension,rear_delts,dumbbell,extension,p,false,26,pending,,54142,1774,887,,0-592;594-1181;1183-1774,,,,,,
+dumbbell-finger-curl,Dumbbell finger curl,forearms,dumbbell,wrist,p,false,23,held,,74566,1774,887,1,0-592;594-1184;1186-1774,,,,,,held: the first source panel has no dumbbells
+dumbbell-reverse-wrist-curl,Dumbbell wrist extension,forearms,dumbbell,wrist,p,false,23,held,,70414,1774,887,1,0-589;593-1181;1183-1774,,,,,,"held: the source panels lift the forearms, not the wrists"
+dumbbell-single-arm-bench-wrist-curl,Dumbbell single-arm bench wrist curl,forearms,dumbbell,wrist,p,false,23,approved,sheet12,56172,1774,887,,0-589;593-1183;1185-1774,,,102754,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-bench-wrist-extension,Dumbbell single-arm bench wrist extension,forearms,dumbbell,wrist,p,false,23,approved,sheet12,57130,1774,887,,0-592;594-1184;1186-1774,,,99660,,,12-pose sheet; all 12 frames checked
+dumbbell-wrist-curl,Dumbbell wrist curl,forearms,dumbbell,wrist,p,false,23,held,,70752,1774,887,1,0-592;594-1181;1183-1774,,,,,,"held: the source panels lift the forearms, not the wrists"
+kettlebell-bench-wrist-curl,Kettlebell bench wrist curl,forearms,kettlebell,wrist,p,false,23,approved,sheet12,58312,1774,887,,0-591;593-1181;1183-1774,,,99606,,,12-pose sheet; all 12 frames checked
+kettlebell-bench-wrist-extension,Kettlebell bench wrist extension,forearms,kettlebell,wrist,p,false,23,approved,sheet12,58414,1774,887,,0-591;593-1184;1186-1774,,,106256,,,12-pose sheet; all 12 frames checked
+barbell-overhead-tricep-extension,Barbell overhead tricep extension,triceps,barbell,extension,p,false,24,approved,sheet12,46528,1774,887,,0-588;590-1183;1185-1774,,,62838,,,12-pose sheet; all 12 frames checked
+barbell-shoulder-extension,Barbell shoulder extension,back,barbell,extension,p,false,24,approved,sheet12,51178,1774,887,,0-589;592-1181;1183-1774,,,75468,,,12-pose sheet; all 12 frames checked
+bodyweight-tricep-extension,Bodyweight tricep extension,triceps,bodyweight,extension,p,false,24,approved,sheet12,36988,1774,887,,0-592;594-1181;1183-1774,,,58636,,,12-pose sheet; all 12 frames checked
+donkey-kicks,Donkey kicks,glutes,bodyweight,extension,p,false,24,approved,sheet12,38356,1774,887,1,0-592;594-1181;1183-1774,,,66652,,,12-pose sheet; all 12 frames checked
+cable-bar-reverse-grip-pushdown,Cable bar reverse-grip pushdown,triceps,cable,extension,p,false,24,approved,sheet12,66548,1774,887,,0-592;594-1180;1183-1774,,,87504,,,12-pose sheet; all 12 frames checked
+cable-bar-rolling-pushdown,Cable bar rolling pushdown,triceps,cable,extension,p,false,24,approved,sheet12,67438,1774,887,,0-588;590-1181;1183-1774,,,85708,,,12-pose sheet; all 12 frames checked
+cable-bar-skull-crusher,Cable bar skull crusher,triceps,cable,extension,p,false,24,approved,sheet12,63078,1774,887,,0-581;585-1186;1189-1774,,,88266,,,12-pose sheet; all 12 frames checked
+cable-bench-straight-leg-kickback,Cable bench straight-leg kickback,glutes,cable,extension,p,false,24,approved,sheet12,54994,1774,887,,0-592;594-1183;1185-1774,,,91924,,,12-pose sheet; all 12 frames checked
+cable-bent-over-single-arm-overhead-tricep-extension,Cable bent-over single-arm overhead tricep extension,triceps,cable,extension,p,false,24,approved,sheet12,57564,1774,887,,0-589;591-1179;1182-1774,,,103136,,,12-pose sheet; all 12 frames checked
+cable-bilateral-cross-skull-crusher,Cable bilateral cross skull crusher,triceps,cable,extension,p,false,24,approved,sheet12,81202,1774,887,,0-592;594-1181;1183-1774,,,112062,,,12-pose sheet; all 12 frames checked
+cable-cross-pushdown,Cable cross pushdown,triceps,cable,extension,p,false,24,approved,sheet12,87076,1774,887,,0-587;590-1183;1186-1774,,,119912,,,12-pose sheet; all 12 frames checked
+cable-glute-kickback,Cable standing glute kickback,glutes,cable,extension,p,false,24,approved,sheet12,58902,1774,887,1,0-589;591-1181;1183-1774,,,99944,,,12-pose sheet; all 12 frames checked
+cable-hip-abduction,Cable standing hip abduction,abductors,cable,extension,p,false,25,approved,sheet12,69618,1774,887,1,0-592;594-1181;1183-1774,,,106268,,,12-pose sheet; all 12 frames checked
+cable-hip-adduction,Cable standing hip adduction,adductors,cable,extension,p,false,25,approved,sheet12,76248,1774,887,1,0-592;594-1181;1183-1774,,,114850,,,12-pose sheet; all 12 frames checked
+cable-overhead-tricep-press,Cable overhead tricep press,triceps,cable,extension,p,false,25,approved,sheet12,67758,1774,887,,0-590;593-1180;1183-1774,,,97166,,,12-pose sheet; all 12 frames checked
+cable-quadruped-hip-abduction,Cable quadruped hip abduction,abductors,cable,extension,p,false,25,approved,sheet12,55906,1774,887,,0-589;592-1181;1183-1774,,,95752,,,12-pose sheet; all 12 frames checked
+cable-rope-tricep-extension,Cable rope pushdown,triceps,cable,extension,p,false,25,approved,sheet12,74432,1774,887,1,0-592;594-1181;1183-1774,,,102854,,,12-pose sheet; all 12 frames checked
+cable-seated-leg-extension,Cable seated leg extension,quads,cable,extension,p,false,25,approved,sheet12,56364,1774,887,,0-589;591-1184;1186-1774,,,95676,,,12-pose sheet; all 12 frames checked
+cable-single-arm-overhead-tricep-extension,Cable single-arm overhead tricep extension,triceps,cable,extension,p,false,25,held,,62714,1774,887,,0-588;590-1179;1181-1774,,,,,,held: the cable attaches to the elbow in both sheets
+cable-single-arm-pushdown,Cable single-arm pushdown,triceps,cable,extension,p,false,25,approved,sheet12,65718,1774,887,,0-592;594-1179;1182-1774,,,83660,,,12-pose sheet; all 12 frames checked
+cable-single-arm-skull-crusher,Cable single-arm skull crusher,triceps,cable,extension,p,false,25,approved,sheet12,66060,1774,887,,0-592;594-1181;1183-1774,,,91848,,,12-pose sheet; all 12 frames checked
+cable-standing-leg-extension,Cable standing leg extension,quads,cable,extension,p,false,25,held,,60872,1774,887,,0-589;592-1183;1185-1774,,,,,,held: only about three distinct poses in the redo
+cable-standing-mid-kickback,Cable standing mid kickback,glutes,cable,extension,p,false,25,held,,61952,1774,887,,0-588;590-1183;1185-1774,,,,,,held: the cable stops at the thigh in both sheets
+cable-tricep-kickback,Cable tricep kickback,triceps,cable,extension,p,false,25,held,,69688,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: the cable hangs slack in the redo
+dumbbell-bench-braced-single-arm-overhead-tricep-extension,Dumbbell bench-braced single-arm overhead tricep extension,triceps,dumbbell,extension,p,false,26,approved,sheet12,79348,1774,887,,0-589;591-1180;1182-1774,,,133756,,,12-pose sheet; all 12 frames checked
+dumbbell-decline-skull-crusher,Dumbbell decline skull crusher,triceps,dumbbell,extension,p,false,26,approved,sheet12,56684,1774,887,,0-589;592-1181;1185-1774,,,91190,,,12-pose sheet; all 12 frames checked
+dumbbell-incline-skull-crusher,Dumbbell incline skull crusher,triceps,dumbbell,extension,p,false,26,approved,sheet12,59944,1774,887,,0-592;594-1181;1183-1774,,,100946,,,12-pose sheet; all 12 frames checked
+dumbbell-leg-extension,Dumbbell leg extension,quads,dumbbell,extension,p,false,26,approved,sheet12,47312,1774,887,,0-592;594-1184;1186-1774,,,81930,,,12-pose sheet; all 12 frames checked
+dumbbell-overhead-tricep-extension,Dumbbell overhead tricep extension,triceps,dumbbell,extension,p,false,26,approved,sheet12,39900,1774,887,,0-592;594-1184;1186-1774,,,52818,,,12-pose sheet; all 12 frames checked
+dumbbell-rolling-tricep-extension,Dumbbell rolling tricep extension,triceps,dumbbell,extension,p,false,26,approved,sheet12,42928,1774,887,,0-592;594-1181;1183-1774,,,76154,,,12-pose sheet; all 12 frames checked
+dumbbell-seated-overhead-tricep-extension,Dumbbell seated overhead tricep extension,triceps,dumbbell,extension,p,false,26,approved,sheet12,54748,1774,887,,0-592;594-1184;1186-1774,,,84696,,,12-pose sheet; all 12 frames checked
+dumbbell-shoulder-extension,Dumbbell shoulder extension,rear_delts,dumbbell,extension,p,false,26,approved,sheet12,54142,1774,887,,0-592;594-1181;1183-1774,,,77572,,,12-pose sheet; all 12 frames checked
 dumbbell-single-arm-incline-skull-crusher,Dumbbell single-arm incline skull crusher,triceps,dumbbell,extension,p,false,27,pending,,63880,1774,887,,0-592;594-1184;1186-1774,,,,,,
 dumbbell-single-arm-seated-overhead-tricep-extension,Dumbbell single-arm seated overhead tricep extension,triceps,dumbbell,extension,p,false,27,pending,,54826,1774,887,,0-592;594-1181;1183-1774,,,,,,
 dumbbell-single-arm-shoulder-extension,Dumbbell single-arm shoulder extension,rear_delts,dumbbell,extension,p,false,27,pending,,58336,1774,887,,0-589;593-1181;1183-1774,,,,,,

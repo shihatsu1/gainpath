@@ -46,6 +46,8 @@ def main(slug):
     ys = np.flatnonzero((ga < 100).sum(axis=1) > 3)
     top = int(ys[-1] - (ys[-1] - ys[0]) * 0.22)
     shifts = {n: (0, 0) if n == "A" else best_shift(ga, gray(i), top) for n, i in images.items()}
+    # A best shift at the edge of the search means no match was found: leave that key where it is.
+    shifts = {n: (0, 0) if max(abs(x), abs(y)) >= SPAN else (x, y) for n, (x, y) in shifts.items()}
     # Share the sideways move between all keys so no single key loses a weight.
     xs = [dx for dx, _ in shifts.values()]
     middle = (max(xs) + min(xs)) // 2

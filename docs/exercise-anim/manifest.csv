@@ -270,14 +270,14 @@ adductor-leg-raise-side-lying,Adductor leg raise side lying,adductors,bodyweight
 cable-front-raise,Cable bar front raise,shoulders,cable,raise,p,false,28,held,,103256,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: the figure faces away in the first source panel
 cable-lateral-raise,Cable low single-arm lateral raise,shoulders,cable,raise,p,false,28,approved,sheet12,79556,1774,887,1,0-588;590-1183;1185-1774,,,133376,,,12-pose sheet; all 12 frames checked
 cable-low-bilateral-lateral-raise,Cable low bilateral lateral raise,shoulders,cable,raise,p,false,28,approved,sheet12,77750,1774,887,,0-589;591-1181;1184-1774,,,116082,,,12-pose sheet; all 12 frames checked
-cable-rope-front-raise,Cable rope front raise,shoulders,cable,raise,p,false,29,pending,,74012,1774,887,,0-592;594-1181;1183-1774,,,,,,
-cable-y-raise,Cable Y-raise,shoulders,cable,raise,p,false,29,pending,,108662,1774,887,1,0-589;591-1179;1182-1774,,,,,,
-dumbbell-bayesian-lateral-raise,Dumbbell Bayesian lateral raise,shoulders,dumbbell,raise,p,false,29,pending,,53930,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-bent-arm-lateral-raise,Dumbbell bent-arm lateral raise,shoulders,dumbbell,raise,p,false,29,pending,,58788,1774,887,,0-588;591-1181;1184-1774,,,,,,
-dumbbell-full-front-raise,Dumbbell full front raise,shoulders,dumbbell,raise,p,false,29,pending,,41076,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-incline-front-raise,Dumbbell incline front raise,shoulders,dumbbell,raise,p,false,29,pending,,66258,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-laying-incline-lateral-raise,Dumbbell laying incline lateral raise,shoulders,dumbbell,raise,p,false,29,pending,,72218,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-scaption-raise,Dumbbell scaption raise,shoulders,dumbbell,raise,p,false,29,pending,,54940,1774,887,1,0-590;593-1184;1186-1774,,,,,,
+cable-rope-front-raise,Cable rope front raise,shoulders,cable,raise,p,false,29,approved,sheet12,74012,1774,887,,0-592;594-1181;1183-1774,,,106862,,,12-pose sheet; all 12 frames checked
+cable-y-raise,Cable Y-raise,shoulders,cable,raise,p,false,29,approved,sheet12,108662,1774,887,1,0-589;591-1179;1182-1774,,,156386,,,12-pose sheet; all 12 frames checked
+dumbbell-bayesian-lateral-raise,Dumbbell Bayesian lateral raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,53930,1774,887,,0-589;592-1181;1183-1774,,,94616,,,12-pose sheet; all 12 frames checked
+dumbbell-bent-arm-lateral-raise,Dumbbell bent-arm lateral raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,58788,1774,887,,0-588;591-1181;1184-1774,,,84076,,,12-pose sheet; all 12 frames checked
+dumbbell-full-front-raise,Dumbbell full front raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,41076,1774,887,,0-592;594-1181;1183-1774,,,60490,,,12-pose sheet; all 12 frames checked
+dumbbell-incline-front-raise,Dumbbell incline front raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,66258,1774,887,,0-592;594-1181;1183-1774,,,119058,,,12-pose sheet; all 12 frames checked
+dumbbell-laying-incline-lateral-raise,Dumbbell laying incline lateral raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,72218,1774,887,,0-592;594-1183;1185-1774,,,117822,,,12-pose sheet; all 12 frames checked
+dumbbell-scaption-raise,Dumbbell scaption raise,shoulders,dumbbell,raise,p,false,29,approved,sheet12,54940,1774,887,1,0-590;593-1184;1186-1774,,,85208,,,12-pose sheet; all 12 frames checked
 dumbbell-seated-bent-arm-lateral-raise,Dumbbell seated bent-arm lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,59494,1774,887,,0-589;592-1181;1183-1774,,,,,,
 dumbbell-seated-full-lateral-raise,Dumbbell seated full lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,52826,1774,887,,0-592;594-1184;1186-1774,,,,,,
 dumbbell-seated-single-arm-full-lateral-raise,Dumbbell seated single-arm full lateral raise,shoulders,dumbbell,raise,p,false,30,pending,,56392,1774,887,,0-592;594-1181;1183-1774,,,,,,

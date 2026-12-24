@@ -254,22 +254,22 @@ dumbbell-overhead-tricep-extension,Dumbbell overhead tricep extension,triceps,du
 dumbbell-rolling-tricep-extension,Dumbbell rolling tricep extension,triceps,dumbbell,extension,p,false,26,approved,sheet12,42928,1774,887,,0-592;594-1181;1183-1774,,,76154,,,12-pose sheet; all 12 frames checked
 dumbbell-seated-overhead-tricep-extension,Dumbbell seated overhead tricep extension,triceps,dumbbell,extension,p,false,26,approved,sheet12,54748,1774,887,,0-592;594-1184;1186-1774,,,84696,,,12-pose sheet; all 12 frames checked
 dumbbell-shoulder-extension,Dumbbell shoulder extension,rear_delts,dumbbell,extension,p,false,26,approved,sheet12,54142,1774,887,,0-592;594-1181;1183-1774,,,77572,,,12-pose sheet; all 12 frames checked
-dumbbell-single-arm-incline-skull-crusher,Dumbbell single-arm incline skull crusher,triceps,dumbbell,extension,p,false,27,pending,,63880,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-single-arm-seated-overhead-tricep-extension,Dumbbell single-arm seated overhead tricep extension,triceps,dumbbell,extension,p,false,27,pending,,54826,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-arm-shoulder-extension,Dumbbell single-arm shoulder extension,rear_delts,dumbbell,extension,p,false,27,pending,,58336,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-single-arm-skull-crusher,Dumbbell single-arm skull crusher,triceps,dumbbell,extension,p,false,27,pending,,50062,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-skull-crusher,Dumbbell skull crusher,triceps,dumbbell,extension,p,false,27,pending,,50144,1774,887,1,0-589;591-1179;1181-1774,,,,,,
-dumbbell-standing-hip-abduction,Dumbbell standing hip abduction,abductors,dumbbell,extension,p,false,27,pending,,56232,1774,887,,0-589;591-1180;1182-1774,,,,,,
-dumbbell-tate-press,Dumbbell Tate press,triceps,dumbbell,extension,p,false,27,pending,,68252,1774,887,,0-592;594-1183;1185-1774,,,,,,
-kettlebell-decline-skull-crusher,Kettlebell decline skull crusher,triceps,kettlebell,extension,p,false,27,pending,,48702,1774,887,,0-592;594-1180;1183-1774,,,,,,
-barbell-front-raise,Barbell front raise,shoulders,barbell,raise,p,false,28,pending,,52442,1774,887,,0-588;590-1181;1183-1774,,,,,,
-barbell-full-front-raise,Barbell full front raise,shoulders,barbell,raise,p,false,28,pending,,55354,1774,887,,0-592;594-1184;1186-1774,,,,,,
-barbell-seated-full-front-raise,Barbell seated full front raise,shoulders,barbell,raise,p,false,28,pending,,67480,1774,887,,0-576;582-1191;1193-1774,,,,,,
-ez-bar-front-raise,EZ bar front raise,shoulders,barbell,raise,p,false,28,pending,,60512,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-adductor-leg-raise-side-lying,Adductor leg raise side lying,adductors,bodyweight,raise,p,false,28,pending,,36656,1774,887,,0-590;593-1181;1183-1774,,,,,,
-cable-front-raise,Cable bar front raise,shoulders,cable,raise,p,false,28,pending,,103256,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-cable-lateral-raise,Cable low single-arm lateral raise,shoulders,cable,raise,p,false,28,pending,,79556,1774,887,1,0-588;590-1183;1185-1774,,,,,,
-cable-low-bilateral-lateral-raise,Cable low bilateral lateral raise,shoulders,cable,raise,p,false,28,pending,,77750,1774,887,,0-589;591-1181;1184-1774,,,,,,
+dumbbell-single-arm-incline-skull-crusher,Dumbbell single-arm incline skull crusher,triceps,dumbbell,extension,p,false,27,approved,sheet12,63880,1774,887,,0-592;594-1184;1186-1774,,,112418,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-seated-overhead-tricep-extension,Dumbbell single-arm seated overhead tricep extension,triceps,dumbbell,extension,p,false,27,approved,sheet12,54826,1774,887,,0-592;594-1181;1183-1774,,,86414,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-shoulder-extension,Dumbbell single-arm shoulder extension,rear_delts,dumbbell,extension,p,false,27,approved,sheet12,58336,1774,887,,0-589;593-1181;1183-1774,,,103216,,,12-pose sheet; all 12 frames checked
+dumbbell-single-arm-skull-crusher,Dumbbell single-arm skull crusher,triceps,dumbbell,extension,p,false,27,approved,sheet12,50062,1774,887,,0-592;594-1183;1185-1774,,,80592,,,12-pose sheet; all 12 frames checked
+dumbbell-skull-crusher,Dumbbell skull crusher,triceps,dumbbell,extension,p,false,27,approved,sheet12,50144,1774,887,1,0-589;591-1179;1181-1774,,,106766,,,12-pose sheet; all 12 frames checked
+dumbbell-standing-hip-abduction,Dumbbell standing hip abduction,abductors,dumbbell,extension,p,false,27,approved,sheet12,56232,1774,887,,0-589;591-1180;1182-1774,,,82224,,,12-pose sheet; all 12 frames checked
+dumbbell-tate-press,Dumbbell Tate press,triceps,dumbbell,extension,p,false,27,approved,sheet12,68252,1774,887,,0-592;594-1183;1185-1774,,,107646,,,12-pose sheet; all 12 frames checked
+kettlebell-decline-skull-crusher,Kettlebell decline skull crusher,triceps,kettlebell,extension,p,false,27,approved,sheet12,48702,1774,887,,0-592;594-1180;1183-1774,,,76000,,,12-pose sheet; all 12 frames checked
+barbell-front-raise,Barbell front raise,shoulders,barbell,raise,p,false,28,approved,sheet12,52442,1774,887,,0-588;590-1181;1183-1774,,,75124,,,12-pose sheet; all 12 frames checked
+barbell-full-front-raise,Barbell full front raise,shoulders,barbell,raise,p,false,28,approved,sheet12,55354,1774,887,,0-592;594-1184;1186-1774,,,81144,,,12-pose sheet; all 12 frames checked
+barbell-seated-full-front-raise,Barbell seated full front raise,shoulders,barbell,raise,p,false,28,approved,sheet12,67480,1774,887,,0-576;582-1191;1193-1774,,,98768,,,12-pose sheet; all 12 frames checked
+ez-bar-front-raise,EZ bar front raise,shoulders,barbell,raise,p,false,28,approved,sheet12,60512,1774,887,1,0-592;594-1181;1183-1774,,,88478,,,12-pose sheet; all 12 frames checked
+adductor-leg-raise-side-lying,Adductor leg raise side lying,adductors,bodyweight,raise,p,false,28,approved,sheet12,36656,1774,887,,0-590;593-1181;1183-1774,,,60430,,,12-pose sheet; all 12 frames checked
+cable-front-raise,Cable bar front raise,shoulders,cable,raise,p,false,28,held,,103256,1774,887,1,0-592;594-1181;1183-1774,,,,,,held: the figure faces away in the first source panel
+cable-lateral-raise,Cable low single-arm lateral raise,shoulders,cable,raise,p,false,28,approved,sheet12,79556,1774,887,1,0-588;590-1183;1185-1774,,,133376,,,12-pose sheet; all 12 frames checked
+cable-low-bilateral-lateral-raise,Cable low bilateral lateral raise,shoulders,cable,raise,p,false,28,approved,sheet12,77750,1774,887,,0-589;591-1181;1184-1774,,,116082,,,12-pose sheet; all 12 frames checked
 cable-rope-front-raise,Cable rope front raise,shoulders,cable,raise,p,false,29,pending,,74012,1774,887,,0-592;594-1181;1183-1774,,,,,,
 cable-y-raise,Cable Y-raise,shoulders,cable,raise,p,false,29,pending,,108662,1774,887,1,0-589;591-1179;1182-1774,,,,,,
 dumbbell-bayesian-lateral-raise,Dumbbell Bayesian lateral raise,shoulders,dumbbell,raise,p,false,29,pending,,53930,1774,887,,0-589;592-1181;1183-1774,,,,,,

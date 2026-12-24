@@ -302,7 +302,7 @@ hack-squat-calf-raise,Hack squat calf raise,calves,machine,calf raise,p,false,32
 barbell-pullover,Barbell pullover,chest,barbell,pulldown/pull-up,p,false,32,held,,46988,1774,887,1,0-587;590-1181;1184-1774,,,93946,,,held: the near plate is missing in f06; one redo still available
 cable-bent-over-bar-pullover,Cable bent-over bar pullover,back,cable,pulldown/pull-up,p,false,32,approved,sheet12,70278,1774,887,,0-592;594-1183;1185-1774,,,103626,,,12-pose sheet; all 12 frames checked
 cable-kneeling-straight-arm-pull-in,Cable kneeling straight-arm pull in,back,cable,pulldown/pull-up,p,false,32,approved,sheet12,59536,1774,887,,0-586;589-1184;1186-1774,,,90356,,,12-pose sheet; all 12 frames checked
-cable-pullover,Cable rope pullover,back,cable,pulldown/pull-up,p,false,32,pending,,85982,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+cable-pullover,Cable rope pullover,back,cable,pulldown/pull-up,p,false,32,held,,85982,1774,887,1,0-592;594-1181;1183-1774,,,,,,weight stack drops while the bar is still pulled down (redo)
 cable-standing-bilateral-straight-arm-pull-in,Cable standing bilateral straight-arm pull in,back,cable,pulldown/pull-up,p,false,32,approved,sheet12,73238,1774,887,,0-592;594-1184;1186-1774,,,102798,,,12-pose sheet; all 12 frames checked
 cable-straight-arm-pull-in,Cable straight-arm pull in,back,cable,pulldown/pull-up,p,false,32,approved,sheet12,60772,1774,887,,0-589;591-1181;1183-1774,,,82680,,,12-pose sheet; all 12 frames checked
 dumbbell-pullover,Dumbbell pullover,chest,dumbbell,pulldown/pull-up,p,false,32,approved,sheet12,46902,1774,887,1,0-591;593-1180;1183-1774,,,79700,,,12-pose sheet; all 12 frames checked
@@ -312,8 +312,8 @@ cable-braced-single-arm-chest-fly,Cable braced single-arm chest fly,chest,cable,
 cable-crossover,Cable decline chest fly,chest,cable,fly,p,false,33,approved,sheet12,72250,1774,887,1,0-592;594-1181;1183-1774,,,116256,,,passes
 cable-decline-bench-chest-fly,Cable decline bench chest fly,chest,cable,fly,p,false,33,approved,sheet12,82896,1774,887,,0-591;593-1180;1182-1774,,,124428,,,12-pose sheet; all 12 frames checked
 cable-high-single-arm-rear-delt-fly,Cable high single-arm rear delt fly,rear_delts,cable,fly,p,false,33,held,,68944,1774,887,,0-589;591-1183;1186-1774,,,,,,held: the figure moves between the source panels
-cable-incline-fly-around,Cable incline fly around,chest,cable,fly,p,false,33,pending,,75592,1774,887,,0-589;592-1181;1184-1774,,,,,,
-cable-low-to-high-fly,Cable incline chest fly,chest,cable,fly,p,false,33,pending,,75258,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+cable-incline-fly-around,Cable incline fly around,chest,cable,fly,p,false,33,approved,sheet12,75592,1774,887,,0-589;592-1181;1184-1774,,,98352,,,passes
+cable-low-to-high-fly,Cable incline chest fly,chest,cable,fly,p,false,33,approved,sheet12,75258,1774,887,1,0-592;594-1181;1183-1774,,,120492,,,passes
 cable-reverse-fly,Cable high reverse fly,rear_delts,cable,fly,p,false,33,approved,sheet12,89854,1774,887,1,0-589;592-1184;1186-1774,,,134734,,,12-pose sheet; all 12 frames checked
 cable-single-arm-bench-chest-fly,Cable single-arm bench chest fly,chest,cable,fly,p,false,33,approved,sheet12,74916,1774,887,,0-592;594-1183;1185-1774,,,100600,,,12-pose sheet; all 12 frames checked
 cable-single-arm-decline-bench-chest-fly,Cable single-arm decline bench chest fly,chest,cable,fly,p,false,33,approved,sheet12,78444,1774,887,,0-589;591-1181;1183-1774,,,109158,,,passes
@@ -323,12 +323,12 @@ cross-cable-reverse-fly,Cross-cable reverse fly,rear_delts,cable,fly,p,false,34,
 bench-supported-seated-reverse-fly,Dumbbell seated rear delt fly,rear_delts,dumbbell,fly,p,false,34,approved,sheet12,72648,1774,887,1,0-589;592-1180;1183-1774,,,138424,,,12-pose sheet; all 12 frames checked
 bent-over-dumbbell-reverse-fly,Dumbbell rear delt fly,rear_delts,dumbbell,fly,p,false,34,approved,sheet12,58372,1774,887,1,0-589;591-1181;1183-1774,,,101790,,,12-pose sheet; all 12 frames checked
 decline-dumbbell-fly,Dumbbell decline chest fly,chest,dumbbell,fly,p,false,34,approved,sheet12,54146,1774,887,,0-591;593-1182;1185-1774,,,93126,,,passes
-dumbbell-head-on-bench-rear-delt-fly,Dumbbell head-on-bench rear delt fly,rear_delts,dumbbell,fly,p,false,34,pending,,71502,1774,887,,0-590;592-1181;1183-1774,,,,,,
+dumbbell-head-on-bench-rear-delt-fly,Dumbbell head-on-bench rear delt fly,rear_delts,dumbbell,fly,p,false,34,held,,71502,1774,887,,0-590;592-1181;1183-1774,,,,,,pale background patches flicker between the legs and bench (redo)
 dumbbell-internally-rotated-chest-fly,Dumbbell internally rotated chest fly,chest,dumbbell,fly,p,false,34,approved,sheet12,54000,1774,887,,0-592;594-1181;1183-1774,,,92906,,,12-pose sheet; all 12 frames checked
 dumbbell-internally-rotated-floor-fly,Dumbbell internally rotated floor fly,chest,dumbbell,fly,p,false,34,approved,sheet12,49196,1774,887,,0-592;594-1184;1186-1774,,,88660,,,12-pose sheet; all 12 frames checked
 dumbbell-internally-rotated-incline-chest-fly,Dumbbell internally rotated incline chest fly,chest,dumbbell,fly,p,false,34,approved,sheet12,68046,1774,887,,0-589;592-1184;1186-1774,,,107160,,,passes
 dumbbell-internally-rotated-rear-delt-fly,Dumbbell internally rotated rear delt fly,rear_delts,dumbbell,fly,p,false,35,approved,sheet12,49596,1774,887,,0-592;594-1184;1186-1774,,,87876,,,12-pose sheet; all 12 frames checked
-dumbbell-internally-rotated-single-arm-floor-fly,Dumbbell internally rotated single-arm floor fly,chest,dumbbell,fly,p,false,35,pending,,51492,1774,887,,0-592;594-1184;1186-1774,,,,,,
+dumbbell-internally-rotated-single-arm-floor-fly,Dumbbell internally rotated single-arm floor fly,chest,dumbbell,fly,p,false,35,approved,sheet12,51492,1774,887,,0-592;594-1184;1186-1774,,,86916,,,passes
 dumbbell-laying-reverse-fly,Dumbbell laying reverse fly,rear_delts,dumbbell,fly,p,false,35,approved,sheet12,61676,1774,887,,0-592;594-1184;1186-1774,,,95614,,,passes
 dumbbell-laying-reverse-fly-internally-rotated,Dumbbell laying reverse fly internally rotated,rear_delts,dumbbell,fly,p,false,35,approved,sheet12,65850,1774,887,,0-592;594-1181;1183-1774,,,98586,,,passes
 dumbbell-single-arm-floor-fly,Dumbbell single-arm floor fly,chest,dumbbell,fly,p,false,35,approved,sheet12,43770,1774,887,,0-589;591-1184;1186-1774,,,77714,,,passes
@@ -425,31 +425,31 @@ kettlebell-hollow-hold,Kettlebell hollow hold,core,kettlebell,core,p,false,44,pe
 landmine-hollow-hold,Landmine hollow hold,core,other,core,p,false,44,pending,,37268,1774,887,,0-590;593-1181;1185-1774,,,,,,
 plate-hollow-hold,Plate hollow hold,core,other,core,p,false,44,pending,,23532,1774,887,,0-588;590-1181;1183-1774,,,,,,
 eccentric-dragon-flag,Eccentric dragon flag,core,bodyweight,core,off,false,44,pending,,41252,1774,887,,0-559;561-1148;1151-1774,nonthirds|loop_off,,,,,
-stiff-leg-deadlift,Barbell stiff-leg deadlifts,hamstrings,barbell,hinge,c,false,45,pending,,67156,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-sumo-deadlift,Barbell sumo deadlift,hamstrings,barbell,hinge,c,false,45,pending,,57590,1774,887,1,0-592;594-1181;1184-1774,,,,,,
-trap-bar-deficit-deadlift,Trap bar deficit deadlift,hamstrings,barbell,hinge,c,false,45,pending,,42924,1774,887,,0-592;594-1184;1186-1774,,,,,,
-trap-bar-romanian-deadlift,Trap bar Romanian deadlift,hamstrings,barbell,hinge,c,false,45,pending,,53290,1774,887,,0-588;591-1181;1183-1774,,,,,,
-trap-bar-single-leg-deadlift,Trap bar single-leg deadlift,hamstrings,barbell,hinge,c,false,45,pending,,51074,1774,887,,0-589;593-1183;1185-1774,,,,,,
-trap-bar-staggered-romanian-deadlift,Trap bar staggered Romanian deadlift,hamstrings,barbell,hinge,c,false,45,pending,,53082,1774,887,,0-589;591-1181;1183-1774,,,,,,
+stiff-leg-deadlift,Barbell stiff-leg deadlifts,hamstrings,barbell,hinge,c,false,45,approved,sheet12,67156,1774,887,1,0-592;594-1181;1183-1774,,,106322,,,passes
+sumo-deadlift,Barbell sumo deadlift,hamstrings,barbell,hinge,c,false,45,approved,sheet12,57590,1774,887,1,0-592;594-1181;1184-1774,,,104520,,,passes
+trap-bar-deficit-deadlift,Trap bar deficit deadlift,hamstrings,barbell,hinge,c,false,45,approved,sheet12,42924,1774,887,,0-592;594-1184;1186-1774,,,79656,,,passes
+trap-bar-romanian-deadlift,Trap bar Romanian deadlift,hamstrings,barbell,hinge,c,false,45,approved,sheet12,53290,1774,887,,0-588;591-1181;1183-1774,,,78714,,,passes
+trap-bar-single-leg-deadlift,Trap bar single-leg deadlift,hamstrings,barbell,hinge,c,false,45,approved,sheet12,51074,1774,887,,0-589;593-1183;1185-1774,,,71508,,,passes
+trap-bar-staggered-romanian-deadlift,Trap bar staggered Romanian deadlift,hamstrings,barbell,hinge,c,false,45,approved,sheet12,53082,1774,887,,0-589;591-1181;1183-1774,,,83688,,,passes
 back-extension,Back extension,hamstrings,bodyweight,hinge,c,false,45,pending,,58640,1774,887,1,0-589;591-1181;1183-1774,,,,,,
-single-leg-dumbbell-rdl,Dumbbell single-leg stiff-leg deadlift,hamstrings,dumbbell,hinge,c,false,45,pending,,43548,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-half-kneeling-goblet-romanian-deadlift,Kettlebell half-kneeling goblet Romanian deadlift,glutes,kettlebell,hinge,c,false,46,pending,,49058,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-half-kneeling-romanian-deadlift,Kettlebell half-kneeling Romanian deadlift,glutes,kettlebell,hinge,c,false,46,pending,,53844,1774,887,,0-589;592-1184;1186-1774,,,,,,
-kettlebell-romanian-deadlift,Kettlebell Romanian deadlift,hamstrings,kettlebell,hinge,c,false,46,pending,,46218,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-single-arm-swing,Kettlebell single-arm swing,glutes,kettlebell,hinge,c,false,46,pending,,52822,1774,887,,0-590;593-1184;1186-1774,,,,,,
-kettlebell-single-leg-deadlift,Kettlebell single-leg deadlift,hamstrings,kettlebell,hinge,c,false,46,pending,,40796,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-spinal-jefferson-curl,Kettlebell spinal Jefferson curl,hamstrings,kettlebell,hinge,c,false,46,pending,,43416,1774,887,,0-591;593-1181;1183-1774,,,,,,
-kettlebell-staggered-deadlift,Kettlebell staggered deadlift,hamstrings,kettlebell,hinge,c,false,46,pending,,55312,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-staggered-deadlift-single,Kettlebell staggered deadlift single,hamstrings,kettlebell,hinge,c,false,46,pending,,52712,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-staggered-swing,Kettlebell staggered swing,glutes,kettlebell,hinge,c,false,46,pending,,50882,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-swing,Kettlebell swing,glutes,kettlebell,hinge,c,false,47,pending,,50918,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-swing-double,Kettlebell swing double,glutes,kettlebell,hinge,c,false,47,pending,,51818,1774,887,,0-592;594-1184;1186-1774,,,,,,
-machine-reverse-hyperextension,Machine reverse hyperextension,glutes,machine,hinge,c,false,47,pending,,49922,1774,887,,0-588;590-1180;1182-1774,,,,,,
-smith-machine-romanian-deadlift,Smith machine Romanian deadlift,hamstrings,machine,hinge,c,false,47,pending,,87964,1774,887,1,0-584;584-1168;1168-1774,divider_unknown,,,,,
-smith-machine-staggered-deadlift,Smith machine staggered deadlift,hamstrings,machine,hinge,c,false,47,pending,,82666,1774,887,,0-592;594-1180;1182-1774,,,,,,
-smith-machine-sumo-romanian-deadlift,Smith machine sumo Romanian deadlift,hamstrings,machine,hinge,c,false,47,pending,,76554,1774,887,,0-593;597-1177;1180-1774,,,,,,
-landmine-romanian-deadlift,Landmine Romanian deadlift,hamstrings,other,hinge,c,false,47,pending,,48490,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-single-leg-romanian-deadlift,Landmine single-leg Romanian deadlift,hamstrings,other,hinge,c,false,47,pending,,51026,1774,887,,0-584;590-1174;1177-1774,,,,,,
+single-leg-dumbbell-rdl,Dumbbell single-leg stiff-leg deadlift,hamstrings,dumbbell,hinge,c,false,45,approved,sheet12,43548,1774,887,1,0-592;594-1181;1183-1774,,,75478,,,passes
+kettlebell-half-kneeling-goblet-romanian-deadlift,Kettlebell half-kneeling goblet Romanian deadlift,glutes,kettlebell,hinge,c,false,46,approved,sheet12,49058,1774,887,,0-592;594-1184;1186-1774,,,99154,,,passes
+kettlebell-half-kneeling-romanian-deadlift,Kettlebell half-kneeling Romanian deadlift,glutes,kettlebell,hinge,c,false,46,approved,sheet12,53844,1774,887,,0-589;592-1184;1186-1774,,,105212,,,passes
+kettlebell-romanian-deadlift,Kettlebell Romanian deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,46218,1774,887,,0-589;593-1181;1183-1774,,,74360,,,passes
+kettlebell-single-arm-swing,Kettlebell single-arm swing,glutes,kettlebell,hinge,c,false,46,approved,sheet12,52822,1774,887,,0-590;593-1184;1186-1774,,,78298,,,passes
+kettlebell-single-leg-deadlift,Kettlebell single-leg deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,40796,1774,887,,0-592;594-1181;1183-1774,,,61716,,,passes
+kettlebell-spinal-jefferson-curl,Kettlebell spinal Jefferson curl,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,43416,1774,887,,0-591;593-1181;1183-1774,,,62166,,,passes
+kettlebell-staggered-deadlift,Kettlebell staggered deadlift,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,55312,1774,887,,0-589;593-1181;1183-1774,,,90528,,,passes
+kettlebell-staggered-deadlift-single,Kettlebell staggered deadlift single,hamstrings,kettlebell,hinge,c,false,46,approved,sheet12,52712,1774,887,,0-592;594-1181;1183-1774,,,90356,,,passes
+kettlebell-staggered-swing,Kettlebell staggered swing,glutes,kettlebell,hinge,c,false,46,approved,sheet12,50882,1774,887,,0-589;593-1181;1183-1774,,,80590,,,passes
+kettlebell-swing,Kettlebell swing,glutes,kettlebell,hinge,c,false,47,approved,sheet12,50918,1774,887,,0-592;594-1184;1186-1774,,,87054,,,passes
+kettlebell-swing-double,Kettlebell swing double,glutes,kettlebell,hinge,c,false,47,approved,sheet12,51818,1774,887,,0-592;594-1184;1186-1774,,,84538,,,passes
+machine-reverse-hyperextension,Machine reverse hyperextension,glutes,machine,hinge,c,false,47,approved,sheet12,49922,1774,887,,0-588;590-1180;1182-1774,,,78452,,,passes
+smith-machine-romanian-deadlift,Smith machine Romanian deadlift,hamstrings,machine,hinge,c,false,47,approved,sheet12,87964,1774,887,1,0-584;584-1168;1168-1774,divider_unknown,,137870,,,passes
+smith-machine-staggered-deadlift,Smith machine staggered deadlift,hamstrings,machine,hinge,c,false,47,approved,sheet12,82666,1774,887,,0-592;594-1180;1182-1774,,,121734,,,passes
+smith-machine-sumo-romanian-deadlift,Smith machine sumo Romanian deadlift,hamstrings,machine,hinge,c,false,47,approved,sheet12,76554,1774,887,,0-593;597-1177;1180-1774,,,117200,,,passes
+landmine-romanian-deadlift,Landmine Romanian deadlift,hamstrings,other,hinge,c,false,47,approved,sheet12,48490,1774,887,,0-592;594-1181;1183-1774,,,80244,,,passes
+landmine-single-leg-romanian-deadlift,Landmine single-leg Romanian deadlift,hamstrings,other,hinge,c,false,47,approved,sheet12,51026,1774,887,,0-584;590-1174;1177-1774,,,82316,,,passes
 landmine-staggered-romanian-deadlift,Landmine staggered Romanian deadlift,hamstrings,other,hinge,c,false,48,pending,,50026,1774,887,,0-587;589-1183;1185-1774,,,,,,
 landmine-sumo-deadlift,Landmine sumo deadlift,glutes,other,hinge,c,false,48,pending,,60004,1774,887,,0-589;593-1181;1183-1774,,,,,,
 plate-deadlift,Plate deadlift,hamstrings,other,hinge,c,false,48,pending,,49848,1774,887,,0-589;593-1181;1183-1774,,,,,,

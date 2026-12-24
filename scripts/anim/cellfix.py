@@ -4,6 +4,8 @@
 cellfix.py <slug> [...] --align            move each cell so its feet or bench base match cell 1
 cellfix.py <slug> [...] --shrink 0.92      draw each cell smaller about its lower centre (cut weights, feet)
 
+cellfix.py <slug> --grow 7:30 --shrink 0.9  cell 7 also takes 30 px drawn across its left cut into cell 6
+
 Every run starts from the kept input, so pass both flags together to get both. Run assemble afterwards.
 """
 import argparse
@@ -24,7 +26,9 @@ def main():
     parser.add_argument("slugs", nargs="+")
     parser.add_argument("--align", action="store_true")
     parser.add_argument("--shrink", type=float)
+    parser.add_argument("--grow", action="append", default=[], metavar="CELL:PX")
     args = parser.parse_args()
+    grow = {int(c) - 1: int(px) for c, px in (g.split(":") for g in args.grow)}
     for slug in args.slugs:
         path = ROOT / slug / "sheet12" / "sheet.png"
         original = path.with_name("sheet.cellfix.orig.png")
@@ -37,8 +41,17 @@ def main():
         reference = None
         for index in range(12):
             x, y = index % 4 * width, index // 4 * height
-            cell = Image.new("RGB", (width, height), paper)
-            cell.paste(image.crop((x + TRIM, y + TRIM, x + width - TRIM, y + height - TRIM)), (TRIM, TRIM))
+            extra = max(grow.values(), default=0)
+            cell = Image.new("RGB", (width + extra, height), paper)
+            left = grow.get(index, 0)
+            piece = image.crop((x + TRIM - left, y + TRIM, x + width - TRIM, y + height - TRIM))
+            cell.paste(piece, (extra + TRIM - left, TRIM))
+            if index + 1 in grow and index % 4 < 3:
+                # What the next cell takes back must not stay behind in this one.
+                cut = extra + width - grow[index + 1]
+                cell.paste(paper, (cut, 0, width + extra, height))
+            if extra:
+                cell = cell.resize((width, height), Image.Resampling.LANCZOS)
             dx = dy = 0
             if args.align:
                 current = gray(cell)

@@ -982,18 +982,18 @@ kettlebell-alternating-lateral-lunge,Kettlebell alternating lateral lunge,adduct
 kettlebell-alternating-reverse-lunge,Kettlebell alternating reverse lunge,quads,kettlebell,lunge/step-up,a,false,103,approved,sheet12,44512,1774,887,,0-588;590-1181;1183-1774,,,69292,,,passes
 dumbbell-alternating-pendlay-row,Dumbbell alternating Pendlay row,back,dumbbell,row,a,false,103,approved,sheet12,61822,1774,887,,0-589;591-1181;1183-1774,,,102194,,,passes
 kettlebell-alternating-row,Kettlebell alternating row,back,kettlebell,row,a,false,103,approved,sheet12,61860,1774,887,,0-591;593-1183;1185-1774,,,90854,,,passes
-plate-alternating-deadstop-row,Plate alternating deadstop row,back,other,row,a,false,104,pending,,58276,1774,887,,0-588;590-1183;1185-1774,,,,,,
-dumbbell-alternating-arnold-press,Dumbbell alternating Arnold press,shoulders,dumbbell,press,a,false,104,pending,,49156,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-alternating-overhead-press,Dumbbell alternating overhead press,shoulders,dumbbell,press,a,false,104,pending,,58960,1774,887,,0-590;593-1180;1183-1774,,,,,,
-dumbbell-alternating-single-arm-press,Dumbbell alternating single-arm press,chest,dumbbell,press,a,false,104,pending,,68106,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-alternating-z-press,Dumbbell alternating Z press,shoulders,dumbbell,press,a,false,104,pending,,74548,1774,887,,0-589;592-1184;1186-1774,,,,,,
-dumbbell-decline-alternating-single-arm-press,Dumbbell decline alternating single-arm press,chest,dumbbell,press,a,false,104,pending,,61920,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-neutral-alternating-overhead-press,Dumbbell neutral alternating overhead press,shoulders,dumbbell,press,a,false,104,pending,,50424,1774,887,,0-589;592-1180;1183-1774,,,,,,
-kettlebell-alternating-z-press,Kettlebell alternating Z press,shoulders,kettlebell,press,a,false,104,pending,,61306,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-alternating-single-arm-press,Landmine alternating single-arm press,shoulders,other,press,a,false,104,pending,,55360,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-kneeling-alternating-overhead-press,Landmine kneeling alternating overhead press,shoulders,other,press,a,false,104,pending,,58998,1774,887,,0-592;594-1181;1184-1774,,,,,,
-landmine-seated-alternating-overhead-press,Landmine seated alternating overhead press,shoulders,other,press,a,false,104,pending,,62494,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-alternating-rear-delt-fly,Dumbbell alternating rear delt fly,rear_delts,dumbbell,fly,a,false,104,pending,,50588,1774,887,,0-596;599-1180;1182-1774,,,,,,
+plate-alternating-deadstop-row,Plate alternating deadstop row,back,other,row,a,false,104,approved,sheet12,58276,1774,887,,0-588;590-1183;1185-1774,,,102354,,,passes
+dumbbell-alternating-arnold-press,Dumbbell alternating Arnold press,shoulders,dumbbell,press,a,false,104,approved,sheet12,49156,1774,887,,0-592;594-1181;1183-1774,,,68652,,,passes
+dumbbell-alternating-overhead-press,Dumbbell alternating overhead press,shoulders,dumbbell,press,a,false,104,approved,sheet12,58960,1774,887,,0-590;593-1180;1183-1774,,,75806,,,passes
+dumbbell-alternating-single-arm-press,Dumbbell alternating single-arm press,chest,dumbbell,press,a,false,104,approved,sheet12,68106,1774,887,,0-592;594-1184;1186-1774,,,109634,,,passes
+dumbbell-alternating-z-press,Dumbbell alternating Z press,shoulders,dumbbell,press,a,false,104,approved,sheet12,74548,1774,887,,0-589;592-1184;1186-1774,,,120168,,,passes
+dumbbell-decline-alternating-single-arm-press,Dumbbell decline alternating single-arm press,chest,dumbbell,press,a,false,104,approved,sheet12,61920,1774,887,,0-592;594-1181;1183-1774,,,97154,,,passes
+dumbbell-neutral-alternating-overhead-press,Dumbbell neutral alternating overhead press,shoulders,dumbbell,press,a,false,104,approved,sheet12,50424,1774,887,,0-589;592-1180;1183-1774,,,63818,,,passes
+kettlebell-alternating-z-press,Kettlebell alternating Z press,shoulders,kettlebell,press,a,false,104,approved,sheet12,61306,1774,887,,0-592;594-1181;1183-1774,,,98314,,,passes
+landmine-alternating-single-arm-press,Landmine alternating single-arm press,shoulders,other,press,a,false,104,held,,55360,1774,887,,0-592;594-1181;1183-1774,,,,,,"source: the floor pivot moves from side to side between poses, which a landmine cannot do"
+landmine-kneeling-alternating-overhead-press,Landmine kneeling alternating overhead press,shoulders,other,press,a,false,104,held,,58998,1774,887,,0-592;594-1181;1184-1774,,,,,,"source: the floor pivot moves from side to side between poses, which a landmine cannot do"
+landmine-seated-alternating-overhead-press,Landmine seated alternating overhead press,shoulders,other,press,a,false,104,held,,62494,1774,887,,0-592;594-1184;1186-1774,,,,,,"source: the floor pivot moves from side to side between poses, which a landmine cannot do"
+dumbbell-alternating-rear-delt-fly,Dumbbell alternating rear delt fly,rear_delts,dumbbell,fly,a,false,104,approved,sheet12,50588,1774,887,,0-596;599-1180;1182-1774,,,79012,,,passes
 barbell-clean-and-jerk,Barbell clean and jerk,quads,barbell,combined/complex,c,false,105,approved,sheet12,39462,1774,887,,0-589;591-1181;1183-1774,,,60122,,,passes
 barbell-clean-and-press,Barbell clean and press,shoulders,barbell,combined/complex,c,false,105,approved,sheet12,35026,1774,887,,0-592;594-1181;1184-1774,,,56118,,,passes
 kettlebell-windmill,Kettlebell windmill,core,kettlebell,combined/complex,c,false,105,approved,sheet12,51738,1774,887,,0-589;593-1181;1184-1774,,,79300,,,passes
@@ -1026,22 +1026,22 @@ dumbbell-single-arm-hang-clean-and-press,Dumbbell single-arm hang clean and pres
 dumbbell-single-arm-push-press,Dumbbell single-arm push press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,45872,1774,887,,0-592;594-1181;1183-1774,,,71234,,,passes
 dumbbell-single-arm-thruster,Dumbbell single-arm thruster,quads,dumbbell,combined/complex,p,false,107,approved,sheet12,51710,1774,887,,0-592;594-1184;1186-1774,,,80804,,,passes
 dumbbell-six-way-lateral-raise,Dumbbell six-way lateral raise,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,45290,1774,887,,0-596;599-1177;1179-1774,,,68490,,,passes
-dumbbell-thruster,Dumbbell thruster,quads,dumbbell,combined/complex,p,false,108,pending,,51892,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-clean-and-jerk,Kettlebell clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,pending,,53736,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-clean-and-press,Kettlebell clean and press,shoulders,kettlebell,combined/complex,p,false,108,pending,,53014,1774,887,,0-589;593-1184;1186-1774,,,,,,
-kettlebell-hang-clean-and-jerk,Kettlebell hang clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,pending,,55526,1774,887,,0-588;590-1184;1186-1774,,,,,,
-kettlebell-hang-clean-and-press,Kettlebell hang clean and press,shoulders,kettlebell,combined/complex,p,false,108,pending,,49756,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-hang-squat-clean-and-jerk,Kettlebell hang squat clean and jerk,quads,kettlebell,combined/complex,p,false,108,pending,,52322,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-push-press,Kettlebell push press,shoulders,kettlebell,combined/complex,p,false,108,pending,,49360,1774,887,,0-590;593-1183;1185-1774,,,,,,
-kettlebell-single-arm-clean-and-jerk,Kettlebell single-arm clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,pending,,55272,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-single-arm-clean-and-press,Kettlebell single-arm clean and press,shoulders,kettlebell,combined/complex,p,false,109,pending,,49196,1774,887,,0-591;593-1183;1185-1774,,,,,,
-kettlebell-single-arm-hang-clean-and-jerk,Kettlebell single-arm hang clean and jerk,shoulders,kettlebell,combined/complex,p,false,109,pending,,52664,1774,887,,0-590;593-1181;1183-1774,,,,,,
-kettlebell-single-arm-hang-clean-and-press,Kettlebell single-arm hang clean and press,shoulders,kettlebell,combined/complex,p,false,109,pending,,51028,1774,887,,0-591;593-1181;1183-1774,,,,,,
-kettlebell-single-arm-push-press,Kettlebell single-arm push press,shoulders,kettlebell,combined/complex,p,false,109,pending,,50366,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-single-arm-snatch,Kettlebell single-arm snatch,shoulders,kettlebell,combined/complex,p,false,109,pending,,54404,1774,887,,0-589;592-1181;1183-1774,,,,,,
-kettlebell-single-arm-thruster,Kettlebell single-arm thruster,quads,kettlebell,combined/complex,p,false,109,pending,,51722,1774,887,,0-590;593-1184;1186-1774,,,,,,
-kettlebell-snatch-double,Kettlebell snatch double,shoulders,kettlebell,combined/complex,p,false,109,pending,,53796,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-squat-clean-and-jerk,Kettlebell squat clean and jerk,quads,kettlebell,combined/complex,p,false,109,pending,,51908,1774,887,,0-589;591-1182;1184-1774,,,,,,
+dumbbell-thruster,Dumbbell thruster,quads,dumbbell,combined/complex,p,false,108,approved,sheet12,51892,1774,887,,0-589;593-1181;1183-1774,,,83952,,,passes
+kettlebell-clean-and-jerk,Kettlebell clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,approved,sheet12,53736,1774,887,,0-592;594-1181;1183-1774,,,83570,,,passes
+kettlebell-clean-and-press,Kettlebell clean and press,shoulders,kettlebell,combined/complex,p,false,108,approved,sheet12,53014,1774,887,,0-589;593-1184;1186-1774,,,74026,,,passes
+kettlebell-hang-clean-and-jerk,Kettlebell hang clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,approved,sheet12,55526,1774,887,,0-588;590-1184;1186-1774,,,83540,,,passes
+kettlebell-hang-clean-and-press,Kettlebell hang clean and press,shoulders,kettlebell,combined/complex,p,false,108,approved,sheet12,49756,1774,887,,0-588;590-1181;1183-1774,,,79298,,,passes
+kettlebell-hang-squat-clean-and-jerk,Kettlebell hang squat clean and jerk,quads,kettlebell,combined/complex,p,false,108,approved,sheet12,52322,1774,887,,0-592;594-1181;1183-1774,,,79934,,,passes
+kettlebell-push-press,Kettlebell push press,shoulders,kettlebell,combined/complex,p,false,108,approved,sheet12,49360,1774,887,,0-590;593-1183;1185-1774,,,66212,,,passes
+kettlebell-single-arm-clean-and-jerk,Kettlebell single-arm clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,approved,sheet12,55272,1774,887,,0-588;590-1181;1183-1774,,,83084,,,passes
+kettlebell-single-arm-clean-and-press,Kettlebell single-arm clean and press,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,49196,1774,887,,0-591;593-1183;1185-1774,,,74644,,,passes
+kettlebell-single-arm-hang-clean-and-jerk,Kettlebell single-arm hang clean and jerk,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,52664,1774,887,,0-590;593-1181;1183-1774,,,87296,,,passes
+kettlebell-single-arm-hang-clean-and-press,Kettlebell single-arm hang clean and press,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,51028,1774,887,,0-591;593-1181;1183-1774,,,81016,,,passes
+kettlebell-single-arm-push-press,Kettlebell single-arm push press,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,50366,1774,887,,0-588;590-1181;1183-1774,,,75590,,,passes
+kettlebell-single-arm-snatch,Kettlebell single-arm snatch,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,54404,1774,887,,0-589;592-1181;1183-1774,,,75558,,,passes
+kettlebell-single-arm-thruster,Kettlebell single-arm thruster,quads,kettlebell,combined/complex,p,false,109,approved,sheet12,51722,1774,887,,0-590;593-1184;1186-1774,,,75764,,,passes
+kettlebell-snatch-double,Kettlebell snatch double,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,53796,1774,887,,0-592;594-1181;1183-1774,,,82980,,,passes
+kettlebell-squat-clean-and-jerk,Kettlebell squat clean and jerk,quads,kettlebell,combined/complex,p,false,109,approved,sheet12,51908,1774,887,,0-589;591-1182;1184-1774,,,79070,,,passes
 kettlebell-thruster,Kettlebell thruster,quads,kettlebell,combined/complex,p,false,110,pending,,54112,1774,887,,0-592;594-1181;1183-1774,,,,,,
 landmine-lunge-rotate-to-press,Landmine lunge rotate to press,shoulders,other,combined/complex,p,false,110,pending,,56670,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 landmine-rotational-lift-to-press,Landmine rotational lift to press,shoulders,other,combined/complex,p,false,110,pending,,53882,1774,887,,0-588;590-1178;1180-1774,,,,,,

@@ -928,10 +928,10 @@ hand-release-push-ups,Hand-release push-ups,chest,bodyweight,push-up,p,false,97,
 incline-push-up,Incline push-up,chest,bodyweight,push-up,p,false,97,approved,sheet12,38902,1774,887,,0-588;590-1181;1184-1774,,,67592,,,passes
 dumbbell-elevated-push-up,Dumbbell elevated push-up,chest,dumbbell,push-up,p,false,97,approved,sheet12,38628,1774,887,,0-587;590-1180;1182-1774,,,58818,,,passes
 kettlebell-walkover-push-up,Kettlebell walkover push-up,chest,kettlebell,push-up,p,false,97,pending,,51440,1774,887,,0-589;591-1181;1184-1774,,,,,,
-cable-bar-romanian-deadlift,Cable bar Romanian deadlift,hamstrings,cable,hinge,off,false,98,pending,,58480,1774,887,,0-578;581-1160;1163-1774,nonthirds|loop_off,,,,,
+cable-bar-romanian-deadlift,Cable bar Romanian deadlift,hamstrings,cable,hinge,off,false,98,approved,sheet12,58480,1774,887,,0-578;581-1160;1163-1774,nonthirds|loop_off,,91918,,,passes
 cable-single-leg-deadlift,Cable single-leg deadlift,hamstrings,cable,hinge,off,false,98,pending,,51814,1774,887,,0-561;564-1152;1155-1774,nonthirds|loop_off,,,,,
-hand-plank-jack,Hand plank jack,chest,bodyweight,jump/conditioning,off,false,98,pending,,54386,1774,887,,0-523;526-1117;1119-1774,nonthirds|loop_off,,,,,
-inchworm,Inchworm,core,bodyweight,jump/conditioning,off,false,98,pending,,32166,1774,887,,0-566;569-1179;1182-1774,nonthirds|loop_off,,,,,
+hand-plank-jack,Hand plank jack,chest,bodyweight,jump/conditioning,off,false,98,approved,sheet12,54386,1774,887,,0-523;526-1117;1119-1774,nonthirds|loop_off,,83628,,,passes
+inchworm,Inchworm,core,bodyweight,jump/conditioning,off,false,98,approved,sheet12,32166,1774,887,,0-566;569-1179;1182-1774,nonthirds|loop_off,,62364,,,passes
 barbell-forward-lunge,Barbell forward lunge,quads,barbell,lunge/step-up,off,false,98,pending,,60076,1774,887,,0-557;560-1146;1149-1774,nonthirds|loop_off,,,,,
 barbell-lateral-lunge,Barbell lateral lunge,quads,barbell,lunge/step-up,off,false,98,pending,,56348,1774,887,,0-562;564-1169;1171-1774,nonthirds|loop_off,,,,,
 bodyweight-lateral-lunge,Bodyweight lateral lunge,quads,bodyweight,lunge/step-up,off,false,98,pending,,47612,1774,887,,0-556;558-1144;1147-1774,nonthirds|loop_off,,,,,

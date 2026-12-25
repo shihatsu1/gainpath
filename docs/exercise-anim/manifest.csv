@@ -578,31 +578,31 @@ kettlebell-single-arm-high-incline-chest-press,Kettlebell single-arm high inclin
 kettlebell-single-arm-incline-chest-press,Kettlebell single-arm incline chest press,chest,kettlebell,press,c,false,60,approved,sheet12,61128,1774,887,,0-592;594-1181;1183-1774,,,93032,,,passes
 kettlebell-single-arm-larsen-press,Kettlebell single-arm Larsen press,chest,kettlebell,press,c,false,60,approved,sheet12,34996,1774,887,,0-592;594-1184;1186-1774,,,56968,,,passes
 kettlebell-single-arm-press,Kettlebell single-arm press,chest,kettlebell,press,c,false,60,approved,sheet12,40626,1774,887,,0-589;592-1181;1184-1774,,,59378,,,passes
-kettlebell-z-press,Kettlebell Z press,shoulders,kettlebell,press,c,false,61,pending,,58530,1774,887,,0-589;591-1183;1185-1774,,,,,,
-machine-chest-press,Machine chest press,chest,machine,press,c,false,61,pending,,101912,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-neutral-overhead-press,Machine neutral overhead press,shoulders,machine,press,c,false,61,pending,,93014,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-plate-loaded-decline-chest-press,Machine plate-loaded decline chest press,chest,machine,press,c,false,61,pending,,103326,1774,887,,0-590;593-1181;1183-1774,,,,,,
-machine-plate-loaded-incline-chest-press,Machine plate-loaded incline chest press,chest,machine,press,c,false,61,pending,,101956,1774,887,,0-592;594-1180;1183-1774,,,,,,
-plate-loaded-shoulder-press,Plate-loaded shoulder press,shoulders,machine,press,c,false,61,pending,,110548,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-smith-machine-bench-press,Smith machine bench press,chest,machine,press,c,false,61,pending,,105808,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-smith-machine-close-grip-bench-press,Smith machine close-grip bench press,triceps,machine,press,c,false,61,pending,,75838,1774,887,,0-587;591-1183;1185-1774,,,,,,
-smith-machine-guillotine-bench-press,Smith machine guillotine bench press,chest,machine,press,c,false,61,pending,,56152,1774,887,,0-589;591-1181;1183-1774,,,,,,
-smith-machine-incline-press,Smith machine incline bench press,chest,machine,press,c,false,62,pending,,81394,1774,887,,0-589;592-1179;1181-1774,,,,,,
+kettlebell-z-press,Kettlebell Z press,shoulders,kettlebell,press,c,false,61,approved,sheet12,58530,1774,887,,0-589;591-1183;1185-1774,,,93406,,,passes
+machine-chest-press,Machine chest press,chest,machine,press,c,false,61,approved,sheet12,101912,1774,887,1,0-592;594-1181;1183-1774,,,169946,,,passes
+machine-neutral-overhead-press,Machine neutral overhead press,shoulders,machine,press,c,false,61,approved,sheet12,93014,1774,887,,0-592;594-1181;1183-1774,,,158120,,,passes
+machine-plate-loaded-decline-chest-press,Machine plate-loaded decline chest press,chest,machine,press,c,false,61,approved,sheet12,103326,1774,887,,0-590;593-1181;1183-1774,,,160252,,,passes
+machine-plate-loaded-incline-chest-press,Machine plate-loaded incline chest press,chest,machine,press,c,false,61,approved,sheet12,101956,1774,887,,0-592;594-1180;1183-1774,,,151220,,,passes
+plate-loaded-shoulder-press,Plate-loaded shoulder press,shoulders,machine,press,c,false,61,approved,sheet12,110548,1774,887,1,0-592;594-1181;1183-1774,,,169992,,,passes
+smith-machine-bench-press,Smith machine bench press,chest,machine,press,c,false,61,approved,sheet12,105808,1774,887,1,0-592;594-1181;1183-1774,,,154712,,,passes
+smith-machine-close-grip-bench-press,Smith machine close-grip bench press,triceps,machine,press,c,false,61,approved,sheet12,75838,1774,887,,0-587;591-1183;1185-1774,,,107660,,,passes
+smith-machine-guillotine-bench-press,Smith machine guillotine bench press,chest,machine,press,c,false,61,approved,sheet12,56152,1774,887,,0-589;591-1181;1183-1774,,,91910,,,passes
+smith-machine-incline-press,Smith machine incline bench press,chest,machine,press,c,false,62,approved,sheet12,81394,1774,887,,0-589;592-1179;1181-1774,,,126796,,,passes
 smith-machine-shoulder-press,Smith machine seated overhead press,shoulders,machine,press,c,false,62,pending,,111222,1774,887,1,0-590;590-1169;1169-1774,divider_unknown,,,,,
-landmine-half-kneeling-single-arm-overhead-press,Landmine half-kneeling single-arm overhead press,shoulders,other,press,c,false,62,pending,,53580,1774,887,,0-592;594-1181;1183-1774,,,,,,
-landmine-kneeling-overhead-press,Landmine kneeling overhead press,shoulders,other,press,c,false,62,pending,,41550,1774,887,,0-592;594-1184;1186-1774,,,,,,
+landmine-half-kneeling-single-arm-overhead-press,Landmine half-kneeling single-arm overhead press,shoulders,other,press,c,false,62,approved,sheet12,53580,1774,887,,0-592;594-1181;1183-1774,,,89170,,,passes
+landmine-kneeling-overhead-press,Landmine kneeling overhead press,shoulders,other,press,c,false,62,approved,sheet12,41550,1774,887,,0-592;594-1184;1186-1774,,,68828,,,passes
 landmine-press,Landmine overhead press,shoulders,other,press,c,false,62,held,,61424,1774,887,1,0-592;594-1181;1183-1774,,,,,,source panel 1 shows a barbell with two plates instead of the landmine
-landmine-seated-overhead-press,Landmine seated overhead press,shoulders,other,press,c,false,62,pending,,51948,1774,887,,0-587;590-1181;1184-1774,,,,,,
-landmine-seated-single-arm-overhead-press,Landmine seated single-arm overhead press,shoulders,other,press,c,false,62,pending,,57962,1774,887,,0-589;592-1184;1186-1774,,,,,,
-landmine-single-arm-chest-press,Landmine single-arm chest press,chest,other,press,c,false,62,pending,,60742,1774,887,,0-590;593-1181;1183-1774,,,,,,
+landmine-seated-overhead-press,Landmine seated overhead press,shoulders,other,press,c,false,62,approved,sheet12,51948,1774,887,,0-587;590-1181;1184-1774,,,74684,,,passes
+landmine-seated-single-arm-overhead-press,Landmine seated single-arm overhead press,shoulders,other,press,c,false,62,approved,sheet12,57962,1774,887,,0-589;592-1184;1186-1774,,,91442,,,passes
+landmine-single-arm-chest-press,Landmine single-arm chest press,chest,other,press,c,false,62,approved,sheet12,60742,1774,887,,0-590;593-1181;1183-1774,,,99034,,,passes
 landmine-single-arm-overhead-press,Landmine single-arm overhead press,shoulders,other,press,c,false,63,pending,,56156,1774,887,,0-590;592-1184;1186-1774,,,,,,
-knee-push-ups,Knee push-ups,chest,bodyweight,push-up,c,false,63,pending,,37346,1774,887,,0-592;594-1181;1183-1774,,,,,,
+knee-push-ups,Knee push-ups,chest,bodyweight,push-up,c,false,63,approved,sheet12,37346,1774,887,,0-592;594-1181;1183-1774,,,62092,,,passes
 leg-raised-push-up,Leg-raised push-up,chest,bodyweight,push-up,c,false,63,pending,,39050,1774,887,,0-590;593-1181;1183-1774,,,,,,
-plate-deficit-push-up,Plate deficit push-up,chest,bodyweight,push-up,c,false,63,pending,,35604,1774,887,,0-592;594-1184;1186-1774,,,,,,
-push-ups,Push-up,chest,bodyweight,push-up,c,false,63,pending,,30262,1774,887,1,0-586;586-1184;1184-1774,divider_unknown,,,,,
-wide-grip-push-ups,Wide-grip push-ups,chest,bodyweight,push-up,c,false,63,pending,,41066,1774,887,1,0-589;592-1184;1186-1774,,,,,,
+plate-deficit-push-up,Plate deficit push-up,chest,bodyweight,push-up,c,false,63,approved,sheet12,35604,1774,887,,0-592;594-1184;1186-1774,,,59302,,,passes
+push-ups,Push-up,chest,bodyweight,push-up,c,false,63,approved,sheet12,30262,1774,887,1,0-586;586-1184;1184-1774,divider_unknown,,44542,,,passes
+wide-grip-push-ups,Wide-grip push-ups,chest,bodyweight,push-up,c,false,63,approved,sheet12,41066,1774,887,1,0-589;592-1184;1186-1774,,,68036,,,passes
 smith-machine-push-up,Smith machine push-up,chest,machine,push-up,c,false,63,pending,,74622,1774,887,,0-589;593-1181;1183-1774,,,,,,
-weighted-push-ups,Weighted push-ups,chest,other,push-up,c,false,63,pending,,33600,1774,887,,0-592;594-1181;1183-1774,,,,,,
+weighted-push-ups,Weighted push-ups,chest,other,push-up,c,false,63,approved,sheet12,33600,1774,887,,0-592;594-1181;1183-1774,,,49762,,,passes
 barbell-block-conventional-deadlift,Barbell block conventional deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,68708,1774,887,,0-592;594-1183;1185-1774,,,112024,,,passes
 barbell-deadlift,Barbell deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,43716,1774,887,,0-595;597-1180;1183-1774,,,74858,,,passes
 barbell-deficit-conventional-deadlift,Barbell deficit conventional deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,66062,1774,887,,0-590;593-1184;1186-1774,,,97850,,,passes

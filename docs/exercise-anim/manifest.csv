@@ -548,24 +548,24 @@ machine-plate-loaded-low-row,Machine plate-loaded low row,back,machine,row,c,fal
 machine-plate-loaded-row,Machine plate-loaded row,back,machine,row,c,false,57,approved,sheet12,72374,1774,887,,0-592;594-1184;1186-1774,,,128272,,,passes
 machine-plate-loaded-seal-row,Machine plate-loaded seal row,back,machine,row,c,false,57,approved,sheet12,54288,1774,887,,0-592;594-1181;1183-1774,,,85720,,,passes
 machine-rear-deltoid-row,Machine rear deltoid row,rear_delts,machine,row,c,false,57,approved,sheet12,89236,1774,887,,0-592;594-1184;1186-1774,,,139060,,,passes
-machine-underhand-row,Machine underhand row,back,machine,row,c,false,58,pending,,91266,1774,887,,0-589;591-1182;1184-1774,,,,,,
+machine-underhand-row,Machine underhand row,back,machine,row,c,false,58,approved,sheet12,91266,1774,887,,0-589;591-1182;1184-1774,,,141328,,,passes
 smith-machine-inverted-row,Smith machine inverted row,back,machine,row,c,false,58,pending,,79210,1536,1024,,0-505;520-1013;1026-1536,nonstandard_size,,,,,
-smith-machine-overhand-row,Smith machine overhand row,back,machine,row,c,false,58,pending,,94084,1774,887,,0-587;591-1181;1183-1774,,,,,,
-smith-machine-underhand-row,Smith machine underhand row,back,machine,row,c,false,58,pending,,93828,1774,887,,0-592;594-1181;1183-1774,,,,,,
-smith-machine-upright-row,Smith machine upright row,shoulders,machine,row,c,false,58,pending,,83990,1774,887,,0-592;594-1181;1183-1774,,,,,,
-t-bar-row,Landmine T-bar rows,back,machine,row,c,false,58,pending,,50216,1774,887,,0-589;592-1179;1181-1774,,,,,,
-landmine-rear-delt-row,Landmine rear delt row,rear_delts,other,row,c,false,58,pending,,50542,1774,887,,0-590;593-1184;1186-1774,,,,,,
-plate-pinch-grip-row,Plate pinch-grip row,back,other,row,c,false,58,pending,,65598,1774,887,,0-592;594-1181;1183-1774,,,,,,
-yates-row,Yates row,back,other,row,c,false,58,pending,,62716,1774,887,1,0-589;592-1181;1184-1774,,,,,,
-machine-assisted-dip,Machine assisted parallel bar dips,chest,machine,dip,c,false,59,pending,,67286,1774,887,,0-589;592-1181;1184-1774,,,,,,
-machine-dips,Machine dips,triceps,machine,dip,c,false,59,pending,,80822,1774,887,,0-591;593-1183;1185-1774,,,,,,
-barbell-overhead-press,Barbell overhead press,shoulders,barbell,press,c,false,59,pending,,50798,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-barbell-seated-shoulder-press,Barbell seated shoulder press,shoulders,barbell,press,c,false,59,pending,,81212,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-incline-barbell-chest-press,Barbell incline bench press,chest,barbell,press,c,false,59,pending,,69890,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-pike-push-ups,Bodyweight pike press,shoulders,bodyweight,press,c,false,59,pending,,47456,1774,887,1,0-595;595-1180;1180-1774,divider_unknown,,,,,
-decline-dumbbell-press,Dumbbell decline bench press,chest,dumbbell,press,c,false,59,pending,,53010,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-dumbbell-single-arm-press,Dumbbell single-arm press,chest,dumbbell,press,c,false,59,pending,,64480,1774,887,,0-589;593-1180;1183-1774,,,,,,
-neutral-grip-dumbbell-press,Dumbbell neutral bench press,chest,dumbbell,press,c,false,59,pending,,55734,1774,887,,0-588;591-1181;1185-1774,,,,,,
+smith-machine-overhand-row,Smith machine overhand row,back,machine,row,c,false,58,approved,sheet12,94084,1774,887,,0-587;591-1181;1183-1774,,,120654,,,passes
+smith-machine-underhand-row,Smith machine underhand row,back,machine,row,c,false,58,approved,sheet12,93828,1774,887,,0-592;594-1181;1183-1774,,,130922,,,passes
+smith-machine-upright-row,Smith machine upright row,shoulders,machine,row,c,false,58,approved,sheet12,83990,1774,887,,0-592;594-1181;1183-1774,,,116522,,,passes
+t-bar-row,Landmine T-bar rows,back,machine,row,c,false,58,approved,sheet12,50216,1774,887,,0-589;592-1179;1181-1774,,,91718,,,passes
+landmine-rear-delt-row,Landmine rear delt row,rear_delts,other,row,c,false,58,approved,sheet12,50542,1774,887,,0-590;593-1184;1186-1774,,,100266,,,passes
+plate-pinch-grip-row,Plate pinch-grip row,back,other,row,c,false,58,approved,sheet12,65598,1774,887,,0-592;594-1181;1183-1774,,,99018,,,passes
+yates-row,Yates row,back,other,row,c,false,58,approved,sheet12,62716,1774,887,1,0-589;592-1181;1184-1774,,,112356,,,passes
+machine-assisted-dip,Machine assisted parallel bar dips,chest,machine,dip,c,false,59,approved,sheet12,67286,1774,887,,0-589;592-1181;1184-1774,,,121230,,,passes
+machine-dips,Machine dips,triceps,machine,dip,c,false,59,approved,sheet12,80822,1774,887,,0-591;593-1183;1185-1774,,,116828,,,passes
+barbell-overhead-press,Barbell overhead press,shoulders,barbell,press,c,false,59,approved,sheet12,50798,1774,887,1,0-592;594-1181;1183-1774,,,73446,,,passes
+barbell-seated-shoulder-press,Barbell seated shoulder press,shoulders,barbell,press,c,false,59,approved,sheet12,81212,1774,887,1,0-592;594-1181;1183-1774,,,132872,,,passes
+incline-barbell-chest-press,Barbell incline bench press,chest,barbell,press,c,false,59,approved,sheet12,69890,1774,887,1,0-592;594-1181;1183-1774,,,123666,,,passes
+pike-push-ups,Bodyweight pike press,shoulders,bodyweight,press,c,false,59,approved,sheet12,47456,1774,887,1,0-595;595-1180;1180-1774,divider_unknown,,84976,,,passes
+decline-dumbbell-press,Dumbbell decline bench press,chest,dumbbell,press,c,false,59,approved,sheet12,53010,1774,887,1,0-592;594-1184;1186-1774,,,95034,,,passes
+dumbbell-single-arm-press,Dumbbell single-arm press,chest,dumbbell,press,c,false,59,approved,sheet12,64480,1774,887,,0-589;593-1180;1183-1774,,,102298,,,passes
+neutral-grip-dumbbell-press,Dumbbell neutral bench press,chest,dumbbell,press,c,false,59,approved,sheet12,55734,1774,887,,0-588;591-1181;1185-1774,,,95704,,,passes
 kettlebell-guillotine-bench-press,Kettlebell guillotine bench press,chest,kettlebell,press,c,false,60,approved,sheet12,60416,1774,887,,0-591;593-1181;1183-1774,,,95356,,,passes
 kettlebell-high-incline-bench-press,Kettlebell high incline bench press,shoulders,kettlebell,press,c,false,60,approved,sheet12,66176,1774,887,,0-592;594-1181;1184-1774,,,114184,,,passes
 kettlebell-incline-bench-press,Kettlebell incline bench press,chest,kettlebell,press,c,false,60,approved,sheet12,61770,1774,887,,0-592;594-1181;1183-1774,,,88864,,,passes

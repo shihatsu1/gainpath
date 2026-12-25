@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Swapping an exercise opens its muscle group first, puts similar movements at the top, and highlights exercises you’ve logged before.
-- 655 exercises, including the built-in program lifts, now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
+- 669 exercises, including the built-in program lifts, now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
 - The leg extension, reverse fly, hamstring curl, kneeling cable crunch and hanging leg raise pictures are redrawn to fix the machine or body position.

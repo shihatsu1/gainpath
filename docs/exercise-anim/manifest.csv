@@ -911,22 +911,22 @@ dumbbell-single-arm-z-press,Dumbbell single-arm Z press,shoulders,dumbbell,press
 dumbbell-squeeze-press,Dumbbell squeeze press,chest,dumbbell,press,p,false,95,approved,sheet12,66178,1774,887,,0-592;594-1183;1185-1774,,,107908,,,passes
 dumbbell-y-press,Dumbbell Y press,shoulders,dumbbell,press,p,false,95,approved,sheet12,53256,1774,887,,0-592;594-1180;1182-1774,,,82204,,,passes
 dumbbell-z-press,Dumbbell Z press,shoulders,dumbbell,press,p,false,95,approved,sheet12,69894,1774,887,,0-592;594-1181;1183-1774,,,110794,,,passes
-kettlebell-bench-press,Kettlebell bench press,chest,kettlebell,press,p,false,96,pending,,42192,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-bottoms-up-overhead-press,Kettlebell bottoms-up overhead press,shoulders,kettlebell,press,p,false,96,pending,,58460,1774,887,,0-589;592-1181;1183-1774,,,,,,
-kettlebell-bottoms-up-single-arm-overhead-press,Kettlebell bottoms-up single-arm overhead press,shoulders,kettlebell,press,p,false,96,pending,,49196,1774,887,,0-590;593-1184;1186-1774,,,,,,
-kettlebell-chest-press-single,Kettlebell chest press single,chest,kettlebell,press,p,false,96,pending,,42644,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-floor-press,Kettlebell floor press,chest,kettlebell,press,p,false,96,pending,,41664,1774,887,,0-589;591-1181;1184-1774,,,,,,
-kettlebell-kneeling-bottoms-up-overhead-press,Kettlebell kneeling bottoms-up overhead press,shoulders,kettlebell,press,p,false,96,pending,,55102,1774,887,,0-592;594-1183;1185-1774,,,,,,
-kettlebell-single-arm-z-press,Kettlebell single-arm Z press,shoulders,kettlebell,press,p,false,96,pending,,51088,1774,887,,0-592;594-1183;1185-1774,,,,,,
+kettlebell-bench-press,Kettlebell bench press,chest,kettlebell,press,p,false,96,approved,sheet12,42192,1774,887,,0-592;594-1181;1183-1774,,,62738,,,passes
+kettlebell-bottoms-up-overhead-press,Kettlebell bottoms-up overhead press,shoulders,kettlebell,press,p,false,96,approved,sheet12,58460,1774,887,,0-589;592-1181;1183-1774,,,75400,,,passes
+kettlebell-bottoms-up-single-arm-overhead-press,Kettlebell bottoms-up single-arm overhead press,shoulders,kettlebell,press,p,false,96,held,,49196,1774,887,,0-590;593-1184;1186-1774,,,,,,assembly cuts off the top of the raised kettlebell in two drawings
+kettlebell-chest-press-single,Kettlebell chest press single,chest,kettlebell,press,p,false,96,approved,sheet12,42644,1774,887,,0-592;594-1181;1183-1774,,,62676,,,passes
+kettlebell-floor-press,Kettlebell floor press,chest,kettlebell,press,p,false,96,approved,sheet12,41664,1774,887,,0-589;591-1181;1184-1774,,,69508,,,passes
+kettlebell-kneeling-bottoms-up-overhead-press,Kettlebell kneeling bottoms-up overhead press,shoulders,kettlebell,press,p,false,96,approved,sheet12,55102,1774,887,,0-592;594-1183;1185-1774,,,80674,,,passes
+kettlebell-single-arm-z-press,Kettlebell single-arm Z press,shoulders,kettlebell,press,p,false,96,approved,sheet12,51088,1774,887,,0-592;594-1183;1185-1774,,,89034,,,passes
 landmine-single-arm-staggered-overhead-press,Landmine single-arm staggered overhead press,shoulders,other,press,p,false,96,held,,56584,1774,887,,0-585;588-1180;1182-1774,,,,,,the landmine bar bends during the press
-clapping-push-up,Clapping push-up,chest,bodyweight,push-up,p,false,97,pending,,42284,1774,887,,0-589;591-1183;1185-1774,,,,,,
-close-grip-push-ups,Close-grip push-ups,triceps,bodyweight,push-up,p,false,97,pending,,39254,1774,887,1,0-592;594-1181;1184-1774,,,,,,
-decline-push-ups,Decline push-up,chest,bodyweight,push-up,p,false,97,pending,,43872,1774,887,1,0-590;592-1181;1183-1774,,,,,,
-diamond-push-ups,Diamond push-ups,triceps,bodyweight,push-up,p,false,97,pending,,45478,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-explosive-push-up,Explosive push-up,chest,bodyweight,push-up,p,false,97,pending,,40134,1774,887,,0-592;594-1181;1183-1774,,,,,,
-hand-release-push-ups,Hand-release push-ups,chest,bodyweight,push-up,p,false,97,pending,,34288,1774,887,,0-592;594-1181;1183-1774,,,,,,
-incline-push-up,Incline push-up,chest,bodyweight,push-up,p,false,97,pending,,38902,1774,887,,0-588;590-1181;1184-1774,,,,,,
-dumbbell-elevated-push-up,Dumbbell elevated push-up,chest,dumbbell,push-up,p,false,97,pending,,38628,1774,887,,0-587;590-1180;1182-1774,,,,,,
+clapping-push-up,Clapping push-up,chest,bodyweight,push-up,p,false,97,approved,sheet12,42284,1774,887,,0-589;591-1183;1185-1774,,,67564,,,passes
+close-grip-push-ups,Close-grip push-ups,triceps,bodyweight,push-up,p,false,97,approved,sheet12,39254,1774,887,1,0-592;594-1181;1184-1774,,,69312,,,passes
+decline-push-ups,Decline push-up,chest,bodyweight,push-up,p,false,97,approved,sheet12,43872,1774,887,1,0-590;592-1181;1183-1774,,,72472,,,passes
+diamond-push-ups,Diamond push-ups,triceps,bodyweight,push-up,p,false,97,approved,sheet12,45478,1774,887,1,0-592;594-1181;1183-1774,,,77724,,,passes
+explosive-push-up,Explosive push-up,chest,bodyweight,push-up,p,false,97,approved,sheet12,40134,1774,887,,0-592;594-1181;1183-1774,,,70452,,,passes
+hand-release-push-ups,Hand-release push-ups,chest,bodyweight,push-up,p,false,97,approved,sheet12,34288,1774,887,,0-592;594-1181;1183-1774,,,53242,,,passes
+incline-push-up,Incline push-up,chest,bodyweight,push-up,p,false,97,approved,sheet12,38902,1774,887,,0-588;590-1181;1184-1774,,,67592,,,passes
+dumbbell-elevated-push-up,Dumbbell elevated push-up,chest,dumbbell,push-up,p,false,97,approved,sheet12,38628,1774,887,,0-587;590-1180;1182-1774,,,58818,,,passes
 kettlebell-walkover-push-up,Kettlebell walkover push-up,chest,kettlebell,push-up,p,false,97,pending,,51440,1774,887,,0-589;591-1181;1184-1774,,,,,,
 cable-bar-romanian-deadlift,Cable bar Romanian deadlift,hamstrings,cable,hinge,off,false,98,pending,,58480,1774,887,,0-578;581-1160;1163-1774,nonthirds|loop_off,,,,,
 cable-single-leg-deadlift,Cable single-leg deadlift,hamstrings,cable,hinge,off,false,98,pending,,51814,1774,887,,0-561;564-1152;1155-1774,nonthirds|loop_off,,,,,

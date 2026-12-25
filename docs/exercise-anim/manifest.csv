@@ -929,21 +929,21 @@ incline-push-up,Incline push-up,chest,bodyweight,push-up,p,false,97,approved,she
 dumbbell-elevated-push-up,Dumbbell elevated push-up,chest,dumbbell,push-up,p,false,97,approved,sheet12,38628,1774,887,,0-587;590-1180;1182-1774,,,58818,,,passes
 kettlebell-walkover-push-up,Kettlebell walkover push-up,chest,kettlebell,push-up,p,false,97,pending,,51440,1774,887,,0-589;591-1181;1184-1774,,,,,,
 cable-bar-romanian-deadlift,Cable bar Romanian deadlift,hamstrings,cable,hinge,off,false,98,approved,sheet12,58480,1774,887,,0-578;581-1160;1163-1774,nonthirds|loop_off,,91918,,,passes
-cable-single-leg-deadlift,Cable single-leg deadlift,hamstrings,cable,hinge,off,false,98,pending,,51814,1774,887,,0-561;564-1152;1155-1774,nonthirds|loop_off,,,,,
+cable-single-leg-deadlift,Cable single-leg deadlift,hamstrings,cable,hinge,off,false,98,approved,sheet12,51814,1774,887,,0-561;564-1152;1155-1774,nonthirds|loop_off,,74374,,,passes
 hand-plank-jack,Hand plank jack,chest,bodyweight,jump/conditioning,off,false,98,approved,sheet12,54386,1774,887,,0-523;526-1117;1119-1774,nonthirds|loop_off,,83628,,,passes
 inchworm,Inchworm,core,bodyweight,jump/conditioning,off,false,98,approved,sheet12,32166,1774,887,,0-566;569-1179;1182-1774,nonthirds|loop_off,,62364,,,passes
-barbell-forward-lunge,Barbell forward lunge,quads,barbell,lunge/step-up,off,false,98,pending,,60076,1774,887,,0-557;560-1146;1149-1774,nonthirds|loop_off,,,,,
-barbell-lateral-lunge,Barbell lateral lunge,quads,barbell,lunge/step-up,off,false,98,pending,,56348,1774,887,,0-562;564-1169;1171-1774,nonthirds|loop_off,,,,,
-bodyweight-lateral-lunge,Bodyweight lateral lunge,quads,bodyweight,lunge/step-up,off,false,98,pending,,47612,1774,887,,0-556;558-1144;1147-1774,nonthirds|loop_off,,,,,
-landmine-goblet-lateral-lunge,Landmine goblet lateral lunge,quads,other,lunge/step-up,off,false,98,pending,,59584,1774,887,,0-557;559-1142;1145-1774,nonthirds|loop_off,,,,,
-landmine-lateral-lunge,Landmine lateral lunge,quads,other,lunge/step-up,off,false,99,pending,,53216,1774,887,,0-570;572-1123;1125-1774,nonthirds|loop_off,,,,,
-plate-goblet-deficit-reverse-lunge,Plate goblet deficit reverse lunge,quads,other,lunge/step-up,off,false,99,pending,,52236,1774,887,,0-563;565-1177;1179-1774,nonthirds|loop_off,,,,,
-plate-lateral-lunge,Plate lateral lunge,quads,other,lunge/step-up,off,false,99,pending,,50734,1774,887,,0-547;549-1117;1119-1774,nonthirds|loop_off,,,,,
-bodyweight-squat,Bodyweight squat,quads,bodyweight,squat,off,false,99,pending,,47518,1774,887,,0-577;581-1161;1165-1774,nonthirds|loop_off,,,,,
-cable-zercher-squat,Cable Zercher squat,quads,cable,squat,off,false,99,pending,,68684,1774,887,,0-559;561-1125;1128-1774,nonthirds|loop_off,,,,,
-dumbbell-high-pull,Dumbbell high pull,traps,dumbbell,row,off,false,99,pending,,55110,1774,887,,0-565;568-1141;1145-1774,nonthirds|loop_off,,,,,
-barbell-z-press,Barbell Z press,shoulders,barbell,press,off,false,99,pending,,53972,1774,887,,0-554;557-1157;1159-1774,nonthirds|loop_off,,,,,
-machine-shoulder-press,Machine overhand overhead press,shoulders,machine,press,off,false,99,pending,,86736,1774,887,1,0-554;554-1123;1123-1774,divider_unknown|loop_off,,,,,
+barbell-forward-lunge,Barbell forward lunge,quads,barbell,lunge/step-up,off,false,98,approved,sheet12,60076,1774,887,,0-557;560-1146;1149-1774,nonthirds|loop_off,,93064,,,passes
+barbell-lateral-lunge,Barbell lateral lunge,quads,barbell,lunge/step-up,off,false,98,approved,sheet12,56348,1774,887,,0-562;564-1169;1171-1774,nonthirds|loop_off,,86820,,,passes
+bodyweight-lateral-lunge,Bodyweight lateral lunge,quads,bodyweight,lunge/step-up,off,false,98,approved,sheet12,47612,1774,887,,0-556;558-1144;1147-1774,nonthirds|loop_off,,73792,,,passes
+landmine-goblet-lateral-lunge,Landmine goblet lateral lunge,quads,other,lunge/step-up,off,false,98,approved,sheet12,59584,1774,887,,0-557;559-1142;1145-1774,nonthirds|loop_off,,82648,,,passes
+landmine-lateral-lunge,Landmine lateral lunge,quads,other,lunge/step-up,off,false,99,approved,sheet12,53216,1774,887,,0-570;572-1123;1125-1774,nonthirds|loop_off,,84948,,,passes
+plate-goblet-deficit-reverse-lunge,Plate goblet deficit reverse lunge,quads,other,lunge/step-up,off,false,99,approved,sheet12,52236,1774,887,,0-563;565-1177;1179-1774,nonthirds|loop_off,,80098,,,passes
+plate-lateral-lunge,Plate lateral lunge,quads,other,lunge/step-up,off,false,99,approved,sheet12,50734,1774,887,,0-547;549-1117;1119-1774,nonthirds|loop_off,,83434,,,passes
+bodyweight-squat,Bodyweight squat,quads,bodyweight,squat,off,false,99,approved,sheet12,47518,1774,887,,0-577;581-1161;1165-1774,nonthirds|loop_off,,80036,,,passes
+cable-zercher-squat,Cable Zercher squat,quads,cable,squat,off,false,99,approved,sheet12,68684,1774,887,,0-559;561-1125;1128-1774,nonthirds|loop_off,,98338,,,passes
+dumbbell-high-pull,Dumbbell high pull,traps,dumbbell,row,off,false,99,approved,sheet12,55110,1774,887,,0-565;568-1141;1145-1774,nonthirds|loop_off,,81506,,,passes
+barbell-z-press,Barbell Z press,shoulders,barbell,press,off,false,99,approved,sheet12,53972,1774,887,,0-554;557-1157;1159-1774,nonthirds|loop_off,,86254,,,passes
+machine-shoulder-press,Machine overhand overhead press,shoulders,machine,press,off,false,99,approved,sheet12,86736,1774,887,1,0-554;554-1123;1123-1774,divider_unknown|loop_off,,147054,,,passes
 barbell-landmine-side-bend,Barbell landmine side bend,core,barbell,carry/twist,a,false,100,pending,,59082,1774,887,,0-589;592-1181;1183-1774,,,,,,
 barbell-suitcase-carry,Barbell suitcase carry,core,barbell,carry/twist,a,false,100,pending,,51448,1774,887,,0-592;594-1181;1183-1774,,,,,,
 russian-twist,Bodyweight Russian twist,core,bodyweight,carry/twist,a,false,100,pending,,59142,1774,887,1,0-592;594-1181;1183-1774,,,,,,

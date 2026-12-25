@@ -1794,7 +1794,7 @@ async function main() {
       CFG.exImgSeen = [];
       const cust = { ...ex, name: 'My custom move', custom: true, webp: false }; ST.sd = [{ ex: cust, sets: [{ w: 1, r: 1, t: 'x', done: false }], sugDone: true }]; renderEx();
       info.customHasLoop = !!document.querySelector('#ex-area .ex-loop');
-      build(EXPOOL['Machine overhand overhead press']);
+      build(EXPOOL['Dumbbell seated overhead press']);
       info.offHasLoop = !!document.querySelector('#ex-area .ex-loop');
       build(EXPOOL['Barbell bench press']);
       return info;
@@ -1808,7 +1808,7 @@ async function main() {
     lp('loop: the loop panel draws the usual three-panel picture', /images\/exercises\/barbell-back-squat\.webp/.test(L.bg || ''), true);
     lp('loop: one labelled toggle, switches to the strip, is remembered next render, and switches back', [L.toggles, L.labelled, L.afterToggle, L.persists, L.back], [1, true, true, true, true]);
     lp('loop: a custom exercise has no loop', L.customHasLoop, false);
-    lp('loop: Machine overhand overhead press has no loop', L.offHasLoop, false);
+    lp('loop: Dumbbell seated overhead press (uneven panels) has no loop', L.offHasLoop, false);
     const sprite = page.locator('#ex-area .ex-loop[data-seq="n"]');
     const spriteStyle = await sprite.getAttribute('style', { timeout: 3000 }).catch(() => '');
     lp('loop: bench press plays the approved sprite', /images\/exercises\/anim\/flat-barbell-bench-press\.webp["']?\)/.test(spriteStyle || ''), true);

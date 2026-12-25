@@ -528,26 +528,26 @@ reverse-grip-pulldown,Underhand pulldown,back,machine,pulldown/pull-up,c,false,5
 single-arm-lat-pulldown,Single-arm lat pulldown,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,65470,1774,887,1,0-588;591-1180;1183-1774,,,104136,,,passes
 smith-machine-assisted-pull-up,Smith machine assisted pull-up,back,machine,pulldown/pull-up,c,false,55,approved,sheet12,88894,1774,887,,0-592;594-1181;1183-1774,,,127884,,,passes
 weighted-chin-ups,Weighted chin-ups,back,other,pulldown/pull-up,c,false,55,approved,sheet12,60318,1774,887,,0-590;593-1180;1183-1774,,,89608,,,passes
-weighted-pull-ups,Weighted pull-ups,back,other,pulldown/pull-up,c,false,56,pending,,51580,1774,887,,0-590;592-1180;1182-1774,,,,,,
-pendlay-row,Barbell pronated Pendlay row,back,barbell,row,c,false,56,pending,,63702,1774,887,1,0-589;592-1181;1183-1774,,,,,,
-underhand-inverted-row,Underhand inverted row,back,bodyweight,row,c,false,56,pending,,44318,1774,887,,0-589;591-1181;1183-1774,,,,,,
-wide-grip-cable-row,Wide-grip cable row,back,cable,row,c,false,56,pending,,77986,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-rear-delt-row,Kettlebell rear delt row,rear_delts,kettlebell,row,c,false,56,pending,,59778,1774,887,,0-589;592-1184;1186-1774,,,,,,
-kettlebell-rear-delt-row-double,Kettlebell rear delt row double,rear_delts,kettlebell,row,c,false,56,pending,,60180,1774,887,,0-589;592-1184;1186-1774,,,,,,
-kettlebell-row,Kettlebell row,back,kettlebell,row,c,false,56,pending,,59340,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-row-single,Kettlebell row single,back,kettlebell,row,c,false,56,pending,,56682,1774,887,,0-587;590-1180;1182-1774,,,,,,
-kettlebell-single-arm-pendlay-row,Kettlebell single-arm Pendlay row,back,kettlebell,row,c,false,56,pending,,66258,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-rear-delt-row,Kettlebell single-arm rear delt row,rear_delts,kettlebell,row,c,false,56,pending,,59156,1774,887,,0-591;593-1179;1182-1774,,,,,,
-kettlebell-single-arm-row,Kettlebell single-arm row,back,kettlebell,row,c,false,56,pending,,53280,1774,887,,0-589;591-1181;1183-1774,,,,,,
-kettlebell-single-arm-row-on-bench,Kettlebell single-arm row on bench,back,kettlebell,row,c,false,56,pending,,55262,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-upright-row,Kettlebell upright row,shoulders,kettlebell,row,c,false,57,pending,,53012,1774,887,,0-589;591-1184;1186-1774,,,,,,
-kettlebell-upright-row-single,Kettlebell upright row single,shoulders,kettlebell,row,c,false,57,pending,,55804,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-chest-supported-t-bar-row,Machine chest-supported T-bar row,back,machine,row,c,false,57,pending,,78788,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-high-row,Machine high row,back,machine,row,c,false,57,pending,,110860,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-machine-plate-loaded-low-row,Machine plate-loaded low row,back,machine,row,c,false,57,pending,,72846,1774,887,,0-591;594-1184;1186-1774,,,,,,
-machine-plate-loaded-row,Machine plate-loaded row,back,machine,row,c,false,57,pending,,72374,1774,887,,0-592;594-1184;1186-1774,,,,,,
-machine-plate-loaded-seal-row,Machine plate-loaded seal row,back,machine,row,c,false,57,pending,,54288,1774,887,,0-592;594-1181;1183-1774,,,,,,
-machine-rear-deltoid-row,Machine rear deltoid row,rear_delts,machine,row,c,false,57,pending,,89236,1774,887,,0-592;594-1184;1186-1774,,,,,,
+weighted-pull-ups,Weighted pull-ups,back,other,pulldown/pull-up,c,false,56,approved,sheet12,51580,1774,887,,0-590;592-1180;1182-1774,,,71032,,,passes
+pendlay-row,Barbell pronated Pendlay row,back,barbell,row,c,false,56,approved,sheet12,63702,1774,887,1,0-589;592-1181;1183-1774,,,107414,,,passes
+underhand-inverted-row,Underhand inverted row,back,bodyweight,row,c,false,56,approved,sheet12,44318,1774,887,,0-589;591-1181;1183-1774,,,65370,,,passes
+wide-grip-cable-row,Wide-grip cable row,back,cable,row,c,false,56,approved,sheet12,77986,1774,887,1,0-592;594-1181;1183-1774,,,137124,,,passes
+kettlebell-rear-delt-row,Kettlebell rear delt row,rear_delts,kettlebell,row,c,false,56,approved,sheet12,59778,1774,887,,0-589;592-1184;1186-1774,,,97318,,,passes
+kettlebell-rear-delt-row-double,Kettlebell rear delt row double,rear_delts,kettlebell,row,c,false,56,approved,sheet12,60180,1774,887,,0-589;592-1184;1186-1774,,,97554,,,passes
+kettlebell-row,Kettlebell row,back,kettlebell,row,c,false,56,approved,sheet12,59340,1774,887,,0-592;594-1181;1183-1774,,,86082,,,passes
+kettlebell-row-single,Kettlebell row single,back,kettlebell,row,c,false,56,approved,sheet12,56682,1774,887,,0-587;590-1180;1182-1774,,,83984,,,passes
+kettlebell-single-arm-pendlay-row,Kettlebell single-arm Pendlay row,back,kettlebell,row,c,false,56,approved,sheet12,66258,1774,887,,0-592;594-1181;1183-1774,,,113182,,,passes
+kettlebell-single-arm-rear-delt-row,Kettlebell single-arm rear delt row,rear_delts,kettlebell,row,c,false,56,approved,sheet12,59156,1774,887,,0-591;593-1179;1182-1774,,,99616,,,passes
+kettlebell-single-arm-row,Kettlebell single-arm row,back,kettlebell,row,c,false,56,approved,sheet12,53280,1774,887,,0-589;591-1181;1183-1774,,,94752,,,passes
+kettlebell-single-arm-row-on-bench,Kettlebell single-arm row on bench,back,kettlebell,row,c,false,56,approved,sheet12,55262,1774,887,,0-592;594-1181;1183-1774,,,95788,,,passes
+kettlebell-upright-row,Kettlebell upright row,shoulders,kettlebell,row,c,false,57,approved,sheet12,53012,1774,887,,0-589;591-1184;1186-1774,,,75498,,,passes
+kettlebell-upright-row-single,Kettlebell upright row single,shoulders,kettlebell,row,c,false,57,approved,sheet12,55804,1774,887,,0-592;594-1181;1183-1774,,,83474,,,passes
+machine-chest-supported-t-bar-row,Machine chest-supported T-bar row,back,machine,row,c,false,57,approved,sheet12,78788,1774,887,,0-592;594-1181;1183-1774,,,125316,,,passes
+machine-high-row,Machine high row,back,machine,row,c,false,57,approved,sheet12,110860,1774,887,1,0-592;594-1181;1183-1774,,,170954,,,passes
+machine-plate-loaded-low-row,Machine plate-loaded low row,back,machine,row,c,false,57,approved,sheet12,72846,1774,887,,0-591;594-1184;1186-1774,,,125034,,,passes
+machine-plate-loaded-row,Machine plate-loaded row,back,machine,row,c,false,57,approved,sheet12,72374,1774,887,,0-592;594-1184;1186-1774,,,128272,,,passes
+machine-plate-loaded-seal-row,Machine plate-loaded seal row,back,machine,row,c,false,57,approved,sheet12,54288,1774,887,,0-592;594-1181;1183-1774,,,85720,,,passes
+machine-rear-deltoid-row,Machine rear deltoid row,rear_delts,machine,row,c,false,57,approved,sheet12,89236,1774,887,,0-592;594-1184;1186-1774,,,139060,,,passes
 machine-underhand-row,Machine underhand row,back,machine,row,c,false,58,pending,,91266,1774,887,,0-589;591-1182;1184-1774,,,,,,
 smith-machine-inverted-row,Smith machine inverted row,back,machine,row,c,false,58,pending,,79210,1536,1024,,0-505;520-1013;1026-1536,nonstandard_size,,,,,
 smith-machine-overhand-row,Smith machine overhand row,back,machine,row,c,false,58,pending,,94084,1774,887,,0-587;591-1181;1183-1774,,,,,,
@@ -591,7 +591,7 @@ smith-machine-incline-press,Smith machine incline bench press,chest,machine,pres
 smith-machine-shoulder-press,Smith machine seated overhead press,shoulders,machine,press,c,false,62,pending,,111222,1774,887,1,0-590;590-1169;1169-1774,divider_unknown,,,,,
 landmine-half-kneeling-single-arm-overhead-press,Landmine half-kneeling single-arm overhead press,shoulders,other,press,c,false,62,pending,,53580,1774,887,,0-592;594-1181;1183-1774,,,,,,
 landmine-kneeling-overhead-press,Landmine kneeling overhead press,shoulders,other,press,c,false,62,pending,,41550,1774,887,,0-592;594-1184;1186-1774,,,,,,
-landmine-press,Landmine overhead press,shoulders,other,press,c,false,62,pending,,61424,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+landmine-press,Landmine overhead press,shoulders,other,press,c,false,62,held,,61424,1774,887,1,0-592;594-1181;1183-1774,,,,,,source panel 1 shows a barbell with two plates instead of the landmine
 landmine-seated-overhead-press,Landmine seated overhead press,shoulders,other,press,c,false,62,pending,,51948,1774,887,,0-587;590-1181;1184-1774,,,,,,
 landmine-seated-single-arm-overhead-press,Landmine seated single-arm overhead press,shoulders,other,press,c,false,62,pending,,57962,1774,887,,0-589;592-1184;1186-1774,,,,,,
 landmine-single-arm-chest-press,Landmine single-arm chest press,chest,other,press,c,false,62,pending,,60742,1774,887,,0-590;593-1181;1183-1774,,,,,,
@@ -603,26 +603,26 @@ push-ups,Push-up,chest,bodyweight,push-up,c,false,63,pending,,30262,1774,887,1,0
 wide-grip-push-ups,Wide-grip push-ups,chest,bodyweight,push-up,c,false,63,pending,,41066,1774,887,1,0-589;592-1184;1186-1774,,,,,,
 smith-machine-push-up,Smith machine push-up,chest,machine,push-up,c,false,63,pending,,74622,1774,887,,0-589;593-1181;1183-1774,,,,,,
 weighted-push-ups,Weighted push-ups,chest,other,push-up,c,false,63,pending,,33600,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-block-conventional-deadlift,Barbell block conventional deadlift,hamstrings,barbell,hinge,p,false,64,pending,,68708,1774,887,,0-592;594-1183;1185-1774,,,,,,
-barbell-deadlift,Barbell deadlift,hamstrings,barbell,hinge,p,false,64,pending,,43716,1774,887,,0-595;597-1180;1183-1774,,,,,,
-barbell-deficit-conventional-deadlift,Barbell deficit conventional deadlift,hamstrings,barbell,hinge,p,false,64,pending,,66062,1774,887,,0-590;593-1184;1186-1774,,,,,,
-barbell-good-morning,Barbell high-bar good morning,hamstrings,barbell,hinge,p,false,64,pending,,56668,1774,887,1,0-589;592-1180;1184-1774,,,,,,
-barbell-jefferson-deadlift,Barbell Jefferson deadlift,hamstrings,barbell,hinge,p,false,64,pending,,60058,1774,887,,0-592;594-1181;1184-1774,,,,,,
-barbell-low-bar-good-morning,Barbell low-bar good morning,hamstrings,barbell,hinge,p,false,64,pending,,52650,1774,887,,0-589;591-1181;1184-1774,,,,,,
-barbell-reverse-deadlift,Barbell reverse deadlift,quads,barbell,hinge,p,false,64,pending,,53078,1774,887,,0-589;592-1181;1183-1774,,,,,,
-barbell-single-leg-deadlift,Barbell single-leg deadlift,hamstrings,barbell,hinge,p,false,64,pending,,39874,1774,887,,0-592;594-1184;1186-1774,,,,,,
-barbell-spinal-jefferson-curl,Barbell spinal Jefferson curl,hamstrings,barbell,hinge,p,false,64,pending,,44242,1774,887,,0-587;589-1180;1182-1774,,,,,,
-barbell-staggered-deadlift,Barbell staggered deadlift,hamstrings,barbell,hinge,p,false,64,pending,,56192,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-suitcase-deadlift,Barbell suitcase deadlift,hamstrings,barbell,hinge,p,false,64,pending,,58920,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-zercher-good-morning,Barbell Zercher good morning,hamstrings,barbell,hinge,p,false,64,pending,,51826,1774,887,,0-592;594-1181;1184-1774,,,,,,
-ez-bar-romanian-deadlift,EZ bar Romanian deadlift,hamstrings,barbell,hinge,p,false,65,pending,,49978,1774,887,,0-589;592-1181;1183-1774,,,,,,
-rack-pull,Barbell rack pull,back,barbell,hinge,p,false,65,pending,,86826,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-bodyweight-good-morning,Bodyweight good morning,hamstrings,bodyweight,hinge,p,false,65,pending,,44628,1774,887,,0-592;594-1184;1186-1774,,,,,,
-bodyweight-single-leg-deadlift,Bodyweight single-leg deadlift,hamstrings,bodyweight,hinge,p,false,65,pending,,42648,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-cable-bar-staggered-romanian-deadlift,Cable bar staggered Romanian deadlift,hamstrings,cable,hinge,p,false,65,pending,,63744,1774,887,,0-592;594-1181;1183-1774,,,,,,
-cable-elevated-deadlift,Cable elevated deadlift,hamstrings,cable,hinge,p,false,65,pending,,72096,1774,887,,0-591;594-1181;1183-1774,,,,,,
-cable-pull-through,Cable pull-through,hamstrings,cable,hinge,p,false,65,pending,,52322,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-cable-zercher-good-morning,Cable Zercher good morning,hamstrings,cable,hinge,p,false,65,pending,,67692,1774,887,,0-589;591-1182;1184-1774,,,,,,
+barbell-block-conventional-deadlift,Barbell block conventional deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,68708,1774,887,,0-592;594-1183;1185-1774,,,112024,,,passes
+barbell-deadlift,Barbell deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,43716,1774,887,,0-595;597-1180;1183-1774,,,74858,,,passes
+barbell-deficit-conventional-deadlift,Barbell deficit conventional deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,66062,1774,887,,0-590;593-1184;1186-1774,,,97850,,,passes
+barbell-good-morning,Barbell high-bar good morning,hamstrings,barbell,hinge,p,false,64,approved,sheet12,56668,1774,887,1,0-589;592-1180;1184-1774,,,96408,,,passes
+barbell-jefferson-deadlift,Barbell Jefferson deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,60058,1774,887,,0-592;594-1181;1184-1774,,,99996,,,passes
+barbell-low-bar-good-morning,Barbell low-bar good morning,hamstrings,barbell,hinge,p,false,64,approved,sheet12,52650,1774,887,,0-589;591-1181;1184-1774,,,76688,,,passes
+barbell-reverse-deadlift,Barbell reverse deadlift,quads,barbell,hinge,p,false,64,approved,sheet12,53078,1774,887,,0-589;592-1181;1183-1774,,,92584,,,passes
+barbell-single-leg-deadlift,Barbell single-leg deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,39874,1774,887,,0-592;594-1184;1186-1774,,,71856,,,passes
+barbell-spinal-jefferson-curl,Barbell spinal Jefferson curl,hamstrings,barbell,hinge,p,false,64,approved,sheet12,44242,1774,887,,0-587;589-1180;1182-1774,,,64666,,,passes
+barbell-staggered-deadlift,Barbell staggered deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,56192,1774,887,,0-592;594-1181;1183-1774,,,83430,,,passes
+barbell-suitcase-deadlift,Barbell suitcase deadlift,hamstrings,barbell,hinge,p,false,64,approved,sheet12,58920,1774,887,,0-592;594-1181;1183-1774,,,90424,,,passes
+barbell-zercher-good-morning,Barbell Zercher good morning,hamstrings,barbell,hinge,p,false,64,approved,sheet12,51826,1774,887,,0-592;594-1181;1184-1774,,,79638,,,passes
+ez-bar-romanian-deadlift,EZ bar Romanian deadlift,hamstrings,barbell,hinge,p,false,65,approved,sheet12,49978,1774,887,,0-589;592-1181;1183-1774,,,73750,,,passes
+rack-pull,Barbell rack pull,back,barbell,hinge,p,false,65,approved,sheet12,86826,1774,887,1,0-592;594-1181;1183-1774,,,159038,,,passes
+bodyweight-good-morning,Bodyweight good morning,hamstrings,bodyweight,hinge,p,false,65,approved,sheet12,44628,1774,887,,0-592;594-1184;1186-1774,,,66440,,,passes
+bodyweight-single-leg-deadlift,Bodyweight single-leg deadlift,hamstrings,bodyweight,hinge,p,false,65,approved,sheet12,42648,1774,887,1,0-592;594-1184;1186-1774,,,68860,,,passes
+cable-bar-staggered-romanian-deadlift,Cable bar staggered Romanian deadlift,hamstrings,cable,hinge,p,false,65,approved,sheet12,63744,1774,887,,0-592;594-1181;1183-1774,,,100324,,,passes
+cable-elevated-deadlift,Cable elevated deadlift,hamstrings,cable,hinge,p,false,65,approved,sheet12,72096,1774,887,,0-591;594-1181;1183-1774,,,107264,,,passes
+cable-pull-through,Cable pull-through,hamstrings,cable,hinge,p,false,65,approved,sheet12,52322,1774,887,1,0-592;594-1184;1186-1774,,,90032,,,passes
+cable-zercher-good-morning,Cable Zercher good morning,hamstrings,cable,hinge,p,false,65,approved,sheet12,67692,1774,887,,0-589;591-1182;1184-1774,,,100554,,,passes
 dumbbell-cross-body-romanian-deadlift,Dumbbell cross-body Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,58334,1774,887,,0-591;593-1183;1185-1774,,,94714,,,passes
 dumbbell-goblet-good-morning,Dumbbell goblet good morning,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,50138,1774,887,,0-589;592-1181;1184-1774,,,76288,,,passes
 dumbbell-half-kneeling-goblet-romanian-deadlift,Dumbbell half-kneeling goblet Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,53300,1774,887,,0-589;591-1181;1183-1774,,,105112,,,passes
@@ -641,12 +641,12 @@ kettlebell-sumo-deadlift,Kettlebell sumo deadlift,hamstrings,kettlebell,hinge,p,
 45-degree-hip-extension-machine,Machine 45-degree back extension,glutes,machine,hinge,p,false,67,pending,,55608,1774,887,,0-589;592-1173;1176-1774,,,,,,
 b-stance-barbell-hip-thrust,B-stance barbell hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,48918,1774,887,,0-585;588-1183;1185-1774,,,75534,,,passes
 barbell-feet-elevated-figure-four-glute-bridge,Barbell feet-elevated figure-four glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,43992,1774,887,,0-592;594-1181;1183-1774,,,64842,,,passes
-barbell-feet-elevated-glute-bridge,Barbell feet-elevated glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,34528,1774,887,,0-592;594-1181;1183-1774,,,50888,,,passes
+barbell-feet-elevated-glute-bridge,Barbell feet-elevated glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,34528,1774,887,,0-592;594-1181;1183-1774,,,51220,,,passes
 barbell-feet-elevated-single-leg-glute-bridge,Barbell feet-elevated single-leg glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,46500,1774,887,,0-589;593-1183;1185-1774,,,68372,,,passes
-barbell-feet-elevated-staggered-glute-bridge,Barbell feet-elevated staggered glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,36182,1774,887,,0-592;594-1181;1183-1774,,,57708,,,passes
+barbell-feet-elevated-staggered-glute-bridge,Barbell feet-elevated staggered glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,36182,1774,887,,0-592;594-1181;1183-1774,,,58184,,,passes
 barbell-figure-four-heels-elevated-hip-thrust,Barbell figure-four heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,52478,1774,887,,0-583;586-1181;1185-1774,,,84646,,,passes
 barbell-figure-four-hip-thrust,Barbell figure-four hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,51126,1774,887,,0-587;589-1181;1181-1774,,,78846,,,passes
-barbell-glute-bridge,Barbell glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,33594,1456,720,,0-483;488-967;972-1456,nonstandard_size,,61002,,,passes
+barbell-glute-bridge,Barbell glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,33594,1456,720,,0-483;488-967;972-1456,nonstandard_size,,60966,,,passes
 barbell-heels-elevated-hip-thrust,Barbell heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,45324,1774,887,,0-588;591-1181;1183-1774,,,67706,,,passes
 barbell-single-leg-heels-elevated-hip-thrust,Barbell single-leg heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,47972,1774,887,,0-589;593-1181;1185-1774,,,79854,,,passes
 barbell-single-leg-hip-thrust,Barbell single-leg hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,42454,1774,887,,0-589;591-1181;1183-1774,,,68800,,,passes

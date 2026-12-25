@@ -1042,19 +1042,19 @@ kettlebell-single-arm-snatch,Kettlebell single-arm snatch,shoulders,kettlebell,c
 kettlebell-single-arm-thruster,Kettlebell single-arm thruster,quads,kettlebell,combined/complex,p,false,109,approved,sheet12,51722,1774,887,,0-590;593-1184;1186-1774,,,75764,,,passes
 kettlebell-snatch-double,Kettlebell snatch double,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,53796,1774,887,,0-592;594-1181;1183-1774,,,82980,,,passes
 kettlebell-squat-clean-and-jerk,Kettlebell squat clean and jerk,quads,kettlebell,combined/complex,p,false,109,approved,sheet12,51908,1774,887,,0-589;591-1182;1184-1774,,,79070,,,passes
-kettlebell-thruster,Kettlebell thruster,quads,kettlebell,combined/complex,p,false,110,pending,,54112,1774,887,,0-592;594-1181;1183-1774,,,,,,
+kettlebell-thruster,Kettlebell thruster,quads,kettlebell,combined/complex,p,false,110,approved,sheet12,54112,1774,887,,0-592;594-1181;1183-1774,,,74402,,,passes
 landmine-lunge-rotate-to-press,Landmine lunge rotate to press,shoulders,other,combined/complex,p,false,110,pending,,56670,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-landmine-rotational-lift-to-press,Landmine rotational lift to press,shoulders,other,combined/complex,p,false,110,pending,,53882,1774,887,,0-588;590-1178;1180-1774,,,,,,
-landmine-single-arm-push-press,Landmine single-arm push press,shoulders,other,combined/complex,p,false,110,pending,,57284,1774,887,,0-586;589-1184;1187-1774,,,,,,
-landmine-snatch,Landmine snatch,shoulders,other,combined/complex,p,false,110,pending,,55768,1774,887,,0-589;591-1184;1186-1774,,,,,,
-landmine-split-jerk,Landmine split jerk,shoulders,other,combined/complex,p,false,110,pending,,55882,1774,887,,0-589;593-1181;1183-1774,,,,,,
-landmine-thruster,Landmine thruster,quads,other,combined/complex,p,false,110,pending,,52020,1774,887,,0-580;586-1186;1188-1774,,,,,,
-plate-clean,Plate clean,hamstrings,other,combined/complex,p,false,110,pending,,43934,1774,887,,0-592;594-1183;1185-1774,,,,,,
-plate-clean-and-press,Plate clean and press,shoulders,other,combined/complex,p,false,111,pending,,38134,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-reverse-lunge-twist,Plate reverse lunge twist,quads,other,combined/complex,p,false,111,pending,,54990,1774,887,,0-589;591-1184;1186-1774,,,,,,
-plate-thruster,Plate thruster,quads,other,combined/complex,p,false,111,pending,,44506,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-alternating-single-arm-thruster,Dumbbell alternating single-arm thruster,quads,dumbbell,combined/complex,a,false,111,pending,,50608,1774,887,,0-592;594-1184;1186-1774,,,,,,
+landmine-rotational-lift-to-press,Landmine rotational lift to press,shoulders,other,combined/complex,p,false,110,held,,53882,1774,887,,0-588;590-1178;1180-1774,,,,,,"the bar is drawn bent, as in the source picture"
+landmine-single-arm-push-press,Landmine single-arm push press,shoulders,other,combined/complex,p,false,110,held,,57284,1774,887,,0-586;589-1184;1187-1774,,,,,,"the bar is drawn bent, as in the source picture"
+landmine-snatch,Landmine snatch,shoulders,other,combined/complex,p,false,110,held,,55768,1774,887,,0-589;591-1184;1186-1774,,,,,,"the bar is drawn bent, as in the source picture"
+landmine-split-jerk,Landmine split jerk,shoulders,other,combined/complex,p,false,110,held,,55882,1774,887,,0-589;593-1181;1183-1774,,,,,,the bar bows in the overhead frames
+landmine-thruster,Landmine thruster,quads,other,combined/complex,p,false,110,held,,52020,1774,887,,0-580;586-1186;1188-1774,,,,,,"the bar is drawn bent, as in the source picture"
+plate-clean,Plate clean,hamstrings,other,combined/complex,p,false,110,approved,sheet12,43934,1774,887,,0-592;594-1183;1185-1774,,,68360,,,passes
+plate-clean-and-press,Plate clean and press,shoulders,other,combined/complex,p,false,111,approved,sheet12,38134,1774,887,,0-592;594-1181;1183-1774,,,51888,,,passes
+plate-reverse-lunge-twist,Plate reverse lunge twist,quads,other,combined/complex,p,false,111,approved,sheet12,54990,1774,887,,0-589;591-1184;1186-1774,,,82246,,,passes
+plate-thruster,Plate thruster,quads,other,combined/complex,p,false,111,approved,sheet12,44506,1774,887,,0-592;594-1181;1183-1774,,,76402,,,passes
+dumbbell-alternating-single-arm-thruster,Dumbbell alternating single-arm thruster,quads,dumbbell,combined/complex,a,false,111,approved,sheet12,50608,1774,887,,0-592;594-1184;1186-1774,,,75756,,,passes
 dumbbell-plank-pull-through,Dumbbell plank pull-through,core,dumbbell,combined/complex,a,false,111,pending,,54728,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-renegade-row,Dumbbell renegade row,back,dumbbell,combined/complex,a,false,111,pending,,49704,1774,887,,0-589;592-1180;1183-1774,,,,,,
-kettlebell-alternating-single-arm-thruster,Kettlebell alternating single-arm thruster,quads,kettlebell,combined/complex,a,false,111,pending,,49708,1774,887,,0-588;590-1183;1185-1774,,,,,,
+dumbbell-renegade-row,Dumbbell renegade row,back,dumbbell,combined/complex,a,false,111,approved,sheet12,49704,1774,887,,0-589;592-1180;1183-1774,,,92106,,,passes
+kettlebell-alternating-single-arm-thruster,Kettlebell alternating single-arm thruster,quads,kettlebell,combined/complex,a,false,111,approved,sheet12,49708,1774,887,,0-588;590-1183;1185-1774,,,70752,,,passes
 landmine-alternating-lunge-and-twist,Landmine alternating lunge and twist,quads,other,combined/complex,a,false,111,pending,,57496,1774,887,,0-590;593-1180;1183-1774,,,,,,

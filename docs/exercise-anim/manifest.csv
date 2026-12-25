@@ -639,43 +639,43 @@ kettlebell-goblet-good-morning,Kettlebell goblet good morning,hamstrings,kettleb
 kettlebell-suitcase-deadlift,Kettlebell suitcase deadlift,hamstrings,kettlebell,hinge,p,false,67,pending,,58324,1774,887,,0-588;590-1183;1185-1774,,,,,,
 kettlebell-sumo-deadlift,Kettlebell sumo deadlift,hamstrings,kettlebell,hinge,p,false,67,pending,,54362,1774,887,,0-589;592-1181;1183-1774,,,,,,
 45-degree-hip-extension-machine,Machine 45-degree back extension,glutes,machine,hinge,p,false,67,pending,,55608,1774,887,,0-589;592-1173;1176-1774,,,,,,
-b-stance-barbell-hip-thrust,B-stance barbell hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,pending,,48918,1774,887,,0-585;588-1183;1185-1774,,,,,,
-barbell-feet-elevated-figure-four-glute-bridge,Barbell feet-elevated figure-four glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,pending,,43992,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-feet-elevated-glute-bridge,Barbell feet-elevated glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,pending,,34528,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-feet-elevated-single-leg-glute-bridge,Barbell feet-elevated single-leg glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,pending,,46500,1774,887,,0-589;593-1183;1185-1774,,,,,,
-barbell-feet-elevated-staggered-glute-bridge,Barbell feet-elevated staggered glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,pending,,36182,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-figure-four-heels-elevated-hip-thrust,Barbell figure-four heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,pending,,52478,1774,887,,0-583;586-1181;1185-1774,,,,,,
-barbell-figure-four-hip-thrust,Barbell figure-four hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,pending,,51126,1774,887,,0-587;589-1181;1181-1774,,,,,,
-barbell-glute-bridge,Barbell glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,pending,,33594,1456,720,,0-483;488-967;972-1456,nonstandard_size,,,,,
-barbell-heels-elevated-hip-thrust,Barbell heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,pending,,45324,1774,887,,0-588;591-1181;1183-1774,,,,,,
-barbell-single-leg-heels-elevated-hip-thrust,Barbell single-leg heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,pending,,47972,1774,887,,0-589;593-1181;1185-1774,,,,,,
-barbell-single-leg-hip-thrust,Barbell single-leg hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,pending,,42454,1774,887,,0-589;591-1181;1183-1774,,,,,,
-bodyweight-feet-elevated-figure-four-glute-bridge,Bodyweight feet-elevated figure-four glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,42236,1774,887,,0-592;594-1181;1183-1774,,,,,,
-bodyweight-feet-elevated-glute-bridge,Bodyweight feet-elevated glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,38082,1774,887,,0-589;593-1181;1183-1774,,,,,,
-bodyweight-feet-elevated-single-leg-glute-bridge,Bodyweight feet-elevated single-leg glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,47138,1774,887,,0-588;591-1179;1181-1774,,,,,,
-bodyweight-feet-elevated-staggered-glute-bridge,Bodyweight feet-elevated staggered glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,40676,1774,887,,0-589;593-1183;1185-1774,,,,,,
-bodyweight-figure-four-heels-elevated-hip-thrust,Bodyweight figure-four heels-elevated hip thrust,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,51522,1774,887,,0-589;591-1181;1183-1774,,,,,,
-bodyweight-heels-elevated-hip-thrust,Bodyweight heels-elevated hip thrust,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,50248,1774,887,,0-589;592-1180;1183-1774,,,,,,
-bodyweight-single-leg-heels-elevated-hip-thrust,Bodyweight single-leg heels-elevated hip thrust,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,58544,1774,887,,0-592;594-1181;1183-1774,,,,,,
-frog-pump,Frog pump,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,48122,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+b-stance-barbell-hip-thrust,B-stance barbell hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,48918,1774,887,,0-585;588-1183;1185-1774,,,75534,,,passes
+barbell-feet-elevated-figure-four-glute-bridge,Barbell feet-elevated figure-four glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,43992,1774,887,,0-592;594-1181;1183-1774,,,64842,,,passes
+barbell-feet-elevated-glute-bridge,Barbell feet-elevated glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,34528,1774,887,,0-592;594-1181;1183-1774,,,50888,,,passes
+barbell-feet-elevated-single-leg-glute-bridge,Barbell feet-elevated single-leg glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,46500,1774,887,,0-589;593-1183;1185-1774,,,68372,,,passes
+barbell-feet-elevated-staggered-glute-bridge,Barbell feet-elevated staggered glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,36182,1774,887,,0-592;594-1181;1183-1774,,,57708,,,passes
+barbell-figure-four-heels-elevated-hip-thrust,Barbell figure-four heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,52478,1774,887,,0-583;586-1181;1185-1774,,,84646,,,passes
+barbell-figure-four-hip-thrust,Barbell figure-four hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,51126,1774,887,,0-587;589-1181;1181-1774,,,78846,,,passes
+barbell-glute-bridge,Barbell glute bridge,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,33594,1456,720,,0-483;488-967;972-1456,nonstandard_size,,61002,,,passes
+barbell-heels-elevated-hip-thrust,Barbell heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,45324,1774,887,,0-588;591-1181;1183-1774,,,67706,,,passes
+barbell-single-leg-heels-elevated-hip-thrust,Barbell single-leg heels-elevated hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,47972,1774,887,,0-589;593-1181;1185-1774,,,79854,,,passes
+barbell-single-leg-hip-thrust,Barbell single-leg hip thrust,glutes,barbell,hip thrust/bridge,p,false,68,approved,sheet12,42454,1774,887,,0-589;591-1181;1183-1774,,,68800,,,passes
+bodyweight-feet-elevated-figure-four-glute-bridge,Bodyweight feet-elevated figure-four glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,42236,1774,887,,0-592;594-1181;1183-1774,,,69332,,,passes
+bodyweight-feet-elevated-glute-bridge,Bodyweight feet-elevated glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,38082,1774,887,,0-589;593-1181;1183-1774,,,52910,,,passes
+bodyweight-feet-elevated-single-leg-glute-bridge,Bodyweight feet-elevated single-leg glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,47138,1774,887,,0-588;591-1179;1181-1774,,,70394,,,passes
+bodyweight-feet-elevated-staggered-glute-bridge,Bodyweight feet-elevated staggered glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,40676,1774,887,,0-589;593-1183;1185-1774,,,56022,,,passes
+bodyweight-figure-four-heels-elevated-hip-thrust,Bodyweight figure-four heels-elevated hip thrust,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,51522,1774,887,,0-589;591-1181;1183-1774,,,86128,,,passes
+bodyweight-heels-elevated-hip-thrust,Bodyweight heels-elevated hip thrust,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,50248,1774,887,,0-589;592-1180;1183-1774,,,79282,,,passes
+bodyweight-single-leg-heels-elevated-hip-thrust,Bodyweight single-leg heels-elevated hip thrust,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,58544,1774,887,,0-592;594-1181;1183-1774,,,96610,,,passes
+frog-pump,Frog pump,glutes,bodyweight,hip thrust/bridge,p,false,69,approved,sheet12,48122,1774,887,1,0-592;594-1181;1183-1774,,,89196,,,passes
 glute-bridge,Glute bridge,glutes,bodyweight,hip thrust/bridge,p,false,69,pending,,33990,1536,1024,,0-503;515-1013;1024-1536,nonstandard_size,,,,,
-dumbbell-feet-elevated-figure-four-glute-bridge,Dumbbell feet-elevated figure-four glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,39104,1774,887,,0-589;592-1181;1184-1774,,,,,,
-dumbbell-feet-elevated-glute-bridge,Dumbbell feet-elevated glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,44450,1774,887,,0-593;595-1180;1184-1774,,,,,,
-dumbbell-feet-elevated-single-leg-glute-bridge,Dumbbell feet-elevated single-leg glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,42774,1774,887,,0-589;592-1181;1185-1774,,,,,,
-dumbbell-feet-elevated-staggered-glute-bridge,Dumbbell feet-elevated staggered glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,43990,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-figure-four-glute-bridge,Dumbbell figure-four glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,40440,1774,887,,0-590;593-1181;1183-1774,,,,,,
-dumbbell-figure-four-heels-elevated-hip-thrust,Dumbbell figure-four heels-elevated hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,48868,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-figure-four-hip-thrust,Dumbbell figure-four hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,52438,1774,887,,0-589;592-1179;1183-1774,,,,,,
-dumbbell-glute-bridge,Dumbbell glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,pending,,36178,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-heels-elevated-hip-thrust,Dumbbell heels-elevated hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,53228,1774,887,,0-591;593-1182;1184-1774,,,,,,
-dumbbell-hip-thrust,Dumbbell hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,53840,1774,887,1,0-589;592-1179;1181-1774,,,,,,
-dumbbell-single-leg-glute-bridge,Dumbbell single-leg glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,36666,1774,887,,0-590;593-1181;1184-1774,,,,,,
-dumbbell-single-leg-heels-elevated-hip-thrust,Dumbbell single-leg heels-elevated hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,51254,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-leg-hip-thrust,Dumbbell single-leg hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,53748,1774,887,1,0-587;589-1181;1184-1774,,,,,,
-dumbbell-staggered-glute-bridge,Dumbbell staggered glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,35660,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-staggered-hip-thrust,Dumbbell staggered hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,pending,,48540,1774,887,,0-587;589-1181;1183-1774,,,,,,
-kettlebell-figure-four-hip-thrust,Kettlebell figure-four hip thrust,glutes,kettlebell,hip thrust/bridge,p,false,71,pending,,46460,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-glute-bridge,Kettlebell glute bridge,glutes,kettlebell,hip thrust/bridge,p,false,71,pending,,36310,1774,887,,0-592;594-1181;1183-1774,,,,,,
+dumbbell-feet-elevated-figure-four-glute-bridge,Dumbbell feet-elevated figure-four glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,39104,1774,887,,0-589;592-1181;1184-1774,,,66468,,,passes
+dumbbell-feet-elevated-glute-bridge,Dumbbell feet-elevated glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,44450,1774,887,,0-593;595-1180;1184-1774,,,66550,,,passes
+dumbbell-feet-elevated-single-leg-glute-bridge,Dumbbell feet-elevated single-leg glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,42774,1774,887,,0-589;592-1181;1185-1774,,,73476,,,passes
+dumbbell-feet-elevated-staggered-glute-bridge,Dumbbell feet-elevated staggered glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,43990,1774,887,,0-589;593-1181;1183-1774,,,71774,,,passes
+dumbbell-figure-four-glute-bridge,Dumbbell figure-four glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,40440,1774,887,,0-590;593-1181;1183-1774,,,62704,,,passes
+dumbbell-figure-four-heels-elevated-hip-thrust,Dumbbell figure-four heels-elevated hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,48868,1774,887,,0-589;593-1181;1183-1774,,,86914,,,passes
+dumbbell-figure-four-hip-thrust,Dumbbell figure-four hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,52438,1774,887,,0-589;592-1179;1183-1774,,,80702,,,passes
+dumbbell-glute-bridge,Dumbbell glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,70,approved,sheet12,36178,1774,887,,0-592;594-1183;1185-1774,,,57970,,,passes
+dumbbell-heels-elevated-hip-thrust,Dumbbell heels-elevated hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,53228,1774,887,,0-591;593-1182;1184-1774,,,83286,,,passes
+dumbbell-hip-thrust,Dumbbell hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,53840,1774,887,1,0-589;592-1179;1181-1774,,,79612,,,passes
+dumbbell-single-leg-glute-bridge,Dumbbell single-leg glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,36666,1774,887,,0-590;593-1181;1184-1774,,,64130,,,passes
+dumbbell-single-leg-heels-elevated-hip-thrust,Dumbbell single-leg heels-elevated hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,51254,1774,887,,0-592;594-1181;1183-1774,,,86356,,,passes
+dumbbell-single-leg-hip-thrust,Dumbbell single-leg hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,53748,1774,887,1,0-587;589-1181;1184-1774,,,78788,,,passes
+dumbbell-staggered-glute-bridge,Dumbbell staggered glute bridge,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,35660,1774,887,,0-592;594-1184;1186-1774,,,55430,,,passes
+dumbbell-staggered-hip-thrust,Dumbbell staggered hip thrust,glutes,dumbbell,hip thrust/bridge,p,false,71,approved,sheet12,48540,1774,887,,0-587;589-1181;1183-1774,,,70078,,,passes
+kettlebell-figure-four-hip-thrust,Kettlebell figure-four hip thrust,glutes,kettlebell,hip thrust/bridge,p,false,71,approved,sheet12,46460,1774,887,,0-592;594-1181;1183-1774,,,79598,,,passes
+kettlebell-glute-bridge,Kettlebell glute bridge,glutes,kettlebell,hip thrust/bridge,p,false,71,approved,sheet12,36310,1774,887,,0-592;594-1181;1183-1774,,,53512,,,passes
 box-jump,Box jump,quads,bodyweight,jump/conditioning,p,false,72,pending,,55262,1774,887,,0-589;591-1181;1183-1774,,,,,,
 burpee,Burpee,quads,bodyweight,jump/conditioning,p,false,72,pending,,39818,1774,887,,0-589;593-1181;1184-1774,,,,,,
 depth-jump,Depth jump,quads,bodyweight,jump/conditioning,p,false,72,pending,,52008,1774,887,,0-592;594-1181;1183-1774,,,,,,

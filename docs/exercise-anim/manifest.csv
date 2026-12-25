@@ -566,18 +566,18 @@ pike-push-ups,Bodyweight pike press,shoulders,bodyweight,press,c,false,59,pendin
 decline-dumbbell-press,Dumbbell decline bench press,chest,dumbbell,press,c,false,59,pending,,53010,1774,887,1,0-592;594-1184;1186-1774,,,,,,
 dumbbell-single-arm-press,Dumbbell single-arm press,chest,dumbbell,press,c,false,59,pending,,64480,1774,887,,0-589;593-1180;1183-1774,,,,,,
 neutral-grip-dumbbell-press,Dumbbell neutral bench press,chest,dumbbell,press,c,false,59,pending,,55734,1774,887,,0-588;591-1181;1185-1774,,,,,,
-kettlebell-guillotine-bench-press,Kettlebell guillotine bench press,chest,kettlebell,press,c,false,60,pending,,60416,1774,887,,0-591;593-1181;1183-1774,,,,,,
-kettlebell-high-incline-bench-press,Kettlebell high incline bench press,shoulders,kettlebell,press,c,false,60,pending,,66176,1774,887,,0-592;594-1181;1184-1774,,,,,,
-kettlebell-incline-bench-press,Kettlebell incline bench press,chest,kettlebell,press,c,false,60,pending,,61770,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-incline-guillotine-bench-press,Kettlebell incline guillotine bench press,chest,kettlebell,press,c,false,60,pending,,74834,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-larsen-press,Kettlebell Larsen press,chest,kettlebell,press,c,false,60,pending,,38312,1774,887,,0-589;592-1184;1186-1774,,,,,,
-kettlebell-seated-overhead-press,Kettlebell seated overhead press,shoulders,kettlebell,press,c,false,60,pending,,62298,1774,887,,0-589;592-1181;1183-1774,,,,,,
-kettlebell-single-arm-chest-press,Kettlebell single-arm chest press,chest,kettlebell,press,c,false,60,pending,,42918,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-floor-press,Kettlebell single-arm floor press,chest,kettlebell,press,c,false,60,pending,,40626,1774,887,,0-589;592-1181;1184-1774,,,,,,
-kettlebell-single-arm-high-incline-chest-press,Kettlebell single-arm high incline chest press,shoulders,kettlebell,press,c,false,60,pending,,64084,1774,887,,0-589;591-1184;1186-1774,,,,,,
-kettlebell-single-arm-incline-chest-press,Kettlebell single-arm incline chest press,chest,kettlebell,press,c,false,60,pending,,61128,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-single-arm-larsen-press,Kettlebell single-arm Larsen press,chest,kettlebell,press,c,false,60,pending,,34996,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-single-arm-press,Kettlebell single-arm press,chest,kettlebell,press,c,false,60,pending,,40626,1774,887,,0-589;592-1181;1184-1774,,,,,,
+kettlebell-guillotine-bench-press,Kettlebell guillotine bench press,chest,kettlebell,press,c,false,60,approved,sheet12,60416,1774,887,,0-591;593-1181;1183-1774,,,95356,,,passes
+kettlebell-high-incline-bench-press,Kettlebell high incline bench press,shoulders,kettlebell,press,c,false,60,approved,sheet12,66176,1774,887,,0-592;594-1181;1184-1774,,,114184,,,passes
+kettlebell-incline-bench-press,Kettlebell incline bench press,chest,kettlebell,press,c,false,60,approved,sheet12,61770,1774,887,,0-592;594-1181;1183-1774,,,88864,,,passes
+kettlebell-incline-guillotine-bench-press,Kettlebell incline guillotine bench press,chest,kettlebell,press,c,false,60,approved,sheet12,74834,1774,887,,0-592;594-1181;1183-1774,,,93346,,,passes
+kettlebell-larsen-press,Kettlebell Larsen press,chest,kettlebell,press,c,false,60,approved,sheet12,38312,1774,887,,0-589;592-1184;1186-1774,,,62492,,,passes
+kettlebell-seated-overhead-press,Kettlebell seated overhead press,shoulders,kettlebell,press,c,false,60,approved,sheet12,62298,1774,887,,0-589;592-1181;1183-1774,,,99856,,,passes
+kettlebell-single-arm-chest-press,Kettlebell single-arm chest press,chest,kettlebell,press,c,false,60,approved,sheet12,42918,1774,887,,0-592;594-1181;1183-1774,,,64888,,,passes
+kettlebell-single-arm-floor-press,Kettlebell single-arm floor press,chest,kettlebell,press,c,false,60,approved,sheet12,40626,1774,887,,0-589;592-1181;1184-1774,,,66116,,,passes
+kettlebell-single-arm-high-incline-chest-press,Kettlebell single-arm high incline chest press,shoulders,kettlebell,press,c,false,60,approved,sheet12,64084,1774,887,,0-589;591-1184;1186-1774,,,100288,,,passes
+kettlebell-single-arm-incline-chest-press,Kettlebell single-arm incline chest press,chest,kettlebell,press,c,false,60,approved,sheet12,61128,1774,887,,0-592;594-1181;1183-1774,,,93032,,,passes
+kettlebell-single-arm-larsen-press,Kettlebell single-arm Larsen press,chest,kettlebell,press,c,false,60,approved,sheet12,34996,1774,887,,0-592;594-1184;1186-1774,,,56968,,,passes
+kettlebell-single-arm-press,Kettlebell single-arm press,chest,kettlebell,press,c,false,60,approved,sheet12,40626,1774,887,,0-589;592-1181;1184-1774,,,59378,,,passes
 kettlebell-z-press,Kettlebell Z press,shoulders,kettlebell,press,c,false,61,pending,,58530,1774,887,,0-589;591-1183;1185-1774,,,,,,
 machine-chest-press,Machine chest press,chest,machine,press,c,false,61,pending,,101912,1774,887,1,0-592;594-1181;1183-1774,,,,,,
 machine-neutral-overhead-press,Machine neutral overhead press,shoulders,machine,press,c,false,61,pending,,93014,1774,887,,0-592;594-1181;1183-1774,,,,,,
@@ -623,14 +623,14 @@ cable-bar-staggered-romanian-deadlift,Cable bar staggered Romanian deadlift,hams
 cable-elevated-deadlift,Cable elevated deadlift,hamstrings,cable,hinge,p,false,65,pending,,72096,1774,887,,0-591;594-1181;1183-1774,,,,,,
 cable-pull-through,Cable pull-through,hamstrings,cable,hinge,p,false,65,pending,,52322,1774,887,1,0-592;594-1184;1186-1774,,,,,,
 cable-zercher-good-morning,Cable Zercher good morning,hamstrings,cable,hinge,p,false,65,pending,,67692,1774,887,,0-589;591-1182;1184-1774,,,,,,
-dumbbell-cross-body-romanian-deadlift,Dumbbell cross-body Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,pending,,58334,1774,887,,0-591;593-1183;1185-1774,,,,,,
-dumbbell-goblet-good-morning,Dumbbell goblet good morning,hamstrings,dumbbell,hinge,p,false,66,pending,,50138,1774,887,,0-589;592-1181;1184-1774,,,,,,
-dumbbell-half-kneeling-goblet-romanian-deadlift,Dumbbell half-kneeling goblet Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,pending,,53300,1774,887,,0-589;591-1181;1183-1774,,,,,,
-dumbbell-half-kneeling-romanian-deadlift,Dumbbell half-kneeling Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,pending,,55766,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-leg-single-arm-deadlift,Dumbbell single-leg single-arm deadlift,hamstrings,dumbbell,hinge,p,false,66,pending,,35496,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-spinal-jefferson-curl,Dumbbell spinal Jefferson curl,hamstrings,dumbbell,hinge,p,false,66,pending,,51510,1774,887,,0-588;590-1180;1183-1774,,,,,,
-dumbbell-staggered-deadlift,Dumbbell staggered deadlift,hamstrings,dumbbell,hinge,p,false,66,pending,,55888,1774,887,,0-589;591-1181;1183-1774,,,,,,
-dumbbell-sumo-deadlift,Dumbbell sumo deadlift,hamstrings,dumbbell,hinge,p,false,66,pending,,54316,1774,887,1,0-589;591-1181;1183-1774,,,,,,
+dumbbell-cross-body-romanian-deadlift,Dumbbell cross-body Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,58334,1774,887,,0-591;593-1183;1185-1774,,,94714,,,passes
+dumbbell-goblet-good-morning,Dumbbell goblet good morning,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,50138,1774,887,,0-589;592-1181;1184-1774,,,76288,,,passes
+dumbbell-half-kneeling-goblet-romanian-deadlift,Dumbbell half-kneeling goblet Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,53300,1774,887,,0-589;591-1181;1183-1774,,,105112,,,passes
+dumbbell-half-kneeling-romanian-deadlift,Dumbbell half-kneeling Romanian deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,55766,1774,887,,0-592;594-1181;1183-1774,,,100432,,,passes
+dumbbell-single-leg-single-arm-deadlift,Dumbbell single-leg single-arm deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,35496,1774,887,,0-592;594-1184;1186-1774,,,65198,,,passes
+dumbbell-spinal-jefferson-curl,Dumbbell spinal Jefferson curl,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,51510,1774,887,,0-588;590-1180;1183-1774,,,76222,,,passes
+dumbbell-staggered-deadlift,Dumbbell staggered deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,55888,1774,887,,0-589;591-1181;1183-1774,,,83544,,,passes
+dumbbell-sumo-deadlift,Dumbbell sumo deadlift,hamstrings,dumbbell,hinge,p,false,66,approved,sheet12,54316,1774,887,1,0-589;591-1181;1183-1774,,,91254,,,passes
 dumbbell-swing,Dumbbell swing,glutes,dumbbell,hinge,p,false,67,pending,,53422,1774,887,,0-589;593-1181;1183-1774,,,,,,
 kettlebell-conventional-deadlift-double,Kettlebell conventional deadlift double,hamstrings,kettlebell,hinge,p,false,67,pending,,52458,1774,887,,0-592;594-1181;1183-1774,,,,,,
 kettlebell-deadlift-single,Kettlebell deadlift single,hamstrings,kettlebell,hinge,p,false,67,pending,,46114,1774,887,,0-591;594-1181;1184-1774,,,,,,

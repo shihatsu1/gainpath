@@ -994,38 +994,38 @@ landmine-alternating-single-arm-press,Landmine alternating single-arm press,shou
 landmine-kneeling-alternating-overhead-press,Landmine kneeling alternating overhead press,shoulders,other,press,a,false,104,pending,,58998,1774,887,,0-592;594-1181;1184-1774,,,,,,
 landmine-seated-alternating-overhead-press,Landmine seated alternating overhead press,shoulders,other,press,a,false,104,pending,,62494,1774,887,,0-592;594-1184;1186-1774,,,,,,
 dumbbell-alternating-rear-delt-fly,Dumbbell alternating rear delt fly,rear_delts,dumbbell,fly,a,false,104,pending,,50588,1774,887,,0-596;599-1180;1182-1774,,,,,,
-barbell-clean-and-jerk,Barbell clean and jerk,quads,barbell,combined/complex,c,false,105,pending,,39462,1774,887,,0-589;591-1181;1183-1774,,,,,,
-barbell-clean-and-press,Barbell clean and press,shoulders,barbell,combined/complex,c,false,105,pending,,35026,1774,887,,0-592;594-1181;1184-1774,,,,,,
-kettlebell-windmill,Kettlebell windmill,core,kettlebell,combined/complex,c,false,105,pending,,51738,1774,887,,0-589;593-1181;1184-1774,,,,,,
-kettlebell-windmill-bottom-hand,Kettlebell windmill bottom hand,core,kettlebell,combined/complex,c,false,105,pending,,51682,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-glute-bridge-to-pullover,Plate glute bridge to pullover,glutes,other,combined/complex,c,false,105,pending,,38626,1774,887,,0-592;594-1181;1183-1774,,,,,,
-plate-squat-hold-curl,Plate squat hold curl,biceps,other,combined/complex,c,false,105,pending,,59942,1774,887,,0-589;592-1181;1183-1774,,,,,,
-plate-squat-hold-reach,Plate squat hold reach,quads,other,combined/complex,c,false,105,pending,,54834,1774,887,,0-592;594-1183;1185-1774,,,,,,
-plate-squat-reach,Plate squat reach,quads,other,combined/complex,c,false,105,pending,,49336,1774,887,,0-592;594-1183;1185-1774,,,,,,
-barbell-hang-clean-and-press,Barbell hang clean and press,shoulders,barbell,combined/complex,p,false,106,pending,,36766,1774,887,,0-591;593-1181;1183-1774,,,,,,
-barbell-muscle-snatch,Barbell muscle snatch,shoulders,barbell,combined/complex,p,false,106,pending,,43170,1774,887,,0-587;591-1184;1186-1774,,,,,,
-barbell-power-snatch,Barbell power snatch,quads,barbell,combined/complex,p,false,106,pending,,41410,1774,887,,0-589;593-1179;1182-1774,,,,,,
-barbell-push-press,Barbell push press,shoulders,barbell,combined/complex,p,false,106,pending,,48862,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-barbell-snatch,Barbell snatch,quads,barbell,combined/complex,p,false,106,pending,,46806,1774,887,,0-589;592-1181;1183-1774,,,,,,
-barbell-snatch-grip-deadlift,Barbell snatch-grip deadlift,hamstrings,barbell,combined/complex,p,false,106,pending,,55220,1774,887,,0-589;592-1183;1185-1774,,,,,,
-barbell-snatch-grip-high-pull,Barbell snatch-grip high pull,traps,barbell,combined/complex,p,false,106,pending,,58400,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-snatch-grip-romanian-deadlift,Barbell snatch-grip Romanian deadlift,hamstrings,barbell,combined/complex,p,false,106,pending,,59674,1774,887,,0-589;591-1179;1182-1774,,,,,,
-barbell-split-jerk,Barbell split jerk,shoulders,barbell,combined/complex,p,false,106,pending,,42854,1774,887,,0-589;591-1183;1185-1774,,,,,,
-barbell-thruster,Barbell thruster,quads,barbell,combined/complex,p,false,106,pending,,57344,1774,887,,0-592;594-1183;1185-1774,,,,,,
-cable-kneeling-pallof-press-to-wood-chopper,Cable kneeling Pallof press to wood chopper,core,cable,combined/complex,p,false,106,pending,,66880,1774,887,,0-589;592-1181;1183-1774,,,,,,
-cable-leaning-single-arm-skullover,Cable leaning single-arm skullover,triceps,cable,combined/complex,p,false,106,pending,,63492,1774,887,,0-591;595-1177;1181-1774,,,,,,
-cable-push-pull,Cable push pull,core,cable,combined/complex,p,false,107,pending,,85238,1774,887,,0-585;588-1185;1187-1774,,,,,,
-cable-thruster,Cable thruster,quads,cable,combined/complex,p,false,107,pending,,87148,1774,887,,0-590;593-1181;1183-1774,,,,,,
-dumbbell-clean-and-press,Dumbbell clean and press,shoulders,dumbbell,combined/complex,p,false,107,pending,,49962,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-hang-clean-and-press,Dumbbell hang clean and press,shoulders,dumbbell,combined/complex,p,false,107,pending,,49394,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-high-incline-skullover,Dumbbell high incline skullover,triceps,dumbbell,combined/complex,p,false,107,pending,,58594,1774,887,,0-589;592-1179;1183-1774,,,,,,
-dumbbell-incline-skullover,Dumbbell incline skullover,triceps,dumbbell,combined/complex,p,false,107,pending,,55658,1774,887,,0-589;592-1179;1182-1774,,,,,,
-dumbbell-push-press,Dumbbell push press,shoulders,dumbbell,combined/complex,p,false,107,pending,,49786,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-single-arm-clean-and-press,Dumbbell single-arm clean and press,shoulders,dumbbell,combined/complex,p,false,107,pending,,51972,1774,887,,0-590;593-1180;1183-1774,,,,,,
-dumbbell-single-arm-hang-clean-and-press,Dumbbell single-arm hang clean and press,shoulders,dumbbell,combined/complex,p,false,107,pending,,51198,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-arm-push-press,Dumbbell single-arm push press,shoulders,dumbbell,combined/complex,p,false,107,pending,,45872,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-arm-thruster,Dumbbell single-arm thruster,quads,dumbbell,combined/complex,p,false,107,pending,,51710,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-six-way-lateral-raise,Dumbbell six-way lateral raise,shoulders,dumbbell,combined/complex,p,false,107,pending,,45290,1774,887,,0-596;599-1177;1179-1774,,,,,,
+barbell-clean-and-jerk,Barbell clean and jerk,quads,barbell,combined/complex,c,false,105,approved,sheet12,39462,1774,887,,0-589;591-1181;1183-1774,,,60122,,,passes
+barbell-clean-and-press,Barbell clean and press,shoulders,barbell,combined/complex,c,false,105,approved,sheet12,35026,1774,887,,0-592;594-1181;1184-1774,,,56118,,,passes
+kettlebell-windmill,Kettlebell windmill,core,kettlebell,combined/complex,c,false,105,approved,sheet12,51738,1774,887,,0-589;593-1181;1184-1774,,,79300,,,passes
+kettlebell-windmill-bottom-hand,Kettlebell windmill bottom hand,core,kettlebell,combined/complex,c,false,105,approved,sheet12,51682,1774,887,,0-592;594-1181;1183-1774,,,73696,,,passes
+plate-glute-bridge-to-pullover,Plate glute bridge to pullover,glutes,other,combined/complex,c,false,105,approved,sheet12,38626,1774,887,,0-592;594-1181;1183-1774,,,58724,,,passes
+plate-squat-hold-curl,Plate squat hold curl,biceps,other,combined/complex,c,false,105,approved,sheet12,59942,1774,887,,0-589;592-1181;1183-1774,,,92694,,,passes
+plate-squat-hold-reach,Plate squat hold reach,quads,other,combined/complex,c,false,105,approved,sheet12,54834,1774,887,,0-592;594-1183;1185-1774,,,97558,,,passes
+plate-squat-reach,Plate squat reach,quads,other,combined/complex,c,false,105,approved,sheet12,49336,1774,887,,0-592;594-1183;1185-1774,,,76386,,,passes
+barbell-hang-clean-and-press,Barbell hang clean and press,shoulders,barbell,combined/complex,p,false,106,approved,sheet12,36766,1774,887,,0-591;593-1181;1183-1774,,,56512,,,passes
+barbell-muscle-snatch,Barbell muscle snatch,shoulders,barbell,combined/complex,p,false,106,approved,sheet12,43170,1774,887,,0-587;591-1184;1186-1774,,,52678,,,passes
+barbell-power-snatch,Barbell power snatch,quads,barbell,combined/complex,p,false,106,approved,sheet12,41410,1774,887,,0-589;593-1179;1182-1774,,,62612,,,passes
+barbell-push-press,Barbell push press,shoulders,barbell,combined/complex,p,false,106,approved,sheet12,48862,1774,887,1,0-592;594-1181;1183-1774,,,78788,,,passes
+barbell-snatch,Barbell snatch,quads,barbell,combined/complex,p,false,106,approved,sheet12,46806,1774,887,,0-589;592-1181;1183-1774,,,73466,,,passes
+barbell-snatch-grip-deadlift,Barbell snatch-grip deadlift,hamstrings,barbell,combined/complex,p,false,106,approved,sheet12,55220,1774,887,,0-589;592-1183;1185-1774,,,83770,,,passes
+barbell-snatch-grip-high-pull,Barbell snatch-grip high pull,traps,barbell,combined/complex,p,false,106,approved,sheet12,58400,1774,887,,0-592;594-1181;1183-1774,,,102616,,,passes
+barbell-snatch-grip-romanian-deadlift,Barbell snatch-grip Romanian deadlift,hamstrings,barbell,combined/complex,p,false,106,approved,sheet12,59674,1774,887,,0-589;591-1179;1182-1774,,,90624,,,passes
+barbell-split-jerk,Barbell split jerk,shoulders,barbell,combined/complex,p,false,106,approved,sheet12,42854,1774,887,,0-589;591-1183;1185-1774,,,62956,,,passes
+barbell-thruster,Barbell thruster,quads,barbell,combined/complex,p,false,106,approved,sheet12,57344,1774,887,,0-592;594-1183;1185-1774,,,83752,,,passes
+cable-kneeling-pallof-press-to-wood-chopper,Cable kneeling Pallof press to wood chopper,core,cable,combined/complex,p,false,106,approved,sheet12,66880,1774,887,,0-589;592-1181;1183-1774,,,113610,,,passes
+cable-leaning-single-arm-skullover,Cable leaning single-arm skullover,triceps,cable,combined/complex,p,false,106,approved,sheet12,63492,1774,887,,0-591;595-1177;1181-1774,,,93268,,,passes
+cable-push-pull,Cable push pull,core,cable,combined/complex,p,false,107,held,,85238,1774,887,,0-585;588-1185;1187-1774,,,,,,"source: the two cables change hands between the end poses, which cannot happen"
+cable-thruster,Cable thruster,quads,cable,combined/complex,p,false,107,approved,sheet12,87148,1774,887,,0-590;593-1181;1183-1774,,,136020,,,passes
+dumbbell-clean-and-press,Dumbbell clean and press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,49962,1774,887,,0-592;594-1181;1183-1774,,,78426,,,passes
+dumbbell-hang-clean-and-press,Dumbbell hang clean and press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,49394,1774,887,,0-589;593-1181;1183-1774,,,81520,,,passes
+dumbbell-high-incline-skullover,Dumbbell high incline skullover,triceps,dumbbell,combined/complex,p,false,107,approved,sheet12,58594,1774,887,,0-589;592-1179;1183-1774,,,92108,,,passes
+dumbbell-incline-skullover,Dumbbell incline skullover,triceps,dumbbell,combined/complex,p,false,107,approved,sheet12,55658,1774,887,,0-589;592-1179;1182-1774,,,94306,,,passes
+dumbbell-push-press,Dumbbell push press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,49786,1774,887,,0-592;594-1184;1186-1774,,,77496,,,passes
+dumbbell-single-arm-clean-and-press,Dumbbell single-arm clean and press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,51972,1774,887,,0-590;593-1180;1183-1774,,,75846,,,passes
+dumbbell-single-arm-hang-clean-and-press,Dumbbell single-arm hang clean and press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,51198,1774,887,,0-592;594-1181;1183-1774,,,82388,,,passes
+dumbbell-single-arm-push-press,Dumbbell single-arm push press,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,45872,1774,887,,0-592;594-1181;1183-1774,,,71234,,,passes
+dumbbell-single-arm-thruster,Dumbbell single-arm thruster,quads,dumbbell,combined/complex,p,false,107,approved,sheet12,51710,1774,887,,0-592;594-1184;1186-1774,,,80804,,,passes
+dumbbell-six-way-lateral-raise,Dumbbell six-way lateral raise,shoulders,dumbbell,combined/complex,p,false,107,approved,sheet12,45290,1774,887,,0-596;599-1177;1179-1774,,,68490,,,passes
 dumbbell-thruster,Dumbbell thruster,quads,dumbbell,combined/complex,p,false,108,pending,,51892,1774,887,,0-589;593-1181;1183-1774,,,,,,
 kettlebell-clean-and-jerk,Kettlebell clean and jerk,shoulders,kettlebell,combined/complex,p,false,108,pending,,53736,1774,887,,0-592;594-1181;1183-1774,,,,,,
 kettlebell-clean-and-press,Kettlebell clean and press,shoulders,kettlebell,combined/complex,p,false,108,pending,,53014,1774,887,,0-589;593-1184;1186-1774,,,,,,

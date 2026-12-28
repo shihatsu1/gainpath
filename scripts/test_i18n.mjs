@@ -68,10 +68,14 @@ const WORKOUT = `CFG.startingWeights='manual';ST.day='push';ST.exi=0;ST.t0=Date.
 
 const SCREENS = [
   ['home', ''],
-  ['tab days', "stab('cal')"],
+  ['tab days', "stab('cal');calSeg('cal')"],
+  ['tab days by exercise', "stab('cal');calSeg('ex')"],
   ['tab climb', "stab('ch')"],
   ['tab climb body', "stab('ch');chSeg('body')"],
-  ['tab prs', "stab('pr')"],
+  ['tab prs', "stab('pr');prSeg('rec')"],
+  ['tab prs badges', "stab('pr');prSeg('bdg')"],
+  ['pr group sheet', "stab('pr');prSeg('rec');ST.prs={'Barbell bench press':{w:60,r:8,date:'Oct 11, 2026'}};renderPRs();showPRGroup('chest')"],
+  ['pr history', "closePRGroup();recomputePRs();showPRHistory('Barbell bench press')"],
   ['settings', "stab('wk');openSettings()"],
   ['settings profile', "openSettings();ss('setprofile')"],
   ['settings prefs', "openSettings();ss('setprefs')"],

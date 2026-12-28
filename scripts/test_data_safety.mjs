@@ -234,7 +234,7 @@ function hostileUser(wild) {
   }
   return { cfg, history, bw, mw: { ['Hack squat' + P]: 75 }, prs: {} };
 }
-const HOSTILE_STEPS = ['', "stab('cal')", "stab('ch')", "chSeg('strength')", "chSeg('body')", "chSeg('balance')", "stab('pr')", "showBadge(BADGES[0].id)", "openSettings()", "openDataSettings()",
+const HOSTILE_STEPS = ['', "stab('cal');calSeg('cal')", "calSeg('ex')", "stab('ch')", "chSeg('strength')", "chSeg('body')", "chSeg('balance')", "stab('pr');prSeg('rec')", "showPRGroup('chest')", "closePRGroup()", "prSeg('bdg')", "showBadge(BADGES[0].id)", "openSettings()", "openDataSettings()",
   "openPrivacySettings()", "openProgramBuilder()", "ss('home');stab('wk');openLogBW()", "clearEditState();ST.day=null;ST.sd=[];openDayEdit('cd_1')", "openAddEx()",
   "clearEditState();ST.day=null;ST.sd=[];openDayEdit('cd_1');commitDayEdit()", "ST.exi=1;renderEx()", "openMidWorkoutEdit()", "openCancelWorkoutSheet()"];
 // In the page: did the payload become an element, an attribute, or code outside a string?

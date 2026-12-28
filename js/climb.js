@@ -49,7 +49,22 @@ function renderChSeg(){
 // is what that tab is for, and it left the Progress tab carrying four screens.
 function initExHistory(){
   const histSel=gid('ch-hist-sel');if(!histSel)return;
-  if(!histSel.options.length)allExNames().forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;histSel.appendChild(o);});
+  const ch=chronologicalHistory(),seen=new Set();
+  ch.forEach(({h})=>{(h.exercises||[]).forEach(e=>{if((e.sets||[]).some(s=>s.done&&s.t!=='w'))seen.add(e.name);});});
+  const list=[...seen].sort(),prev=histSel.value;
+  if(!list.length){
+    histSel.innerHTML='';histSel.style.display='none';
+    const el=gid('ch-hist');if(el)el.innerHTML='<div style="text-align:center;padding:1.4rem 1rem;font-size:13px;color:var(--txt2)">'+t('hs_none')+'</div>';
+    return;
+  }
+  let lastEx='';
+  for(let i=ch.length-1;i>=0&&!lastEx;i--){
+    const exs=ch[i].h.exercises||[];
+    for(let j=exs.length-1;j>=0;j--){if((exs[j].sets||[]).some(s=>s.done&&s.t!=='w')){lastEx=exs[j].name;break;}}
+  }
+  histSel.style.display='';
+  histSel.innerHTML=list.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  histSel.value=list.indexOf(prev)>=0?prev:(lastEx&&list.indexOf(lastEx)>=0?lastEx:list[0]);
   renderExHistory(histSel.value);
 }
 function pickExHistory(name){ST.histAll=false;renderExHistory(name);}
@@ -229,9 +244,17 @@ function drawChart(){
   if(typeof Chart==='undefined'){loadLib('chart').then(drawChart).catch(()=>chartLoadFailed(canvas,one,t('chart_summary').replace('{a}',pts[pts.length-1].w+CFG.unit).replace('{b}',Math.max(...pts.map(p=>p.w))+CFG.unit),'drawChart'));return;}
   ST.chart=new Chart(canvas,{type:'line',data:{datasets:[{label,data:pts.map(p=>({x:p.day,y:p.w})),borderColor:theme.accent,backgroundColor:theme.fill,tension:.35,pointBackgroundColor:pointColor,pointBorderColor:theme.bg,pointBorderWidth:2,pointRadius,pointHoverRadius:pointRadius.map(r=>r+2),borderWidth:2.5,fill:true}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>dayLabel(c[0].parsed.x,true),label:c=>c.parsed.y+' '+CFG.unit+(isWaypoint[c.dataIndex]&&(c.dataIndex>0||!first)?' — '+t('chart_waypoint'):'')}}},scales:{y:{beginAtZero:false,grid:{color:theme.grid},ticks:{color:theme.tick,callback:v=>(Math.round(v*10)/10)+CFG.unit,font:{size:11}}},x:timeAxis(win.from===null?pts.map(p=>p.day):[win.from,win.to],theme.tick)}}});
 }
-function prCard(k){const pr=ST.prs[k];const ex=exerciseMeta(k);const isBW=ex&&ex.note==='bodyweight';const sub='×'+(ex&&ex.holdSecs?t('wk_held').replace('{t}',fmt(pr.r)):t('wk_reps').replace('{n}',pr.r))+(pr.w>0&&!(ex&&ex.holdSecs)&&e1rm(pr.w,pr.r)>0?' · ~'+e1rm(pr.w,pr.r)+CFG.unit+' 1RM':'');return'<div class="card" role="button" tabindex="0" onclick="showPRHistory('+jsArg(k)+')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 16px;margin-bottom:8px;border-radius:16px"><div style="min-width:0"><div style="font-family:var(--font-display);font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;color:var(--txt)">'+esc(k)+'</div><div style="font-size:11px;color:var(--txt2);margin-top:4px">'+esc(pr.date)+'</div></div><div style="display:flex;align-items:center;gap:11px;flex-shrink:0"><div style="text-align:right"><div style="font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--accent)">'+(isBW?bwWeightLabel(pr.w):pr.w+CFG.unit)+'</div><div style="font-size:11px;color:var(--txt2);font-family:var(--font-mono)">'+sub+'</div></div><i class="ti ti-flag" style="color:var(--accent);font-size:19px" aria-hidden="true"></i></div></div>';}
-function togglePRGroup(mg){ST.prOpenMG[mg]=!ST.prOpenMG[mg];renderPRs();}
-function renderPRs(){const el=gid('pr-list'),keys=Object.keys(ST.prs);if(!keys.length){el.innerHTML='<div style="text-align:center;padding:2.5rem 1rem;font-size:13px;color:var(--txt2)">'+t('cl_no_prs')+'</div>';return;}const grp={};keys.sort().forEach(k=>{const ex=exerciseMeta(k);const mg=(ex&&ex.mg)||'other';(grp[mg]=grp[mg]||[]).push(k);});const order=MG_LIST.filter(mg=>grp[mg]).concat(Object.keys(grp).filter(mg=>MG_LIST.indexOf(mg)<0).sort());el.innerHTML=order.map(mg=>{const list=grp[mg],open=!!ST.prOpenMG[mg];const top=list.reduce((a,b)=>{const x=ST.prs[a],y=ST.prs[b];return(y.w>x.w||(y.w===x.w&&y.r>x.r))?b:a;});const tex=exerciseMeta(top),tw=(tex&&tex.note==='bodyweight')?bwWeightLabel(ST.prs[top].w):ST.prs[top].w+CFG.unit;return'<div class="pr-grp'+(open?' on':'')+'" onclick="togglePRGroup('+jsArg(mg)+')" role="button" tabindex="0" aria-expanded="'+open+'">'+'<div style="min-width:0;flex:1"><div class="pr-grp-t">'+esc(humanizeMG(mg))+'</div>'+'<div class="pr-grp-s">'+t('pr_group_top')+' '+esc(top)+' · '+tw+'</div></div>'+'<span class="pr-grp-n">'+list.length+'</span>'+'<i class="ti ti-chevron-'+(open?'up':'down')+'" aria-hidden="true" style="color:var(--txt2);font-size:17px;flex-shrink:0"></i></div>'+(open?'<div class="pr-grp-body">'+list.map(prCard).join('')+'</div>':'');}).join('');}
+function prCard(k){const pr=ST.prs[k];const ex=exerciseMeta(k);const isBW=ex&&ex.note==='bodyweight';const sub='×'+(ex&&ex.holdSecs?t('wk_held').replace('{t}',fmt(pr.r)):t('wk_reps').replace('{n}',pr.r))+(pr.w>0&&!(ex&&ex.holdSecs)&&e1rm(pr.w,pr.r)>0?' · ~'+e1rm(pr.w,pr.r)+CFG.unit+' 1RM':'');return'<div class="card" role="button" tabindex="0" onclick="showPRHistory('+jsArg(k)+')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 16px;margin-bottom:8px;border-radius:16px"><div style="min-width:0"><div style="font-family:var(--font-display);font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;color:var(--txt)">'+esc(k)+'</div><div style="font-size:11px;color:var(--txt2);margin-top:4px">'+esc(showDate(null,pr.date))+'</div></div><div style="display:flex;align-items:center;gap:11px;flex-shrink:0"><div style="text-align:right"><div style="font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--accent)">'+(isBW?bwWeightLabel(pr.w):pr.w+CFG.unit)+'</div><div style="font-size:11px;color:var(--txt2);font-family:var(--font-mono)">'+sub+'</div></div><i class="ti ti-flag" style="color:var(--accent);font-size:19px" aria-hidden="true"></i></div></div>';}
+function showPRGroup(mg){
+  const list=Object.keys(ST.prs).sort().filter(k=>((exerciseMeta(k)&&exerciseMeta(k).mg)||'other')===mg);
+  if(!list.length)return;
+  gid('prgrp-title').textContent=humanizeMG(mg);
+  gid('prgrp-list').innerHTML=list.map(prCard).join('');
+  gid('prgrp-overlay').style.display='block';gid('prgrp-sheet').style.display='flex';gid('prgrp-scroll').scrollTop=0;document.body.style.overflow='hidden';
+  modalOpen('prgrp-sheet',closePRGroup,{keep:['prgrp-overlay']});
+}
+function closePRGroup(){gid('prgrp-overlay').style.display='none';gid('prgrp-sheet').style.display='none';modalClose('prgrp-sheet');if(!MODAL_STACK.length)document.body.style.overflow='';}
+function renderPRs(){const el=gid('pr-list'),keys=Object.keys(ST.prs);el.classList.toggle('pr-grid',keys.length>0);if(!keys.length){el.innerHTML='<div style="text-align:center;padding:2.5rem 1rem;font-size:13px;color:var(--txt2)">'+t('cl_no_prs')+'</div>';return;}const grp={};keys.sort().forEach(k=>{const ex=exerciseMeta(k);const mg=(ex&&ex.mg)||'other';(grp[mg]=grp[mg]||[]).push(k);});const order=MG_LIST.filter(mg=>grp[mg]).concat(Object.keys(grp).filter(mg=>MG_LIST.indexOf(mg)<0).sort());el.innerHTML=order.map(mg=>{const list=grp[mg];const top=list.reduce((a,b)=>{const x=ST.prs[a],y=ST.prs[b];return(y.w>x.w||(y.w===x.w&&y.r>x.r))?b:a;});const tex=exerciseMeta(top),tw=(tex&&tex.note==='bodyweight')?bwWeightLabel(ST.prs[top].w):ST.prs[top].w+CFG.unit;const gName=humanizeMG(mg);const aria=t('aria_pr_tile').replace('{g}',gName).replace('{n}',list.length).replace('{w}',tw);return'<button class="pr-tile" onclick="showPRGroup('+jsArg(mg)+')" aria-label="'+esc(aria)+'"><div style="min-width:0;flex:1"><div class="pr-tile-t">'+esc(gName)+'</div><div class="pr-tile-w">'+esc(tw)+'</div></div><span class="pr-tile-n">'+list.length+'</span></button>';}).join('');}
 function prHistoryFor(name){
   const events=[];let best=null;
   chronologicalHistory().forEach(({h})=>{
@@ -244,9 +267,9 @@ function prHistoryFor(name){
 function showPRHistory(name){
   const meta=exerciseMeta(name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
   const events=prHistoryFor(name);
-  gid('exinfo-name').textContent=name+' \u2014 PR history';
+  gid('exinfo-name').textContent=t('pr_history_of').replace('{name}',()=>name);
   gid('exinfo-pic').innerHTML='';
-  gid('exinfo-list').innerHTML=events.length?events.slice().reverse().map(e=>'<li style="font-size:15px;color:var(--txt);line-height:1.6;margin-bottom:2px">'+esc(showDate(null,e.date))+' \u2014 '+(isBW?bwWeightLabel(e.w):isHold?fmt(e.r)+' held':e.w+CFG.unit+' \u00d7 '+e.r)+'</li>').join(''):'<li style="font-size:13px;color:var(--txt2)">'+t('cl_no_pr_hist')+'</li>';
+  gid('exinfo-list').innerHTML=events.length?events.slice().reverse().map(e=>'<li style="font-size:15px;color:var(--txt);line-height:1.6;margin-bottom:2px">'+esc(showDate(null,e.date))+' \u2014 '+(isBW?bwWeightLabel(e.w):isHold?t('wk_held').replace('{t}',fmt(e.r)):e.w+CFG.unit+' \u00d7 '+e.r)+'</li>').join(''):'<li style="font-size:13px;color:var(--txt2)">'+t('cl_no_pr_hist')+'</li>';
   gid('exinfo-overlay').style.display='block';gid('exinfo-sheet').style.display='flex';gid('exinfo-scroll').scrollTop=0;document.body.style.overflow='hidden';
   modalOpen('exinfo-sheet',closeExInfo,{keep:['exinfo-overlay']});
 }

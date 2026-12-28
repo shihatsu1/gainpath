@@ -82,6 +82,8 @@ const MODAL_STACK=[];
 const FOCUSABLE='a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
 function modalFocusables(el){return Array.prototype.filter.call(el.querySelectorAll(FOCUSABLE),n=>!n.disabled&&n.getClientRects().length>0);}
 function modalInert(m){
+  // Over another sheet, this one and its backdrop were made inert with the rest of the page: free them while it is open.
+  m.freed=[m.el].concat(m.keep.map(gid)).filter(c=>c&&c.hasAttribute('inert'));m.freed.forEach(c=>c.removeAttribute('inert'));
   let n=m.el;
   while(n&&n.parentElement&&n!==document.body){
     Array.prototype.forEach.call(n.parentElement.children,c=>{
@@ -107,6 +109,7 @@ function modalClose(id,quiet){
   const i=MODAL_STACK.findIndex(m=>m.id===id);if(i<0)return;
   const m=MODAL_STACK.splice(i,1)[0];
   m.inerted.forEach(c=>c.removeAttribute('inert'));
+  m.freed.forEach(c=>{if(MODAL_STACK.some(x=>x.inerted.indexOf(c)>=0))c.setAttribute('inert','');});
   if(!quiet&&m.trigger&&m.trigger.isConnected&&m.trigger.focus)m.trigger.focus({preventScroll:true});
 }
 document.addEventListener('keydown',e=>{

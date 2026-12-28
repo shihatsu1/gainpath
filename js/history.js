@@ -58,15 +58,15 @@ function renderExHistory(name){
   const meta=exerciseMeta(name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
   const hist=exHistory(name);
   if(!hist.length){el.innerHTML='<div style="text-align:center;padding:1.4rem 1rem;font-size:13px;color:var(--txt2)">'+t('hs_none')+'</div>';return;}
-  const CAP=8,ordered=hist.slice().reverse(),shown=ST.histAll?ordered:ordered.slice(0,CAP);
+  const CAP=window.innerHeight<700?3:4,ordered=hist.slice().reverse(),shown=ST.histAll?ordered:ordered.slice(0,CAP);
   el.innerHTML=shown.map(s=>{
     const setStr=s.sets.map(st=>isHold?t('wk_held').replace('{t}',fmt(st.r)):isBW?bwWeightLabel(st.w)+(st.r?' × '+st.r:''):st.w+CFG.unit+'×'+st.r).join(' · ');
     const vol=isBW||isHold?0:s.sets.reduce((a,st)=>a+(st.w>0?st.w*st.r:0),0);
     const best=isBW||isHold?0:Math.max(0,...s.sets.map(st=>e1rm(st.w,st.r)));
-    return '<div class="card" role="button" tabindex="0" onclick="openSession('+s.idx+')" style="cursor:pointer;padding:12px 16px;margin-bottom:8px">'+
+    return '<div class="card" role="button" tabindex="0" onclick="openSession('+s.idx+')" style="cursor:pointer;padding:10px 12px;margin-bottom:6px">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:13px;font-weight:600;color:var(--txt)">'+esc(showDate(s.dk,s.date))+'</div>'+(s.exFeel?feelChip(s.exFeel):'')+'</div>'+
       '<div style="font-size:13px;color:var(--txt2);margin-top:4px">'+setStr+'</div>'+
-      (vol>0?'<div style="font-size:11px;color:var(--txt3);margin-top:4px">Volume '+fmtVol(vol,CFG.unit)+' · Est. 1RM '+best+CFG.unit+'</div>':'')+
+      (vol>0?'<div style="font-size:11px;color:var(--txt3);margin-top:4px">'+t(best?'hs_vol_1rm':'hs_vol').replace('{v}',fmtVol(vol,CFG.unit)).replace('{e}',best+CFG.unit)+'</div>':'')+
       (s.note?'<div style="font-size:11px;color:var(--txt3);margin-top:4px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-notes" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i>'+esc(s.note)+'</div>':'')+
     '</div>';
   }).join('')+moreBtn(ordered.length,CAP,ST.histAll,'toggleHistAll()');
@@ -87,9 +87,10 @@ function renderSessionEdit(){
     const meta=exerciseMeta(ex.name);const isHold=!!(meta&&meta.holdSecs);let wc=0;
     const rows=ex.sets.map((s,si)=>{
       const isW=s.t==='w';const lbl=isW?'W':String(++wc);const repUnit=isHold?'s':t('hs_unit_reps');
+      const nm=ex.name+', '+t(isW?'aria_setname_w':'aria_setname_n').replace('{n}',isW?si+1:wc)+', ',L=k=>'aria-label="'+esc(nm+t(k).replace('{u}',CFG.unit))+'" ';
       return '<div class="sr"><div class="sn'+(s.done?' d':(isW?' w':''))+'">'+lbl+'</div>'+
-        '<input class="wi" type="number" min="0" step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>'+
-        '<input class="ri" type="number" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span></div>';
+        '<input class="wi" '+L('aria_weight')+'type="number" min="0" step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>'+
+        '<input class="ri" '+(isHold?'aria-label="'+esc(nm+t('aria_secs'))+'" ':L('aria_reps'))+'type="number" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span></div>';
     }).join('');
     return '<div class="card"><div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:6px">'+esc(ex.name)+'</div>'+rows+
       '<label style="margin:8px 0 4px">'+t('hs_note')+'</label><textarea class="inp" style="min-height:44px;margin-bottom:0;font-size:13px" oninput="ST.editSessionData.exercises['+ei+'].note=this.value" placeholder="'+esc(t('hs_optional'))+'">'+esc(ex.note||'')+'</textarea></div>';
@@ -131,7 +132,7 @@ function renderCal(){
     const idxs=byDay[dk];const tod=dk===todayK?' cal-tod':'';const sel=dk===ST.calSel?' cal-sel':'';
     if(idxs){
       const last=idxs[idxs.length-1],h=ST.history[last];
-      grid+='<button class="cal-d cal-on'+tod+sel+'" style="background:'+esc(DC[h.day]||'var(--accent)')+'" onclick="selCalDay('+jsArg(dk)+')" aria-label="'+esc(idxs.length>1?t('hs_view_many').replace('{n}',idxs.length).replace('{d}',showDate(h.dk,h.date)):t('hs_view_one').replace('{d}',showDate(h.dk,h.date)))+'">'+d+(idxs.length>1?'<span class="cal-multi"></span>':'')+'</button>';
+      grid+='<button class="cal-d cal-on'+tod+sel+'" aria-pressed="'+(dk===ST.calSel)+'" style="background:'+esc(DC[h.day]||'var(--accent)')+'" onclick="selCalDay('+jsArg(dk)+')" aria-label="'+esc(idxs.length>1?t('hs_view_many').replace('{n}',idxs.length).replace('{d}',showDate(h.dk,h.date)):t('hs_view_one').replace('{d}',showDate(h.dk,h.date)))+'">'+d+(idxs.length>1?'<span class="cal-multi"></span>':'')+'</button>';
     }
     else grid+='<div class="cal-d'+tod+'">'+d+'</div>';
   }
@@ -141,9 +142,10 @@ function renderCal(){
       const h=ST.history[i];const vol=sessionVolume(h);
       return '<button class="cal-sess" onclick="openSession('+i+')"><div style="text-align:left"><div style="font-size:13px;font-weight:600;color:var(--txt)">'+esc(h.dayName)+'</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">'+esc(h.dur)+(vol>0?' · '+fmtVol(vol,CFG.unit):'')+' · '+h.sets+t('unit_sets_suffix')+(h.feel&&FEEL_META[h.feel]?' · '+FEEL_META[h.feel].e+' '+FEEL_META[h.feel].l:'')+'</div></div><i class="ti ti-chevron-right" style="color:var(--txt3)" aria-hidden="true"></i></button>';
     }).join('');
-    const selRec=ST.history[byDay[ST.calSel][0]],selDate=showDate(selRec.dk,selRec.date);
-    dayPanel='<div class="cal-day-panel"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;font-weight:600;color:var(--txt)">'+esc(selDate)+'</span><button class="bg" style="padding:4px 8px" onclick="selCalDay('+jsArg(ST.calSel)+')" aria-label="Close day view"><i class="ti ti-x" aria-hidden="true"></i></button></div>'+rows+'<div style="font-size:11px;color:var(--txt2);margin-top:4px">Tap a session to view, fix, or delete it.</div></div>';
+    // The day stays highlighted in the grid and closes with a second tap, so the panel needs no header of its own.
+    dayPanel='<div class="cal-day-panel">'+rows+'</div>';
   }
+  const hasDay=!!dayPanel;
   const monthSessions=Object.values(byDay).flat().map(i=>ST.history[i]);
   const vol=monthSessions.reduce((a,h)=>a+sessionVolume(h),0);
   const nM=monthSessions.length,volTxt=vol>0?fmtVol(vol,CFG.unit):'';
@@ -154,7 +156,7 @@ function renderCal(){
     '<button class="cal-nav" onclick="calNav(-1)" aria-label="'+t('aria_prev_month')+'"'+(cur<=minMk?' disabled':'')+'><i class="ti ti-chevron-left" aria-hidden="true"></i></button>'+
     '<div class="cal-tit">'+new Date(Y,M-1,1).toLocaleDateString(locTag(),{year:'numeric',month:'long'})+'</div>'+
     '<button class="cal-nav" onclick="calNav(1)" aria-label="'+t('aria_next_month')+'"'+(cur>=curMk?' disabled':'')+'><i class="ti ti-chevron-right" aria-hidden="true"></i></button>'+
-    '</div><div class="cal-grid">'+grid+'</div>'+dayPanel+stats+legend+'</div>';
+    '</div><div class="cal-grid">'+grid+'</div>'+(hasDay?dayPanel:stats+legend)+'</div>';
 }
 
 function startOfWeek(d){const dt=new Date(d);const day=(dt.getDay()+6)%7;dt.setDate(dt.getDate()-day);dt.setHours(0,0,0,0);return dt;}
@@ -240,6 +242,18 @@ function suggested(){
   if(idx===-1)return days[0];
   return days[(idx+1)%days.length];
 }
+function calSeg(n){ST.calSeg=n;renderCalSeg();}
+function renderCalSeg(){
+  const n=ST.calSeg||'cal';
+  ['cal','ex'].forEach(x=>{const on=x===n;gid('cal-seg-'+x).style.display=on?'block':'none';const b=gid('calseg-'+x);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  if(n==='cal')renderCal();else initExHistory();
+}
+function prSeg(n){ST.prSeg=n;renderPrSeg();}
+function renderPrSeg(){
+  const n=ST.prSeg||'rec';
+  ['rec','bdg'].forEach(x=>{const on=x===n;gid('pr-seg-'+x).style.display=on?'block':'none';const b=gid('prseg-'+x);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  if(n==='rec')renderPRs();else renderBadges();
+}
 function stab(t){
   // The Workouts (Train) tab owns the streak card + install banner; the other
   // tabs are their own full screens (Days / Climb / PRs), so hide that
@@ -248,7 +262,7 @@ function stab(t){
   const hs=gid('hm-streak');if(hs)hs.style.display=home?'flex':'none';
   const bn=gid('prt-h');if(bn)bn.style.display=home?'':'none';
   ['wk','cal','ch','pr'].forEach(x=>{gid('p-'+x).style.display=x===t?'block':'none';{const b=gid('bn-'+x);b.classList.toggle('on',x===t);if(x===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}});
-  if(t==='cal'){renderCal();initExHistory();}if(t==='ch')initChart();if(t==='pr'){renderBadges();renderPRs();}
+  if(t==='cal')renderCalSeg();if(t==='ch')initChart();if(t==='pr')renderPrSeg();
 }
 function bnav(t){if(t==='wk'&&ST.day){ss(ST.restEnd?'rest':'wo');return;}ss('home');stab(t);}
 function goHome(){
@@ -357,15 +371,30 @@ function recomputeBadges(){
 }
 function badgeCount(){return Object.keys(ST.badges||{}).length;}
 function badgeDate(dk){return fmtDk(dk);}
+const BDG_GRP_ORDER=['showing_up','staying','stronger','work','ground'];
+function openBadgeGrp(g){ST.bdgGrp=g;renderBadges();const b=document.querySelector('.bdg-grp.on');if(b)b.focus({preventScroll:true});}
 function renderBadges(){
-  const grid=gid('bdg-grid');if(!grid)return;
+  const list=gid('bdg-list');if(!list)return;
   const earned=ST.badges||{};
-  // Earned first, locked after — but the roster order is otherwise fixed, so
-  // the case looks the same every time you open it.
-  const order=BADGES.slice().sort((x,y)=>(earned[y.id]?1:0)-(earned[x.id]?1:0));
-  grid.innerHTML=order.map(b=>{
-    const got=!!earned[b.id];
-    return'<button class="bdg-cell'+(got?'':' locked')+'" onclick="showBadge('+jsArg(b.id)+')"><span class="bdg-wrap">'+badgeSvg(b.id,!got)+'</span><span class="bdg-nm">'+esc(t('bdg_'+b.id+'_name'))+'</span></button>';
+  const groups=BDG_GRP_ORDER.map(g=>{
+    const items=BADGES.filter(b=>b.grp===g);
+    const got=items.filter(b=>!!earned[b.id]).length;
+    return{g,items,got};
+  }).filter(x=>x.items.length);
+  if(!ST.bdgGrp||!groups.some(x=>x.g===ST.bdgGrp)){
+    const inc=groups.find(x=>x.got<x.items.length);
+    ST.bdgGrp=(inc||groups[0]).g;
+  }
+  list.innerHTML=groups.map(({g,items,got})=>{
+    const open=ST.bdgGrp===g;
+    // Earned first, locked after — but the roster order is otherwise fixed, so
+    // the case looks the same every time you open it.
+    const order=open?items.slice().sort((x,y)=>(earned[y.id]?1:0)-(earned[x.id]?1:0)):[];
+    const cells=open?'<div id="bdg-panel-'+g+'" class="bdg-grid" role="region" aria-label="'+esc(t('bdg_grp_'+g))+'">'+order.map(b=>{
+      const has=!!earned[b.id];
+      return'<button class="bdg-cell'+(has?'':' locked')+'" onclick="showBadge('+jsArg(b.id)+')"><span class="bdg-wrap">'+badgeSvg(b.id,!has)+'</span><span class="bdg-nm">'+esc(t('bdg_'+b.id+'_name'))+'</span></button>';
+    }).join('')+'</div>':'';
+    return'<div class="bdg-grp-item"><button class="bdg-grp'+(open?' on':'')+'" onclick="openBadgeGrp('+jsArg(g)+')" aria-expanded="'+open+'"'+(open?' aria-controls="bdg-panel-'+g+'"':'')+'><span class="bdg-grp-t">'+esc(t('bdg_grp_'+g))+'</span><span class="bdg-grp-c">'+got+'/'+items.length+'</span><i class="ti ti-chevron-'+(open?'up':'down')+'" aria-hidden="true"></i></button>'+cells+'</div>';
   }).join('');
   gid('bdg-count').textContent=badgeCount()+' / '+BADGES.length;
   // Backfilled badges arrive as a batch on first open, not as workout unlocks —
@@ -414,4 +443,7 @@ function refreshHome(){
     btn.onclick=()=>openDayEdit(k);con.appendChild(btn);
   });
   renderCal();
+  // An edit, a delete or a restore can land back on any of these views: redraw the one that is showing.
+  if(gid('p-cal').style.display!=='none'&&ST.calSeg==='ex')initExHistory();
+  if(gid('p-pr').style.display!=='none')renderPrSeg();
 }

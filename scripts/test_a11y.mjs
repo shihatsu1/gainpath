@@ -68,6 +68,7 @@ const SHEETS = [
   { id: 'exinfo-sheet', open: "showPRHistory('Barbell bench press')", label: 'PR history' },
   { id: 'whatsnew-sheet', open: 'showWhatsNew()', label: "what's new" },
   { id: 'bdg-sheet', open: 'showBadge(BADGES[0].id)', label: 'badge' },
+  { id: 'prgrp-sheet', open: "ST.prs['Barbell bench press']={w:100,r:5,date:'Jan 1, 2026'};showPRGroup('chest')", label: 'PR group' },
   { id: 'privacy-sheet', open: 'window.GP_NATIVE=true;openFullPrivacy()', label: 'native privacy policy' },
   { id: 'ph-view', open: "PH_VIEW={p:{dk:'2026-10-01'},blob:new Blob([]),url:'blob:none'};gid('ph-view-date').textContent='1 Oct';gid('ph-view').style.display='flex';modalOpen('ph-view',closePhoto,{trigger:document.activeElement})", label: 'photo viewer' },
 ];
@@ -328,11 +329,44 @@ async function setRowTests(engine, tag, lang) {
 
 async function miscTests(engine, tag) {
   const { browser, page, errors } = await boot(engine);
-  // role="button" cards and group headers work from the keyboard.
-  await page.evaluate(() => { ST.prs = { 'Barbell bench press': { w: 100, r: 5, date: 'Jan 1, 2026' } }; bnav('pr'); renderPRs(); });
-  await page.evaluate(() => document.querySelector('.pr-grp').focus());
+  // role="button" cards and group tiles work from the keyboard, including nested PR history.
+  await page.evaluate(() => { ST.prs = { 'Barbell bench press': { w: 100, r: 5, date: 'Jan 1, 2026' } }; bnav('pr'); prSeg('rec'); });
+  await page.evaluate(() => document.querySelector('.pr-tile').focus());
   await page.keyboard.press('Enter');
-  check(`${tag} PR group header opens with Enter`, await page.evaluate(() => Object.values(ST.prOpenMG).some(Boolean)));
+  check(`${tag} PR group tile opens the group sheet with Enter`, await page.evaluate(() => getComputedStyle(gid('prgrp-sheet')).display !== 'none'));
+  await page.evaluate(() => document.querySelector('#prgrp-list [role="button"]').focus());
+  await page.keyboard.press('Enter');
+  const nest1 = await page.evaluate(() => ({ hist: getComputedStyle(gid('exinfo-sheet')).display !== 'none', grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', locked: document.body.style.overflow === 'hidden' }));
+  check(`${tag} nested PR history opens above the group sheet`, nest1.hist && nest1.grp && nest1.locked, nest1);
+  // Focus must be inside the top sheet, and its Close button must work by tap, not only Escape.
+  const inTop = await page.evaluate(() => gid('exinfo-sheet').contains(document.activeElement) && !gid('exinfo-sheet').hasAttribute('inert') && !gid('exinfo-overlay').hasAttribute('inert'));
+  const tapped = await page.click('#exinfo-sheet button[onclick="closeExInfo()"]', { timeout: 3000 }).then(() => page.evaluate(() => getComputedStyle(gid('exinfo-sheet')).display === 'none' && getComputedStyle(gid('prgrp-sheet')).display !== 'none'), () => false);
+  check(`${tag} nested PR history takes focus and closes by tap`, inTop && tapped, { inTop, tapped });
+  await page.evaluate(() => document.querySelector('#prgrp-list [role="button"]').focus());
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  const nest2 = await page.evaluate(() => ({ hist: getComputedStyle(gid('exinfo-sheet')).display !== 'none', grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', locked: document.body.style.overflow === 'hidden', onCard: !!(document.activeElement && document.activeElement.closest('#prgrp-list [role="button"]')) }));
+  check(`${tag} Escape closes PR history, keeps group sheet open and locked, returns focus to card`, !nest2.hist && nest2.grp && nest2.locked && nest2.onCard, nest2);
+  await page.keyboard.press('Escape');
+  const nest3 = await page.evaluate(() => ({ grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', unlocked: document.body.style.overflow === '', onTile: !!(document.activeElement && document.activeElement.classList.contains('pr-tile')) }));
+  check(`${tag} second Escape closes group sheet, unlocks scroll, returns focus to tile`, !nest3.grp && nest3.unlocked && nest3.onTile, nest3);
+  // Opening a badge group keeps keyboard focus on its header.
+  const grpFocus = await page.evaluate(() => { stab('pr'); prSeg('bdg'); const h = document.querySelectorAll('.bdg-grp')[3]; h.focus(); h.click(); return document.activeElement.classList.contains('on') && ST.bdgGrp === 'work'; });
+  check(`${tag} opening a badge group keeps focus on its header`, grpFocus);
+  // Editing or deleting a session, or a restore, redraws whichever view is showing; warm-up-only lifts are not offered.
+  const fresh = await page.evaluate(() => {
+    const keep = [ST.history, ST.prs, window.confirm]; window.confirm = () => true;
+    const rec = (dk, w, extra) => ({ day: 'push', dayName: 'Push', date: dk, dk, mk: dk.slice(0, 7), dur: '1:00', sets: 1, feel: 'good', exercises: [{ name: 'Barbell bench press', sets: [{ done: true, t: 'x', w, r: 5 }] }].concat(extra || []) });
+    ST.history = [rec('2026-10-01', 41), rec('2026-10-05', 52), rec('2026-10-09', 63, [{ name: 'Barbell squat', sets: [{ done: true, t: 'w', w: 20, r: 5 }] }])]; recomputePRs(); recomputeBadges();
+    ST.calSeg = 'ex'; ss('home'); stab('cal');
+    const pick = gid('ch-hist-sel').value, opts = gid('ch-hist-sel').options.length;
+    openSession(0); deleteSession(); const afterDelete = gid('ch-hist').textContent;
+    openSession(0); updSessionSet(0, 0, 'w', '77'); saveSessionEdit(); const afterEdit = gid('ch-hist').textContent;
+    ST.prSeg = 'rec'; stab('pr'); ST.history = []; recomputePRs(); restoreDone('x'); const tiles = document.querySelectorAll('.pr-tile').length;
+    [ST.history, ST.prs, window.confirm] = keep; ST.calSeg = 'cal'; recomputeBadges(); refreshHome();
+    return { pick, opts, deleted: !afterDelete.includes('41kg'), edited: afterEdit.includes('77kg') && !afterEdit.includes('52kg'), tiles };
+  });
+  check(`${tag} Days and PRs redraw after a delete, an edit and a restore`, fresh.pick === 'Barbell bench press' && fresh.opts === 1 && fresh.deleted && fresh.edited && fresh.tiles === 0, fresh);
   // The countdown is not a live region; the once-per-rest status is.
   const live = await page.evaluate(() => ({ status: gid('r-sl').getAttribute('aria-live'), timerLive: !!gid('t-dsp').closest('[aria-live]') }));
   check(`${tag} rest: status is polite, the ticking countdown is not announced`, live.status === 'polite' && !live.timerLive, live);
@@ -896,7 +930,7 @@ async function noScrollTests(engine, tag) {
   const rest = wk(3) + "ST.sd[0].sets[0].done=true;startRest(ST.sd[0].ex,0,ST.sd[0].sets[0],ST.sd[0].sets[1],null);";
   const tab = (x) => `ss('home');stab('${x}')`;
   const states = [
-    ['home', tab('wk')], ['days', tab('cal')], ['climb', tab('ch')], ['climb balance', tab('ch') + ";chSeg('balance')"], ['climb body', tab('ch') + ";chSeg('body')"], ['prs', tab('pr')],
+    ['home', tab('wk')], ['days', tab('cal') + ";calSeg('cal')"], ['days by exercise', tab('cal') + ";calSeg('ex')"], ['climb', tab('ch')], ['climb balance', tab('ch') + ";chSeg('balance')"], ['climb body', tab('ch') + ";chSeg('body')"], ['prs', tab('pr') + ";prSeg('rec')"], ['prs badges', tab('pr') + ";prSeg('bdg')"],
     ...['settings', 'setprofile', 'setprefs', 'setequip', 'setmachines', 'setrestplan', 'setwatch', 'setabout', 'setprivacy', 'setnotify', 'feedback', 'customex'].map((x) => [x, `ss('${x}')`]),
     ['reports & backup', 'openDataSettings()'], ['tutorial', 'showTutorial(true)'],
     ['day edit', "openDayEdit('push')"], ['swap', "openDayEdit('push');openSwap(0)"], ['program', "renderProgramBuilder();ss('prog')"], ['session', 'openSession(0)'],
@@ -1026,6 +1060,64 @@ async function howtoScrollTests(engine, tag) {
   await browser.close();
 }
 
+// Days and PRs segments must fit on a single screen without scrolling at target phone sizes.
+async function fitTests(engine, tag) {
+  const sizes = [[393, 852, 59, 34], [390, 844, 47, 34], [375, 667, 20, 0]];
+  const seed = `(()=>{
+    const days=['push','pull','legs','upper','lower'];
+    const recs=[];
+    [2,5,9,13,18,22,25,28,31].forEach((d,i)=>{
+      const dk='2027-08-'+String(d).padStart(2,'0');
+      const day=days[i%days.length];
+      recs.push({cid:5000+i,dk,mk:'2027-08',date:new Date(2027,7,d).toLocaleDateString('en-US'),day,dayName:day,dur:'45:00',sets:3,feel:'good',exercises:[{name:'Barbell bench press',exFeel:'good',sets:[{w:60+i,r:8,t:'x',done:true},{w:60+i,r:8,t:'x',done:true}]}]});
+    });
+    ST.history=recs;ST.calMonth='2027-08';ST.calSel=null;ST.histAll=false;
+    const prs={};
+    MG_LIST.forEach(mg=>{const ex=Object.values(EX).flat().find(e=>e&&e.mg===mg);if(ex)prs[ex.name]={w:60,r:8,date:'Aug 2, 2027'};});
+    prs['Custom mystery lift']={w:40,r:10,date:'Aug 5, 2027'};
+    ST.prs=prs;
+    recomputeBadges();
+  })()`;
+  const measure = async (page) => page.evaluate(() => {
+    const solid = (e, c) => ['IMG', 'INPUT', 'CANVAS', 'BUTTON', 'SELECT', 'TEXTAREA'].includes(e.tagName) || (!e.children.length && e.textContent.trim()) || (c.backgroundColor !== 'rgba(0, 0, 0, 0)') || parseFloat(c.borderBottomWidth) > 0;
+    let bottom = 0;
+    document.querySelectorAll('.screen.active *').forEach((e) => {
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.ps-sr')) return;
+      const c = getComputedStyle(e); if (c.position !== 'fixed' && solid(e, c)) bottom = Math.max(bottom, r.bottom);
+    });
+    window.scrollTo(0, 0);
+    const nav = gid('bnav');
+    const limit = nav.getBoundingClientRect().top;
+    return { over: Math.round(document.documentElement.scrollHeight - innerHeight), spare: Math.round(limit - bottom), bottom: Math.round(bottom), limit: Math.round(limit) };
+  });
+  for (const lang of ['en', 'ja', 'ko']) {
+    for (const [w, h, sat, sab] of sizes) {
+      const { browser, page, errors } = await boot(engine, lang, { width: w, height: h });
+      await page.evaluate(([a, b]) => {
+        const st = document.documentElement.style; st.setProperty('--sat', a + 'px'); st.setProperty('--sab', b + 'px');
+        localStorage.setItem('gp_ios_warn_dismissed', new Date().toISOString());
+      }, [sat, sab]);
+      await page.evaluate(seed);
+      const states = [
+        ['Days/Calendar', "ss('home');stab('cal');ST.calSel=null;calSeg('cal')"],
+        ['Days/Calendar selected', "ss('home');stab('cal');ST.calSel='2027-08-02';calSeg('cal')"],
+        ['Days/By exercise', "ss('home');stab('cal');ST.histAll=false;calSeg('ex')"],
+        ['PRs/Records', "ss('home');stab('pr');prSeg('rec')"],
+        ...['showing_up', 'staying', 'stronger', 'work', 'ground'].map((g) => [`PRs/Badges ${g}`, `ss('home');stab('pr');ST.bdgGrp='${g}';prSeg('bdg')`]),
+      ];
+      const bad = [];
+      for (const [name, code] of states) {
+        await page.evaluate((c) => { new Function(c)(); }, code);
+        await page.waitForTimeout(150);
+        const m = await measure(page);
+        if (m.over > 1 || m.spare < 0) bad.push({ name, ...m });
+      }
+      check(`${tag} fitTests ${w}x${h} ${lang}: Days and PRs fit one screen`, bad.length === 0 && errors.length === 0, { bad, errors });
+      await browser.close();
+    }
+  }
+}
+
 const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
@@ -1036,6 +1128,7 @@ for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await run(exImageTests, engine, tag);
   await run(howtoScrollTests, engine, tag);
   await run(noScrollTests, engine, tag);
+  await run(fitTests, engine, tag);
   await run(homeTests, engine, tag);
   await run(tapTargetTests, engine, tag);
   await run(miscTests, engine, tag);

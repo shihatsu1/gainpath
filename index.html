@@ -131,12 +131,12 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .tn,.sv,.wi,.ri,.streak-hero-num,#wo-el,#plate-target,input[type=number]{font-family:var(--font-display);font-weight:600;font-variant-numeric:tabular-nums}
 .pr-stamp{display:flex;align-items:center;gap:8px;background:var(--tint-gold-1);border:1.5px solid var(--brand-forge);border-radius:8px;padding:12px 16px;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--forge-text);transform:rotate(-1.5deg);animation:pr-stamp .18s ease-out}
 .card{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:16px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
-.pr-grp{display:flex;align-items:center;gap:10px;width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:16px;padding:12px 16px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow-sm);transition:border-color .15s}
-.pr-grp:hover,.pr-grp.on{border-color:var(--accent)}
-.pr-grp-t{font-family:var(--font-display);font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:var(--txt)}
-.pr-grp-s{font-size:11px;color:var(--txt2);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pr-grp-n{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 8px;flex-shrink:0}
-.pr-grp-body{padding-left:10px;border-left:2px solid var(--bdr);margin:0 0 16px 6px}
+.pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pr-tile{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:6px 12px;cursor:pointer;box-shadow:var(--shadow-sm);text-align:left;transition:border-color .15s}
+.pr-tile:hover,.pr-tile:focus-visible{border-color:var(--accent)}
+.pr-tile-t{font-family:var(--font-display);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.pr-tile-w{font-family:var(--font-mono);font-size:11px;color:var(--txt2);margin-top:2px;white-space:nowrap}
+.pr-tile-n{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 8px;flex-shrink:0}
 .ex-img{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:12px;background:var(--bg2)}
 .ex-img-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;color:var(--txt3);text-align:center;padding:16px}
 .ex-imgbox{position:relative;margin-bottom:12px}
@@ -313,7 +313,15 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .bdg .cut{fill:var(--fg)}
 .bdg .gs{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
 .bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter-spacing:-.5px}
-.bdg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin-bottom:6px}
+.bdg-grp-item{margin-bottom:6px}
+.bdg-grp-item:last-child{margin-bottom:0}
+.bdg-grp{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:8px 12px;cursor:pointer;color:var(--txt);text-align:left;transition:border-color .15s}
+.bdg-grp:hover,.bdg-grp.on{border-color:var(--accent)}
+.bdg-grp-t{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdg-grp-c{font-family:var(--font-mono);font-size:12px;color:var(--txt2);flex-shrink:0}
+.bdg-grp i{color:var(--txt2);font-size:16px;flex-shrink:0}
+.bdg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 0 4px}
+@media (max-height:700px){#p-cal .g2,#p-pr .g2{margin-bottom:6px}.bdg-grid{padding:6px 0 0}}
 .bdg-cell{background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
 .bdg-cell .bdg-wrap{width:100%;max-width:64px}
 .bdg-cell .bdg-nm{font-size:11px;line-height:1.25;font-weight:500;color:var(--txt2);text-align:center}
@@ -542,13 +550,17 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div id="dbtn-list"></div>
   </div>
   <div id="p-cal" style="display:none">
-    <h2 style="margin-bottom:8px" data-i18n="cal_title">Workout calendar</h2>
-    <div style="font-size:13px;color:var(--txt2);margin-bottom:8px" data-i18n="cal_hint">Tap a colored day to see and edit its sessions — browse any month with the arrows.</div>
-    <div id="h-cal"></div>
-    <h2 style="margin-top:16px" data-i18n="session_history_title">Session history</h2>
-    <div style="font-size:13px;color:var(--txt2);margin-bottom:8px" data-i18n="hist_hint">Pick an exercise to see every session you have logged for it.</div>
-    <select id="ch-hist-sel" aria-label="Exercise" data-i18n-aria="aria_exercise" onchange="pickExHistory(this.value)"></select>
-    <div id="ch-hist"></div>
+    <div class="g2">
+      <button class="opt-btn on" id="calseg-cal" aria-pressed="true" onclick="calSeg('cal')" data-i18n="seg_calendar">Calendar</button>
+      <button class="opt-btn" id="calseg-ex" aria-pressed="false" onclick="calSeg('ex')" data-i18n="seg_by_exercise">By exercise</button>
+    </div>
+    <div id="cal-seg-cal" role="group" data-i18n-aria="seg_calendar">
+      <div id="h-cal"></div>
+    </div>
+    <div id="cal-seg-ex" role="group" data-i18n-aria="seg_by_exercise" style="display:none">
+      <select id="ch-hist-sel" aria-label="Exercise" data-i18n-aria="aria_exercise" onchange="pickExHistory(this.value)"></select>
+      <div id="ch-hist"></div>
+    </div>
   </div>
   <div id="p-ch" style="display:none">
     <h2 data-i18n="progress_title">Progress</h2>
@@ -626,14 +638,20 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     </div>
   </div>
   <div id="p-pr" style="display:none">
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px">
-      <h2 style="margin-bottom:0" data-i18n="badges_title">Badges</h2>
-      <span id="bdg-count" style="font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--txt2)"></span>
+    <div class="g2">
+      <button class="opt-btn on" id="prseg-rec" aria-pressed="true" onclick="prSeg('rec')" data-i18n="seg_records">Records</button>
+      <button class="opt-btn" id="prseg-bdg" aria-pressed="false" onclick="prSeg('bdg')" data-i18n="seg_badges">Badges</button>
     </div>
-    <div id="bdg-intro" style="display:none;font-size:12px;color:var(--txt2);margin-bottom:10px"></div>
-    <div id="bdg-grid" class="bdg-grid"></div>
-    <h2 style="margin-top:24px" data-i18n="pr_alltime_title">All-time personal records</h2>
-    <div id="pr-list"></div>
+    <div id="pr-seg-rec" role="group" data-i18n-aria="seg_records">
+      <div id="pr-list"></div>
+    </div>
+    <div id="pr-seg-bdg" role="group" data-i18n-aria="seg_badges" style="display:none">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+        <span id="bdg-count" style="font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--txt2)"></span>
+      </div>
+      <div id="bdg-intro" style="display:none;font-size:12px;color:var(--txt2);margin-bottom:10px"></div>
+      <div id="bdg-list"></div>
+    </div>
   </div>
 </div>
 
@@ -1318,7 +1336,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask5)"/>
         <rect x="6.9" y="58.2" width="86.2" height="13.6" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:29.2%"><div class="tut-step-badge">5</div><div class="tut-tooltip-title" data-i18n="tut5_title">Add or drop a set</div><div class="tut-tooltip-body" data-i18n="tut5_body">Tap the bin on any set you haven't logged yet to drop it, or Add set to tack one on.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:29.2%"><div class="tut-step-badge">5</div><div class="tut-tooltip-title" data-i18n="tut5_title">Add or drop a set</div><div class="tut-tooltip-body" data-i18n="tut5_body">To drop a set you haven't logged yet, tap … on its row, then Delete set. Add set tacks one on.</div></div>
     </div>
   </div>
 
@@ -1330,7 +1348,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask6)"/>
         <rect x="6.9" y="43.1" width="86.2" height="30" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:14.1%"><div class="tut-step-badge">6</div><div class="tut-tooltip-title" data-i18n="tut6_title">Calculate your plates</div><div class="tut-tooltip-body" data-i18n="tut6_body">Tap the plate icon next to any weight to see exactly which plates to load per side.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:14.1%"><div class="tut-step-badge">6</div><div class="tut-tooltip-title" data-i18n="tut6_title">Calculate your plates</div><div class="tut-tooltip-body" data-i18n="tut6_body">Tap … on any set row, then Plate calculator, to see which plates to load per side.</div></div>
     </div>
   </div>
 
@@ -1366,7 +1384,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask9)"/>
         <rect x="72.9" y="93.5" width="27.1" height="6.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:64.5%"><div class="tut-step-badge">9</div><div class="tut-tooltip-title" data-i18n="tut9_title">Celebrate your PRs</div><div class="tut-tooltip-body" data-i18n="tut9_body">New PRs are tracked automatically — tap here to see your full list.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:64.5%"><div class="tut-step-badge">9</div><div class="tut-tooltip-title" data-i18n="tut9_title">Celebrate your PRs</div><div class="tut-tooltip-body" data-i18n="tut9_body">New PRs and badges are tracked automatically — tap here to see both.</div></div>
     </div>
   </div>
 
@@ -1578,6 +1596,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   </div>
   <div class="fb" id="fsw-ai" style="display:none"></div>
   <button class="bp" style="width:100%;justify-content:center;margin-top:8px" onclick="saveFSW()" data-i18n="btn_use_this_weight">Use this weight</button>
+</div>
+
+<!-- PR GROUP SHEET (before #exinfo-overlay so PR history stacks above it) -->
+<div id="prgrp-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closePRGroup()"></div>
+<div id="prgrp-sheet" role="dialog" aria-modal="true" aria-labelledby="prgrp-title" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;flex-direction:column;overflow:hidden;max-height:78vh;max-height:78dvh;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
+  <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
+    <div id="prgrp-title" class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)"></div>
+    <button class="bg" onclick="closePRGroup()" aria-label="Close" data-i18n-aria="aria_close" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
+  </div>
+  <div id="prgrp-scroll" style="flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + var(--sab))"><div id="prgrp-list"></div></div>
 </div>
 
 <!-- EXERCISE INSTRUCTIONS OVERLAY -->

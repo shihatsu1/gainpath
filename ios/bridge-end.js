@@ -358,6 +358,17 @@
     } catch (e) {}
   });
 
+  // A photo still being imported must not be stored after Reset has cleared the photos.
+  try {
+    const origPhTx = window.phTx;
+    if (typeof origPhTx === 'function') {
+      window.phTx = function (stores, mode) {
+        if (mode === 'readwrite' && (inResetApp || resetSucceeded)) return Promise.reject(new Error('reset'));
+        return origPhTx.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
+
   // 8. Reset hook: await confirmed native erase BEFORE clearing localStorage or reloading.
   const RESETTING_MSG = {
     en: 'Resetting GainPath…',
@@ -685,10 +696,18 @@
     // unless gp_h was missing at document start while gp_cfg existed
     // and history is still empty after startup.
     if (!hasStoredKey('gp_cfg')) return 'missing_cfg';
-    if (!hasStoredKey('gp_h')) return 'missing_h';
+    // The mark is stored because the next launch finds gp_h as "[]": without it,
+    // choosing "Later" once would end the offer for good. A logged workout clears it.
     const boot = window.__gpBootStorage;
-    if (boot && boot.hadCfg && !boot.hadH && isHistoryEmptyNow()) return 'missing_h';
-    return null;
+    const lost = !hasStoredKey('gp_h') || !!(boot && boot.hadCfg && !boot.hadH);
+    if (!isHistoryEmptyNow()) {
+      try { localStorage.removeItem('gp_ios_hist_missing'); } catch (e) {}
+      return null;
+    }
+    if (lost) { try { localStorage.setItem('gp_ios_hist_missing', '1'); } catch (e) {} }
+    let marked = false;
+    try { marked = localStorage.getItem('gp_ios_hist_missing') === '1'; } catch (e) {}
+    return lost || marked ? 'missing_h' : null;
   }
 
   function isRecoveryBlocked() {

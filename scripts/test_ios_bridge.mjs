@@ -788,6 +788,43 @@ async function run() {
       assert.equal(notifRes.schedules[notifRes.schedules.length - 1], notifRes.t2, 'permission grant must never re-send obsolete deadline t1');
       await np.ctx.close();
 
+      // "Later" must not end the missing-history offer: the next launch finds gp_h = "[]" and asks again.
+      const later = await openApp(browser, {
+        seedScript: `
+          if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1');
+            localStorage.setItem('gp_cfg', JSON.stringify({ name:'Real', firstName:'Real', setup:true, unit:'kg', lang:'en', lastSeenVersion:'2.16.0' })); }
+          window.__PROMPTS = []; window.confirm = (m) => { window.__PROMPTS.push(m); return false; };
+        `,
+        recoveryBackup: { json: sampleBackupJSON(3), workouts: 3, date: '2026-12-15', fileName: 'gainpath-latest.json' }
+      });
+      const laterPrompts = () => later.page.evaluate(() => window.__PROMPTS.length);
+      await later.page.waitForTimeout(400);
+      assert.equal(await laterPrompts(), 1, 'missing history must be offered');
+      await later.page.evaluate(() => { localStorage.setItem('gp_h', '[]'); sessionStorage.clear(); });
+      await later.page.reload({ waitUntil: 'load' });
+      await later.page.evaluate(BRIDGE_END);
+      await later.page.waitForTimeout(450);
+      await later.page.waitForTimeout(400);
+      assert.equal(await laterPrompts(), 1, 'after Later, the next launch must offer again');
+      await later.ctx.close();
+
+      // A photo import that finishes during Reset must not be stored.
+      const photo = await openApp(browser);
+      const photoRes = await photo.page.evaluate(async () => {
+        const put = () => phTx(['photos', 'full'], 'readwrite', (tx) => { tx.objectStore('full').put(new ArrayBuffer(1), 'x'); }).then(() => 'stored', (e) => e.message);
+        const before = await put();
+        window.confirm = () => true;
+        const mh = window.webkit.messageHandlers.gpReset;
+        let fail; mh.postMessage = () => new Promise((r) => { fail = () => r({ ok: false }); });
+        const done = resetApp();
+        while (!fail) await new Promise((r) => setTimeout(r, 20));
+        const during = await put();
+        fail(); await done;
+        return { before, during, after: await put() };
+      });
+      assert.deepEqual(photoRes, { before: 'stored', during: 'reset', after: 'stored' });
+      await photo.ctx.close();
+
       // A save before the launch check has answered must keep the previous backup as a copy.
       const early = await openApp(browser, {
         seedScript: `

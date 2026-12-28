@@ -365,7 +365,9 @@ function addWorkSet(){
   const work=sets.filter(x=>x.t!=='w');const last=work[work.length-1];
   let w=last?last.w:(defaultW(ex)||0);
   const r=last?last.r:(ex.holdSecs?0:(CFG.prefReps||10));
-  if(isPyramidEx(ex)&&last)w=pyramidWeight(ex,last.w,1);
+  // The next step from the first work set (steps can repeat a weight), unless the last one was changed by hand.
+  const xs=work.filter(x=>x.t==='x'),n=xs.length;
+  if(isPyramidEx(ex)&&n)w=xs[n-1].w===pyramidWeight(ex,xs[0].w,n-1)?pyramidWeight(ex,xs[0].w,n):pyramidWeight(ex,xs[n-1].w,1);
   sets.push({t:'x',w,r,done:false});
   renderEx();saveInProgress();
 }

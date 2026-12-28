@@ -61,7 +61,7 @@ function snapLighter(ex,target,limit){
     }else{
       const base=plateBase(ex);
       if(base>0){
-        if(gymHasPlateInventory())w=roundToGymWeight(ex,target,'down',base);
+        if(gymHasPlateInventory()&&target>=base)w=roundToGymWeight(ex,target,'down',base);
         if(limit>=base)w=Math.max(base,w);
       }
     }
@@ -73,8 +73,9 @@ function dropWeight(ex,w){return w>0?snapLighter(ex,w*.7,w):0;}
 // Pyramid set number i (0 = first): the nearest owned weight to the plain step, the lower one on a
 // tie, never under the first set. Gear with wide gaps can repeat a weight; the reps still step down.
 function pyramidWeight(ex,first,i){
+  if(!i)return Math.max(0,first);
   const w=Math.max(0,Math.round((first+weightIncrement(ex)*i)*2)/2);
-  if(!i||!(isHandWeight(ex)||plateBase(ex)>0))return w;
+  if(!(isHandWeight(ex)||plateBase(ex)>0))return w;
   const lo=roundToGymWeight(ex,w,'down'),hi=roundToGymWeight(ex,w,'up');
   return Math.max(first,w-lo<=hi-w?lo:hi);
 }
@@ -672,7 +673,7 @@ function roundToGymWeight(ex,w,dir,plateBase){
   const targetPerSide=(w-base)/2;
   if(targetPerSide<=0)return w;
   const loadable=t=>calcPlates(t).remaining<=0.01; // calcPlates clamps neg→0
-  const total=t=>Math.round((base+t*2)*2)/2;
+  const total=t=>Math.round((base+Math.round(t*4)/2)*10)/10; // plates in 0.25 steps on the exact base (10.2 stays 10.2)
   // Scan the real loadable per-side grid (0.25 = calcPlates' rounding step) so
   // the next-higher/lower loadable combo is found for any target, not just ones
   // that happen to land on a weight-increment boundary.

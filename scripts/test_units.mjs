@@ -1823,6 +1823,17 @@ async function main() {
     reset([sess(2, lift(cab.name, 35), lift(db.name, 20))], PYR); startDay('push', [cab, db]); addWorkSet(); ST.exi = 1; renderEx(); addWorkSet();
     check('pyramid: an added set continues the same steps', w(), [[35, 37.5, 40, 42.5], [20, 22.5, 25, 25]]);
 
+    // Found by the Antigravity review of 2026-12-28.
+    const added = (ex, edit) => { startDay('push', [ex]); if (edit) edit(ST.sd[0].sets); addWorkSet(); return w()[0]; };
+    reset([sess(2, lift(bench.name, 80))], PYR); check('pyramid: an added set moves on when earlier steps repeat a weight', added(bench), [80, 80, 80, 90]);
+    check('pyramid: an added set follows a last set changed by hand, up or down', [added(bench, (x) => { x[2].w = 110; }), added(bench, (x) => { x[2].w = 60; })], [[80, 80, 110, 110], [80, 80, 60, 60]]);
+    check('pyramid: an added set after a drop set goes on from the work sets', added(bench, () => addDropSet(2)), [80, 80, 80, 50, 90]);
+    reset([sess(2, lift(bench.name, 135))], { ...PYR, unit: 'lbs', gymPlates: { 45: 1, 25: 1, 10: 1 }, gymDumbbells: [] }); check('pyramid: pounds', added(bench), [135, 135, 135, 155]);
+    reset(undefined, NORMAL); check('drop set and deload: a weight under the bar still gets a real step', [dropWeight(bench, 15), dropWeight(bench, 17.5), deloadWeight(bench, 15)], [10, 10, 12.5]);
+    ST.mw = { [mwKey(mach.name)]: 10.2 }; check('pyramid: a machine base like 10.2 kg is kept exactly', [0, 1, 2, 3].map((i) => pyramidWeight(mach, 50.2, i)), [50.2, 50.2, 50.2, 60.2]);
+    for (const b of [undefined, 0]) { ST.mw = b === undefined ? {} : { [mwKey(mach.name)]: b }; check(`pyramid and drop set: a machine with base ${b} is not limited by plates`, [pyramidWeight(mach, 40, 1), dropWeight(mach, 40)], [42.5, 27.5]); }
+    ST.mw = {}; check('pyramid and drop set: kettlebells', [pyramidWeight(kb, 16, 1), pyramidWeight(kb, 16, 2), dropWeight(kb, 24)], [18, 20, 16]);
+
     // No chip argues with the deload.
     reset([sess(2, lift(bench.name, 85, 'easy'))]); startDay('push', [bench]); check('deload: no progression chip', chips(), 0);
     reset([sess(2, lift(bench.name, 100, 'good'), lift(db.name, 20, 'good'))]); startDay('push', [db]); check('deload: no related-lift chip', chips(), 0);
@@ -1858,6 +1869,8 @@ async function main() {
     reset([], ASK); startDay('push', [mach]); gid('mw-inp').value = '10'; saveMW(false); check('first weight: asked after the machine prompt', asking(), true);
     reset([], ASK); startDay('push', [db]); ST.sd[0].sets[0].done = true; ss('wo'); renderEx();
     check('first weight: a workout under way during the update is not asked and keeps its sets', [asking(), ST.sd[0].sets[0].done], [false, true]);
+    reset([], ASK); startDay('push', [{ ...db, ss: 1 }, { ...fly, ss: 1 }]); saveFSW(); goToExercise(1); const second = asking(); saveFSW(); goToExercise(0);
+    check('first weight: asked once for each exercise, going back and forth', [second, asking()], [true, false]);
     const zero = EXPOOL['Bodyweight Russian twist']; reset([], ASK); startDay('push', [zero]); saveFSW();
     check('first weight: a lift that starts at 0 does not trap you', [defaultW(zero), asking(), w()[0]], [0, false, [0, 0, 0]]);
     reset([], ASK); startDay('push', [db]); gid('fsw-inp').value = ''; saveFSW(); check('first weight: a blank box asks again', asking(), true);

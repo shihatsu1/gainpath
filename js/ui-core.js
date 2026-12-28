@@ -98,6 +98,7 @@ function modalOpen(id,onClose,opts){
   if(!el.getAttribute('role'))el.setAttribute('role','dialog');
   el.setAttribute('aria-modal','true');
   modalInert(m);MODAL_STACK.push(m);
+  try{if(typeof psPause==='function')psPause();}catch(e){}
   const first=el.querySelector('[data-autofocus]')||modalFocusables(el)[0];
   if(!first)el.setAttribute('tabindex','-1');
   (first||el).focus({preventScroll:true});
@@ -128,7 +129,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&t0&&t0.getAttribute&&t0.getAttribute('role')==='button'&&t0.tagName!=='BUTTON'){e.preventDefault();t0.click();}
 });
 const NO_NAV_SCREENS=new Set(['ob','mw','plate','fsw','exfeel','feel','sum']);
-function ss(id){
+function ss(id,noPs){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));gid('s-'+id).classList.add('active');
   const showNav=!NO_NAV_SCREENS.has(id);
   gid('bnav').style.display=showNav?'flex':'none';
@@ -150,6 +151,7 @@ function ss(id){
   // Train tab that survived relaunches because gp_wip kept sending boot back
   // down the restore path. refreshHome() never calls ss(), so this can't recurse.
   if(id==='home')refreshHome();
+  if(!noPs){try{if(typeof psOnNav==='function')psOnNav(id);}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
 }
 let _actx=null;
 function ensureAudio(){try{if(!_actx)_actx=new (window.AudioContext||window.webkitAudioContext)();if(_actx.state==='suspended')_actx.resume();}catch(e){}}
@@ -187,7 +189,7 @@ document.addEventListener('visibilitychange',()=>{
     if(ST.rs<=0){clearInterval(ST.rt);ensureAudio();finalRestAlert(true);endRest();}
   }
 });
-function endRest(){disarmRestAudioKick();const isLastSet=ST.restInfo&&ST.restInfo.isLastSet;const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;ST.restEnd=null;ST.restInfo=null;saveInProgress();if(ssReturn!=null){goToExercise(ssReturn);return;}if(isLastSet){if(ST.restRated){ST.restRated=false;nextEx();}else askExFeel();}else{ss('wo');renderEx();}}
+function endRest(){try{if(typeof psBeforeEndRest==='function')psBeforeEndRest();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}disarmRestAudioKick();const isLastSet=ST.restInfo&&ST.restInfo.isLastSet;const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;ST.restEnd=null;ST.restInfo=null;saveInProgress();if(ssReturn!=null){goToExercise(ssReturn);return;}if(isLastSet){if(ST.restRated){ST.restRated=false;nextEx();}else askExFeel();}else{ss('wo');renderEx();}}
 function accentColor(){document.documentElement.style.setProperty('--accent','#C6F24E');document.documentElement.style.setProperty('--accent-ink','#0C1512');const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content='#0C1512';}
 
 // ═══ Accessible names that static markup can't carry on its own ═══

@@ -19,6 +19,7 @@
 | `js/settings.js` | Settings, custom program builder |
 | `js/day-edit.js` | Day edit, swap, custom exercises |
 | `js/workout.js` | Start workout, plate calculator, workout screen |
+| `js/game.js` | Plate Stack rest-timer falling-block game (pure engine + UI/storage) |
 | `js/climb.js` | Climb charts, PRs, PDF report |
 | `js/photos.js` | Progress photos (own IndexedDB database, added in Phase 8) |
 | `js/data-safety.js` | Backups, restore, unreadable-data recovery sheet, Home banners, nudges, feedback |

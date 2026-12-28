@@ -1978,6 +1978,184 @@ async function main() {
     await page.evaluate(() => closeExInfo());
   }
 
+  // ── Plate Stack pure engine ──
+  const psRes = await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    let s = 42;
+    const rng = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+    // Every piece turns and stays in bounds at both walls and on the floor;
+    // verify return value, shape change for non-symmetric pieces, 4 turns restore shape, and wall kick happens.
+    let boundsOK = true, turnRetOK = true, shapeChangedOK = true, fourTurnOK = true, kickOK = false;
+    for (let p = 0; p < PS_BASE_PIECES.length; p++) {
+      // Mid-board rotation check
+      {
+        const g = psNew(rng);
+        g.cur = p; g.rot = 0; g.x = 2; g.y = 4;
+        const startCells = JSON.stringify(psCells(g.cur, g.rot));
+        const r1 = psTurn(g);
+        if (r1 !== true) turnRetOK = false;
+        const rot1Cells = JSON.stringify(psCells(g.cur, g.rot));
+        if (p !== 3 && rot1Cells === startCells) shapeChangedOK = false;
+        for (let t = 1; t < 4; t++) {
+          if (psTurn(g) !== true) turnRetOK = false;
+        }
+        if (JSON.stringify(psCells(g.cur, g.rot)) !== startCells) fourTurnOK = false;
+      }
+      for (const wall of ['left', 'right', 'floor']) {
+        const g = psNew(rng);
+        g.cur = p; g.rot = 0;
+        if (wall === 'left') { g.x = 0; g.y = 4; }
+        else if (wall === 'right') { g.x = PS_COLS - psWidth(p, 0); g.y = 4; }
+        else { g.x = 2; g.y = PS_ROWS - psHeight(p, 0); }
+        for (let t = 0; t < 4; t++) {
+          // a flat piece on the floor may be refused (only one row of lift is allowed)
+          if (psTurn(g) !== true && wall !== 'floor') turnRetOK = false;
+          for (const [dx, dy] of psCells(g.cur, g.rot)) {
+            const cx = g.x + dx, cy = g.y + dy;
+            if (cx < 0 || cx >= PS_COLS || cy < 0 || cy >= PS_ROWS) boundsOK = false;
+          }
+        }
+      }
+    }
+    // Explicit wall kick check: vertical bar of 4 (piece 2, rot 1) at right wall (x=7) must shift left on turn
+    {
+      const g = psNew(rng);
+      g.cur = 2; g.rot = 1; g.x = PS_COLS - 1; g.y = 4;
+      const x0 = g.x;
+      if (psTurn(g) === true && g.x < x0 && g.rot === 2) kickOK = true;
+    }
+    check('Plate Stack: every piece turns and stays in bounds at walls and floor', [boundsOK, turnRetOK, shapeChangedOK, fourTurnOK, kickOK], [true, true, true, true, true]);
+
+    // Highest row helper
+    {
+      const g = psNew(rng);
+      const h0 = psHighestRow(g);
+      g.board[13][2] = 1;
+      const h1 = psHighestRow(g);
+      check('Plate Stack: psHighestRow reports 0 when empty and row height from bottom', [h0, h1], [0, 3]);
+    }
+
+    // Single and multiple row clears with right shift
+    {
+      const g = psNew(rng);
+      g.board = psEmptyBoard();
+      // Row 15 full, row 14 has a marker at col 0
+      for (let x = 0; x < PS_COLS; x++) g.board[15][x] = 1;
+      g.board[14][0] = 2;
+      g.board[15][3] = 0; // leave hole filled by square/bar
+      g.cur = 0; g.rot = 1; g.x = 3; g.y = 12; // vertical bar of 3 filling col 3 rows 12,13,14? wait: row 15 hole
+      g.y = 13; // vertical bar of 3 fills (3,13),(3,14),(3,15)
+      const r = psDrop(g, rng);
+      check('Plate Stack: single row clear shifts upper rows down', [r.cleared, g.rows, g.board[15][0], g.board[15][3]], [1, 1, 2, 1]);
+    }
+    {
+      const g = psNew(rng);
+      g.board = psEmptyBoard();
+      for (let y = 13; y <= 15; y++) { for (let x = 0; x < PS_COLS; x++) g.board[y][x] = 1; g.board[y][4] = 0; }
+      g.board[12][2] = 5;
+      g.cur = 0; g.rot = 1; g.x = 4; g.y = 0; // vertical bar of 3
+      const r = psDrop(g, rng);
+      check('Plate Stack: multiple row clear shifts upper rows down by cleared count', [r.cleared, g.rows, g.board[15][2], g.board[12][2]], [3, 3, 5, 0]);
+    }
+
+    // Speed curve and floor
+    check('Plate Stack: speed curve and floor', [psSpeed(0), psSpeed(9), psSpeed(10), psSpeed(20), psSpeed(90), psSpeed(100), psSpeed(200)], [900, 900, 840, 780, 360, 350, 350]);
+
+    // Game over when spawn is blocked
+    {
+      const g = psNew(rng);
+      g.board = psEmptyBoard();
+      for (let x = 0; x < PS_COLS; x++) g.board[0][x] = 1;
+      g.board[0][0] = 0;
+      g.cur = 3; g.rot = 0; g.x = 0; g.y = 1;
+      const r = psDrop(g, rng);
+      check('Plate Stack: game over when next piece cannot spawn', r.over && g.over, true);
+    }
+
+    // Bag gives each piece once per eight
+    {
+      const g = psNew(rng);
+      const seen = [g.cur, g.next];
+      for (let i = 0; i < 6; i++) seen.push(psDrawNext(g, rng));
+      check('Plate Stack: bag gives each of the 8 pieces once per eight', seen.slice().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    // Pack / unpack round trip
+    {
+      const g = psNew(rng);
+      g.board[15][0] = 3; g.board[14][7] = 6; g.rows = 12;
+      const packed = psPack(g);
+      const unpacked = psUnpack(packed);
+      check('Plate Stack: pack/unpack round trip preserves state', psPack(unpacked), packed);
+    }
+
+    // At least six malformed saves return null
+    {
+      const good = psPack(psNew(rng));
+      const bads = [
+        null,
+        [],
+        { ...good, b: '000' },                       // wrong board length
+        { ...good, b: '9'.repeat(128) },             // cell out of range
+        { ...good, c: 8 },                           // invalid piece index
+        { ...good, r: 4 },                           // invalid rotation
+        { ...good, x: -5 },                          // out-of-bounds current piece
+        { ...good, q: [0, 0] },                      // duplicate in bag
+        (() => { const b = good.b.split(''); b[good.y * PS_COLS + good.x + psCells(good.c, good.r)[0][0]] = '1'; return { ...good, b: b.join('') }; })() // overlapping current piece
+      ];
+      check('Plate Stack: malformed saves all return null', bads.map(x => psUnpack(x) === null).every(Boolean), true);
+    }
+
+    // Day rule: same day, yesterday 3 h ago, yesterday 5 h ago
+    {
+      const now = Date.UTC(2026, 11, 28, 1, 0, 0);
+      const h3 = now - 3 * 3600 * 1000;
+      const h5 = now - 5 * 3600 * 1000;
+      check('Plate Stack: day rule keeps same day and <4h across midnight, resets >=4h',
+        [psKeepBoard('2026-12-28', h5, '2026-12-28', now), psKeepBoard('2026-12-27', h3, '2026-12-28', now), psKeepBoard('2026-12-27', h5, '2026-12-28', now)],
+        [true, true, false]);
+    }
+    // Day rule loaded in memory: across midnight <4h keeps board, resets best today via dayBase
+    {
+      const g = psNew(rng);
+      g.board[15][0] = 2; g.rows = 10;
+      PS.loaded = true; PS.disposed = true; PS.open = false;
+      PS.g = g; PS.best = 10; PS.dayBase = 0;
+      const t0 = Date.UTC(2026, 11, 27, 23, 0, 0);
+      PS.dk = '2026-12-27'; PS.lastTs = t0;
+      psCheckDay(t0 + 2 * 3600 * 1000, '2026-12-28');
+      const keptRows = PS.g.rows, keptCell = PS.g.board[15][0], bestAfter = PS.best, baseAfter = PS.dayBase;
+      PS.g.rows = 12; psUpdateBest();
+      const bestNewDay = PS.best;
+      psCheckDay(t0 + 6 * 3600 * 1000, '2026-12-29');
+      check('Plate Stack: loaded day rule resets best today within 4h and empties board after 4h',
+        [keptRows, keptCell, bestAfter, baseAfter, bestNewDay, PS.g.rows, PS.best, PS.dayBase],
+        [10, 2, 0, 10, 2, 0, 0, 0]);
+      PS.disposed = false; PS.loaded = false;
+    }
+    // Day rule cold load: yesterday <4h keeps board, resets best today via dayBase
+    {
+      const g = psNew(rng);
+      g.board[15][1] = 3; g.rows = 7;
+      const yest = new Date(Date.now() - 3600 * 1000);
+      const ydk = dkey(yest);
+      const fakeYesterday = ydk === dkey(new Date()) ? '1999-12-31' : ydk;
+      const payload = { v: PS_SAVE_VER, dk: fakeYesterday, ts: Date.now() - 3600 * 1000, g: psPack(g), rows: 7, best: 7, dayBase: 0, auto: 0 };
+      const orig = localStorage.getItem(PS_KEY);
+      localStorage.setItem(PS_KEY, JSON.stringify(payload));
+      PS.loaded = false;
+      psEnsureLoaded();
+      const coldRes = [PS.g.rows, PS.g.board[15][1], PS.best, PS.dayBase];
+      if (orig === null) localStorage.removeItem(PS_KEY); else localStorage.setItem(PS_KEY, orig);
+      PS.loaded = false;
+      check('Plate Stack: cold load across midnight within 4h keeps board and resets best today', coldRes, [7, 3, 0, 7]);
+    }
+    return out;
+  });
+  results.push(...psRes);
+
   // ── Translations. Every language has every key, placeholders ({n}, {w}…) match,
   // nothing is blank, and every key the code or markup names exists. t() falls back
   // to English silently, so a gap would otherwise only show up as English text

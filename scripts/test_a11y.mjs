@@ -400,6 +400,382 @@ async function langTests(engine, tag, lang) {
   await browser.close();
 }
 
+async function gameTests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en');
+  const setupRest = () => page.evaluate(() => {
+    CFG.startingWeights = 'manual'; CFG.prefRest = 90;
+    ST.day = 'push'; ST.exi = 0; ST.t0 = Date.now();
+    ST.sd = [
+      { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: true }, { w: 60, r: 8, t: 'x', done: false }], sugDone: true },
+      { ex: { name: 'Barbell row', mg: 'back', baseW: 20, equip: 'barbell' }, sets: [{ w: 40, r: 8, t: 'x', done: false }], sugDone: true }
+    ];
+    renderEx();
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+  });
+
+  // Corrupt ps_game opens a new game with no alert and no #save-alert
+  await page.evaluate(() => { localStorage.setItem('ps_game', '{not-json'); PS.loaded = false; });
+  await setupRest();
+  const corruptOk = await page.evaluate(() => {
+    psEnsureLoaded();
+    const sa = gid('save-alert');
+    return !!PS.g && PS.g.rows === 0 && (!sa || sa.style.display === 'none') && Object.keys(LOAD_BAD).length === 0;
+  });
+  check(`${tag} Plate Stack: corrupt ps_game falls back silently without #save-alert`, corruptOk);
+
+  // Play button present, >=44px, normal rest screen otherwise unchanged
+  const normal = await page.evaluate(() => {
+    const b = gid('ps-play-btn');
+    const r = b.getBoundingClientRect();
+    return { present: !!b, w: Math.round(r.width), h: Math.round(r.height), playing: gid('s-rest').classList.contains('playing'), tipVisible: getComputedStyle(gid('r-fb')).display !== 'none' };
+  });
+  check(`${tag} Plate Stack: Play button >=44px and normal rest screen unchanged`, normal.present && normal.w >= 44 && normal.h >= 44 && !normal.playing && normal.tipVisible, normal);
+
+  // Open panel, check control sizes >=48, header & Close buttons >=44, and names in en/ja/ko
+  for (const lang of ['en', 'ja', 'ko']) {
+    await page.evaluate((l) => { CFG.lang = l; applyLang(); psOpen(); }, lang);
+    const info = await page.evaluate(() => {
+      const ids = ['ps-btn-left', 'ps-btn-turn', 'ps-btn-right', 'ps-btn-drop'];
+      const ctls = ids.map((id) => {
+        const el = gid(id), r = el.getBoundingClientRect();
+        return { id, w: Math.round(r.width), h: Math.round(r.height), name: (el.getAttribute('aria-label') || '').trim() };
+      });
+      const hdrBtns = Array.from(document.querySelectorAll('#ps-hdr button')).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { w: Math.round(r.width), h: Math.round(r.height) };
+      });
+      const playName = (gid('ps-play-btn').innerText || '').trim();
+      const closeName = (gid('ps-close-btn').getAttribute('aria-label') || '').trim();
+      return { ctls, hdrBtns, playName, closeName };
+    });
+    check(`${tag} Plate Stack (${lang}): controls >=48x48 and header buttons >=44x44 with names`, info.ctls.every((c) => c.w >= 48 && c.h >= 48 && c.name.length > 0) && info.hdrBtns.every((b) => b.w >= 44 && b.h >= 44) && info.playName.length > 0 && info.closeName.length > 0, info);
+  }
+
+  // Fits without vertical scroll and nothing under tab bar at 360x640, 375x667, 390x844
+  await page.evaluate(() => { CFG.lang = 'en'; applyLang(); });
+  for (const [w, h] of [[360, 640], [375, 667], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate(() => { psResize(); psDraw(); });
+    const fit = await page.evaluate(() => {
+      const navTop = gid('bnav').getBoundingClientRect().top;
+      const ctlBot = gid('ps-controls').getBoundingClientRect().bottom;
+      return { scrollH: document.documentElement.scrollHeight, winH: window.innerHeight, ctlBot: Math.round(ctlBot), navTop: Math.round(navTop) };
+    });
+    check(`${tag} Plate Stack: fits at ${w}x${h} without scroll or overlap`, fit.scrollH <= fit.winH + 1 && fit.ctlBot <= fit.navTop + 1, fit);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Keyboard starts from ready without moving, then moves/turns
+  await page.evaluate(() => { psOpen(); });
+  const kb = await page.evaluate(() => {
+    const mode0 = PS.mode, x0 = PS.g.x;
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    const mode1 = PS.mode, x1 = PS.g.x;
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    const x2 = PS.g.x;
+    return { mode0, x0, mode1, x1, x2 };
+  });
+  check(`${tag} Plate Stack: keyboard starts from ready without acting, then moves`, kb.mode0 === 'ready' && kb.mode1 === 'running' && kb.x1 === kb.x0 && kb.x2 === kb.x0 - 1, kb);
+
+  // Get-ready freeze at <=3s and +15s returns to ready
+  const gr = await page.evaluate(() => {
+    ST.restEnd = Date.now() + 2000; ST.rs = 2; updT();
+    const m1 = PS.mode;
+    adj(15);
+    const m2 = PS.mode;
+    return { m1, m2 };
+  });
+  check(`${tag} Plate Stack: freezes in getready at 3s and +15s returns to ready`, gr.m1 === 'getready' && gr.m2 === 'ready', gr);
+
+  // Auto-open on next rest keeps board; reload restores panel and board
+  const boardBefore = await page.evaluate(() => psPack(PS.g).b);
+  await page.evaluate(() => { psWriteSave(); saveInProgress(); });
+  await page.reload();
+  await page.waitForSelector('#s-rest.active');
+  const afterReload = await page.evaluate(() => ({ open: psIsOpen(), b: psPack(PS.g).b }));
+  check(`${tag} Plate Stack: reload mid-rest restores panel and board`, afterReload.open && afterReload.b === boardBefore, afterReload);
+
+  // Close stops auto-open
+  await page.evaluate(() => { psClose(); });
+  const autoOff = await page.evaluate(() => {
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    return psIsOpen();
+  });
+  check(`${tag} Plate Stack: close turns auto-open off`, !autoOff);
+
+  // startDay turns auto off and keeps board
+  await page.evaluate(() => {
+    psOpen();
+    psWriteSave();
+    startDay('push', ST.sd.map((x) => x.ex));
+  });
+  const afterStart = await page.evaluate(() => ({ auto: PS.auto, b: psPack(PS.g).b }));
+  check(`${tag} Plate Stack: startDay turns auto off and keeps board`, !afterStart.auto && afterStart.b === boardBefore, afterStart);
+
+  // Rating first: do not open over unanswered #r-feel; open after restRate()
+  const ratingFirst = await page.evaluate(() => {
+    PS.auto = true;
+    startRest(ST.sd[0].ex, 1, ST.sd[0].sets[1], null, null);
+    const blockedOpen = psIsOpen(), btnDisabled = gid('ps-play-btn').disabled;
+    restRate('good');
+    const afterRateOpen = psIsOpen();
+    return { blockedOpen, btnDisabled, afterRateOpen };
+  });
+  check(`${tag} Plate Stack: waits for unanswered last-set rating before auto-opening`, !ratingFirst.blockedOpen && ratingFirst.btnDisabled && ratingFirst.afterRateOpen, ratingFirst);
+
+  // Superset return goes to the right exercise
+  const ssRet = await page.evaluate(() => {
+    PS.auto = true;
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], 1);
+    skip();
+    const exi = ST.exi;
+    psRemoveShield();
+    return exi;
+  });
+  check(`${tag} Plate Stack: superset return goes to the right exercise`, ssRet === 1, ssRet);
+
+  // Hidden page freezes without advancing board
+  const hid = await page.evaluate(() => {
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen(); psStartFromReady();
+    const y0 = PS.g.y;
+    psFreezeOnHide();
+    return { mode: PS.mode, timerNull: PS.timer === null, ySame: PS.g.y === y0 };
+  });
+  check(`${tag} Plate Stack: hidden page freezes without advancing board`, hid.mode === 'ready' && hid.timerNull && hid.ySame, hid);
+
+  await setupRest(); // a fresh workout: the startDay() check above replaced it
+  // Accidental tap shield (a): cross the real switch, poll active screen, click exact centers of new screen buttons while shield is up, wait 800ms for self-removal, then click Log for real
+  await page.evaluate(() => {
+    ST.exi = 0;
+    ST.sd[0].sets[1].done = false;
+    ST.sd[0].exFeel = undefined;
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen();
+    ST.restEnd = Date.now() + 400;
+    window.__sw = 0;
+    const iv = setInterval(() => { if (!gid('s-rest').classList.contains('active')) { window.__sw = Date.now(); clearInterval(iv); } }, 5);
+  });
+  const targets = await page.evaluate(() => ['ps-btn-left', 'ps-btn-turn', 'ps-btn-right', 'ps-btn-drop', 'ps-canvas'].map((id) => {
+    const r = gid(id).getBoundingClientRect();
+    return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+  }));
+  let switchedAt = 0, ti = 0;
+  const startTap = Date.now();
+  while (Date.now() - startTap < 5000) {
+    const since = await page.evaluate(() => (window.__sw ? Date.now() - window.__sw : -1)); // the shield lasts 700 ms: stop well inside it
+    if (since >= 0 && !switchedAt) switchedAt = Date.now();
+    if (since >= 500) break;
+    if (switchedAt) {
+      const btnPoints = await page.evaluate(() => {
+        const pts = [];
+        document.querySelectorAll('.screen.active .log, .screen.active .feel-btn, .screen.active #wo-next-btn').forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) pts.push([Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]);
+        });
+        return pts;
+      });
+      for (const [bx, by] of btnPoints) await page.mouse.click(bx, by);
+    } else {
+      const [x, y] = targets[ti++ % targets.length];
+      await page.mouse.click(x, y);
+    }
+    await page.waitForTimeout(40);
+  }
+  const tapAfterEnd = await page.evaluate(() => ({ switched: document.querySelector('.screen.active')?.id === 's-wo', set1Done: ST.sd[0].sets[1].done, exFeel: ST.sd[0].exFeel, exi: ST.exi }));
+  check(`${tag} Plate Stack: accidental taps at rest end do not log or switch`, tapAfterEnd.switched && !tapAfterEnd.set1Done && tapAfterEnd.exFeel === undefined && tapAfterEnd.exi === 0, tapAfterEnd);
+
+  // Do not call psRemoveShield() before proving it removed itself
+  await page.waitForTimeout(800);
+  const shieldGone = await page.evaluate(() => !PS.shieldOn);
+  check(`${tag} Plate Stack: shield removes itself automatically`, shieldGone);
+  await page.locator('#s-wo .log').nth(1).click();
+  const logWorked = await page.evaluate(() => ST.sd[0].sets[1].done);
+  check(`${tag} Plate Stack: normal click on Log works after shield clears`, logWorked);
+
+  // (b) Touch/pointer version: pointerdown before switch, pointerup after switch -> no click, gestures still work in next rest
+  await page.evaluate(() => {
+    ST.exi = 0; ST.sd[0].sets[1].done = false;
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen(); psStartFromReady();
+  });
+  const touchRes = await page.evaluate(() => {
+    const cv = gid('ps-canvas'), btn = gid('ps-btn-left');
+    cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, clientX: 50, clientY: 50, bubbles: true }));
+    btn.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 12, clientX: 20, clientY: 20, bubbles: true }));
+    endRest();
+    const shieldUp = PS.shieldOn;
+    const ptrCleared = PS.ptrId === null;
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, clientX: 50, clientY: 50, bubbles: true }));
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 12, clientX: 20, clientY: 20, bubbles: true }));
+    const notLogged = !ST.sd[0].sets[1].done;
+    psRemoveShield();
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen(); psStartFromReady();
+    PS.g.cur = 0; PS.g.rot = 0; PS.g.x = 2; PS.g.y = 4;
+    cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 21, clientX: 60, clientY: 60, bubbles: true }));
+    cv.dispatchEvent(new PointerEvent('pointerup', { pointerId: 21, clientX: 60, clientY: 60, bubbles: true }));
+    return { shieldUp, ptrCleared, notLogged, turned: PS.g.rot === 1 };
+  });
+  check(`${tag} Plate Stack: pointer across switch swallows click and keeps next-rest gestures working`, touchRes.shieldUp && touchRes.ptrCleared && touchRes.notLogged && touchRes.turned, touchRes);
+
+  // Accidental tap shield: Skip pressed with mouse while open
+  await page.evaluate(() => {
+    ST.exi = 0; ST.sd[0].sets[1].done = false;
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen();
+  });
+  const skipBox = await page.locator('#ps-hdr .bp').boundingBox();
+  await page.mouse.click(skipBox.x + skipBox.width / 2, skipBox.y + skipBox.height / 2);
+  const shieldOnSkip = await page.evaluate(() => PS.shieldOn);
+  check(`${tag} Plate Stack: shield activates when Skip is pressed while game open`, shieldOnSkip);
+  await page.evaluate(() => { psRemoveShield(); });
+
+  // No shield when game was NOT open
+  const noShield = await page.evaluate(() => {
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psClose();
+    skip();
+    return PS.shieldOn;
+  });
+  check(`${tag} Plate Stack: no shield when game was not open`, !noShield);
+
+  // (c) Last set: rate first, let game open, then end rest -> shield activates and advances
+  const lastSetRated = await page.evaluate(() => {
+    ST.exi = 0; ST.restRated = false; ST.sd[0].exFeel = undefined; ST.sd[0].sets.forEach((x) => { x.done = true; });
+    PS.auto = true;
+    startRest(ST.sd[0].ex, 1, ST.sd[0].sets[1], null, null);
+    const blockedBefore = psIsOpen();
+    restRate('good');
+    const openedAfterRate = psIsOpen();
+    endRest();
+    const shieldOn = PS.shieldOn;
+    const screen = document.querySelector('.screen.active').id;
+    psRemoveShield();
+    return { blockedBefore, openedAfterRate, shieldOn, screen };
+  });
+  check(`${tag} Plate Stack: last set rated first opens game then raises shield on rest end`, !lastSetRated.blockedBefore && lastSetRated.openedAfterRate && lastSetRated.shieldOn && lastSetRated.screen === 's-wo', lastSetRated);
+
+  // (c) Last set never rated -> game not open, no shield, askExFeel appears as before
+  const lastSetUnrated = await page.evaluate(() => {
+    ST.exi = 0; ST.restRated = false; ST.sd[0].exFeel = undefined; ST.sd[0].sets.forEach((x) => { x.done = true; });
+    PS.auto = true;
+    startRest(ST.sd[0].ex, 1, ST.sd[0].sets[1], null, null);
+    const opened = psIsOpen();
+    endRest();
+    return { opened, shieldOn: PS.shieldOn, screen: document.querySelector('.screen.active').id };
+  });
+  check(`${tag} Plate Stack: unrated last set keeps game closed with no shield and shows askExFeel`, !lastSetUnrated.opened && !lastSetUnrated.shieldOn && lastSetUnrated.screen === 's-exfeel', lastSetUnrated);
+
+  // (e) getContext returning null during startRest still saves gp_wip and runs timer
+  const nullCtxRes = await page.evaluate(() => {
+    const origCtx = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = () => null;
+    try {
+      PS.auto = true;
+      localStorage.removeItem('gp_wip');
+      startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+      const wipSaved = !!localStorage.getItem('gp_wip');
+      const timerRunning = !!ST.rt;
+      const open = psIsOpen();
+      const alertHidden = !gid('save-alert') || gid('save-alert').style.display !== 'flex';
+      return { wipSaved, timerRunning, open, alertHidden };
+    } finally {
+      HTMLCanvasElement.prototype.getContext = origCtx;
+    }
+  });
+  check(`${tag} Plate Stack: null canvas context closes panel silently without breaking save or timer`, nullCtxRes.wipSaved && nullCtxRes.timerRunning && !nullCtxRes.open && nullCtxRes.alertHidden, nullCtxRes);
+
+  // (e) Quota failure on gp_wip with ps_game present removes ps_game and succeeds on retry
+  const quotaRes = await page.evaluate(() => {
+    PS.loaded = true; PS.disposed = false;
+    localStorage.setItem('ps_game', JSON.stringify({ v: 1 }));
+    const origSet = Storage.prototype.setItem;
+    let thrownOnce = false;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'gp_wip' && !thrownOnce) { thrownOnce = true; throw new DOMException('Quota exceeded', 'QuotaExceededError'); }
+      return origSet.call(this, k, v);
+    };
+    try {
+      saveInProgress();
+      return {
+        wipSaved: !!localStorage.getItem('gp_wip'),
+        psRemoved: localStorage.getItem('ps_game') === null,
+        disposed: PS.disposed,
+        alertHidden: !gid('save-alert') || gid('save-alert').style.display !== 'flex'
+      };
+    } finally {
+      Storage.prototype.setItem = origSet;
+      PS.disposed = false;
+    }
+  });
+  check(`${tag} Plate Stack: quota failure on gp_wip removes ps_game and retries once`, quotaRes.wipSaved && quotaRes.psRemoved && quotaRes.disposed && quotaRes.alertHidden, quotaRes);
+
+  // (e) Space on Skip rest skips instead of dropping
+  await page.evaluate(() => {
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen(); psStartFromReady();
+  });
+  await page.locator('#ps-hdr .bp').focus();
+  await page.keyboard.press(' ');
+  const spaceSkip = await page.evaluate(() => {
+    const scr = document.querySelector('.screen.active')?.id;
+    psRemoveShield();
+    return scr;
+  });
+  check(`${tag} Plate Stack: Space on Skip rest skips rest`, spaceSkip === 's-wo', spaceSkip);
+
+  // (e) Tab away freezes & saves falling piece position; tab back reopens same board in ready state
+  const navRes = await page.evaluate(() => {
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen(); psStartFromReady();
+    PS.g.x = 1; PS.g.y = 5;
+    bnav('cal');
+    const afterLeave = { open: psIsOpen(), mode: PS.mode, savedY: JSON.parse(localStorage.getItem('ps_game') || '{}').g?.y };
+    bnav('wk');
+    const afterReturn = { open: psIsOpen(), mode: PS.mode, x: PS.g.x, y: PS.g.y };
+    return { afterLeave, afterReturn };
+  });
+  check(`${tag} Plate Stack: tab away freezes and saves falling piece, tab back reopens ready`, !navRes.afterLeave.open && navRes.afterLeave.mode === 'ready' && navRes.afterLeave.savedY === 5 && navRes.afterReturn.open && navRes.afterReturn.mode === 'ready' && navRes.afterReturn.x === 1 && navRes.afterReturn.y === 5, navRes);
+
+  // (e) Overnight in memory gives an empty board
+  const overnightRes = await page.evaluate(() => {
+    PS.g.board[15][0] = 2; PS.g.rows = 4;
+    PS.dk = '2026-12-27'; PS.lastTs = Date.UTC(2026, 11, 27, 20, 0, 0);
+    psCheckDay(Date.UTC(2026, 11, 28, 8, 0, 0), '2026-12-28');
+    return { rows: PS.g.rows, cell: PS.g.board[15][0], best: PS.best };
+  });
+  check(`${tag} Plate Stack: overnight in memory resets to empty board`, overnightRes.rows === 0 && overnightRes.cell === 0 && overnightRes.best === 0, overnightRes);
+
+  // VoiceOver canvas aria-label updates on action
+  const voRes = await page.evaluate(() => {
+    startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+    psOpen(); psStartFromReady();
+    PS.g.cur = 0; PS.g.rot = 0; PS.g.x = 2; PS.g.y = 4;
+    psDoMove(1);
+    const l1 = gid('ps-canvas').getAttribute('aria-label') || '';
+    psDoTurn();
+    const l2 = gid('ps-canvas').getAttribute('aria-label') || '';
+    return { l1, l2 };
+  });
+  check(`${tag} Plate Stack: canvas aria-label updates on move and turn`, voRes.l1.length > 0 && voRes.l2.length > 0 && voRes.l1 !== voRes.l2, voRes);
+
+  // Stale tab disables game saves
+  const staleRes = await page.evaluate(() => {
+    PS.disposed = false;
+    showStale();
+    const disposed = PS.disposed;
+    modalClose('stale-tab', true);
+    const el = gid('stale-tab'); if (el) el.style.display = 'none';
+    PS.disposed = false;
+    return disposed;
+  });
+  check(`${tag} Plate Stack: stale tab stops game saves`, staleRes);
+
+  check(`${tag} Plate Stack: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await sheetTests(engine, tag);
   await chartFailTests(engine, tag);
@@ -408,6 +784,7 @@ for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await homeTests(engine, tag);
   await tapTargetTests(engine, tag);
   await miscTests(engine, tag);
+  await gameTests(engine, tag);
   for (const lang of ['ja', 'ko']) await langTests(engine, tag, lang);
 }
 server.close();

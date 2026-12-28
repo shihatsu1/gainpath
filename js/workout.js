@@ -13,6 +13,7 @@ function newWorkoutItem(ex){
   return item;
 }
 function startDay(k,exList){
+  try{if(typeof psOnStartDay==='function')psOnStartDay();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
   ST.day=k;ST.exi=0;
   ST.deload=deloadOn();
@@ -403,7 +404,7 @@ function renderRestFeel(P){
   gid('r-feel-q').textContent=sel!=null?t('wk_rated'):t('wk_last_set_q').replace('{name}',item.ex.name);
   gid('r-feel-btns').innerHTML=FEEL_OPTS.map(o=>'<button class="feel-btn" style="margin-bottom:0'+(sel===o.k?';border-color:var(--accent);background:var(--tint-green-1)':'')+'" onclick="restRate(\''+o.k+'\')"><span class="feel-icon">'+o.icon+'</span><div><div style="font-size:13px;font-weight:600;color:'+o.color+'">'+o.label+'</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">'+o.sub+'</div></div></button>').join('');
 }
-function restRate(feel){const P=ST.exi;if(!ST.sd[P])return;ST.sd[P].exFeel=feel;ST.restRated=true;renderRestFeel(P);saveInProgress();}
+function restRate(feel){const P=ST.exi;if(!ST.sd[P])return;ST.sd[P].exFeel=feel;ST.restRated=true;renderRestFeel(P);saveInProgress();try{if(typeof psOnRestRated==='function')psOnRestRated();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
 // The "next" card and tip on the rest screen, from the saved rest state. Also
 // used when a workout is resumed, so gp_wip never has to hold ready-made HTML.
 function renderRestNext(ex,info){
@@ -443,10 +444,11 @@ function startRest(ex,si,done,next,ssReturn){
   ST.rs=done.t==='w'?Math.round(CFG.prefRest*0.67):CFG.prefRest;ST.restTotal=ST.rs;updT();
   ST.restEnd=Date.now()+ST.rs*1000;ST.restInfo={si,done,next,isLastSet,ssReturn:ssReturn!=null?ssReturn:null};
   renderRestNext(ex,ST.restInfo);
-  ss('rest');ensureAudio();armRestAudioKick();startRestCountdown();
+  ss('rest',true);ensureAudio();armRestAudioKick();startRestCountdown();
   saveInProgress();
+  try{if(typeof psOnRestStart==='function')psOnRestStart();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
 }
-function updT(){const el=gid('t-dsp');if(el)el.textContent=ST.rs;const c=gid('t-cir');if(!c)return;const pct=ST.restTotal>0?Math.max(0,Math.min(100,Math.round(ST.rs/ST.restTotal*100))):0;c.style.setProperty('--ring-pct',pct+'%');c.style.setProperty('--ring-color',ST.rs<=10?'var(--accent)':'var(--brand-amber)');}
+function updT(){const el=gid('t-dsp');if(el)el.textContent=ST.rs;try{if(typeof psOnRestTick==='function')psOnRestTick();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}const c=gid('t-cir');if(!c)return;const pct=ST.restTotal>0?Math.max(0,Math.min(100,Math.round(ST.rs/ST.restTotal*100))):0;c.style.setProperty('--ring-pct',pct+'%');c.style.setProperty('--ring-color',ST.rs<=10?'var(--accent)':'var(--brand-amber)');}
 function adj(d){ST.restEnd=(ST.restEnd||Date.now())+d*1000;ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));ST.restTotal=Math.max(ST.rs,(ST.restTotal||ST.rs)+d);updT();saveInProgress();}
 function skip(){clearInterval(ST.rt);endRest();}
 function prevEx(){if(ST.exi>0){ST.exi--;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();}}
@@ -481,7 +483,7 @@ function submitFeel(feel){
   if(!hasCid(rec.cid))ST.history.push(historyRecord(rec));
   recomputePRs();recomputeBadges();
   if(saveData()){completeDeload(rec);clearInProgress();}
-  else{try{localStorage.setItem('gp_done',JSON.stringify(rec));}catch(e){}}
+  else{try{gpSetItem('gp_done',JSON.stringify(rec));}catch(e){}}
   ST.day=null;
   // Diff the derived badge set around the push — whatever appeared is what this
   // session earned. Backfill can't leak in here: that happens once, in load().

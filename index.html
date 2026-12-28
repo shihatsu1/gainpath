@@ -224,6 +224,39 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .tc{width:150px;height:150px;border-radius:50%;padding:6px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;box-shadow:var(--shadow-md);background:conic-gradient(var(--ring-color,var(--brand-amber)) var(--ring-pct,100%),var(--bg2) 0);transition:background .3s}
 .tc-inner{width:100%;height:100%;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .tn{font-size:42px;font-weight:600;color:var(--txt);letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.ps-play-btn{width:100%;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px;padding:8px 16px;font-size:14px;font-weight:600}
+.ps-play-btn:disabled{opacity:.45;cursor:not-allowed}
+.ps-close-btn{display:none}
+#ps-panel{display:none}
+#s-rest.playing{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+#s-rest.playing .rest-hdr,#s-rest.playing .ps-play-btn,#s-rest.playing #r-feel,#s-rest.playing .rest-tip-h,#s-rest.playing #r-fb,#s-rest.playing #r-nx-h,#s-rest.playing #r-nx{display:none!important}
+#s-rest.playing #ps-hdr{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+#s-rest.playing #t-cir{width:auto;height:44px;min-width:52px;border-radius:8px;padding:2px;margin:0;box-shadow:none;flex-shrink:0}
+#s-rest.playing .tc-inner{border-radius:6px;padding:0 8px}
+#s-rest.playing .tn{font-size:18px;letter-spacing:-0.5px;line-height:1}
+#s-rest.playing .rest-sec-lbl{display:none}
+#s-rest.playing .rest-btns{flex:1;margin:0!important;gap:4px!important;min-width:0}
+#s-rest.playing .rest-btns button{padding:0 8px;min-height:44px;min-width:44px;font-size:12px;border-radius:8px;white-space:nowrap;flex:1}
+#s-rest.playing .rest-btns .bp{flex:1.25}
+#s-rest.playing .ps-close-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:8px;flex-shrink:0;font-size:18px}
+#s-rest.playing #ps-panel{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.ps-tbar{width:100%;height:4px;background:var(--bg2);border-radius:4px;overflow:hidden}
+.ps-tbar-fill{height:100%;width:100%;background:var(--brand-amber);transition:width .25s linear}
+.ps-stage{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid var(--bdr);border-radius:8px;background:#0C1512;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ps-canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ps-overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center;background:rgba(12,21,18,.78);color:var(--txt);-webkit-user-select:none;user-select:none}
+.ps-ov-title{font-family:var(--font-display);font-size:18px;font-weight:800;letter-spacing:.02em;color:var(--accent)}
+.ps-ov-sub{font-family:var(--font-mono);font-size:12px;color:var(--txt)}
+.ps-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:360px;background:var(--bg2);border:1px solid var(--bdr);border-radius:8px;padding:4px 12px}
+.ps-stat{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px}
+.ps-stat-l{font-size:10px;color:var(--txt2);line-height:1.2}
+.ps-stat-v{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums;line-height:1.1}
+#ps-next{display:block;border-radius:4px}
+.ps-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:360px}
+.ps-ctl{min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bdr);border-radius:10px;background:var(--bg2);color:var(--txt);font-size:22px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ps-ctl:active{background:var(--bg3);transform:scale(.97)}
+.ps-ctl-drop{border-color:var(--accent);color:var(--accent)}
+.ps-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .fb{background:var(--tint-amber-1);border-left:3px solid var(--brand-amber);border-radius:0 4px 4px 0;padding:16px;margin:10px 0;font-size:13px;color:var(--txt);line-height:1.7;min-height:54px}
 .pbw{height:4px;background:var(--bg2);border-radius:8px;margin-bottom:16px;overflow:hidden}
 .pb{height:4px;background:var(--accent);border-radius:8px;transition:width .3s}
@@ -1178,27 +1211,63 @@ textarea{resize:vertical;min-height:100px}
 
 <!-- REST -->
 <div id="s-rest" class="screen">
-  <div style="text-align:center;margin-bottom:16px">
+  <div class="rest-hdr" style="text-align:center;margin-bottom:16px">
     <div style="font-size:11px;color:var(--txt2);font-weight:500" data-i18n="rest_label">Rest</div>
     <div style="font-size:17px;font-weight:600;color:var(--txt);margin-top:4px" id="r-en"></div>
     <div style="font-size:13px;color:var(--txt2);margin-top:4px" id="r-sl" aria-live="polite"></div>
   </div>
-  <div class="tc" id="t-cir">
-    <div class="tc-inner">
-      <div class="tn" id="t-dsp">90</div>
-      <div style="font-size:13px;color:var(--txt2)" data-i18n="seconds_label">seconds</div>
+  <div id="ps-hdr">
+    <div class="tc" id="t-cir">
+      <div class="tc-inner">
+        <div class="tn" id="t-dsp">90</div>
+        <div class="rest-sec-lbl" style="font-size:13px;color:var(--txt2)" data-i18n="seconds_label">seconds</div>
+      </div>
     </div>
+    <div class="rest-btns" style="display:flex;justify-content:center;gap:10px;margin-bottom:20px">
+      <button class="bs" onclick="adj(-15)">−15<span data-i18n="unit_s">s</span></button>
+      <button class="bp" style="justify-content:center" onclick="skip()" data-i18n="btn_skip_rest">Skip rest</button>
+      <button class="bs" onclick="adj(15)">+15<span data-i18n="unit_s">s</span></button>
+    </div>
+    <button id="ps-close-btn" class="bs ps-close-btn" onclick="psClose()" aria-label="Close" data-i18n-aria="ps_close"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
-  <div style="display:flex;justify-content:center;gap:10px;margin-bottom:20px">
-    <button class="bs" onclick="adj(-15)">−15<span data-i18n="unit_s">s</span></button>
-    <button class="bp" style="justify-content:center" onclick="skip()" data-i18n="btn_skip_rest">Skip rest</button>
-    <button class="bs" onclick="adj(15)">+15<span data-i18n="unit_s">s</span></button>
+  <button id="ps-play-btn" class="bs ps-play-btn" onclick="psOpen()"><i class="ti ti-player-play" aria-hidden="true"></i><span data-i18n="ps_play_btn">Play while you rest</span></button>
+  <div id="ps-panel">
+    <div class="ps-tbar" aria-hidden="true"><div id="ps-tbar-fill" class="ps-tbar-fill"></div></div>
+    <div class="ps-stage">
+      <canvas id="ps-canvas" role="img" aria-label="Plate Stack game board" data-i18n-aria="ps_canvas_label"></canvas>
+      <div id="ps-overlay" class="ps-overlay">
+        <div id="ps-ov-title" class="ps-ov-title"></div>
+        <div id="ps-ov-sub" class="ps-ov-sub"></div>
+        <button id="ps-ov-btn" class="bp" style="display:none;min-height:44px;min-width:44px;padding:8px 16px;font-size:13px" onclick="psNewGame()" data-i18n="ps_new_game">New game</button>
+      </div>
+    </div>
+    <div id="ps-stats" class="ps-stats">
+      <div class="ps-stat">
+        <span class="ps-stat-l" data-i18n="ps_next">Next</span>
+        <canvas id="ps-next" aria-hidden="true"></canvas>
+      </div>
+      <div class="ps-stat">
+        <span class="ps-stat-l" data-i18n="ps_rows">Rows</span>
+        <span id="ps-rows-v" class="ps-stat-v">0</span>
+      </div>
+      <div class="ps-stat">
+        <span class="ps-stat-l" data-i18n="ps_best_today">Best today</span>
+        <span id="ps-best-v" class="ps-stat-v">0</span>
+      </div>
+    </div>
+    <div id="ps-controls" class="ps-controls">
+      <button id="ps-btn-left" class="ps-ctl" type="button" aria-label="Move left" data-i18n-aria="ps_left"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+      <button id="ps-btn-turn" class="ps-ctl" type="button" onclick="psDoTurn()" aria-label="Turn" data-i18n-aria="ps_turn"><i class="ti ti-rotate-clockwise" aria-hidden="true"></i></button>
+      <button id="ps-btn-right" class="ps-ctl" type="button" aria-label="Move right" data-i18n-aria="ps_right"><i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+      <button id="ps-btn-drop" class="ps-ctl ps-ctl-drop" type="button" onclick="psDoDrop()" aria-label="Drop" data-i18n-aria="ps_drop"><i class="ti ti-arrow-bar-down" aria-hidden="true"></i></button>
+    </div>
+    <div id="ps-live" class="ps-sr" aria-live="polite"></div>
   </div>
   <div id="r-feel" style="display:none;background:var(--bg2);border-radius:10px;padding:16px;margin-bottom:20px">
     <div id="r-feel-q" style="font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:12px"></div>
     <div class="g2" id="r-feel-btns"></div>
   </div>
-  <h2 data-i18n="tip_label">Tip</h2>
+  <h2 class="rest-tip-h" data-i18n="tip_label">Tip</h2>
   <div class="fb" id="r-fb"></div>
   <h2 style="margin-top:16px" id="r-nx-h" data-i18n="next_set_label">Next set</h2>
   <div class="card" id="r-nx" style="font-size:13px;color:var(--txt)"></div>
@@ -1414,6 +1483,7 @@ textarea{resize:vertical;min-height:100px}
 <script src="js/settings.js?v=2.16.0"></script>
 <script src="js/day-edit.js?v=2.16.0"></script>
 <script src="js/workout.js?v=2.16.0"></script>
+<script src="js/game.js?v=2.16.0"></script>
 <script src="js/climb.js?v=2.16.0"></script>
 <script src="js/photos.js?v=2.16.0"></script>
 <script src="js/data-safety.js?v=2.16.0"></script>

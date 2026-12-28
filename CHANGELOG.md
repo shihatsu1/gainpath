@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Plate Stack:** an optional falling-block game on the rest screen, built with round weight plates and eight piece shapes. It never changes the rest timer, keeps its board and daily best across rests (in `ps_game`, outside backups and the mirror), freezes for the last 3 seconds with "Get ready", waits for an unanswered last-set rating, and blocks stray taps for 700 ms when rest ends or is skipped.
+
 ### Changed
 - Swapping an exercise opens its muscle group first, puts similar movements at the top, and highlights exercises you’ve logged before.
 - During a workout, the exercise picture and steps now live behind the “How to do it” button so the set screen scrolls less.

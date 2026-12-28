@@ -45,6 +45,7 @@ const SCREENS = [
   // into them.
   { name: 'wo-organize', setup: () => { clearEditState(); ST.day = null; ST.sd = []; openDayEdit('push'); commitDayEdit(); openMidWorkoutEdit(); } },
   { name: 'wo-cancel', setup: () => { clearEditState(); ST.day = null; ST.sd = []; openDayEdit('push'); commitDayEdit(); openCancelWorkoutSheet(); } },
+  { name: 'plate-stack', setup: () => { clearEditState(); ST.day = null; ST.sd = []; openDayEdit('push'); commitDayEdit(); startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null); psOpen(); } },
 ];
 
 function startServer() {

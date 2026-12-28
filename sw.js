@@ -88,6 +88,7 @@ const SHELL_URLS = [
   './js/settings.js?v=2.16.0',
   './js/day-edit.js?v=2.16.0',
   './js/workout.js?v=2.16.0',
+  './js/game.js?v=2.16.0',
   './js/climb.js?v=2.16.0',
   './js/photos.js?v=2.16.0',
   './js/data-safety.js?v=2.16.0',

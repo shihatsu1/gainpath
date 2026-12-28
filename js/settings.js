@@ -178,6 +178,7 @@ async function resetApp(){
   if(!await idbErase()){say(t('reset_failed'));return;}
   const ph=await photoClear();
   if(!ph.ok){say(t(ph.reason==='blocked'?'reset_blocked':'reset_partial'));return;}
+  try{if(typeof psDisableSave==='function')psDisableSave();}catch(e){}
   localStorage.clear();location.reload();
 }
 

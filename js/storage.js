@@ -46,6 +46,7 @@ function saveFailed(g){
   SAVE_FAILS[g||'data']=true;SAVE_FAILED=true;const el=gid('save-alert');if(!el)return;
   el.innerHTML='<i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:18px;flex-shrink:0"></i><div style="flex:1">'+saveAlertText()+'</div><button class="bp" style="padding:8px 12px;font-size:13px;flex-shrink:0" onclick="exportData()">'+t('save_alert_btn')+'</button>';
   el.style.display='flex';
+  try{if(typeof psPause==='function')psPause();}catch(e){}
 }
 function saveOK(g){
   delete SAVE_FAILS[g||'data'];SAVE_FAILED=Object.keys(SAVE_FAILS).length>0;
@@ -68,7 +69,18 @@ function retryFailed(except){
 const REV_KEYS={gp_cfg:1,gp_h:1,gp_p:1,gp_mw:1,gp_bw:1};
 function curRev(){try{return+localStorage.getItem('rev_gp')||0;}catch(e){return 0;}}
 let MY_REV=curRev();
-function showStale(){const el=gid('stale-tab');if(!el||el.style.display==='block')return;el.style.display='block';modalOpen('stale-tab',null,{escape:false});}
+function gpSetItem(k,v){
+  try{localStorage.setItem(k,v);return;}
+  catch(e){
+    let hasPs=false;
+    try{hasPs=localStorage.getItem('ps_game')!==null;}catch(_){}
+    if(!hasPs)throw e;
+    try{localStorage.removeItem('ps_game');}catch(_){}
+    try{if(typeof psDisableSave==='function')psDisableSave(true);}catch(_){}
+    localStorage.setItem(k,v);
+  }
+}
+function showStale(){try{if(typeof psDisableSave==='function')psDisableSave();}catch(e){}const el=gid('stale-tab');if(!el||el.style.display==='block')return;el.style.display='block';modalOpen('stale-tab',null,{escape:false});}
 window.addEventListener('storage',e=>{if(e.storageArea!==localStorage)return;if(e.key===null||(e.key==='rev_gp'&&(+e.newValue||0)!==MY_REV)||(e.key==='gp_cfg'&&e.newValue===null))showStale();});
 function lsSave(k,v){
   if(LOAD_BAD[k]!==undefined)throw new Error('locked: '+k+' is unreadable');
@@ -76,8 +88,8 @@ function lsSave(k,v){
   if(REV_KEYS[k]&&curRev()!==MY_REV){showStale();throw new Error('stale: another tab saved newer data');}
   // The revision goes first: if it can't be recorded nothing is written, and if the data write then fails
   // the only effect is that other tabs reload once. Never the reverse (data saved, no revision, silent overwrite).
-  if(REV_KEYS[k]){const n=curRev()+1;localStorage.setItem('rev_gp',String(n));MY_REV=n;}
-  localStorage.setItem(k,v);
+  if(REV_KEYS[k]){const n=curRev()+1;gpSetItem('rev_gp',String(n));MY_REV=n;}
+  gpSetItem(k,v);
   idbMirror(k,v);
 }
 function saveCFG(){try{lsSave('gp_cfg',JSON.stringify(CFG));saveOK('cfg');return true;}catch(e){saveFailed(LOAD_BAD.gp_cfg!==undefined?'lock':'cfg');return false;}}
@@ -339,7 +351,7 @@ function restoreInProgress(){
     gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,false);
     ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();
     gid('r-feel').style.display='none';renderRestNext(ex,ST.restInfo);
-    ss('rest');startRestCountdown();
+    ss('rest',true);startRestCountdown();try{if(typeof psOnRestStart==='function')psOnRestStart();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
   }
   else if(scr==='feel'){ss('feel');}
   else if(scr==='dayedit'&&ST.editDay){ss('dayedit');renderDayEdit();}

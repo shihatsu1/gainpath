@@ -2,6 +2,7 @@ version: 1
 bundleID: io.github.shihatsu1.gainpath
 product: GainPath
 infoPath: Info.plist
+entitlementsPath: App.entitlements
 iconPath: Resources/AppIcon.png
 resources:
   - www

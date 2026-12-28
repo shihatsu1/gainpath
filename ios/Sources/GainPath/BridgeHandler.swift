@@ -5,11 +5,12 @@ import WebKit
 /// Handles all JS -> native bridge messages after verifying the main frame and `gainpath://app` origin.
 @MainActor
 final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
-    static let handlerNames = ["gpShare", "gpHaptics", "gpWakeLock", "gpNotify", "gpBackup", "gpReset"]
+    static let handlerNames = ["gpShare", "gpHaptics", "gpWakeLock", "gpNotify", "gpBackup", "gpHealth", "gpReset"]
 
     private weak var presenter: UIViewController?
     private let presentationCoordinator: PresentationCoordinator
     private let backupStore: BackupStore
+    private let healthStore: HealthStore
     private let notifications: NotificationManager
     private var saveGeneration: UInt64 = 0
 
@@ -17,11 +18,13 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         presenter: UIViewController,
         presentationCoordinator: PresentationCoordinator,
         backupStore: BackupStore = BackupStore(),
+        healthStore: HealthStore = HealthStore(),
         notifications: NotificationManager = .shared
     ) {
         self.presenter = presenter
         self.presentationCoordinator = presentationCoordinator
         self.backupStore = backupStore
+        self.healthStore = healthStore
         self.notifications = notifications
         super.init()
     }
@@ -29,6 +32,12 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
     func retryPendingEraseOnLaunch() {
         Task {
             await backupStore.retryPendingEraseIfNeeded()
+        }
+    }
+
+    func flushHealthQueue() {
+        Task {
+            await healthStore.flush()
         }
     }
 
@@ -58,6 +67,8 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
             handleNotify(body: body, replyHandler: replyHandler)
         case "gpBackup":
             handleBackup(body: body, replyHandler: replyHandler)
+        case "gpHealth":
+            handleHealth(body: body, replyHandler: replyHandler)
         case "gpReset":
             handleReset(replyHandler: replyHandler)
         default:
@@ -303,6 +314,65 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
     }
 
+    // MARK: - Apple Health (write-only)
+
+    private func handleHealth(
+        body: [String: Any],
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        let action = body["action"] as? String ?? ""
+        let store = healthStore
+        if action == "status" {
+            Task { @MainActor in
+                let st = await store.status()
+                let reply: [String: Any] = [
+                    "status": st.status,
+                    "pending": st.pending,
+                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                ]
+                replyHandler(reply, nil)
+            }
+        } else if action == "request" {
+            Task { @MainActor in
+                let st = await store.requestAuthorization()
+                let reply: [String: Any] = [
+                    "status": st.status,
+                    "pending": st.pending,
+                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                ]
+                replyHandler(reply, nil)
+            }
+        } else if action == "save" {
+            guard let cid = (body["cid"] as? NSNumber)?.doubleValue,
+                  let start = (body["start"] as? NSNumber)?.doubleValue,
+                  let end = (body["end"] as? NSNumber)?.doubleValue else {
+                replyHandler(["ok": false, "reason": "invalid"], nil)
+                return
+            }
+            Task { @MainActor in
+                let res = await store.enqueue(cid: cid, start: start, end: end)
+                let reply: [String: Any] = [
+                    "ok": res.ok,
+                    "reason": res.reason.map { $0 as Any } ?? NSNull()
+                ]
+                replyHandler(reply, nil)
+            }
+        } else if action == "disable" {
+            Task { @MainActor in
+                let st = await store.disable()
+                let reply: [String: Any] = [
+                    "ok": true,
+                    "status": st.status,
+                    "pending": st.pending,
+                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                ]
+                replyHandler(reply, nil)
+            }
+        } else {
+            replyHandler(["ok": false, "reason": "unknownAction"], nil)
+        }
+    }
+
     // MARK: - Reset
 
     private func handleReset(
@@ -313,12 +383,15 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         notifications.cancelAll()
         UIApplication.shared.isIdleTimerDisabled = false
         let store = backupStore
+        let health = healthStore
         Task { @MainActor in
-            let result = await store.eraseAll(minGeneration: resetGen)
-            if result.ok {
+            let backupResult = await store.eraseAll(minGeneration: resetGen)
+            let healthResult = await health.eraseAll()
+            if backupResult.ok && healthResult.ok {
                 replyHandler(["ok": true], nil)
             } else {
-                replyHandler(["ok": false, "error": result.error ?? "Erase failed"], nil)
+                let msg = backupResult.error ?? healthResult.error ?? "Erase failed"
+                replyHandler(["ok": false, "error": msg], nil)
             }
         }
     }

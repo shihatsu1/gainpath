@@ -132,6 +132,7 @@ function settlePendingDone(){
       if(!saveData()){if(added)ST.history=ST.history.filter(h=>h!==rec);recomputePRs();recomputeBadges();return false;}
       completeDeload(done);
       try{localStorage.removeItem('gp_done');}catch(e){}
+      healthSaveWorkout(done);
     }
     const pid=wip&&wip.pendingRec?wip.pendingRec.cid:null;
     if(pid!=null&&hasCid(pid))clearInProgress();

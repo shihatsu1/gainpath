@@ -157,6 +157,7 @@ function ss(id,noPs){
   // Train tab that survived relaunches because gp_wip kept sending boot back
   // down the restore path. refreshHome() never calls ss(), so this can't recurse.
   if(id==='home')refreshHome();
+  if(id==='setwatch'&&isNative()&&typeof renderHealthSettings==='function')renderHealthSettings();
   if(!noPs){try{if(typeof psOnNav==='function')psOnNav(id);}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
 }
 let _actx=null;
@@ -184,6 +185,7 @@ function finalRestAlert(missed){beep(1320,.28);setTimeout(()=>beep(1320,.28),350
 // reconcile below passes missed=true so the notification still fires even
 // though document.hidden has already flipped back to false by then.
 function notifyRestDone(missed){
+  if(isNative())return;
   if(!missed&&!document.hidden)return;
   if(!('Notification' in window)||Notification.permission!=='granted')return;
   if(!navigator.serviceWorker)return;

@@ -21,6 +21,16 @@
     }
   }
 
+  try {
+    Object.defineProperty(window, 'gpHealthPost', {
+      value: function (payload) {
+        return post('gpHealth', payload);
+      },
+      configurable: true,
+      enumerable: false
+    });
+  } catch (e) {}
+
   function safeGet(fn, fallback) {
     try { return fn(); } catch (e) { return fallback; }
   }

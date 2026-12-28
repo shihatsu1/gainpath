@@ -21,7 +21,7 @@ function startDay(k,exList){
   ST.mwQueue=[...new Set(exWithWU.filter(ex=>ex.machine&&ST.mw[mwKey(ex.name)]===undefined).map(ex=>mwKey(ex.name)))];
   ST.feelQueue=[];ST.feelTarget=null;ST.ssGroupEnd=null;ST.restRated=false;ST.noteEditIdx=null;
   ST.es=0;ST.t0=Date.now();ST.paused=false;startEtInterval();updWoPauseBtn();
-  if(CFG.restSound&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}
+  if(!isNative()&&CFG.restSound&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}
   gid('wo-tit').textContent=getDayName(k);
   woBanner();
   requestWakeLock();
@@ -482,7 +482,7 @@ function submitFeel(feel){
   // kept; settlePendingDone() saves it as soon as storage works again.
   if(!hasCid(rec.cid))ST.history.push(historyRecord(rec));
   recomputePRs();recomputeBadges();
-  if(saveData()){completeDeload(rec);clearInProgress();}
+  if(saveData()){completeDeload(rec);clearInProgress();healthSaveWorkout(rec);}
   else{try{gpSetItem('gp_done',JSON.stringify(rec));}catch(e){}}
   ST.day=null;
   // Diff the derived badge set around the push — whatever appeared is what this

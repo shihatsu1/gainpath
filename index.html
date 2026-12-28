@@ -902,7 +902,17 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <button class="bg" onclick="closeSettingsSection()" aria-label="Back" data-i18n-aria="aria_back"><i class="ti ti-arrow-left" style="font-size:20px" aria-hidden="true"></i></button>
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="menu_watch">Apple Watch sync</div>
   </div>
-  <div class="card">
+  <div class="card" id="hs-native-card" style="display:none">
+    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_intro">Each finished workout is saved as Traditional Strength Training with its start and end times. GainPath reads nothing from Health and adds no calories.</div>
+    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_edit_note">Editing or deleting a workout here doesn't change it in Health.</div>
+    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_watch_note">If you also start a workout on your Apple Watch, Health will show both.</div>
+    <div class="toggle-row">
+      <div><div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="health_save_label">Save workouts to Apple Health</div></div>
+      <button class="toggle" id="stog-health" onclick="setSettingHealthSave()"></button>
+    </div>
+    <div id="hs-native-status" role="status" aria-live="polite" style="display:none;font-size:13px;color:var(--tint-amber-text);background:var(--tint-amber-1);border-radius:10px;padding:12px;margin-top:12px;line-height:1.5"></div>
+  </div>
+  <div class="card" id="hs-web-card">
     <div style="font-size:13px;color:var(--txt2);margin-bottom:10px" data-i18n="watch_intro">GainPath is a web app and can't write to Health directly — but it can trigger a Shortcut you build once, which starts/ends a "Traditional Strength Training" workout on your Watch automatically, so you never touch the Watch by hand. Calories still come from the Watch's own sensors.</div>
     <div style="font-size:13px;color:var(--tint-amber-text);background:var(--tint-amber-1);border-radius:10px;padding:10px 12px;margin-bottom:10px;line-height:1.5"><strong data-i18n="watch_issue_title">Known issue on iOS 27:</strong> <span data-i18n="watch_issue_body">Apple tightened when the "Start Workout"/"End Workout" actions are allowed to run, and shortcuts triggered this way (rather than opened manually) can now fail silently or show "This action could not be run with the current user interface." We don't have a confirmed fix yet — if you hit this, please use the</span> <a href="#" onclick="closeSettingsSection();ss('feedback');return false;" style="color:var(--accent);font-weight:600" data-i18n="link_feedback_form">feedback form</a> <span data-i18n="watch_issue_tail">to tell us what you're seeing.</span></div>
     <div class="toggle-row">

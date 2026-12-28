@@ -27,6 +27,7 @@ final class GainPathWebViewController: UIViewController {
     private var errorOverlay: UIView?
     private var userContentController: WKUserContentController?
     nonisolated(unsafe) private var keyboardObserver: NSObjectProtocol?
+    nonisolated(unsafe) private var activeObserver: NSObjectProtocol?
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -53,6 +54,7 @@ final class GainPathWebViewController: UIViewController {
             presentationCoordinator: presentationCoordinator
         )
         bridgeHandler.retryPendingEraseOnLaunch()
+        bridgeHandler.flushHealthQueue()
 
         let weakProxy = WeakScriptMessageHandler(delegate: bridgeHandler)
         for name in BridgeHandler.handlerNames {
@@ -111,6 +113,16 @@ final class GainPathWebViewController: UIViewController {
             }
         }
 
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.bridgeHandler?.flushHealthQueue()
+            }
+        }
+
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: GainPathWebViewController, _) in
             self.pushTextScale()
         }
@@ -127,6 +139,9 @@ final class GainPathWebViewController: UIViewController {
 
     deinit {
         if let observer = keyboardObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = activeObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }

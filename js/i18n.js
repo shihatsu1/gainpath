@@ -795,7 +795,7 @@ en:{
 "wo_jump_back_btn": "Go back",
 "your_custom_ex_title": "Your custom exercises",
 "your_email_label": "Your email",
-"priv_local_b_native": "Workouts, weights, body weight, notes and progress photos are stored only in this app on your iPhone. GainPath itself uploads nothing, but your iPhone's own iCloud or computer backup can include this data. Automatic backup files are saved in the GainPath folder in Files, and deleting the app deletes all app data. Backups do not include progress photos.",
+"priv_local_b_native": "Workouts, weights, body weight, notes and progress photos are stored in this app on your iPhone. GainPath itself uploads nothing, but your iPhone's own iCloud or computer backup can include this data. If you turn on Apple Health saving, finished workouts are also saved to Apple Health with their type, start time and end time. Automatic backup files are saved in the GainPath folder in Files, and deleting the app deletes all app data. Backups do not include progress photos.",
 "priv_counts_b_native": "The iPhone app sends no anonymous usage counts.",
 "priv_choice_b_native": "Send feedback emails only the feedback type, subject, message and optional reply address through EmailJS.",
 "priv_gpc_note_native": "Anonymous usage counts are off in the iPhone app.",
@@ -824,7 +824,19 @@ en:{
 "btn_close": "Close",
 "rest_notif_prompt_text": "Allow notifications to get an alert when your rest timer finishes while the app is in the background?",
 "rest_notif_allow": "Allow",
-"rest_notif_not_now": "Not now"
+"rest_notif_not_now": "Not now",
+"menu_watch_native": "Apple Health",
+"menu_watch_sub_native": "Save finished workouts to Health",
+"tut12_body_native": "Settings is where you tell GainPath which plates/dumbbells you have, save workouts to Apple Health and send feedback. No account needed, ever.",
+"img_unavailable_offline_native": "Picture unavailable.",
+"health_save_label": "Save workouts to Apple Health",
+"health_intro": "Each finished workout is saved as Traditional Strength Training with its start and end times. GainPath reads nothing from Health and adds no calories.",
+"health_edit_note": "Editing or deleting a workout here doesn't change it in Health.",
+"health_watch_note": "If you also start a workout on your Apple Watch, Health will show both.",
+"health_status_unavailable": "Apple Health is not available on this device.",
+"health_status_denied": "Access to Apple Health is off. Turn it on in the Health app, under your profile, Apps.",
+"health_status_pending": "{n} workout(s) waiting to be saved to Apple Health.",
+"health_status_too_long": "Your last workout was not saved to Apple Health because it ran over 12 hours."
 },
 ja:{
 "add_custom_ex_title": "カスタム種目を追加",
@@ -1612,7 +1624,7 @@ ja:{
 "wo_jump_back_btn": "戻る",
 "your_custom_ex_title": "あなたのカスタム種目",
 "your_email_label": "メールアドレス",
-"priv_local_b_native": "ワークアウト、重量、体重、メモ、プログレス写真は、このiPhoneのアプリ内にのみ保存されます。GainPath自体はデータをアップロードしませんが、iPhoneのiCloudまたはコンピュータのバックアップに含まれる場合があります。自動バックアップは「ファイル」アプリのGainPathフォルダに保存され、アプリを削除するとすべてのアプリデータが削除されます。バックアップに写真は含まれません。",
+"priv_local_b_native": "ワークアウト、重量、体重、メモ、プログレス写真は、このiPhoneのアプリ内に保存されます。GainPath自体はデータをアップロードしませんが、iPhoneのiCloudまたはコンピュータのバックアップに含まれる場合があります。Appleヘルスケアへの保存をオンにすると、完了したワークアウトは種類・開始時刻・終了時刻がAppleヘルスケアにも保存されます。自動バックアップは「ファイル」アプリのGainPathフォルダに保存され、アプリを削除するとすべてのアプリデータが削除されます。バックアップに写真は含まれません。",
 "priv_counts_b_native": "iPhoneアプリは匿名の利用回数カウントを送信しません。",
 "priv_choice_b_native": "「フィードバックを送信」は、種別・件名・本文と、入力した場合のみ返信先メールアドレスをEmailJS経由でメール送信します。",
 "priv_gpc_note_native": "iPhoneアプリでは匿名利用カウントは無効です。",
@@ -1641,7 +1653,19 @@ ja:{
 "btn_close": "閉じる",
 "rest_notif_prompt_text": "アプリがバックグラウンドにあるときに休憩タイマー終了の通知を受け取るため、通知を許可しますか？",
 "rest_notif_allow": "許可する",
-"rest_notif_not_now": "今はしない"
+"rest_notif_not_now": "今はしない",
+"menu_watch_native": "Appleヘルスケア",
+"menu_watch_sub_native": "完了したワークアウトをヘルスケアに保存",
+"tut12_body_native": "設定では持っているプレートやダンベルの登録、Appleヘルスケアへのワークアウト保存、フィードバック送信ができます。アカウントは一切不要です。",
+"img_unavailable_offline_native": "画像を表示できません。",
+"health_save_label": "Appleヘルスケアにワークアウトを保存",
+"health_intro": "完了したワークアウトは「伝統的な筋力トレーニング」として開始時刻と終了時刻とともに保存されます。GainPathはヘルスケアからデータを読み取らず、消費カロリーも追加しません。",
+"health_edit_note": "ここでワークアウトを編集または削除しても、ヘルスケア内の記録は変更されません。",
+"health_watch_note": "Apple Watchでもワークアウトを開始すると、ヘルスケアには両方が表示されます。",
+"health_status_unavailable": "この端末ではAppleヘルスケアを利用できません。",
+"health_status_denied": "Appleヘルスケアへのアクセスがオフになっています。ヘルスケアアプリのプロフィール内の「App」からオンにしてください。",
+"health_status_pending": "{n}件のワークアウトがAppleヘルスケアへの保存待ちです。",
+"health_status_too_long": "前回のワークアウトは12時間を超えていたため、Appleヘルスケアに保存されませんでした。"
 },
 ko:{
 "add_custom_ex_title": "커스텀 운동 추가",
@@ -2429,7 +2453,7 @@ ko:{
 "wo_jump_back_btn": "돌아가기",
 "your_custom_ex_title": "내 커스텀 운동",
 "your_email_label": "이메일",
-"priv_local_b_native": "운동, 무게, 체중, 메모, 진행 사진은 이 iPhone의 앱 안에만 저장됩니다. GainPath 자체는 아무것도 업로드하지 않지만, iPhone의 iCloud 또는 컴퓨터 백업에 이 데이터가 포함될 수 있습니다. 자동 백업 파일은 파일 앱의 GainPath 폴더에 저장되며, 앱을 삭제하면 모든 앱 데이터가 삭제됩니다. 사진은 백업에 포함되지 않습니다.",
+"priv_local_b_native": "운동, 무게, 체중, 메모, 진행 사진은 이 iPhone의 앱 안에 저장됩니다. GainPath 자체는 아무것도 업로드하지 않지만, iPhone의 iCloud 또는 컴퓨터 백업에 이 데이터가 포함될 수 있습니다. Apple 건강 저장을 켜면 완료된 운동은 종류, 시작 시간, 종료 시간이 Apple 건강에도 저장됩니다. 자동 백업 파일은 파일 앱의 GainPath 폴더에 저장되며, 앱을 삭제하면 모든 앱 데이터가 삭제됩니다. 사진은 백업에 포함되지 않습니다.",
 "priv_counts_b_native": "iPhone 앱은 익명 사용 횟수를 보내지 않습니다.",
 "priv_choice_b_native": "'피드백 보내기'는 유형, 제목, 내용과 입력한 경우에만 회신 이메일 주소를 EmailJS를 통해 이메일로 보냅니다.",
 "priv_gpc_note_native": "iPhone 앱에서는 익명 사용 횟수가 꺼져 있습니다.",
@@ -2458,7 +2482,19 @@ ko:{
 "btn_close": "닫기",
 "rest_notif_prompt_text": "앱이 백그라운드에 있을 때 휴식 타이머가 끝나면 알림을 받을 수 있도록 알림을 허용할까요?",
 "rest_notif_allow": "허용",
-"rest_notif_not_now": "나중에"
+"rest_notif_not_now": "나중에",
+"menu_watch_native": "Apple 건강",
+"menu_watch_sub_native": "완료한 운동을 건강 앱에 저장",
+"tut12_body_native": "설정에서 보유한 플레이트/덤벨 등록, Apple 건강에 운동 저장, 피드백 보내기가 가능합니다. 계정은 절대 필요하지 않습니다.",
+"img_unavailable_offline_native": "사진을 표시할 수 없습니다.",
+"health_save_label": "Apple 건강에 운동 저장",
+"health_intro": "완료한 운동은 전통적 근력 운동으로 시작 및 종료 시간과 함께 저장됩니다. GainPath는 건강 데이터를 읽지 않으며 칼로리를 추가하지 않습니다.",
+"health_edit_note": "여기에서 운동을 수정하거나 삭제해도 건강 앱의 기록은 바뀌지 않습니다.",
+"health_watch_note": "Apple Watch에서도 운동을 시작하면 건강 앱에 두 기록이 모두 표시됩니다.",
+"health_status_unavailable": "이 기기에서는 Apple 건강을 사용할 수 없습니다.",
+"health_status_denied": "Apple 건강 접근이 꺼져 있습니다. 건강 앱의 프로필에서 앱 메뉴를 열어 켜 주세요.",
+"health_status_pending": "{n}개의 운동이 Apple 건강에 저장 대기 중입니다.",
+"health_status_too_long": "마지막 운동이 12시간을 초과해 Apple 건강에 저장되지 않았습니다."
 }
 };
 const NATIVE_KEYS={
@@ -2470,7 +2506,11 @@ const NATIVE_KEYS={
   ph_unavail:'ph_unavail_native',
   stale_title:'stale_title_native',
   stale_body:'stale_body_native',
-  reset_blocked:'reset_blocked_native'
+  reset_blocked:'reset_blocked_native',
+  menu_watch:'menu_watch_native',
+  menu_watch_sub:'menu_watch_sub_native',
+  tut12_body:'tut12_body_native',
+  img_unavailable_offline:'img_unavailable_offline_native'
 };
 function t(key){
   if(typeof isNative==='function'&&isNative()&&NATIVE_KEYS[key])key=NATIVE_KEYS[key];
@@ -2482,6 +2522,8 @@ function applyNativeUI(){
   const nat=typeof isNative==='function'&&isNative();
   const mn=gid('set-menu-notify');if(mn)mn.style.display=nat?'none':'';
   const pc=gid('priv-counts-controls');if(pc)pc.style.display=nat?'none':'';
+  const hn=gid('hs-native-card');if(hn)hn.style.display=nat?'block':'none';
+  const hw=gid('hs-web-card');if(hw)hw.style.display=nat?'none':'block';
 }
 function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.getAttribute('data-i18n'));});

@@ -219,6 +219,16 @@ if [ "$APPLE_DOUBLE_COUNT" -ne 0 ]; then
   exit 1
 fi
 
+# Entitlements must include HealthKit, switched on. xtool signs again when it installs, so this
+# proves what the build asks for; the phone's own permission prompt proves the signed copy.
+has_healthkit() {
+  [ "$(codesign -d --entitlements - --xml "$APP_PATH" 2>/dev/null | plutil -extract 'com\.apple\.developer\.healthkit' raw -o - - 2>/dev/null)" = "true" ]
+}
+if ! has_healthkit; then
+  echo "FAIL: com.apple.developer.healthkit entitlement missing on $APP_PATH" >&2
+  exit 1
+fi
+
 APP_SIZE="$(du -sh "$APP_PATH" | cut -f1)"
 echo "Checks passed: bundleID=$ACTUAL_BUNDLE_ID, version=$ACTUAL_VERSION ($ACTUAL_BUILD), images=$APP_IMG_COUNT, size=$APP_SIZE"
 
@@ -481,7 +491,7 @@ elif [ "$MODE" = "store-check" ]; then
   fi
 
   # 2. Usage strings
-  for key in NSCameraUsageDescription NSPhotoLibraryAddUsageDescription; do
+  for key in NSCameraUsageDescription NSHealthUpdateUsageDescription NSPhotoLibraryAddUsageDescription; do
     val="$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP_PATH/Info.plist" 2>/dev/null || true)"
     if [ -n "$val" ]; then sc_pass "$key present"; else sc_fail "$key missing"; fi
   done
@@ -489,6 +499,11 @@ elif [ "$MODE" = "store-check" ]; then
     sc_fail "NSPhotoLibraryUsageDescription should be removed"
   else
     sc_pass "NSPhotoLibraryUsageDescription absent"
+  fi
+  if has_healthkit; then
+    sc_pass "com.apple.developer.healthkit entitlement present"
+  else
+    sc_fail "com.apple.developer.healthkit entitlement missing"
   fi
 
   # 3. Icon 1024x1024 without alpha
@@ -552,6 +567,13 @@ elif [ "$MODE" = "store-check" ]; then
     sc_pass "No 'Android' or 'Tetris' in native-reachable js/html strings"
   else
     sc_fail "Forbidden native strings found: $BAD_STR"
+  fi
+
+  # 5b. shortcuts:// must be guarded by isNative() in js/state.js
+  if grep -q "if(isNative()||!CFG.healthSync)return;" "$WWW_IN_APP/js/state.js"; then
+    sc_pass "shortcuts:// guarded behind isNative() in js/state.js"
+  else
+    sc_fail "shortcuts:// not guarded behind isNative() in js/state.js"
   fi
 
   # 6. Not inspectable

@@ -12,7 +12,7 @@ function startApp(){
 try{
   if(!analyticsOn())dropAnonId();
   requestPersist();window.UPGRADE216=idbInit().then(upgrade216);applyTheme();applyLang();OB.step=1;obDots();
-  settlePendingDone();
+  settlePendingDone();healthResend();
   if(CFG.setup){
     accentColor();
     if(!restoreInProgress()){
@@ -34,4 +34,4 @@ if(Object.keys(LOAD_BAD).length){saveFailed('lock');showLoadRecovery();}
 // A hung network must not hold the app back: after 3 s it starts with the English text.
 Promise.race([loadExText(CFG.lang),new Promise(r=>setTimeout(r,3000))]).then(startApp);
 
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+if(!isNative()&&'serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}

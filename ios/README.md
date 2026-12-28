@@ -43,4 +43,10 @@ Only regular, non-symlink files matching these exact patterns are managed:
 - `gainpath-YYYY-MM-DD.json` — one daily snapshot per day (newest 14 days kept)
 - `gainpath-kept-<UTC timestamp>-<count>.json` — protected copies created before `latest` or today's file is overwritten with fewer workouts (newest 5 **plus** the one with the most workouts are kept)
 
-A confirmed Reset inside the app advances the store generation, deletes these managed backups, and cancels pending notifications only after the web app's own reset succeeds. If deletion fails, a marker file prevents older backups from being offered for recovery and deletion is retried on the next launch.
+A confirmed Reset inside the app advances the store generation, deletes these managed backups, clears the Apple Health queue, and cancels pending notifications only after the web app's own reset succeeds. If deletion fails, a marker file prevents older backups from being offered for recovery and deletion is retried on the next launch.
+
+## Apple Health
+
+Optional and off by default (`Settings → Apple Health`). When enabled and authorized, GainPath writes finished workouts to Apple Health as `traditionalStrengthTraining` (`.indoor`) with only start and end times and sync metadata (`HKMetadataKeySyncIdentifier`, `HKMetadataKeySyncVersion`, `HKMetadataKeyWorkoutBrandName`). It never requests read access and never writes calories, distance or heart-rate samples.
+
+Pending saves are queued atomically in `Application Support/GainPath/health-queue.json` with `completeUntilFirstUserAuthentication` file protection and flushed one at a time on enqueue, launch and app activation. The last 500 saved `cid` values are kept to prevent duplicate saves. Turning the switch off drops pending entries while leaving already saved workouts in Health. Reset clears the queue and saved `cid` list.

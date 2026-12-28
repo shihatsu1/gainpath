@@ -7,6 +7,7 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   restDays:[],restWeeks:[],
   wakeLock:false,
   healthSync:false,healthSyncStartShortcut:'GainPath Start Workout',healthSyncEndShortcut:'GainPath End Workout',
+  healthSave:false,healthSince:0,
   leadEmail:'',leadSubmitted:false,
   lastSeenVersion:'0',tutorialSeen:false,badgesIntroSeen:false,badgeRoster:0,
   exportedAtHistoryLen:0,backupNudgeDismissedAtLen:0,
@@ -41,10 +42,39 @@ document.addEventListener('visibilitychange',()=>{
 
 // ═══ APPLE WATCH SYNC (via Shortcuts — GainPath has no direct HealthKit access) ═══
 function healthSyncTrigger(phase){
-  if(!CFG.healthSync)return;
+  if(isNative()||!CFG.healthSync)return;
   const name=phase==='start'?CFG.healthSyncStartShortcut:CFG.healthSyncEndShortcut;
   if(!name)return;
-  try{location.href='shortcuts://run-shortcut?name='+encodeURIComponent(name);}catch(e){}
+  openShortcut('shortcuts://run-shortcut?name='+encodeURIComponent(name));
+}
+function openShortcut(u){try{location.href=u;}catch(e){}}
+// ═══ APPLE HEALTH (iPhone app only, write-only, optional) ═══
+function healthPost(payload){
+  try{
+    if(typeof window.gpHealthPost==='function'){
+      return Promise.resolve(window.gpHealthPost(payload)).catch(()=>null);
+    }
+    const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.gpHealth;
+    if(!h||typeof h.postMessage!=='function')return Promise.resolve(null);
+    const r=h.postMessage(payload);
+    return Promise.resolve(r).catch(()=>null);
+  }catch(e){return Promise.resolve(null);}
+}
+// The app can be closed between saving a workout and handing it to Health. Offer the last few again at
+// launch: native code ignores those it already has. Only workouts finished since the switch was turned on.
+function healthResend(){
+  if(!isNative()||!CFG.healthSave)return;
+  ST.history.filter(h=>h&&h.fin>=(CFG.healthSince||Infinity)&&h.fin-h.cid<=432e5&&Date.now()-h.fin<7*864e5).slice(-5).forEach(healthSaveWorkout);
+}
+function healthSaveWorkout(rec){
+  try{
+    if(!isNative()||!CFG.healthSave||!rec)return;
+    const hasDone=(rec.exercises||[]).some(e=>(e.sets||[]).some(s=>s&&s.done));
+    if(!hasDone)return;
+    const cid=rec.cid,start=rec.cid,end=rec.fin;
+    if(typeof cid!=='number'||typeof end!=='number'||!isFinite(cid)||!isFinite(end))return;
+    healthPost({action:'save',cid,start,end});
+  }catch(e){}
 }
 let OB={firstName:'',lang:'en',sex:'',unit:'kg',exp:'',freq:0,split:'',keyLifts:{},step:1};
 const OB_STEPS=3;

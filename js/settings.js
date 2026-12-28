@@ -20,6 +20,7 @@ function openSettings(){
   gid('hs-fields').style.display=CFG.healthSync?'block':'none';
   gid('set-hs-start').value=CFG.healthSyncStartShortcut;
   gid('set-hs-end').value=CFG.healthSyncEndShortcut;
+  if(isNative())renderHealthSettings();
   gid('set-notify-email').value=CFG.leadEmail||'';
   gid('notify-form').style.display=CFG.leadSubmitted?'none':'block';
   gid('notify-done').style.display=CFG.leadSubmitted?'block':'none';
@@ -113,6 +114,47 @@ function applyTheme(){document.documentElement.dataset.theme='dark';accentColor(
 function setSettingDarkMode(){/* dark-only: toggle removed */}
 function setSettingWakeLock(){CFG.wakeLock=!CFG.wakeLock;gid('stog-wl').classList.toggle('on',CFG.wakeLock);if(!CFG.wakeLock)releaseWakeLock();saveCFG();}
 function setSettingHealthSync(){CFG.healthSync=!CFG.healthSync;gid('stog-hs').classList.toggle('on',CFG.healthSync);gid('hs-fields').style.display=CFG.healthSync?'block':'none';saveCFG();}
+function updateHealthUI(st){
+  const b=gid('stog-health');
+  if(b){b.classList.toggle('on',!!CFG.healthSave);b.setAttribute('aria-checked',String(!!CFG.healthSave));}
+  const el=gid('hs-native-status');if(!el)return;
+  const msgs=[];
+  if(st){
+    if(st.status==='unavailable')msgs.push(t('health_status_unavailable'));
+    else if(st.status==='denied')msgs.push(t('health_status_denied'));
+    if(st.pending>0)msgs.push(t('health_status_pending').replace('{n}',String(st.pending)));
+    if(st.lastError==='tooLong')msgs.push(t('health_status_too_long'));
+  }
+  el.textContent=msgs.join(' ');
+  el.style.display=msgs.length?'block':'none';
+}
+async function renderHealthSettings(){
+  if(!isNative())return;
+  updateHealthUI(null);
+  const st=await healthPost({action:'status'});
+  if(st&&st.status==='unavailable'&&CFG.healthSave){CFG.healthSave=false;saveCFG();}
+  updateHealthUI(st);
+}
+async function setSettingHealthSave(){
+  if(!isNative())return;
+  const b=gid('stog-health');if(b)b.disabled=true;
+  try{
+    if(!CFG.healthSave){
+      const st=await healthPost({action:'request'});
+      const granted=!!(st&&st.status==='authorized');
+      CFG.healthSave=granted;if(granted)CFG.healthSince=Date.now();
+      saveCFG();
+      updateHealthUI(st);
+    }else{
+      CFG.healthSave=false;
+      saveCFG();
+      const st=await healthPost({action:'disable'});
+      updateHealthUI(st);
+    }
+  }finally{
+    if(b)b.disabled=false;
+  }
+}
 function toggleHSSteps(){const s=gid('hs-steps');if(s)s.style.display=s.style.display==='none'?'block':'none';}
 function isValidLeadEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 async function submitLeadEmail(){

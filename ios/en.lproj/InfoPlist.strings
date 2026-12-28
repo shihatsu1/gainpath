@@ -1,2 +1,3 @@
 "NSCameraUsageDescription" = "Take progress photos to track your training inside GainPath. Photos stay on your iPhone.";
+"NSHealthUpdateUsageDescription" = "GainPath saves your finished workouts to Apple Health, with their start and end times.";
 "NSPhotoLibraryAddUsageDescription" = "Save exported workout cards and progress photos to your photo library.";

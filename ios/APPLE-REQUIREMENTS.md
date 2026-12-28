@@ -10,6 +10,7 @@ Status is one of: todo, done (with the test or file that proves it), store only.
 | 2.1 completeness | no crash, placeholder, dead link or dead button; tested on a real iPhone | check on phone |
 | 2.3.10 other platforms | no Android, web-install, "Add to Home Screen" or "native app is coming" text in the iPhone app | done (`isNative()` in `js/boot.js`, `js/i18n.js`, `js/data-safety.js`, `js/settings.js`, `ios/install.sh store-check`, `scripts/test_ios_bridge.mjs`) |
 | 2.5.1 public APIs | only public, current APIs; no deprecated calls | done (Swift audit clean; `registerForTraitChanges` iOS 17+; type-checked with `-swift-version 6`) |
+| 2.5.1 HealthKit purpose | HealthKit is used only to save finished workouts the user opted to record | check on phone (`HealthStore.swift`, `ios/App.entitlements`, `NSHealthUpdateUsageDescription`) |
 | 2.5.2 self-contained | all code is in the bundle; nothing executable is downloaded | done (`SchemeHandler.swift`, `vendor/`, `fonts/`, `ios/install.sh`) |
 | 2.5.4 background | background work only to finish a save, plus local notifications | done (`BackupStore.swift`, `NotificationManager.swift`) |
 | 2.5.9 system behaviour | the silent switch and volume work normally; links are not blocked | check on phone |
@@ -24,7 +25,7 @@ Status is one of: todo, done (with the test or file that proves it), store only.
 | 5.1.1(iii) minimum access | out-of-process photo picker; add-only Photos access; feedback sends only what the user typed | done (`NSPhotoLibraryUsageDescription` removed from `ios/Info.plist`, feedback payload trimmed in `js/data-safety.js`) |
 | 5.1.1(iv) refusal | everything else works if camera, Photos or notifications are refused | check on phone |
 | 5.1.1(v) personal details | the name is optional; sex and body weight are asked because the calculations use them, and the app says so | done (`js/onboarding.js`, `js/history.js`, `js/climb.js`, `index.html`, `js/i18n.js`) |
-| 5.1.3 health data | workout data is never used for ads or marketing; GainPath itself uploads nothing, but the iPhone's own iCloud/computer backup can include the data | todo (store decision) |
+| 5.1.3 health data | workout data is never used for ads or marketing, never written to iCloud by GainPath, and no false/estimated health data is written (start/end times only, no calories/heart rate) | check on phone (`HealthStore.swift`, `ios/App.entitlements`, `privacy.html` §5; iPhone device backup disclosure remains store decision) |
 | 1.4.1, 1.4.5 safety | no medical claims; a plain safety note and "check with a doctor" | done (`safety_title`/`safety_body` in `#s-setprivacy` and `safety_ob_line` in onboarding step 3) |
 | 1.5 contact | a way to reach the developer in the app | done (Settings → Send feedback) |
 | HIG buttons | 44x44 pt touch areas | done (`npm run test:a11y`: 44pt crawl, Chromium + WebKit) |

@@ -101,6 +101,40 @@ function makeFakeNativeScript({
             return Promise.resolve({ ok: true });
           }
         },
+        gpHealth: {
+          postMessage(p) {
+            window.__NATIVE_CALLS.push({ name: 'gpHealth', payload: p });
+            if (window.__HEALTH_MODE === 'REJECT') return Promise.reject(new Error('health boom'));
+            if (p && p.action === 'status') {
+              return Promise.resolve({
+                status: window.__HEALTH_STATUS || 'notDetermined',
+                pending: window.__HEALTH_PENDING || 0,
+                lastError: window.__HEALTH_LAST_ERROR || null
+              });
+            }
+            if (p && p.action === 'request') {
+              const st = window.__HEALTH_REQUEST_STATUS || window.__HEALTH_STATUS || 'authorized';
+              window.__HEALTH_STATUS = st;
+              return Promise.resolve({
+                status: st,
+                pending: window.__HEALTH_PENDING || 0,
+                lastError: window.__HEALTH_LAST_ERROR || null
+              });
+            }
+            if (p && p.action === 'disable') {
+              return Promise.resolve({
+                ok: true,
+                status: window.__HEALTH_STATUS || 'authorized',
+                pending: 0,
+                lastError: null
+              });
+            }
+            if (p && p.action === 'save') {
+              return Promise.resolve({ ok: true, reason: null });
+            }
+            return Promise.resolve({ ok: false, reason: 'unknownAction' });
+          }
+        },
         gpReset: {
           postMessage(p) {
             window.__NATIVE_CALLS.push({ name: 'gpReset', payload: p });
@@ -862,7 +896,212 @@ async function run() {
       passed++;
     }
 
-    console.log(`PASS: ${passed}/10 iOS bridge test groups`);
+    // 11. Apple Health (native only) & website Shortcut preservation
+    {
+      const h = await openApp(browser, {
+        seedScript: `
+          localStorage.setItem('gp_cfg', JSON.stringify({ setup:true, lang:'en', name:'Alex', firstName:'Alex', split:'pplul', freq:5, lastSeenVersion:'2.16.0', healthSave:false, healthSync:true }));
+          localStorage.setItem('gp_h', '[]');
+        `
+      });
+
+      // Native shows Health card and hides Shortcut card
+      const cards = await h.page.evaluate(() => {
+        ss('setwatch');
+        return {
+          native: getComputedStyle(gid('hs-native-card')).display,
+          web: getComputedStyle(gid('hs-web-card')).display
+        };
+      });
+      assert.equal(cards.native, 'block', 'native Health card must be visible in native');
+      assert.equal(cards.web, 'none', 'Shortcut card must be hidden in native');
+
+      // Permission denied -> switch stays OFF
+      const deniedRes = await h.page.evaluate(async () => {
+        window.__HEALTH_REQUEST_STATUS = 'denied';
+        await setSettingHealthSave();
+        return { on: CFG.healthSave, statusText: gid('hs-native-status').textContent };
+      });
+      assert.equal(deniedRes.on, false, 'denied permission must keep switch off');
+      assert.match(deniedRes.statusText, /Health app/i, 'denied status message must explain how to fix');
+
+      // Unavailable -> switch stays OFF
+      const unavailRes = await h.page.evaluate(async () => {
+        window.__HEALTH_REQUEST_STATUS = 'unavailable';
+        await setSettingHealthSave();
+        return { on: CFG.healthSave, statusText: gid('hs-native-status').textContent };
+      });
+      assert.equal(unavailRes.on, false, 'unavailable Health must keep switch off');
+      assert.match(unavailRes.statusText, /not available/i, 'unavailable status message shown');
+
+      // Granted -> switch turns ON
+      const grantedRes = await h.page.evaluate(async () => {
+        window.__HEALTH_REQUEST_STATUS = 'authorized';
+        await setSettingHealthSave();
+        return { on: CFG.healthSave };
+      });
+      assert.equal(grantedRes.on, true, 'authorized permission turns switch on');
+
+      // No shortcuts:// navigation in native even if CFG.healthSync is true
+      const shortcutNav = await h.page.evaluate(() => {
+        const opened = []; window.openShortcut = (u) => opened.push(u); CFG.healthSync = true;
+        healthSyncTrigger('start');
+        healthSyncTrigger('end');
+        CFG.healthSync = false;
+        return opened.length === 0;
+      });
+      assert.equal(shortcutNav, true, 'shortcuts:// must never fire in native');
+
+      // Finish workout -> exactly one save with cid, start, end
+      const saveRes = await h.page.evaluate(() => {
+        window.__NATIVE_CALLS = [];
+        const cid = Date.now() - 3600000;
+        const fin = Date.now() - 10000;
+        ST.pendingRec = {
+          unit: 'kg', day: 'push', cid, fin, dayName: 'Push', date: 'Dec 20, 2026', dk: '2026-12-20', mk: '2026-12',
+          dur: '60:00', sets: 1, feel: null, note: null,
+          exercises: [{ name: 'Bench press', sets: [{ w: 60, r: 10, done: true, t: 'x' }] }]
+        };
+        ST.sd = [{ ex: { name: 'Bench press' }, sets: [{ w: 60, r: 10, done: true, t: 'x' }] }];
+        submitFeel('good');
+        return {
+          cid, fin,
+          saves: window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth' && c.payload.action === 'save')
+        };
+      });
+      assert.equal(saveRes.saves.length, 1, 'finishing a workout must send exactly one health save');
+      assert.equal(saveRes.saves[0].payload.cid, saveRes.cid);
+      assert.equal(saveRes.saves[0].payload.start, saveRes.cid);
+      assert.equal(saveRes.saves[0].payload.end, saveRes.fin);
+
+      // Failed history save -> no save; settlePendingDone succeeds -> one save
+      const failSaveRes = await h.page.evaluate(() => {
+        window.__NATIVE_CALLS = [];
+        const origSave = window.saveData;
+        window.saveData = () => false;
+        const cid = Date.now() - 1800000;
+        const fin = Date.now() - 5000;
+        ST.pendingRec = {
+          unit: 'kg', day: 'pull', cid, fin, dayName: 'Pull', date: 'Dec 21, 2026', dk: '2026-12-21', mk: '2026-12',
+          dur: '30:00', sets: 1, feel: null, note: null,
+          exercises: [{ name: 'Pull-up', sets: [{ w: 0, r: 8, done: true, t: 'x' }] }]
+        };
+        ST.sd = [{ ex: { name: 'Pull-up' }, sets: [{ w: 0, r: 8, done: true, t: 'x' }] }];
+        submitFeel('good');
+        const whileFailed = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth' && c.payload.action === 'save').length;
+        window.saveData = origSave;
+        settlePendingDone();
+        const afterSettle = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth' && c.payload.action === 'save');
+        return { whileFailed, afterSettleCount: afterSettle.length, afterCid: afterSettle[0]?.payload?.cid, cid };
+      });
+      assert.equal(failSaveRes.whileFailed, 0, 'failed history save must not send to Health');
+      assert.equal(failSaveRes.afterSettleCount, 1, 'settlePendingDone must send to Health once saved');
+      assert.equal(failSaveRes.afterCid, failSaveRes.cid);
+
+      // Closed before Health got the workout: offered again at launch. Older ones, from before the switch, never are.
+      const resend = await h.page.evaluate(() => {
+        window.__NATIVE_CALLS = [];
+        const keep = ST.history, now = Date.now();
+        const rec = (cid, fin) => ({ cid, fin, dk: '2026-12-20', exercises: [{ name: 'Bench press', sets: [{ w: 60, r: 5, done: true, t: 'x' }] }] });
+        CFG.healthSince = now - 2 * 3600e3;
+        ST.history = [rec(now - 5 * 3600e3, now - 4 * 3600e3), rec(now - 3600e3, now - 1800e3)];
+        healthResend();
+        const on = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth').map(c => c.payload.cid === now - 3600e3);
+        CFG.healthSave = false; window.__NATIVE_CALLS = []; healthResend();
+        const off = window.__NATIVE_CALLS.length; CFG.healthSave = true; ST.history = keep;
+        return { on, off };
+      });
+      assert.deepEqual(resend, { on: [true], off: 0 }, 'only workouts finished since the switch was turned on are offered again');
+
+      // Rejecting or missing handler never breaks finishing a workout
+      const faultRes = await h.page.evaluate(() => {
+        window.__HEALTH_MODE = 'REJECT';
+        const cid = Date.now() - 1200000;
+        const fin = Date.now() - 2000;
+        ST.pendingRec = {
+          unit: 'kg', day: 'legs', cid, fin, dayName: 'Legs', date: 'Dec 22, 2026', dk: '2026-12-22', mk: '2026-12',
+          dur: '20:00', sets: 1, feel: null, note: null,
+          exercises: [{ name: 'Squat', sets: [{ w: 80, r: 5, done: true, t: 'x' }] }]
+        };
+        ST.sd = [{ ex: { name: 'Squat' }, sets: [{ w: 80, r: 5, done: true, t: 'x' }] }];
+        submitFeel('good');
+        const origPost = window.gpHealthPost;
+        const origMh = window.webkit.messageHandlers.gpHealth;
+        window.gpHealthPost = undefined;
+        delete window.webkit.messageHandlers.gpHealth;
+        const cid2 = cid + 1;
+        ST.pendingRec = {
+          unit: 'kg', day: 'legs', cid: cid2, fin: fin + 1, dayName: 'Legs', date: 'Dec 22, 2026', dk: '2026-12-22', mk: '2026-12',
+          dur: '20:00', sets: 1, feel: null, note: null,
+          exercises: [{ name: 'Squat', sets: [{ w: 80, r: 5, done: true, t: 'x' }] }]
+        };
+        submitFeel('good');
+        window.gpHealthPost = origPost;
+        window.webkit.messageHandlers.gpHealth = origMh;
+        window.__HEALTH_MODE = null;
+        return gid('s-sum').classList.contains('active');
+      });
+      assert.equal(faultRes, true, 'rejecting or missing gpHealth must not break finishing a workout');
+
+      // Switch off -> disable called, no save on finish
+      const offRes = await h.page.evaluate(async () => {
+        window.__NATIVE_CALLS = [];
+        await setSettingHealthSave();
+        const disabled = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth' && c.payload.action === 'disable').length;
+        window.__NATIVE_CALLS = [];
+        const cid = Date.now() - 900000;
+        ST.pendingRec = {
+          unit: 'kg', day: 'push', cid, fin: Date.now(), dayName: 'Push', date: 'Dec 23, 2026', dk: '2026-12-23', mk: '2026-12',
+          dur: '15:00', sets: 1, feel: null, note: null,
+          exercises: [{ name: 'Bench press', sets: [{ w: 60, r: 10, done: true, t: 'x' }] }]
+        };
+        ST.sd = [{ ex: { name: 'Bench press' }, sets: [{ w: 60, r: 10, done: true, t: 'x' }] }];
+        submitFeel('good');
+        return {
+          on: CFG.healthSave,
+          disabled,
+          saves: window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth' && c.payload.action === 'save').length
+        };
+      });
+      assert.equal(offRes.on, false, 'switch off sets healthSave false');
+      assert.equal(offRes.disabled, 1, 'switch off sends disable');
+      assert.equal(offRes.saves, 0, 'switch off sends no save');
+
+      // Restoring a backup with healthSave:true leaves it off
+      const restoreRes = await h.page.evaluate(() => {
+        CFG.healthSave = false;
+        applyBackup({ cfg: { setup: true, unit: 'kg', healthSave: true }, history: [] }, false);
+        return CFG.healthSave;
+      });
+      assert.equal(restoreRes, false, 'applyBackup must strip healthSave');
+
+      await h.ctx.close();
+
+      // Website (GP_NATIVE unset): Shortcut card visible, Health card hidden
+      const wCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA });
+      const wPage = await wCtx.newPage();
+      await wPage.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'load' });
+      const wCards = await wPage.evaluate(() => {
+        applyNativeUI();
+        return {
+          native: getComputedStyle(gid('hs-native-card')).display,
+          web: getComputedStyle(gid('hs-web-card')).display
+        };
+      });
+      assert.equal(wCards.native, 'none', 'native Health card must be hidden on the web');
+      assert.equal(wCards.web, 'block', 'Shortcut card must remain visible on the web');
+      const wOpened = await wPage.evaluate(() => {
+        const opened = []; window.openShortcut = (u) => opened.push(u); CFG.healthSync = true;
+        healthSyncTrigger('start'); healthSyncTrigger('end'); return opened;
+      });
+      assert.equal(wOpened.length, 2, 'the website still runs both Shortcuts');
+      assert.ok(wOpened.every(u => u.startsWith('shortcuts://run-shortcut?name=')));
+      await wCtx.close();
+
+      passed++;
+    }
+
+    console.log(`PASS: ${passed}/11 iOS bridge test groups`);
   } finally {
     await browser.close();
     server.close();

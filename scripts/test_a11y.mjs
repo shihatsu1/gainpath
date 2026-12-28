@@ -350,6 +350,9 @@ async function miscTests(engine, tag) {
   await page.keyboard.press('Escape');
   const nest3 = await page.evaluate(() => ({ grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', unlocked: document.body.style.overflow === '', onTile: !!(document.activeElement && document.activeElement.classList.contains('pr-tile')) }));
   check(`${tag} second Escape closes group sheet, unlocks scroll, returns focus to tile`, !nest3.grp && nest3.unlocked && nest3.onTile, nest3);
+  // A home banner keeps its gap above the header (the no-scroll rule for last elements must not reach it).
+  const gap = await page.evaluate(() => { stab('wk'); const p = gid('prt-h'); p.innerHTML = '<div class="prt">x</div>'; const m = parseFloat(getComputedStyle(p.firstChild).marginBottom); renderHomeBanners(); return m; });
+  check(`${tag} a home banner keeps space below it`, gap >= 8, gap);
   // Opening a badge group keeps keyboard focus on its header.
   const grpFocus = await page.evaluate(() => { stab('pr'); prSeg('bdg'); const h = document.querySelectorAll('.bdg-grp')[3]; h.focus(); h.click(); return document.activeElement.classList.contains('on') && ST.bdgGrp === 'work'; });
   check(`${tag} opening a badge group keeps focus on its header`, grpFocus);

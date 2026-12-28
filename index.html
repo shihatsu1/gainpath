@@ -287,7 +287,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
    adding the inset again, or leaving a margin after the last element, makes a page
    that fits scroll. */
 .app.has-nav .screen.active,.app.has-nav #s-rest.playing{padding-bottom:calc(var(--nav-h,50px) - 14px)}
-.screen.active>:last-child,#s-home>div>:last-child,#dbtn-list>:last-child,#ch-start,#p-ch>div>.card:last-child{margin-bottom:0!important}
+.screen.active>:last-child,#s-home>div:not(#prt-h)>:last-child,#dbtn-list>:last-child,#ch-start,#p-ch>div>.card:last-child{margin-bottom:0!important}
 #ex-st:empty,#fb-status:empty{margin-top:0!important}
 @keyframes penline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .streak-hero{background:var(--accent);color:var(--accent-ink);border:none;border-radius:20px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -1285,11 +1285,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/home.png" alt="GainPath home screen" data-i18n-alt="alt_tut_home">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask1"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="43.8" width="94.9" height="9" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask1"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="33.5" width="94.9" height="9" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask1)"/>
-        <rect x="2.6" y="43.8" width="94.9" height="9" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="2.6" y="33.5" width="94.9" height="9" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:55.8%"><div class="tut-step-badge">1</div><div class="tut-tooltip-title" data-i18n="tut1_title">Pick a day</div><div class="tut-tooltip-body" data-i18n="tut1_body">Tap any day to start — GainPath pre-fills weights from last time you did it.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:45.5%"><div class="tut-step-badge">1</div><div class="tut-tooltip-title" data-i18n="tut1_title">Pick a day</div><div class="tut-tooltip-body" data-i18n="tut1_body">Tap any day to start — GainPath pre-fills weights from last time you did it.</div></div>
     </div>
   </div>
 

@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- Banners on the Train tab have their space below them again.
 - A long greeting no longer pushes Days, Climb and PRs past one screen (it did in Japanese in the afternoon).
 - The weight and reps boxes in the session editor now have names for screen readers.
 - Days shows your edits and deletions at once, and personal record history opened from a muscle group can be closed by tapping. Its text is now translated in Japanese and Korean.

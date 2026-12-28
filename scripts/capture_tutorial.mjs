@@ -104,6 +104,8 @@ async function main() {
   const errs = [];
   page.on('pageerror', (e) => errs.push(String(e)));
   page.on('dialog', (d) => d.dismiss());
+  // Steps 4 and 5 share one picture, and the tip on it is picked at random: without this the spotlight can miss.
+  await page.addInitScript(() => { Math.random = () => 0; });
 
   await page.goto(`http://localhost:${PORT}/index.html`);
   await page.waitForSelector('#s-ob.active');
@@ -117,7 +119,7 @@ async function main() {
       // banners that would shift every element below them.
       gymPlates: { 25: 1, 20: 1, 15: 1, 10: 1, 5: 1, 2.5: 1, 1.25: 1 },
       gymDumbbells: [5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 30],
-      gymNudgeDismissed: true, lastSeenVersion: '99.0.0',
+      gymNudgeDismissed: true, exportedAtHistoryLen: history.length, lastSeenVersion: '99.0.0',
     }));
     localStorage.setItem('gp_h', JSON.stringify(history));
     localStorage.setItem('gp_p', JSON.stringify({}));

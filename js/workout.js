@@ -26,7 +26,7 @@ function startDay(k,exList){
   requestWakeLock();
   healthSyncTrigger('start');
   track('session_start');
-  if(ST.mwQueue.length){processMWQueue();}else{renderEx();ss('wo');saveInProgress();}
+  if(ST.mwQueue.length){processMWQueue();}else{ss('wo');renderEx();saveInProgress();}
 }
 function woBanner(){
   gid('prt-w').innerHTML=ST.deload?'<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><i class="ti ti-battery-1" aria-hidden="true"></i> '+t('wk_deload_banner')+'</div>':'';
@@ -79,7 +79,7 @@ function renderPlateCalc(){
     (remaining>0.01?'<div class="pc-msg">'+t('pc_cant_make').replace('{w}',(Math.round(remaining*100)/100)+CFG.unit)+'</div>':'');
 }
 function processMWQueue(){
-  if(!ST.mwQueue.length){ST.mwCurrent=null;renderEx();ss('wo');saveInProgress();return;}
+  if(!ST.mwQueue.length){ST.mwCurrent=null;ss('wo');renderEx();saveInProgress();return;}
   ST.mwCurrent=ST.mwQueue.shift();renderMWScreen();
 }
 function renderMWScreen(){
@@ -215,7 +215,8 @@ function renderEx(){
   }
   gid('ex-area').innerHTML=ssBanner+'<div class="card">'+exImg+'<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt)">'+esc(exDisplayName(ex.name))+'</div><button type="button" onclick="showExInstructions('+jsArg(ex.name)+')" aria-label="'+t('aria_ex_instructions')+'" style="flex-shrink:0;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);background:var(--bg);color:var(--accent);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1">?</button></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(ex.note)+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div style="display:flex;gap:8px;margin-top:6px">'+(ST.exi>0?'<button class="bs" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp" style="flex:1;justify-content:center" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
   if(anim&&!imgSeen)loadExAnim(gid('ex-area').querySelector('.ex-imgbox'));
-  if(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&plannedWeight(ex)===undefined)showFSW(ex);
+  // Never over entered sets: accepting the prompt rebuilds them.
+  if(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined)showFSW(ex);
   saveInProgress();
 }
 function exNoteHtml(item,ex){
@@ -244,7 +245,7 @@ function showFSW(ex){
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }
-function saveFSW(){const item=ST.sd[ST.exi],w=parseFloat(gid('fsw-inp').value);if(Number.isFinite(w)&&(w>0||item.deload&&w===0)){item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true}));item.wSet=true;delete item.prefill;}ss('wo');renderEx();}
+function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(w>=0){item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true}));item.wSet=true;delete item.prefill;}ss('wo');renderEx();}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
@@ -253,8 +254,7 @@ function updSet(i,v){
   if(isPyramidEx(ex)&&t==='x'){
     const workIdxs=sets.map((s,j)=>j).filter(j=>sets[j].t==='x');
     if(i===workIdxs[0]){
-      const inc=weightIncrement(ex);
-      workIdxs.forEach((j,pos)=>{if(j!==i&&!sets[j].done){sets[j].w=Math.max(0,Math.round((w+inc*pos)*2)/2);sets[j].m=true;}});
+      workIdxs.forEach((j,pos)=>{if(j!==i&&!sets[j].done){sets[j].w=pyramidWeight(ex,w,pos);sets[j].m=true;}});
     }
   }else{
     sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done){s.w=w;s.m=true;}});
@@ -353,8 +353,7 @@ function addDropSet(i){
   sets[i].done=true;
   const isBW=ex.note==='bodyweight';
   if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
-  const dropW=Math.max(0,Math.round(s.w*0.7*2)/2);
-  sets.splice(i+1,0,{t:'d',w:dropW,r:s.r,done:false});
+  sets.splice(i+1,0,{t:'d',w:dropWeight(ex,s.w),r:s.r,done:false});
   renderEx();saveInProgress();
 }
 // Mid-workout set count changes. A new set clones the last work set (pyramid
@@ -366,7 +365,7 @@ function addWorkSet(){
   const work=sets.filter(x=>x.t!=='w');const last=work[work.length-1];
   let w=last?last.w:(defaultW(ex)||0);
   const r=last?last.r:(ex.holdSecs?0:(CFG.prefReps||10));
-  if(isPyramidEx(ex)&&last)w=roundToGymWeight(ex,Math.max(0,Math.round((last.w+weightIncrement(ex))*2)/2),'up');
+  if(isPyramidEx(ex)&&last)w=pyramidWeight(ex,last.w,1);
   sets.push({t:'x',w,r,done:false});
   renderEx();saveInProgress();
 }

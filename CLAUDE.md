@@ -181,6 +181,9 @@ their own phone. Protect existing data first.
   separate racks: test with `isHandWeight(ex)`, read `handOwned(ex)`/
   `handRack(ex)`, never `CFG.gymDumbbells` directly. Kettlebell is `equipRank` 6
   (display order comes from `EQUIP_ORDER`).
+- **Drop sets and pyramids:** `dropWeight()` (70%, rounded down) and `pyramidWeight(ex,first,i)` (nearest owned
+  weight, lower on a tie, never under the first set) are the only places those weights are made. `plateBase(ex)`
+  says whether plates apply; cables and pin stacks are never snapped to plates there.
 - **Starting weights:** `liftEstimate()` via `LIFT_REL`. A new free-weight or
   cable exercise needs a `LIFT_REL` entry. Cables are one-way (never a source
   for free weights, no sync chip). Upper-body bodyweight moves are sources only.

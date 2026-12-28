@@ -19,12 +19,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Exercises added during a deload could come in at full weight.** The first-time weight prompt offered the full weight, and added weight on bodyweight moves was never reduced. Both follow the deload now, and the day editor says that it shows your normal weights.
 - **A deload was used up too easily.** It now lasts the day of the first deload workout with a logged set, so a second or redone workout that day stays light. A workout with nothing logged no longer uses it up. Home shows when a deload is on, with an End deload button.
 - Suggestions to change the weight no longer appear during a deload, an easy deload rating no longer cancels a "hold" on a related lift, and a day-plan weight is no longer used up by a deload.
+- **Drop sets and pyramid steps could not be loaded.** A drop set is still about 30% lighter, now rounded down to gear you own. Pyramid steps go to the nearest weight you own (the lower one on a tie), so with few plates or dumbbells two sets can share a weight.
+- **With manual starting weights, the first exercise's weight prompt came too late.** It was skipped at the start, appeared after the first logged set, and accepting it erased that set. It is now asked before the first set, and never once a set is logged or changed. A lift that starts at 0 no longer gets stuck on the prompt.
 - The deload offer no longer returns right after a deload, and the deload banner stays after a reload or a new record.
 
 ### Known issues
-- Drop sets and normal pyramid steps are not matched to the plates and dumbbells you own.
 - The plate calculator picks the largest plate first, so with some sets of plates (15 and 10 kg only) it misses a weight that two smaller plates would make.
-- With starting weights set to manual, the first exercise of a workout skips its first-time weight prompt.
 
 ## [2.16.0] - 2026-12-01
 

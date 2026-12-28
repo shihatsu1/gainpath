@@ -1783,7 +1783,7 @@ async function main() {
     ST.mw[mwKey(mach.name)] = 10; check('deloadWeight: a plate-loaded machine counts its own base', deloadWeight(mach, 60), 50); ST.mw = {};
     check('deloadSets', [1, 2, 3, 4, 5, 6].map(deloadSets), [1, 1, 2, 3, 3, 4]);
     reset(undefined, { setStyle: 'pyramid' }); startDay('push', [bench, db]);
-    check('deload: a pyramid is snapped set by set and loses its heaviest set', [w(), ST.sd[0].sets.map((s) => s.r)], [[[70, 70], [20, 22.5]], [12, 10]]);
+    check('deload: a pyramid is snapped set by set and loses its heaviest set', [w(), ST.sd[0].sets.map((s) => s.r)], [[[70, 80], [20, 22.5]], [12, 10]]);
     reset(undefined, { warmup: true }); startDay('push', [{ ...bench, doWU: true }]);
     check('deload: warm-ups follow the lighter weight', ST.sd[0].sets.map((s) => s.t + s.w), ['w30', 'x70', 'x70']);
 
@@ -1805,10 +1805,23 @@ async function main() {
     reset(); startDay('push', [bench]); addWorkSet(); delSet(0); addWorkSet(); check('deload: added sets stay light', w()[0], [70, 70, 70]);
     reset(); startDay('push', [mach]); gid('mw-inp').value = '10'; saveMW(false); check('deload: survives the machine prompt', [ST.sd[0].deload, ST.sd[0].sets.length], [true, 2]);
 
-    // Found 2026-12-28, waiting for the user's decision: normal drop sets and pyramid steps ignore owned gear.
-    const known = (id, name, actual, expected) => out.push({ name: `[${id}] ${name}`, known: id, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
-    reset(undefined, { deloadActive: false }); startDay('push', [db]); addDropSet(0); known('B-drop', 'a drop set lands on an owned dumbbell', GEAR.gymDumbbells.includes(ST.sd[0].sets[1].w), true);
-    reset([sess(2, lift(bench.name, 80))], { deloadActive: false, setStyle: 'pyramid' }); startDay('push', [bench]); known('B-pyr', 'normal pyramid steps can be loaded', ST.sd[0].sets.every((s) => calcPlates((s.w - 20) / 2).remaining <= 0.01), true);
+    // Normal drop sets and pyramid steps follow the owned gear too (fixed 2026-12-28).
+    const NORMAL = { deloadActive: false }, drop = (ex) => { startDay('push', [ex]); addDropSet(0); return ST.sd[0].sets[1].w; };
+    reset(undefined, NORMAL); check('drop set: lands on owned gear, always lighter', [drop(db), drop(bench), drop(cab)], [15, 50, 22.5]);
+    reset([sess(2, lift(bench.name, 25), lift(db.name, 5))], NORMAL); check('drop set: never under the bar or the lightest dumbbell', [drop(bench), drop(db)], [20, 5]);
+    reset([sess(2, lift(bench.name, 85), lift(db.name, 22.5))], { ...NORMAL, gymPlates: {}, gymDumbbells: [] }); check('drop set: real sizes with no gear ticked', [drop(bench), drop(db)], [57.5, 15]);
+    reset([sess(2, lift(bench.name, 185))], { ...NORMAL, unit: 'lbs', gymPlates: { 45: 1, 25: 1, 10: 1 }, gymDumbbells: [] }); check('drop set: pounds', drop(bench), 115);
+    const PYR = { ...NORMAL, setStyle: 'pyramid' }, pyr = (ex) => { startDay('push', [ex]); return ST.sd[0].sets.map((s) => s.w); };
+    reset([sess(2, lift(bench.name, 80), lift(db.name, 20), lift(cab.name, 35))], { ...PYR, prefSets: 5 });
+    check('pyramid: each step is the nearest owned weight, the lower one on a tie', [pyr(bench), pyr(db)], [[80, 80, 80, 90, 90], [20, 22.5, 25, 25, 25]]);
+    check('pyramid: a cable is not limited by the plates', pyr(cab), [35, 37.5, 40, 42.5, 45]);
+    reset([sess(2, lift(bench.name, 80), lift(db.name, 20))], { ...PYR, gymDumbbells: [10, 20, 30] }); check('pyramid: a step never goes under the first set', pyr(db), [20, 20, 20]);
+    reset([sess(2, lift(bench.name, 80))], { ...PYR, gymPlates: {} }); check('pyramid: unchanged with no gear ticked', pyr(bench), [80, 82.5, 85]);
+    reset([sess(2, lift(bench.name, 80), lift(db.name, 20))], PYR); startDay('push', [bench]); updSet(0, 60); const typed = w()[0]; applySuggest(70);
+    check('pyramid: a typed first weight and a suggestion use the same steps', [typed, w()[0]], [[60, 60, 60], [70, 70, 70]]);
+
+    reset([sess(2, lift(cab.name, 35), lift(db.name, 20))], PYR); startDay('push', [cab, db]); addWorkSet(); ST.exi = 1; renderEx(); addWorkSet();
+    check('pyramid: an added set continues the same steps', w(), [[35, 37.5, 40, 42.5], [20, 22.5, 25, 25]]);
 
     // No chip argues with the deload.
     reset([sess(2, lift(bench.name, 85, 'easy'))]); startDay('push', [bench]); check('deload: no progression chip', chips(), 0);
@@ -1835,8 +1848,19 @@ async function main() {
     reset(); renderHomeBanners(); const wasOn = !!document.querySelector('#prt-h [onclick="endDeload()"]'); CFG.deloadDk = '2020-01-01'; document.dispatchEvent(new Event('visibilitychange'));
     check('deload: the Home banner ends when the app is reopened the next day', [wasOn, !!document.querySelector('#prt-h [onclick="endDeload()"]')], [true, false]);
 
-    // First-time prompt on the first exercise (older than this work, reported in the CHANGELOG).
-    reset(undefined, { deloadActive: false, startingWeights: 'manual' }); startDay('push', [db]); known('B-fsw', 'manual start weights ask on the first exercise too', !!document.querySelector('#s-fsw.active'), true);
+    // First-time prompt on the first exercise. Before the fix it was skipped at the start, came up
+    // after the first set was logged, and accepting it rebuilt the sets without that set.
+    const ASK = { deloadActive: false, startingWeights: 'manual' }, asking = () => !!document.querySelector('#s-fsw.active');
+    reset(undefined, ASK); startDay('push', [fly]); check('first weight: not asked when the lift has history', asking(), false);
+    reset([], ASK); startDay('push', [db, fly]); const atStart = asking(); gid('fsw-inp').value = '15'; saveFSW();
+    check('first weight: asked on the first exercise', [atStart, asking(), w()[0]], [true, false, [15, 15, 15]]);
+    dset(0); skip(); renderEx(); check('first weight: a logged set stays logged', [asking(), ST.sd[0].sets[0].done], [false, true]);
+    reset([], ASK); startDay('push', [mach]); gid('mw-inp').value = '10'; saveMW(false); check('first weight: asked after the machine prompt', asking(), true);
+    reset([], ASK); startDay('push', [db]); ST.sd[0].sets[0].done = true; ss('wo'); renderEx();
+    check('first weight: a workout under way during the update is not asked and keeps its sets', [asking(), ST.sd[0].sets[0].done], [false, true]);
+    const zero = EXPOOL['Bodyweight Russian twist']; reset([], ASK); startDay('push', [zero]); saveFSW();
+    check('first weight: a lift that starts at 0 does not trap you', [defaultW(zero), asking(), w()[0]], [0, false, [0, 0, 0]]);
+    reset([], ASK); startDay('push', [db]); gid('fsw-inp').value = ''; saveFSW(); check('first weight: a blank box asks again', asking(), true);
 
     // The offer does not come straight back.
     const stall = [[9, 90], [6, 85], [3, 80]].map(([d, x]) => sess(d, lift(bench.name, x)));

@@ -45,7 +45,10 @@ function sessionStartWeight(ex,deload){
   return start;
 }
 function deloadSets(n){return Math.max(1,Math.round(n*2/3));}
-function deloadSnap(ex,target,limit){
+// What an empty bar or plate-loaded machine weighs; falsy when plates don't apply (cables, pin stacks).
+function plateBase(ex){return equipRank(ex)===0?(CFG.unit==='lbs'?45:20):ex.machine&&ST.mw[mwKey(ex.name)];}
+// The heaviest real weight at or under target, never above limit (deloads, their warm-ups, drop sets).
+function snapLighter(ex,target,limit){
   const step=CFG.unit==='lbs'?5:2.5;
   let w=Math.floor(target/step+1e-9)*step;
   if(!ex.holdSecs&&ex.note!=='bodyweight'){
@@ -56,7 +59,7 @@ function deloadSnap(ex,target,limit){
         w=0;for(const size of rack)if(size<=target+1e-9)w=size;
       }
     }else{
-      const base=equipRank(ex)===0?(CFG.unit==='lbs'?45:20):ex.machine&&ST.mw[mwKey(ex.name)];
+      const base=plateBase(ex);
       if(base>0){
         if(gymHasPlateInventory())w=roundToGymWeight(ex,target,'down',base);
         if(limit>=base)w=Math.max(base,w);
@@ -65,7 +68,16 @@ function deloadSnap(ex,target,limit){
   }
   return w>0?Math.min(limit,w):limit;
 }
-function deloadWeight(ex,w){return w>0?deloadSnap(ex,w*.9,w):w;}
+function deloadWeight(ex,w){return w>0?snapLighter(ex,w*.9,w):w;}
+function dropWeight(ex,w){return w>0?snapLighter(ex,w*.7,w):0;}
+// Pyramid set number i (0 = first): the nearest owned weight to the plain step, the lower one on a
+// tie, never under the first set. Gear with wide gaps can repeat a weight; the reps still step down.
+function pyramidWeight(ex,first,i){
+  const w=Math.max(0,Math.round((first+weightIncrement(ex)*i)*2)/2);
+  if(!i||!(isHandWeight(ex)||plateBase(ex)>0))return w;
+  const lo=roundToGymWeight(ex,w,'down'),hi=roundToGymWeight(ex,w,'up');
+  return Math.max(first,w-lo<=hi-w?lo:hi);
+}
 function buildSets(ex,savedW,deload,manualWeight){
   const sets=[];const baseW=savedW!==undefined?savedW:defaultW(ex);
   // plannedR first: it is an explicit choice the user just made on the day-edit
@@ -75,8 +87,8 @@ function buildSets(ex,savedW,deload,manualWeight){
   const workW=w=>deload?(manualWeight?baseW:deloadWeight(ex,w)):w;
   const count=deload?deloadSets(nSets):nSets;
   if(isPyramidEx(ex)){
-    const pReps=pyramidReps(nSets);const inc=weightIncrement(ex);
-    for(let i=0;i<count;i++)sets.push({t:'x',w:workW(Math.max(0,Math.round((baseW+inc*i)*2)/2)),r:pReps[i],done:false});
+    const pReps=pyramidReps(nSets);
+    for(let i=0;i<count;i++)sets.push({t:'x',w:workW(pyramidWeight(ex,baseW,i)),r:pReps[i],done:false});
   }else{
     const w=workW(baseW);
     for(let i=0;i<count;i++){sets.push({t:'x',w,r:ex.holdSecs?0:reps,done:false});}
@@ -87,7 +99,7 @@ function buildSets(ex,savedW,deload,manualWeight){
   return ramp.map(pct=>{
     const target=wuBase*pct;
     let w=Math.round(target*2)/2;
-    if(deload)w=deloadSnap(ex,target,wuBase);
+    if(deload)w=snapLighter(ex,target,wuBase);
     else{const snapped=roundToGymWeight(ex,w,'up');if(snapped<wuBase)w=snapped;}
     return{t:'w',w,r:CFG.wuReps,done:false};
   }).concat(sets);

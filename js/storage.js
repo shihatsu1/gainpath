@@ -93,9 +93,13 @@ function hasCid(cid){return cid!=null&&ST.history.some(h=>h&&h.cid===cid);}
 // Transport metadata stays on pending work, never on history records.
 function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;return out;}
 function completeDeload(rec){
-  let chg=false;
-  if(CFG.deloadActive&&(rec.deload||(rec.exercises||[]).some(e=>e.deload))){CFG.deloadActive=false;chg=true;}
-  (rec.exercises||[]).forEach(e=>{if(CFG.syncDismiss&&CFG.syncDismiss[e.name]!==undefined&&(e.sets||[]).some(s=>s.done&&s.t!=='w')){delete CFG.syncDismiss[e.name];chg=true;}});
+  let chg=false,deload=false;
+  (rec.exercises||[]).forEach(e=>{
+    if(!(e.sets||[]).some(s=>s.done&&s.t!=='w'))return;
+    if(e.deload||rec.deload)deload=true;
+    if(CFG.syncDismiss&&CFG.syncDismiss[e.name]!==undefined){delete CFG.syncDismiss[e.name];chg=true;}
+  });
+  if(deload){CFG.deloadDk=rec.dk;CFG.deloadDismissedAtLen=ST.history.length;chg=true;}
   if(chg)saveCFG();
 }
 let SETTLING=false;
@@ -310,7 +314,7 @@ function restoreInProgress(){
     if(ST.paused){ST.es=wip.es||0;clearInterval(ST.et);ST.et=null;const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);}
     else{ST.es=Math.floor((Date.now()-ST.t0)/1000);startEtInterval();}
     updWoPauseBtn();
-    gid('wo-tit').textContent=getDayName(ST.day);gid('prt-w').innerHTML='';
+    gid('wo-tit').textContent=getDayName(ST.day);woBanner();
   }
   if(wip.editDay){
     ST.editDay=wip.editDay;ST.editList=wip.editList||[];ST.editMid=wip.editMid||false;ST.editIncludeCurrent=wip.editIncludeCurrent||false;

@@ -112,15 +112,14 @@ function closeDayEdit(){
 }
 function plannedFor(ex){
   const isBW=ex.note==='bodyweight';
-  // The editor shows the pre-deload weight (a typed plan is deloaded at start); a deload has no pre-fill.
-  const start=sessionStartWeight(ex,false),deload=ST.editMid?ST.deload:CFG.deloadActive;
-  const w=deload&&start.prefill?start.prefill.from:start.w;
+  const {w}=sessionStartWeight(ex,dayEditDeload());
   // Same precedence as buildSets(), or the day-edit screen shows a rep target
   // the workout is not going to use.
   const r=ex.plannedR||getSavedReps(ex.name)||CFG.prefReps;
   const sets=ex.plannedSets||CFG.prefSets;
   return{w,r,sets,isBW};
 }
+function dayEditDeload(){return !ST.editProg&&(ST.editMid?ST.deload:deloadOn());}
 function toggleDEExpand(i){DE_EXPANDED=DE_EXPANDED===i?null:i;renderDayEdit();}
 function editGroupInfo(i){
   const list=ST.editList;
@@ -142,6 +141,8 @@ function toggleLinkNext(i){
   renderDayEdit();
 }
 function renderDayEdit(){
+  if(!gid('de-deload-note'))gid('de-list').insertAdjacentHTML('beforebegin','<div id="de-deload-note" style="font-size:13px;color:var(--txt2);margin-bottom:12px" hidden></div>');
+  const note=gid('de-deload-note');note.hidden=!dayEditDeload();note.textContent=t('de_deload_note');
   gid('de-list').innerHTML=ST.editList.map((ex,i)=>{
     const p=plannedFor(ex);const expanded=DE_EXPANDED===i;
     const grp=editGroupInfo(i);

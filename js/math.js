@@ -21,16 +21,14 @@ function prBeats(name,s,cur){
 function plannedWeight(ex){
   if(ex.plannedW===undefined||ex.plannedWAt===undefined)return ex.plannedW;
   const at=ex.plannedWAt,day=dkey(new Date(at));
-  const expired=ST.history.some(h=>(h.fin!==undefined?h.fin>at:h.dk>day)&&(h.exercises||[]).some(e=>e.name===ex.name&&(e.sets||[]).some(s=>s.done&&s.t!=='w')));
+  const expired=ST.history.some(h=>(h.fin!==undefined?h.fin>at:h.dk>day)&&(h.exercises||[]).some(e=>e.name===ex.name&&!e.deload&&(e.sets||[]).some(s=>s.done&&s.t!=='w')));
   return expired?undefined:ex.plannedW;
 }
 function sessionStartWeight(ex,deload){
   const saved=getSavedWeight(ex.name,ex.note==='bodyweight');
   const planW=plannedWeight(ex);
-  let w=planW!==undefined?planW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
-  const dl=!!deload&&ex.note!=='bodyweight'&&w>0;
-  if(dl)w=Math.max(0,Math.round(w*0.7*2)/2);
-  const start={w,deload:dl||undefined,firstTime:saved===undefined};
+  const w=planW!==undefined?planW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
+  const start={w,deload:deload?true:undefined,firstTime:saved===undefined};
   if(!deload&&planW===undefined&&LIFT_REL[ex.name]&&ex.note!=='bodyweight'&&!ex.holdSecs){
     const hist=exHistory(ex.name),last=hist[hist.length-1],normal=hist.filter(s=>!s.deload).slice(-1)[0];
     const dk=last&&ST.history[last.idx].dk,days=dk?dkDay(dkey(new Date()))-dkDay(dk):0;
@@ -46,23 +44,53 @@ function sessionStartWeight(ex,deload){
   }
   return start;
 }
-function buildSets(ex,savedW){
+function deloadSets(n){return Math.max(1,Math.round(n*2/3));}
+function deloadSnap(ex,target,limit){
+  const step=CFG.unit==='lbs'?5:2.5;
+  let w=Math.floor(target/step+1e-9)*step;
+  if(!ex.holdSecs&&ex.note!=='bodyweight'){
+    if(isHandWeight(ex)){
+      if(handOwned(ex,false).length)w=roundToGymWeight(ex,target,'down');
+      else{
+        const rack=equipRank(ex)===6?handOwned(ex):handRack(ex);
+        w=0;for(const size of rack)if(size<=target+1e-9)w=size;
+      }
+    }else{
+      const base=equipRank(ex)===0?(CFG.unit==='lbs'?45:20):ex.machine&&ST.mw[mwKey(ex.name)];
+      if(base>0){
+        if(gymHasPlateInventory())w=roundToGymWeight(ex,target,'down',base);
+        if(limit>=base)w=Math.max(base,w);
+      }
+    }
+  }
+  return w>0?Math.min(limit,w):limit;
+}
+function deloadWeight(ex,w){return w>0?deloadSnap(ex,w*.9,w):w;}
+function buildSets(ex,savedW,deload,manualWeight){
   const sets=[];const baseW=savedW!==undefined?savedW:defaultW(ex);
   // plannedR first: it is an explicit choice the user just made on the day-edit
   // screen, so it must outrank the reps carried over from last session. With it
   // second, every exercise with any history ignored the reps you had just typed.
   const nSets=ex.plannedSets||CFG.prefSets;const reps=ex.plannedR||getSavedReps(ex.name)||CFG.prefReps;
-  if(CFG.warmup&&ex.doWU&&baseW>0){
-    const ramp=WU_RAMPS[CFG.wuSteps]||WU_RAMPS[1];
-    ramp.forEach(pct=>{let wuW=Math.round(baseW*pct*2)/2;const snapped=roundToGymWeight(ex,wuW,'up');if(snapped<baseW)wuW=snapped;sets.push({t:'w',w:wuW,r:CFG.wuReps,done:false});});
-  }
+  const workW=w=>deload?(manualWeight?baseW:deloadWeight(ex,w)):w;
+  const count=deload?deloadSets(nSets):nSets;
   if(isPyramidEx(ex)){
     const pReps=pyramidReps(nSets);const inc=weightIncrement(ex);
-    for(let i=0;i<nSets;i++)sets.push({t:'x',w:Math.max(0,Math.round((baseW+inc*i)*2)/2),r:pReps[i],done:false});
+    for(let i=0;i<count;i++)sets.push({t:'x',w:workW(Math.max(0,Math.round((baseW+inc*i)*2)/2)),r:pReps[i],done:false});
   }else{
-    for(let i=0;i<nSets;i++){sets.push({t:'x',w:baseW,r:ex.holdSecs?0:reps,done:false});}
+    const w=workW(baseW);
+    for(let i=0;i<count;i++){sets.push({t:'x',w,r:ex.holdSecs?0:reps,done:false});}
   }
-  return sets;
+  const wuBase=deload&&sets.length?sets[0].w:baseW;
+  if(!CFG.warmup||!ex.doWU||!(wuBase>0))return sets;
+  const ramp=WU_RAMPS[CFG.wuSteps]||WU_RAMPS[1];
+  return ramp.map(pct=>{
+    const target=wuBase*pct;
+    let w=Math.round(target*2)/2;
+    if(deload)w=deloadSnap(ex,target,wuBase);
+    else{const snapped=roundToGymWeight(ex,w,'up');if(snapped<wuBase)w=snapped;}
+    return{t:'w',w,r:CFG.wuReps,done:false};
+  }).concat(sets);
 }
 // Reps set during a workout carry over: the first completed work set of the
 // last session becomes the default rep target next time (timed holds excluded —
@@ -75,8 +103,8 @@ function buildSets(ex,savedW){
 // Day-granularity only (dk, not a precise timestamp): changing the
 // preference and logging a different rep count for the same exercise later
 // the same calendar day is the one edge case this can't distinguish.
-// Sessions that logged this exercise, minus deload ones (Deload next session,
-// −30%, tagged deload:true per exercise): a planned light day is never carried
+// Sessions that logged this exercise, minus deload ones (tagged deload:true
+// per exercise): a planned light day is never carried
 // forward, so the session after it resumes from the last normal one. If a
 // deload is all there is, it is used.
 function chronologicalHistory(){return ST.history.map((h,idx)=>({h,idx})).sort((a,b)=>{const day=h=>h.dk||((h.date&&!isNaN(new Date(h.date)))?dkey(new Date(h.date)):String(h.date||''));return day(a.h).localeCompare(day(b.h))||String(a.h.cid||'').localeCompare(String(b.h.cid||''),undefined,{numeric:true})||a.idx-b.idx;});}
@@ -402,7 +430,7 @@ function firstTimeSource(ex){
 function syncSuggest(ex,curW,reps){
   if(!LIFT_REL[ex.name]||/[cwKDB]/.test(LIFT_REL[ex.name][2])||ex.note==='bodyweight'||ex.holdSecs)return null;
   const hist=exHistory(ex.name);if(!hist.length)return null;
-  const f=hist[hist.length-1].exFeel;if(f==='hard'||f==='max')return null;
+  const last=hist.filter(s=>!s.deload).slice(-1)[0],f=last&&last.exFeel;if(f==='hard'||f==='max')return null;
   const own=liftStrength(ex.name),est=liftEstimate(ex,reps);
   // The chip shows when this lift's own strength is below 75% of what related
   // lifts imply; 85% once it hasn't been done for 4+ weeks, because its own
@@ -588,9 +616,9 @@ const KETTLEBELLS_STD={kg:[4,6,8,10,12,14,16,18,20,22,24,28,32,36,40,44,48],lbs:
 // with none ticked every standard size counts as owned; dumbbells with none
 // ticked stay unrestricted (empty list).
 function handRack(ex){const t=equipRank(ex)===6?KETTLEBELLS:DUMBBELLS;return t[CFG.unit]||t.kg;}
-function handOwned(ex){
+function handOwned(ex,standardKettlebells=true){
   const kb=equipRank(ex)===6,own=((kb?CFG.gymKettlebells:CFG.gymDumbbells)||[]).slice().sort((a,b)=>a-b);
-  return kb&&!own.length?(KETTLEBELLS_STD[CFG.unit]||KETTLEBELLS_STD.kg).slice():own;
+  return kb&&standardKettlebells&&!own.length?(KETTLEBELLS_STD[CFG.unit]||KETTLEBELLS_STD.kg).slice():own;
 }
 function gymHasPlateInventory(){return Object.values(CFG.gymPlates||{}).some(n=>n>0);}
 function calcPlates(perSide){
@@ -610,7 +638,7 @@ function calcPlates(perSide){
 // (progressive-overload / warm-up bias), 'down' the next-lower (for deloads),
 // 'nearest' the closest (legacy default — keeps any older caller unchanged).
 // With no inventory configured it's a no-op.
-function roundToGymWeight(ex,w,dir){
+function roundToGymWeight(ex,w,dir,plateBase){
   if(w<=0||ex.note==='bodyweight'||ex.holdSecs)return w;
   dir=dir||'nearest';
   if(isHandWeight(ex)){
@@ -621,6 +649,13 @@ function roundToGymWeight(ex,w,dir){
     return owned.reduce((best,d)=>Math.abs(d-w)<Math.abs(best-w)?d:best,owned[0]);
   }
   if(!gymHasPlateInventory())return w;
+  if(dir==='down'&&plateBase!==undefined){
+    if(w<=plateBase)return w;
+    const denoms=PLATES[CFG.unit]||PLATES.kg,step=denoms[denoms.length-1];
+    // Start on a plate increment below the target and keep the exact base.
+    for(let n=Math.floor((w-plateBase)/(2*step)+1e-9);n>0;n--)if(calcPlates(n*step).remaining<=0.01)return plateBase+n*step*2;
+    return plateBase;
+  }
   const base=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:(CFG.unit==='kg'?20:45);
   const targetPerSide=(w-base)/2;
   if(targetPerSide<=0)return w;

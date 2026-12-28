@@ -30,8 +30,9 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 **Weights**
 - For a new lift in estimate mode, starting weights use related logged lifts or a known lift entered at setup when no usable related history can source the exercise, then fall back to your body weight, sex and experience. A first Machine chest press can use logged bench press strength within the estimate’s supported range.
 - After each exercise you rate how many reps you had left, and the app suggests your next weight. That suggestion is always a tap to apply or dismiss. The upward pre-fill below happens automatically and has Undo.
-- It suggests easing back after a break, pre-fills only a higher weight with Undo for a lift last done 4 weeks or more ago when related lifts logged within 28 days show a strength gap beyond 15% and the last normal effort rating allows it, and offers a deload after two failure ratings. An active day-plan weight takes priority and lasts until you next log a work set for that exercise.
+- It suggests easing back after a break, pre-fills only a higher weight with Undo for a lift last done 4 weeks or more ago when related lifts logged within 28 days show a strength gap beyond 15% and the last normal effort rating allows it, and proposes a small step down after two failure ratings in a row. An active day-plan weight takes priority and lasts until you next log a work set for that exercise.
 - Every proposed weight snaps to the plates, dumbbells and kettlebells your gym has (Settings → My gym).
+- When a key lift drops or three workouts in a row feel too hard, it offers a deload: one day of workouts about 10% lighter, rounded down to your gear, with about a third fewer sets.
 - Plate calculator, machine base weights, warm-up sets, and straight or pyramid sets.
 - Switch between kg and lbs anytime. Values are rounded to 0.1; switching back restores them exactly where the conversion is unambiguous.
 

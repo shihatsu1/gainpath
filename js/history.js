@@ -37,6 +37,7 @@ function recomputePRs(){ST.prs=historyPRs();}
 function clampHistoryCounters(){['exportedAtHistoryLen','backupNudgeDismissedAtLen','deloadDismissedAtLen'].forEach(k=>{if(CFG[k]>ST.history.length)CFG[k]=ST.history.length;});}
 function applySuggest(w){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
+  if(item.deload)return;
   const warm=buildSets(ex,w).filter(s=>s.t==='w');let wi=0;
   sets.forEach(s=>{if(s.t==='w'){const next=warm[wi++];if(next&&!s.done&&!s.m){s.w=next.w;s.r=next.r;}}});
   if(isPyramidEx(ex)){
@@ -49,7 +50,7 @@ function applySuggest(w){
   item.sugDone=true;renderEx();
 }
 function undoPrefill(){
-  const item=ST.sd[ST.exi];if(!item.prefill||enteredWorkoutItem(item))return;
+  const item=ST.sd[ST.exi];if(item.deload||!item.prefill||enteredWorkoutItem(item))return;
   const w=item.prefill.from;delete item.prefill;applySuggest(w);
 }
 function dismissSuggest(){ST.sd[ST.exi].sugDone=true;renderEx();}
@@ -97,7 +98,12 @@ function renderSessionEdit(){
 }
 function updSessionSet(ei,si,field,val){const s=ST.editSessionData.exercises[ei].sets[si];if(field==='w')s.w=parseFloat(val)||0;else s.r=parseInt(val)||0;}
 function saveSessionEdit(){const d=ST.editSessionData;d.sets=d.exercises.reduce((a,ex)=>a+ex.sets.filter(s=>s.done).length,0);ST.history[ST.editSession]=d;recomputePRs();recomputeBadges();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
-function deleteSession(){if(!confirm(t('hs_delete_confirm')))return;ST.history.splice(ST.editSession,1);clampHistoryCounters();recomputePRs();recomputeBadges();saveCFG();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
+function deleteSession(){
+  if(!confirm(t('hs_delete_confirm')))return;
+  ST.history.splice(ST.editSession,1);
+  if(CFG.deloadDk===dkey(new Date())&&!ST.history.some(h=>h.dk===CFG.deloadDk&&(h.exercises||[]).some(e=>e.deload)))CFG.deloadDk=null;
+  clampHistoryCounters();recomputePRs();recomputeBadges();saveCFG();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');
+}
 function closeSession(){ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
 
 // ═══ WORKOUT CALENDAR ═══

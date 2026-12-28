@@ -1346,7 +1346,7 @@ async function main() {
     reset();
 
     // ── Deload sessions, pyramid carry, dumbbell steps (fixed 2026-10-01).
-    // A deload session (−30%) is tagged deload:true per exercise when logged
+    // A deload session is tagged deload:true per exercise when logged
     // and skipped by carry-over, progression and the stall check.
     const dl = (w, exFeel) => { const s = one('Barbell bent over row', w, 5, exFeel); s.exercises[0].deload = true; return s; };
     ST.sd = [{ ex: M.row, deload: true, exFeel: 'easy', sets: [{ done: true, t: 'x', w: 70, r: 5 }] }, { ex: M.latpd, exFeel: 'good', sets: [{ done: true, t: 'x', w: 50, r: 10 }] }];
@@ -1394,7 +1394,7 @@ async function main() {
     const lift = (name, w, r = 10, exFeel = 'good') => ({ name, exFeel, sets: [{ done: true, t: 'x', w, r }] });
     const reset = () => {
       ST.day = null; ST.sd = []; ST.pendingRec = null; ST.history = []; ST.prs = {}; ST.mw = {}; ST.bw = [];
-      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymPlates: {}, gymDumbbells: [], customExercises: [] });
+      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, deloadDk: null, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymPlates: {}, gymDumbbells: [], customExercises: [] });
       clearInProgress(); localStorage.removeItem('gp_done');
     };
     const db = EXPOOL['Dumbbell bench press'], fly = EXPOOL['Dumbbell chest fly'], mach = EXPOOL['Machine chest press'];
@@ -1418,15 +1418,15 @@ async function main() {
     check('mid-workout edit: a new planned weight still applies to an untouched exercise', ST.sd[1].sets[0].w, 12.5);
 
     reset(); history(); CFG.deloadActive = true; startDay('push', [db, fly]); openMidWorkoutEdit(); commitDayEdit();
-    check('deload: survives a mid-workout edit', [ST.sd[0].sets[0].w, ST.sd[0].deload], [14, true]);
+    check('deload: survives a mid-workout edit', [ST.sd[0].sets[0].w, ST.sd[0].deload], [17.5, true]);
     reset(); ST.history = [sess(2, lift(db.name, 20), lift(fly.name, 10))]; CFG.deloadActive = true; startDay('push', [db]); openMidWorkoutEdit(); ST.editList.push(fly); commitDayEdit();
-    check('deload: an exercise added during a deload session is lightened too', [ST.sd[1].sets[0].w, ST.sd[1].deload], [7, true]);
+    check('deload: an exercise added during a deload session is lightened too', [ST.sd[1].sets[0].w, ST.sd[1].deload], [9, true]);
     reset(); ST.history = [sess(2, lift(mach.name, 60))]; CFG.deloadActive = true; startDay('push', [mach]); gid('mw-inp').value = '10'; saveMW(false);
-    check('deload: survives the machine base-weight prompt', [ST.sd[0].sets[0].w, ST.sd[0].deload], [42, true]);
+    check('deload: survives the machine base-weight prompt', [ST.sd[0].sets[0].w, ST.sd[0].deload], [52.5, true]);
     reset(); history(); CFG.deloadActive = true; startDay('push', [db]); doCancelWorkout();
     check('deload: cancelling the workout does not use it up', !!CFG.deloadActive, true);
     reset(); history(); CFG.deloadActive = true; startDay('push', [db]); dset(0); skip(); finishWo(); submitFeel('good');
-    check('deload: a saved session uses it up', !!CFG.deloadActive, false);
+    check('deload: a saved session dates it to today', CFG.deloadDk, dkey(new Date()));
 
     reset(); const own = { name: 'My own press', mg: 'chest', custom: true, equip: 'other', baseW: 20 };
     CFG.customExercises = [own]; mergeCustomExercises(); CFG.customDays = { push: [db.name, own.name] };
@@ -1466,7 +1466,7 @@ async function main() {
     const bench = EXPOOL['Barbell bench press'];
     const reset = () => {
       ST.day = null; ST.sd = []; ST.pendingRec = null; ST.history = []; ST.prs = {}; ST.mw = {}; ST.bw = []; ST.badges = {};
-      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, customExercises: [], deletedCustom: [], restDays: [], restWeeks: [], freqLog: [], split: 'pplul' });
+      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, deloadDk: null, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, customExercises: [], deletedCustom: [], restDays: [], restWeeks: [], freqLog: [], split: 'pplul' });
       clearInProgress(); localStorage.removeItem('gp_done');
     };
     const base = () => { reset(); ST.history = [sess(7, lift(bench.name, 80))]; recomputePRs(); recomputeBadges(); saveData(); };
@@ -1595,7 +1595,7 @@ async function main() {
     const bench = EXPOOL['Barbell bench press'], db = EXPOOL['Dumbbell bench press'];
     const reset = () => {
       ST.day = null; ST.sd = []; ST.pendingRec = null; ST.history = []; ST.prs = {}; ST.mw = {}; ST.bw = []; ST.badges = {};
-      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' });
+      Object.assign(CFG, { unit: 'kg', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, deloadDk: null, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' });
       clearInProgress(); localStorage.removeItem('gp_done');
     };
 
@@ -1640,7 +1640,7 @@ async function main() {
     const reset = (benchW, cfg = {}) => {
       ST.day = null; ST.sd = []; ST.pendingRec = null; ST.prs = {}; ST.mw = { [mwKey(mach.name)]: 0 }; ST.badges = {};
       ST.history = benchW ? [sess(3, lift(bench.name, benchW))] : [];
-      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, exp: 'intermediate', startingWeights: 'ai', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' }, cfg);
+      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, exp: 'intermediate', startingWeights: 'ai', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, deloadDk: null, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' }, cfg);
       ST.bw = []; clearInProgress(); localStorage.removeItem('gp_done');
     };
     const none = () => { reset(0); return getAIEstimatedWeight(mach); };
@@ -1684,7 +1684,7 @@ async function main() {
     const bench = 'Barbell bench press', db = EXPOOL['Dumbbell bench press'];
     const reset = (history = [], cfg = {}) => {
       ST.day = null; ST.sd = []; ST.pendingRec = null; ST.prs = {}; ST.mw = {}; ST.bw = []; ST.badges = {}; ST.history = history;
-      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, startingWeights: 'ai', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' }, cfg);
+      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, startingWeights: 'ai', warmup: false, prefReps: 10, setStyle: 'straight', deloadActive: false, deloadDk: null, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymDumbbells: [], gymPlates: {}, split: 'pplul' }, cfg);
       clearInProgress(); localStorage.removeItem('gp_done');
     };
     const old = (d = 40, w = 10, feel = 'good', src = 3) => [sess(d, lift(db.name, w, 8, feel)), sess(src, lift(bench, 100, 5))];
@@ -1744,6 +1744,133 @@ async function main() {
     clearInProgress(); ST.day = null; ST.sd = [];
 
     const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null;
+    clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
+    return out;
+  }));
+
+  // ── Deload (2.17): about 10% lighter rounded down to owned gear, about a third fewer
+  // sets, for one session or day. Everything added during it follows it too.
+  results.push(...await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const keep = JSON.stringify({ CFG, h: ST.history, p: ST.prs, mw: ST.mw, bw: ST.bw, b: ST.badges });
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x; };
+    const sess = (d, ...exercises) => ({ dk: dkey(ago(d)), date: ago(d).toDateString(), day: 'push', cid: ago(d).getTime(), fin: ago(d).getTime(), feel: 'good', exercises });
+    const lift = (name, w, exFeel = 'hard', x = {}) => ({ name, exFeel, sets: [{ done: true, t: 'x', w, r: 10 }], ...x });
+    const bench = EXPOOL['Barbell bench press'], db = EXPOOL['Dumbbell bench press'], fly = EXPOOL['Dumbbell chest fly'], cab = EXPOOL['Cable bar pushdown'], mach = EXPOOL['Machine chest press'], kb = EXPOOL['Kettlebell goblet squat'], push = EXPOOL['Push-up'];
+    const GEAR = { gymPlates: { 20: 1, 10: 1, 5: 1 }, gymDumbbells: [5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25] };
+    const reset = (h = [sess(2, lift(bench.name, 85), lift(db.name, 22.5), lift(fly.name, 12.5), lift(cab.name, 35))], cfg = {}) => {
+      clearInProgress(); localStorage.removeItem('gp_done');
+      ST.day = null; ST.sd = []; ST.pendingRec = null; ST.editDay = null; ST.editList = []; ST.editMid = false; ST.history = h; ST.prs = {}; ST.mw = {}; ST.bw = [];
+      Object.assign(CFG, { unit: 'kg', sex: 'male', bw: 75, exp: 'intermediate', startingWeights: 'ai', warmup: false, prefReps: 10, prefSets: 3, setStyle: 'straight', deloadActive: true, deloadDk: null, deloadDismissedAtLen: 0, customDays: {}, dayLinks: {}, dayPlan: {}, syncDismiss: {}, keyLifts: {}, gymKettlebells: [], customExercises: [], split: 'pplul' }, GEAR, cfg);
+    };
+    const w = () => ST.sd.map((i) => i.sets.map((s) => s.w));
+    const chips = () => gid('ex-area').querySelectorAll('.sug-chip button').length;
+    const finish = (feel = 'good') => { finishWo(); submitFeel(feel); };
+
+    reset(); startDay('push', [bench, db, fly, cab]);
+    check('deload: owned plates and dumbbells, two sets of three', w(), [[70, 70], [20, 20], [10, 10], [30, 30]]);
+    check('deload: every exercise is tagged', ST.sd.map((i) => i.deload), [true, true, true, true]);
+    reset(undefined, { gymPlates: {}, gymDumbbells: [] }); startDay('push', [bench, db, fly, cab]);
+    check('deload: with no gear ticked, real sizes only', w().map((x) => x[0]), [75, 20, 10, 30]);
+    reset([sess(2, lift(bench.name, 185), lift(db.name, 50))], { unit: 'lbs', gymPlates: { 45: 1, 25: 1, 10: 1, 5: 1 }, gymDumbbells: [30, 40, 45, 50] }); startDay('push', [bench, db]);
+    check('deload: pounds', w().map((x) => x[0]), [165, 45]);
+    reset();
+    check('deloadWeight: the bar is the floor', [deloadWeight(bench, 20), deloadWeight(bench, 21)], [20, 20]);
+    check('deloadWeight: never above the normal weight, never 0', [deloadWeight(db, 4), deloadWeight(cab, 2.5), deloadWeight(cab, 1), deloadWeight(db, 0), deloadWeight(push, -10)], [4, 2.5, 1, 0, -10]);
+    check('deloadWeight: an exact size is kept as it is', [deloadWeight(cab, 25), deloadWeight(cab, 50), deloadWeight(cab, 100)], [22.5, 45, 90]);
+    check('deloadWeight: kettlebells use the standard sizes', deloadWeight(kb, 24), 20);
+    ST.mw[mwKey(mach.name)] = 10; check('deloadWeight: a plate-loaded machine counts its own base', deloadWeight(mach, 60), 50); ST.mw = {};
+    check('deloadSets', [1, 2, 3, 4, 5, 6].map(deloadSets), [1, 1, 2, 3, 3, 4]);
+    reset(undefined, { setStyle: 'pyramid' }); startDay('push', [bench, db]);
+    check('deload: a pyramid is snapped set by set and loses its heaviest set', [w(), ST.sd[0].sets.map((s) => s.r)], [[[70, 70], [20, 22.5]], [12, 10]]);
+    reset(undefined, { warmup: true }); startDay('push', [{ ...bench, doWU: true }]);
+    check('deload: warm-ups follow the lighter weight', ST.sd[0].sets.map((s) => s.t + s.w), ['w30', 'x70', 'x70']);
+
+    reset([sess(2, lift(bench.name, 45), lift(db.name, 10))], { warmup: true, gymDumbbells: [7.5, 10, 12.5] }); const wu = (ex) => { startDay('push', [ex]); return ST.sd[0].sets[0].t + ST.sd[0].sets[0].w; };
+    check('deload: a light warm-up is still a real bar or dumbbell', [wu(bench), wu(db)], ['w20', 'w7.5']);
+
+    // Added during the workout.
+    reset(); startDay('push', [bench]); openMidWorkoutEdit(); openAddEx(); pickSwapEx(db.name);
+    check('deload: the mid-workout editor explains its weights', gid('de-deload-note').textContent, t('de_deload_note'));
+    commitDayEdit(); check('deload: an added exercise is lighter', [w()[1], ST.sd[1].deload], [[20, 20], true]);
+    reset(undefined, { startingWeights: 'manual' }); const first = EXPOOL['Dumbbell hammer curl'], full = defaultW(first);
+    startDay('push', [bench]); openMidWorkoutEdit(); openAddEx(); pickSwapEx(first.name); commitDayEdit(); ST.exi = 1; renderEx();
+    check('deload: the first-time prompt offers the lighter weight', Number(gid('fsw-inp').value), deloadWeight(first, full));
+    saveFSW(); check('deload: accepting it stays light', [w()[1], deloadWeight(first, full) < full], [[deloadWeight(first, full), deloadWeight(first, full)], true]);
+    showFSW(first); gid('fsw-inp').value = '7.5'; saveFSW(); check('deload: a typed first weight is used exactly', w()[1], [7.5, 7.5]);
+    reset([sess(2, lift(push.name, 10))]); startDay('push', [push]);
+    check('deload: added weight on a bodyweight move is lighter', [w()[0], ST.sd[0].deload], [[7.5, 7.5], true]);
+    reset([sess(2, lift(push.name, -20))]); startDay('push', [push]); check('deload: assistance is kept', w()[0], [-20, -20]);
+    reset(); startDay('push', [bench]); addWorkSet(); delSet(0); addWorkSet(); check('deload: added sets stay light', w()[0], [70, 70, 70]);
+    reset(); startDay('push', [mach]); gid('mw-inp').value = '10'; saveMW(false); check('deload: survives the machine prompt', [ST.sd[0].deload, ST.sd[0].sets.length], [true, 2]);
+
+    // Found 2026-12-28, waiting for the user's decision: normal drop sets and pyramid steps ignore owned gear.
+    const known = (id, name, actual, expected) => out.push({ name: `[${id}] ${name}`, known: id, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    reset(undefined, { deloadActive: false }); startDay('push', [db]); addDropSet(0); known('B-drop', 'a drop set lands on an owned dumbbell', GEAR.gymDumbbells.includes(ST.sd[0].sets[1].w), true);
+    reset([sess(2, lift(bench.name, 80))], { deloadActive: false, setStyle: 'pyramid' }); startDay('push', [bench]); known('B-pyr', 'normal pyramid steps can be loaded', ST.sd[0].sets.every((s) => calcPlates((s.w - 20) / 2).remaining <= 0.01), true);
+
+    // No chip argues with the deload.
+    reset([sess(2, lift(bench.name, 85, 'easy'))]); startDay('push', [bench]); check('deload: no progression chip', chips(), 0);
+    reset([sess(2, lift(bench.name, 100, 'good'), lift(db.name, 20, 'good'))]); startDay('push', [db]); check('deload: no related-lift chip', chips(), 0);
+    reset([sess(40, lift(bench.name, 85))]); startDay('push', [bench]); check('deload: no break chip', chips(), 0);
+    const hold = [sess(5, lift(bench.name, 100, 'good'), lift(db.name, 20, 'hard'))];
+    reset([...hold, sess(2, lift(db.name, 14, 'easy', { deload: true }))], { deloadActive: false }); check('sync: an easy deload does not cancel a hard rating', syncSuggest(db, 20, 10), null);
+    const plan = { ...bench, plannedW: 90, plannedWAt: ago(3).getTime() };
+    reset([sess(1, lift(bench.name, 80, 'easy', { deload: true }))]); check('plan: a deload does not use up a typed weight', plannedWeight(plan), 90);
+    reset([sess(1, lift(bench.name, 80))]); check('plan: a normal session still does', plannedWeight(plan), undefined);
+
+    // One session or day.
+    reset(); startDay('push', [bench]); finish(); check('deload: a session with no set logged does not use it up', [deloadOn(), CFG.deloadDk], [true, null]);
+    reset(); startDay('push', [bench]); dset(0); skip(); finish();
+    check('deload: it lasts the rest of the day', [deloadOn(), CFG.deloadDk], [true, dkey(new Date())]);
+    startDay('push', [bench]); check('deload: a second workout that day is light, from the normal weight', w()[0], [70, 70]);
+    doCancelWorkout(); CFG.deloadDk = dkey(ago(1)); startDay('push', [bench]); check('deload: over the next day', [deloadOn(), w()[0], ST.sd[0].deload], [false, [85, 85, 85], undefined]);
+    reset(); startDay('push', [bench]); doCancelWorkout(); check('deload: cancelling does not use it up', [deloadOn(), CFG.deloadDk], [true, null]);
+    applyDeload(); renderHomeBanners(); check('deload: Home shows it with a way out', [gid('s-home').textContent.includes(t('dl_on_text')), gid('s-home').textContent.includes(t('dl_end_btn'))], [true, true]);
+    endDeload(); check('deload: End deload', [deloadOn(), gid('s-home').textContent.includes(t('dl_on_text'))], [false, false]);
+
+    reset(); completeDeload({ deload: true, dk: dkey(new Date()), exercises: [lift(push.name, 0)] }); check('deload: one resumed from the old version is used up by any logged set', CFG.deloadDk, dkey(new Date()));
+
+    reset(); renderHomeBanners(); const wasOn = !!document.querySelector('#prt-h [onclick="endDeload()"]'); CFG.deloadDk = '2020-01-01'; document.dispatchEvent(new Event('visibilitychange'));
+    check('deload: the Home banner ends when the app is reopened the next day', [wasOn, !!document.querySelector('#prt-h [onclick="endDeload()"]')], [true, false]);
+
+    // First-time prompt on the first exercise (older than this work, reported in the CHANGELOG).
+    reset(undefined, { deloadActive: false, startingWeights: 'manual' }); startDay('push', [db]); known('B-fsw', 'manual start weights ask on the first exercise too', !!document.querySelector('#s-fsw.active'), true);
+
+    // The offer does not come straight back.
+    const stall = [[9, 90], [6, 85], [3, 80]].map(([d, x]) => sess(d, lift(bench.name, x)));
+    reset(stall, { deloadActive: false }); check('deload offer: a falling lift', checkDeload(), true);
+    applyDeload(); startDay('push', [bench]); dset(0); skip(); finish('hard'); CFG.deloadDk = dkey(ago(1));
+    check('deload offer: not again right after one', checkDeload(), false);
+    reset([9, 6, 3].map((d) => ({ ...sess(d, lift(bench.name, 85)), feel: 'hard' })), { deloadActive: true, deloadDk: dkey(ago(1)) }); check('deload offer: an old deload does not block a new one', checkDeload(), true);
+    applyDeload(); check('deload offer: accepting arms a fresh one', [deloadOn(), CFG.deloadDk], [true, null]);
+
+    // The banner stays.
+    reset(); startDay('push', [bench]); saveInProgress(); gid('prt-w').innerHTML = ''; ST.day = null; restoreInProgress();
+    check('deload: the workout banner is back after a reload', gid('prt-w').textContent.includes(t('wk_deload_banner')), true);
+    ST.deload = false; woBanner(); check('no deload, no banner', gid('prt-w').textContent.trim(), '');
+    // A workout started on the old version keeps its sets.
+    reset(); startDay('push', [bench]); ST.sd[0].sets.forEach((s) => { s.w = 59.5; }); saveInProgress(); ST.day = null; ST.sd = []; restoreInProgress();
+    check('deload: a workout in progress is never re-lightened', w()[0], [59.5, 59.5]);
+
+    // Every exercise, added during a deload: lighter or already at its lightest, and loadable.
+    for (const mode of ['ai', 'manual', 'defaults']) for (const hist of [true, false]) {
+      const bad = [];
+      Object.keys(EXPOOL).filter((n) => n !== bench.name).forEach((n) => {
+        const ex = poolEx(n), isBW = ex.note === 'bodyweight';
+        reset([sess(2, lift(bench.name, 80), ...(hist ? [lift(n, 30)] : []))], { startingWeights: mode });
+        const normal = sessionStartWeight(ex, false).w; ST.day = 'push'; ST.deload = true; ST.sd = [newWorkoutItem(ex)]; ST.exi = 0;
+        if (ST.sd[0].firstTime && mode === 'manual' && !isBW) { showFSW(ex); saveFSW(); }
+        const got = ST.sd[0].sets.filter((s) => s.t !== 'w'), x = got[0].w;
+        const gear = isHandWeight(ex) && !ex.holdSecs && !isBW ? handOwned(ex) : null, rack = gear && gear.length ? gear : null;
+        const floor = rack ? x === rack[0] || normal <= rack[0] : equipRank(ex) === 0 ? x === 20 || normal < 20 : normal <= 2.5;
+        if (got.length !== 2 || !ST.sd[0].deload || (normal > 0 && !(x < normal) && !floor) || (rack && normal >= rack[0] && !rack.includes(x)) || (equipRank(ex) === 0 && !ex.holdSecs && normal >= 20 && calcPlates((x - 20) / 2).remaining > 0.01)) bad.push(n + ' ' + normal + '->' + x + ' x' + got.length);
+      });
+      check(`deload sweep: ${mode}, ${hist ? 'with history' : 'first time'}`, bad.slice(0, 8), []);
+    }
+
+    const k = JSON.parse(keep); CFG = k.CFG; ST.history = k.h; ST.prs = k.p; ST.mw = k.mw; ST.bw = k.bw; ST.badges = k.b; ST.day = null; ST.sd = []; ST.pendingRec = null; ST.deload = false;
     clearInProgress(); saveCFG(); saveData(); document.getElementById('prt-w').innerHTML = ''; ss('home');
     return out;
   }));

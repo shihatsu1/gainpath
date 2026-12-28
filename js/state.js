@@ -10,7 +10,7 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   leadEmail:'',leadSubmitted:false,
   lastSeenVersion:'0',tutorialSeen:false,badgesIntroSeen:false,
   exportedAtHistoryLen:0,backupNudgeDismissedAtLen:0,
-  syncDismiss:{},deloadActive:false,
+  syncDismiss:{},deloadActive:false,deloadDk:null,
   deloadDismissedAtLen:-99};
 let ST={day:null,exi:0,sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',prOpenMG:{},chSeg:'strength',chRange:'1m',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,plateIdx:null,bw:[],bwChart:null,feelQueue:[],feelTarget:null,ssGroupEnd:null,editProg:false,progDraft:null,restRated:false,calMonth:null};
 let HOLD_TIMER=null,HOLD_START=null,HOLD_IDX=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
@@ -35,6 +35,8 @@ function releaseWakeLock(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&ST.day&&CFG.wakeLock&&!wakeLockSentinel)requestWakeLock();
+  // Left open overnight, Home would still say yesterday's deload is on.
+  if(document.visibilityState==='visible'&&!deloadOn()&&document.querySelector('#prt-h [onclick="endDeload()"]'))renderHomeBanners();
 });
 
 // ═══ APPLE WATCH SYNC (via Shortcuts — GainPath has no direct HealthKit access) ═══

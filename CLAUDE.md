@@ -90,6 +90,13 @@ their own phone. Protect existing data first.
   `FEEL_OPTS`, separate from session-level `FEEL_META` — don't merge them.
   `suggestWeight()`: 5+ → full step, 3–4 → small step, 1–2 → hold, `max` twice
   → deload.
+- **Deload** (`deloadWeight()`, `deloadSets()`, `deloadOn()`): about 10% lighter
+  rounded down to owned gear, same reps, sets × 2/3, applied only in
+  `buildSets()`; `sessionStartWeight()` returns the normal weight and the day
+  editor shows it. Every item in a deload session is tagged `deload:true`, gets
+  no suggestion chip, and is skipped by carry-over, ratings and plan expiry. It
+  lasts the day of the first deload session with a logged work set
+  (`CFG.deloadDk`; `deloadActive` stays set, so always ask `deloadOn()`).
 
 ## Data and storage
 

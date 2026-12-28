@@ -15,6 +15,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Exercise names on the Swap and Add exercise lists were black on the dark background; they are now readable.
 - Rest timer notifications, muscle balance messages and the custom exercise button now follow your language setting.
 - Exercise pictures with uneven panels now show a still strip so the loop no longer cuts through the poses.
+- **Deload weights could not be loaded.** They were 30% off and never matched to your gear (85 kg became 59.5 kg). A deload is now about 10% lighter, rounded down to your plates, dumbbells and kettlebells, with about a third fewer sets and the same reps. No evidence was found for the old 30% with every set kept.
+- **Exercises added during a deload could come in at full weight.** The first-time weight prompt offered the full weight, and added weight on bodyweight moves was never reduced. Both follow the deload now, and the day editor says that it shows your normal weights.
+- **A deload was used up too easily.** It now lasts the day of the first deload workout with a logged set, so a second or redone workout that day stays light. A workout with nothing logged no longer uses it up. Home shows when a deload is on, with an End deload button.
+- Suggestions to change the weight no longer appear during a deload, an easy deload rating no longer cancels a "hold" on a related lift, and a day-plan weight is no longer used up by a deload.
+- The deload offer no longer returns right after a deload, and the deload banner stays after a reload or a new record.
+
+### Known issues
+- Drop sets and normal pyramid steps are not matched to the plates and dumbbells you own.
+- The plate calculator picks the largest plate first, so with some sets of plates (15 and 10 kg only) it misses a weight that two smaller plates would make.
+- With starting weights set to manual, the first exercise of a workout skips its first-time weight prompt.
 
 ## [2.16.0] - 2026-12-01
 

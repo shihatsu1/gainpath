@@ -91,7 +91,7 @@ function applyBackup(data,hasPre){
   const snap=JSON.parse(JSON.stringify({CFG,h:ST.history,p:ST.prs,mw:ST.mw,bw:ST.bw,b:ST.badges||{}}));
   localStorage.setItem('gp_restore_pending',hasPre?'pre':'nopre'); // can't be stored -> throws before anything changes
   try{
-    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deletedCustom:[],...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut
+    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deloadDk:null,deletedCustom:[],...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut
     if(data.history)ST.history=data.history.filter(h=>isPlainObj(h));
     if(data.prs)ST.prs=data.prs;if(data.mw){ST.mw=data.mw;migrateMW();}
     if(data.bw)ST.bw=data.bw.filter(e=>isPlainObj(e));
@@ -233,10 +233,12 @@ function renderHomeBanners(){
     el.innerHTML='<div class="prt prt-alert"><div style="display:flex;align-items:flex-start;gap:8px"><i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:16px;flex-shrink:0;margin-top:1px"></i><div style="flex:1"><div style="font-weight:600">'+t('ios_warn_title')+'</div><div style="font-size:13px;margin-top:2px;line-height:1.5">'+t('ios_warn_body')+'</div><div id="a2hs-steps" style="display:none;font-size:13px;margin-top:8px;line-height:1.6">'+t(has?'ios_steps_backup':'ios_steps_plain')+'</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bp" style="font-size:13px;padding:8px 12px" onclick="toggleA2HSSteps()">'+t('ios_how_install')+'</button>'+(has?'<button class="bs" style="font-size:13px;padding:8px 12px" onclick="exportData()">'+t('btn_back_up')+'</button>':'')+'<button class="bg" style="font-size:13px;color:var(--alert-txt)" onclick="dismissIOSWarn()">'+t('ios_later')+'</button></div></div></div></div>';
     return;
   }
-  if(!isStandalone()&&!isIOS()&&localStorage.getItem('gp_a2hs_dismissed')!=='true'){
+  const deload=deloadOn();
+  if(!deload&&!isStandalone()&&!isIOS()&&localStorage.getItem('gp_a2hs_dismissed')!=='true'){
     el.innerHTML='<div class="prt" style="background:var(--tint-green-1);border:1px solid var(--tint-green-2);color:var(--brand-green);display:block"><div style="display:flex;align-items:flex-start;gap:8px"><i class="ti ti-home-2" aria-hidden="true" style="font-size:16px;flex-shrink:0;margin-top:1px"></i><div style="flex:1"><div style="font-weight:600">'+t('a2hs_title')+'</div><div style="font-size:13px;margin-top:2px;line-height:1.5">'+t('a2hs_body')+'</div><div id="a2hs-steps" style="display:none;font-size:13px;margin-top:8px;line-height:1.6">'+t('a2hs_steps')+'</div><div style="display:flex;gap:8px;margin-top:10px"><button class="bp" style="font-size:13px;padding:8px 12px" onclick="toggleA2HSSteps()">'+t('a2hs_how')+'</button><button class="bg" style="font-size:13px;color:var(--brand-green)" onclick="dismissA2HS()">'+t('a2hs_later')+'</button></div></div></div></div>';
     return;
   }
+  if(deload){el.innerHTML=deloadHomeBanner(true);return;}
   if(checkBackupNudge()){
     const sinceN=sessionsSinceBackup();
     el.innerHTML='<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text);display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><i class="ti ti-shield-check" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i>'+(sinceN>0?(sinceN===1?t('bn_since_one'):t('bn_since_many').replace('{n}',sinceN)):t('bn_generic'))+'</div><div style="display:flex;gap:6px;flex-shrink:0"><button class="bp" style="padding:8px 12px;font-size:13px" onclick="backupNudgeExport()">'+t('bn_btn')+'</button><button class="bg" style="padding:8px 4px;font-size:13px;color:var(--tint-amber-text)" onclick="dismissBackupNudge()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>';
@@ -244,7 +246,7 @@ function renderHomeBanners(){
     return;
   }
   if(checkDeload()){
-    el.innerHTML='<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text);display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><i class="ti ti-battery-1" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i>'+t('dl_text')+'</div><div style="display:flex;gap:6px;flex-shrink:0"><button class="bp" style="padding:8px 12px;font-size:13px" onclick="applyDeload()">'+t('dl_btn')+'</button><button class="bg" style="padding:8px 4px;font-size:13px;color:var(--tint-amber-text)" onclick="dismissDeload()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>';
+    el.innerHTML=deloadHomeBanner(false);
     return;
   }
   if(checkGymNudge()){
@@ -252,6 +254,9 @@ function renderHomeBanners(){
     return;
   }
   el.innerHTML='';
+}
+function deloadHomeBanner(active){
+  return '<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text);display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><i class="ti ti-battery-1" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i>'+t(active?'dl_on_text':'dl_text')+'</div><div style="display:flex;gap:6px;flex-shrink:0"><button class="bp" style="padding:8px 12px;font-size:13px" onclick="'+(active?'endDeload()':'applyDeload()')+'">'+t(active?'dl_end_btn':'dl_btn')+'</button>'+(active?'':'<button class="bg" style="padding:8px 4px;font-size:13px;color:var(--tint-amber-text)" onclick="dismissDeload()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button>')+'</div></div>';
 }
 // Existing users never saw the onboarding gym step, so nudge the ones with no
 // inventory at all. Opens the full settings screen first: the gym sub-screen's
@@ -264,12 +269,12 @@ function checkGymNudge(){
 }
 function openGymSettings(){openSettings();ss('setequip');}
 function dismissGymNudge(){CFG.gymNudgeDismissed=true;saveCFG();renderHomeBanners();}
+function deloadOn(){return !!CFG.deloadActive&&(!CFG.deloadDk||CFG.deloadDk===dkey(new Date()));}
 function checkDeload(){
-  if(CFG.deloadActive)return false;
+  if(deloadOn())return false;
   if(ST.history.length-CFG.deloadDismissedAtLen<3)return false;
-  const recent=chronologicalHistory().slice(-3).map(x=>x.h);
-  if(recent.length<3)return false;
-  if(recent.every(h=>h.feel==='hard'||h.feel==='max'))return true;
+  const recent=chronologicalHistory().map(x=>x.h).filter(h=>!h.deload&&!(h.exercises||[]).some(e=>e.deload)).slice(-3);
+  if(recent.length===3&&recent.every(h=>h.feel==='hard'||h.feel==='max'))return true;
   for(const name of Object.values(PR_KEY_LIFTS)){
     // Deload sessions are planned light days, not a stall. Holding the same
     // weight is what the 1–2 RIR rule asks for, so a stall needs a real drop.
@@ -280,7 +285,8 @@ function checkDeload(){
   }
   return false;
 }
-function applyDeload(){CFG.deloadActive=true;saveCFG();renderHomeBanners();}
+function applyDeload(){CFG.deloadActive=true;CFG.deloadDk=null;saveCFG();renderHomeBanners();}
+function endDeload(){CFG.deloadActive=false;CFG.deloadDk=null;saveCFG();renderHomeBanners();}
 function dismissDeload(){CFG.deloadDismissedAtLen=ST.history.length;saveCFG();renderHomeBanners();}
 function toggleA2HSSteps(){const s=gid('a2hs-steps');if(s)s.style.display=s.style.display==='none'?'block':'none';}
 function dismissA2HS(){localStorage.setItem('gp_a2hs_dismissed','true');renderHomeBanners();}

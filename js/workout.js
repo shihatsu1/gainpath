@@ -8,25 +8,28 @@ function repeatLastWorkout(){
 function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
 function newWorkoutItem(ex){
   const start=sessionStartWeight(ex,ST.deload);
-  const item={sets:buildSets(ex,start.w),ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+  const item={sets:buildSets(ex,start.w,start.deload),ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
   if(start.prefill)item.prefill=start.prefill;
   return item;
 }
 function startDay(k,exList){
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
   ST.day=k;ST.exi=0;
-  const deload=ST.deload=!!CFG.deloadActive;
+  ST.deload=deloadOn();
   ST.sd=exWithWU.map(ex=>newWorkoutItem(ex));
   ST.mwQueue=[...new Set(exWithWU.filter(ex=>ex.machine&&ST.mw[mwKey(ex.name)]===undefined).map(ex=>mwKey(ex.name)))];
   ST.feelQueue=[];ST.feelTarget=null;ST.ssGroupEnd=null;ST.restRated=false;ST.noteEditIdx=null;
   ST.es=0;ST.t0=Date.now();ST.paused=false;startEtInterval();updWoPauseBtn();
   if(CFG.restSound&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}
   gid('wo-tit').textContent=getDayName(k);
-  gid('prt-w').innerHTML=deload?'<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><i class="ti ti-battery-1" aria-hidden="true"></i> '+t('wk_deload_banner')+'</div>':'';
+  woBanner();
   requestWakeLock();
   healthSyncTrigger('start');
   track('session_start');
   if(ST.mwQueue.length){processMWQueue();}else{renderEx();ss('wo');saveInProgress();}
+}
+function woBanner(){
+  gid('prt-w').innerHTML=ST.deload?'<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><i class="ti ti-battery-1" aria-hidden="true"></i> '+t('wk_deload_banner')+'</div>':'';
 }
 // Data-only conversion lives in the math section (convertUnitData); this
 // wrapper re-derives PRs/badges and persists, exactly as before the split.
@@ -89,7 +92,7 @@ function saveMW(skip){
   if(ST.mwCurrent){ST.mwCurrent=mwKey(ST.mwCurrent);ST.mw[ST.mwCurrent]=val;saveData();
     // Rebuilding the sets must not throw away a weight the user planned on the
     // day-edit screen — same precedence startDay() uses.
-    ST.sd.forEach((it,idx)=>{if(mwKey(it.ex.name)!==ST.mwCurrent||enteredWorkoutItem(it))return;const start=sessionStartWeight(it.ex,ST.deload);ST.sd[idx].sets=buildSets(it.ex,start.w);it.deload=start.deload;if(start.prefill)it.prefill=start.prefill;else delete it.prefill;});
+    ST.sd.forEach(it=>{if(mwKey(it.ex.name)!==ST.mwCurrent||enteredWorkoutItem(it))return;const start=sessionStartWeight(it.ex,ST.deload);it.sets=buildSets(it.ex,start.w,start.deload);it.deload=start.deload;if(start.prefill)it.prefill=start.prefill;else delete it.prefill;});
   }
   processMWQueue();
 }
@@ -196,17 +199,17 @@ function renderEx(){
   const exImg='<div class="ex-imgbox'+(imgSeen?' collapsed':'')+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(exImgSrc(imgSlug,ex.webp))+'" alt="'+esc(ex.name)+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(ex.custom?1:0)+')">'+(imgSeen?'<button type="button" class="ex-img-toggle" aria-expanded="false" onclick="toggleExImg(this)" aria-label="'+esc(t('aria_ex_img_toggle'))+'"><span class="ex-img-hint" data-open="'+esc(t('ex_img_hide'))+'" data-closed="'+esc(t('ex_img_show'))+'">'+esc(t('ex_img_show'))+'</span></button>':'')+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+esc(ex.name)+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
   if(!imgSeen){CFG.exImgSeen=(CFG.exImgSeen||[]).concat(imgSlug);saveCFG();}
   let sugHtml='';
-  if(item.prefill){
+  if(!item.deload&&item.prefill){
     sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" style="padding:4px 8px" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
   }
-  if(!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&plannedWeight(ex)===undefined){
+  if(!item.deload&&!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&plannedWeight(ex)===undefined){
     const fw=sets.find(s=>s.t!=='w');const brk=fw?breakSuggest(ex,fw.w):null;const sync=fw&&!brk?syncSuggest(ex,fw.w,fw.r):null;const sug=fw&&!brk&&!sync?suggestWeight(ex,fw.w):null;
     if(brk){const bd=ex.machine&&mwBase>0?(+(brk.newW-mwBase).toFixed(1)):brk.newW;sugHtml='<div class="sug-chip"><span><i class="ti ti-player-pause" aria-hidden="true"></i> '+t('break_chip').replace('{n}',brk.weeks).replace('{w}','<strong>'+bd+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+brk.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
     if(sync)sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('sync_chip').replace('{src}',esc(exDisplayName(sync.src))).replace('{w}','<strong>'+sync.newW+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+sync.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSync('+sync.newW+')">'+t('btn_dismiss')+'</button></div>';
     if(sug){const disp=ex.machine&&mwBase>0?(+(sug.newW-mwBase).toFixed(1)):sug.newW;const verb=t({easy:'wk_v_easy',good:'wk_v_good',max:'wk_v_max'}[sug.feel]||'wk_v_adjust');
       sugHtml='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_sug_chip').replace('{verb}',verb).replace('{w}',disp+CFG.unit).replace('{d}',(sug.delta>0?'+':'')+sug.delta)+'</span><button class="db ok" onclick="applySuggest('+sug.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
   }
-  if(!item.prefill&&!item.sugDone&&!enteredWorkoutItem(item)){
+  if(!item.deload&&!item.prefill&&!item.sugDone&&!enteredWorkoutItem(item)){
     const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
     if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
   }
@@ -234,13 +237,14 @@ function openExNote(){ST.noteEditIdx=ST.exi;renderEx();gid('ex-note-inp').focus(
 function closeExNote(){ST.noteEditIdx=null;renderEx();}
 function showFSW(ex){
   if(ex.note==='bodyweight'){ST.sd[ST.exi].wSet=true;return;}
-  gid('fsw-exname').textContent=ex.name;gid('fsw-unit').textContent=CFG.unit;gid('fsw-inp').value=defaultW(ex)||'';
+  const deload=ST.sd[ST.exi].deload,normal=defaultW(ex);
+  gid('fsw-exname').textContent=ex.name;gid('fsw-unit').textContent=CFG.unit;gid('fsw-inp').value=(deload?deloadWeight(ex,normal):normal)||'';
   const aiEl=gid('fsw-ai');
-  if((CFG.keyLifts&&Object.values(CFG.keyLifts).some(v=>v.w>0))||benchStartEstimate(ex)!==null){const est=getAIEstimatedWeight(ex);aiEl.style.display='block';aiEl.innerHTML='<div class="ail"><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_suggested').replace('{w}',est+CFG.unit)+'</div>';}
+  if((CFG.keyLifts&&Object.values(CFG.keyLifts).some(v=>v.w>0))||benchStartEstimate(ex)!==null){const est=getAIEstimatedWeight(ex);aiEl.style.display='block';aiEl.innerHTML='<div class="ail"><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_suggested').replace('{w}',(deload?deloadWeight(ex,est):est)+CFG.unit)+'</div>';}
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }
-function saveFSW(){const w=parseFloat(gid('fsw-inp').value)||0;if(w>0){ST.sd[ST.exi].sets=buildSets(ST.sd[ST.exi].ex,w).map(s=>({...s,m:true}));ST.sd[ST.exi].wSet=true;delete ST.sd[ST.exi].prefill;}ss('wo');renderEx();}
+function saveFSW(){const item=ST.sd[ST.exi],w=parseFloat(gid('fsw-inp').value);if(Number.isFinite(w)&&(w>0||item.deload&&w===0)){item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true}));item.wSet=true;delete item.prefill;}ss('wo');renderEx();}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
@@ -299,7 +303,7 @@ function livePR(name,set){
 }
 function prSetText(p){const m=exerciseMeta(p.name)||{};return(m.note==='bodyweight'?bwWeightLabel(p.w):p.w+CFG.unit)+' \u00d7 '+(m.holdSecs?t('wk_held').replace('{t}',fmt(p.r)):t('wk_reps').replace('{n}',p.r));}
 function bwWeightLabel(w){return w>0?t('wk_bw_added').replace('{w}',w+CFG.unit):w<0?t('wk_bw_assisted').replace('{w}',Math.abs(w)+CFG.unit):t('bodyweight_badge');}
-function showPR(name,w,r,isBW,holdSecs){track('pr_hit');const el=gid('prt-w');if(!el)return;el.innerHTML='<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="font-size:16px;color:var(--brand-gold)"></i> '+t('wk_new_pr')+' '+esc(name)+' \u2014 '+(isBW?bwWeightLabel(w):w+CFG.unit)+' \u00d7 '+(holdSecs?t('wk_held').replace('{t}',fmt(r)):t('wk_reps').replace('{n}',r))+'</div>';setTimeout(()=>{el.innerHTML='';},5000);}
+function showPR(name,w,r,isBW,holdSecs){track('pr_hit');const el=gid('prt-w');if(!el)return;el.innerHTML='<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="font-size:16px;color:var(--brand-gold)"></i> '+t('wk_new_pr')+' '+esc(name)+' \u2014 '+(isBW?bwWeightLabel(w):w+CFG.unit)+' \u00d7 '+(holdSecs?t('wk_held').replace('{t}',fmt(r)):t('wk_reps').replace('{n}',r))+'</div>';setTimeout(woBanner,5000);}
 function woGroup(P){
   const sd=ST.sd;if(P<0||P>=sd.length)return null;
   const linkedPrev=P>0&&!!sd[P-1].ex.linkNext;

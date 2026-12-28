@@ -46,7 +46,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 **Progress**
 - Charts of estimated 1RM, top weight and volume, plus muscle-group balance and body weight.
 - 1RM estimates count a single as the weight lifted and ignore sets above 12 reps.
-- Automatic PRs with their full history, and 16 achievement badges.
+- Automatic PRs with their full history, and 40 achievement badges.
 - Dated progress photos on Climb → Body. They stay on your phone and aren't in backups, so save the ones you want to keep to your photo library.
 - A workout calendar that lets you edit or delete past sessions.
 - A weekly streak that pauses for planned rest.

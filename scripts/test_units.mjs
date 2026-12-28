@@ -384,6 +384,253 @@ async function main() {
     check('badges: warm-ups and noPR lifts never produce a First Flag',
       ST.badges.first_flag, undefined);
 
+    // ── 40-badge roster & phase-2 badge checks
+    const grpCounts = {};
+    BADGES.forEach(b => { grpCounts[b.grp] = (grpCounts[b.grp] || 0) + 1; });
+    check('badges: 40 total, 8 per group, unique ids, all have glyphs',
+      [BADGES.length, BDG_GRP_ORDER.every(g => grpCounts[g] === 8), new Set(BADGES.map(b => b.id)).size, BADGES.every(b => !!BDG_GLYPH[b.id]), NEW_BADGES_40.length, new Set(NEW_BADGES_40).size, NEW_BADGES_40.every(id => BADGES.some(b => b.id === id))],
+      [40, true, 40, true, 24, 24, true]);
+
+    const addDays = (dk, n) => { const d = new Date(dk + 'T00:00:00'); d.setDate(d.getDate() + n); return dkey(d); };
+    const bExSets = (name, sets) => ({ name, exFeel: 'good', sets });
+    const bSessDay = (dk, day, exs) => ({ day, dayName: day, date: dk, dur: '50m', sets: 1, mk: dk.slice(0, 7), dk, exercises: exs });
+    const exByName = Object.keys(EXPOOL);
+
+    // showing_up: quarter_century (25), session_250 (250), session_500 (500)
+    CFG.unit = 'kg'; CFG.freq = 5; CFG.restDays = []; CFG.restWeeks = []; ST.bw = [];
+    const sess500 = Array.from({ length: 500 }, (_, i) => bSess(addDays('2025-01-06', i), [bEx('Barbell bench press', 60, 5)]));
+    ST.history = sess500.slice(0, 24); recomputeBadges();
+    check('badges: quarter_century locked at 24 sessions', ST.badges.quarter_century, undefined);
+    ST.history = sess500.slice(0, 25); recomputeBadges();
+    check('badges: quarter_century earned at 25th session', ST.badges.quarter_century, { dk: sess500[24].dk });
+    ST.history = sess500.slice(0, 249); recomputeBadges();
+    check('badges: session_250 locked at 249 sessions', ST.badges.session_250, undefined);
+    ST.history = sess500.slice(0, 250); recomputeBadges();
+    check('badges: session_250 earned at 250th session', ST.badges.session_250, { dk: sess500[249].dk });
+    ST.history = sess500.slice(0, 499); recomputeBadges();
+    check('badges: session_500 locked at 499 sessions', ST.badges.session_500, undefined);
+    ST.history = sess500; recomputeBadges();
+    check('badges: session_500 earned at 500th session', ST.badges.session_500, { dk: sess500[499].dk });
+    ST.history = sess500.slice(0, 499); recomputeBadges();
+    check('badges: deleting 500th session revokes session_500', ST.badges.session_500, undefined);
+
+    // staying: streaks (8, 26, 52 weeks) with freq=1
+    CFG.freq = 1;
+    const wk52 = Array.from({ length: 52 }, (_, i) => bSess(addDays('2025-01-06', i * 7), [bEx('Barbell bench press', 60, 5)]));
+    ST.history = wk52.slice(0, 7); recomputeBadges();
+    check('badges: eight_weeks locked at 7 weeks', ST.badges.eight_weeks, undefined);
+    ST.history = wk52.slice(0, 8); recomputeBadges();
+    check('badges: eight_weeks earned at 8th week', ST.badges.eight_weeks, { dk: wk52[7].dk });
+    ST.history = wk52.slice(0, 25); recomputeBadges();
+    check('badges: half_year_streak locked at 25 weeks', ST.badges.half_year_streak, undefined);
+    ST.history = wk52.slice(0, 26); recomputeBadges();
+    check('badges: half_year_streak earned at 26th week', ST.badges.half_year_streak, { dk: wk52[25].dk });
+    ST.history = wk52.slice(0, 51); recomputeBadges();
+    check('badges: full_year_streak locked at 51 weeks', ST.badges.full_year_streak, undefined);
+    ST.history = wk52; recomputeBadges();
+    check('badges: full_year_streak earned at 52nd week', ST.badges.full_year_streak, { dk: wk52[51].dk });
+
+    // staying: tenure goes by the calendar, not a day count
+    CFG.freq = 5;
+    const tenure = (from, to) => { ST.history = [from, to].map(d => bSess(d, [bEx('Barbell bench press', 60, 5)])); recomputeBadges(); return [ST.badges.six_months_in, ST.badges.one_year_in]; };
+    check('badges: six_months_in locked a day short of six months', tenure('2025-07-01', '2025-12-31'), [undefined, undefined]);
+    check('badges: six_months_in earned on the day', tenure('2025-07-01', '2026-01-01'), [{ dk: '2026-01-01' }, undefined]);
+    check('badges: one_year_in locked a day short, across a leap day', tenure('2023-03-01', '2024-02-29')[1], undefined);
+    check('badges: one_year_in earned on the anniversary', tenure('2023-03-01', '2024-03-01')[1], { dk: '2024-03-01' });
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 120.3, 1)])]; ST.bw = [{ dk: '2026-03-01', date: '2026-03-01', w: 80.2 }]; recomputeBadges();
+    check('badges: one_half_bodyweight counts an exact 1.5x with decimals', ST.badges.one_half_bodyweight, { dk: '2026-03-02' });
+    ST.bw = [];
+
+    // stronger: flags_100 (99 vs 100 PRs)
+    const pr100 = Array.from({ length: 100 }, (_, i) => bSess(addDays('2026-01-01', i), [bEx('Barbell bench press', 40 + i, 5)]));
+    ST.history = pr100.slice(0, 99); recomputeBadges();
+    check('badges: flags_100 locked at 99 PRs', ST.badges.flags_100, undefined);
+    ST.history = pr100; recomputeBadges();
+    check('badges: flags_100 earned at 100th PR', ST.badges.flags_100, { dk: pr100[99].dk });
+
+    // stronger: one_half_bodyweight & big_three (need weigh-in)
+    ST.bw = [];
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 120, 1), bEx('Barbell bench press', 80, 1), bEx('Barbell deadlift', 80, 1)])];
+    recomputeBadges();
+    check('badges: one_half_bodyweight and big_three locked with no weigh-in',
+      [ST.badges.one_half_bodyweight, ST.badges.big_three], [undefined, undefined]);
+    ST.bw = [{ dk: '2026-03-01', date: 'Mar 1, 2026', w: 80, waist: null, arms: null }];
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 119.5, 1), bEx('Barbell bench press', 80, 1), bEx('Barbell deadlift', 79.5, 1)])];
+    recomputeBadges();
+    check('badges: one_half_bodyweight locked below 1.5x bw and big_three locked with 2 of 3',
+      [ST.badges.one_half_bodyweight, ST.badges.big_three], [undefined, undefined]);
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 120, 1), bEx('Barbell bench press', 80, 1), bEx('Barbell deadlift', 80, 1)])];
+    recomputeBadges();
+    check('badges: one_half_bodyweight earned at 1.5x bw and big_three earned with all 3 at bw',
+      [ST.badges.one_half_bodyweight, ST.badges.big_three], [{ dk: '2026-03-02' }, { dk: '2026-03-02' }]);
+    ST.bw = [];
+
+    // stronger: three_in_one (ignores first-ever lifts, counts one exercise once)
+    ST.history = [
+      bSess('2026-03-01', [bEx('Barbell squat', 60, 5), bEx('Barbell bench press', 50, 5), bEx('Barbell deadlift', 80, 5)]),
+      bSess('2026-03-03', [
+        bExSets('Barbell squat', [{ done: true, t: 'x', w: 65, r: 5 }, { done: true, t: 'x', w: 70, r: 5 }]),
+        bEx('Barbell bench press', 55, 5),
+        bEx('Barbell overhead press', 40, 5) // first-ever lift, must not count
+      ])
+    ];
+    recomputeBadges();
+    check('badges: three_in_one ignores first-ever lift and counts repeated exercise once', ST.badges.three_in_one, undefined);
+    ST.history.push(bSess('2026-03-05', [
+      bEx('Barbell squat', 75, 5),
+      bEx('Barbell bench press', 60, 5),
+      bEx('Barbell deadlift', 85, 5)
+    ]));
+    recomputeBadges();
+    check('badges: three_in_one earned when 3 earlier PRs are beaten in one session', ST.badges.three_in_one, { dk: '2026-03-05' });
+
+    // work: five_tonne (5,000), hundred_thousand (100,000), quarter_million (250,000) in kg and lbs
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 100, 49), bEx('Barbell bench press', 99, 1)])]; // 4999
+    recomputeBadges();
+    check('badges: five_tonne locked at 4999 kg', ST.badges.five_tonne, undefined);
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 100, 50)])]; // 5000
+    recomputeBadges();
+    check('badges: five_tonne earned at 5000 kg', ST.badges.five_tonne, { dk: '2026-03-02' });
+    CFG.unit = 'lbs'; recomputeBadges();
+    check('badges: five_tonne locked at 5000 lbs (needs 11000)', ST.badges.five_tonne, undefined);
+    CFG.unit = 'kg';
+
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 100, 500)]), bSess('2026-03-04', [bEx('Barbell squat', 100, 499), bEx('Barbell bench press', 99, 1)])]; // 99999
+    recomputeBadges();
+    check('badges: hundred_thousand locked at 99999 kg', ST.badges.hundred_thousand, undefined);
+    ST.history[1] = bSess('2026-03-04', [bEx('Barbell squat', 100, 500)]); // 100000
+    recomputeBadges();
+    check('badges: hundred_thousand earned at 100000 kg', ST.badges.hundred_thousand, { dk: '2026-03-04' });
+    CFG.unit = 'lbs'; recomputeBadges();
+    check('badges: hundred_thousand locked at 100000 lbs', ST.badges.hundred_thousand, undefined);
+    CFG.unit = 'kg';
+
+    ST.history = [bSess('2026-03-02', [bEx('Barbell squat', 250, 500)]), bSess('2026-03-04', [bEx('Barbell squat', 250, 499), bEx('Barbell bench press', 249, 1)])]; // 249999
+    recomputeBadges();
+    check('badges: quarter_million locked at 249999 kg', ST.badges.quarter_million, undefined);
+    ST.history[1] = bSess('2026-03-04', [bEx('Barbell squat', 250, 500)]); // 250000
+    recomputeBadges();
+    check('badges: quarter_million earned at 250000 kg', ST.badges.quarter_million, { dk: '2026-03-04' });
+    CFG.unit = 'lbs'; recomputeBadges();
+    check('badges: quarter_million locked at 250000 lbs', ST.badges.quarter_million, undefined);
+    CFG.unit = 'kg';
+
+    // work: sets_1000, sets_5000 (warm-ups & undone excluded)
+    const mkSets = (n, w, r, t = 'x', done = true) => Array.from({ length: n }, () => ({ done, t, w, r }));
+    const setHist = n => {
+      const out = [];
+      let left = n, d = 0;
+      while (left > 0) { const take = Math.min(25, left); out.push(bSess(addDays('2026-01-01', d++), [bExSets('Barbell bench press', mkSets(take, 20, 1))])); left -= take; }
+      return out;
+    };
+    ST.history = [
+      bSess('2025-12-30', [bExSets('Barbell bench press', mkSets(5, 20, 1, 'w', true).concat(mkSets(5, 20, 1, 'x', false)))]),
+      ...setHist(999)
+    ];
+    recomputeBadges();
+    check('badges: sets_1000 locked at 999 work sets (warm-ups & undone ignored)', ST.badges.sets_1000, undefined);
+    const s1000 = setHist(1000);
+    ST.history = s1000; recomputeBadges();
+    check('badges: sets_1000 earned at 1000th work set', ST.badges.sets_1000, { dk: s1000[s1000.length - 1].dk });
+    const s4999 = setHist(4999);
+    ST.history = s4999; recomputeBadges();
+    check('badges: sets_5000 locked at 4999 work sets', ST.badges.sets_5000, undefined);
+    const s5000 = setHist(5000);
+    ST.history = s5000; recomputeBadges();
+    check('badges: sets_5000 earned at 5000th work set', ST.badges.sets_5000, { dk: s5000[s5000.length - 1].dk });
+
+    // work: reps_10000 (timed holds excluded, warm-ups & undone excluded)
+    const holdName = exByName.find(n => EXPOOL[n].holdSecs);
+    ST.history = [
+      bSess('2026-03-01', [
+        bExSets('Barbell bench press', [{ done: true, t: 'w', w: 20, r: 500 }, { done: false, t: 'x', w: 20, r: 500 }, { done: true, t: 'x', w: 20, r: 9999 }]),
+        ...(holdName ? [bExSets(holdName, [{ done: true, t: 'x', w: 0, r: 1000 }])] : [])
+      ])
+    ];
+    recomputeBadges();
+    check('badges: reps_10000 locked at 9999 reps (holds, warm-ups & undone excluded)', ST.badges.reps_10000, undefined);
+    ST.history.push(bSess('2026-03-02', [bEx('Barbell bench press', 20, 1)]));
+    recomputeBadges();
+    check('badges: reps_10000 earned at 10000 reps', ST.badges.reps_10000, { dk: '2026-03-02' });
+
+    // ground: explorer_10, explorer_50, explorer_100
+    const mkExSess = (dk, list) => bSess(dk, list.map(n => bEx(n, 20, 5)));
+    ST.history = [mkExSess('2026-03-01', exByName.slice(0, 9))]; recomputeBadges();
+    check('badges: explorer_10 locked at 9 exercises', ST.badges.explorer_10, undefined);
+    ST.history.push(mkExSess('2026-03-02', [exByName[9]])); recomputeBadges();
+    check('badges: explorer_10 earned at 10th exercise', ST.badges.explorer_10, { dk: '2026-03-02' });
+    ST.history = [mkExSess('2026-03-01', exByName.slice(0, 49))]; recomputeBadges();
+    check('badges: explorer_50 locked at 49 exercises', ST.badges.explorer_50, undefined);
+    ST.history.push(mkExSess('2026-03-02', [exByName[49]])); recomputeBadges();
+    check('badges: explorer_50 earned at 50th exercise', ST.badges.explorer_50, { dk: '2026-03-02' });
+    ST.history = [mkExSess('2026-03-01', exByName.slice(0, 99))]; recomputeBadges();
+    check('badges: explorer_100 locked at 99 exercises', ST.badges.explorer_100, undefined);
+    ST.history.push(mkExSess('2026-03-02', [exByName[99]])); recomputeBadges();
+    check('badges: explorer_100 earned at 100th exercise', ST.badges.explorer_100, { dk: '2026-03-02' });
+
+    // ground: every_muscle (all groups in MG_LIST)
+    const onePerMg = MG_LIST.map(mg => exByName.find(n => EXPOOL[n].mg === mg));
+    ST.history = [mkExSess('2026-03-01', onePerMg.slice(0, -1))]; recomputeBadges();
+    check('badges: every_muscle locked missing one group', ST.badges.every_muscle, undefined);
+    ST.history.push(mkExSess('2026-03-05', [onePerMg[onePerMg.length - 1]])); recomputeBadges();
+    check('badges: every_muscle earned when all MG_LIST groups trained', ST.badges.every_muscle, { dk: '2026-03-05' });
+
+    // ground: toolbox (5 real equipment types; missing meta & 'other' ignored)
+    const byRank = r => exByName.find(n => equipRank(EXPOOL[n]) === r);
+    const keepDel = CFG.deletedCustom;
+    CFG.deletedCustom = [{ name: 'ZZ Other Tool', mg: 'core', equip: 'other', custom: true, baseW: 0 }];
+    const fourReal = [0, 1, 2, 3].map(byRank);
+    ST.history = [mkExSess('2026-03-01', fourReal.concat(['ZZ Other Tool', 'No Such Lift Anywhere']))];
+    recomputeBadges();
+    check('badges: toolbox locked at 4 real equipment types (other/missing ignored)', ST.badges.toolbox, undefined);
+    ST.history.push(mkExSess('2026-03-04', [byRank(5)]));
+    recomputeBadges();
+    check('badges: toolbox earned at 5th real equipment type', ST.badges.toolbox, { dk: '2026-03-04' });
+    CFG.deletedCustom = keepDel;
+
+    // ground: own_program (uses isCustomDay)
+    ST.history = [bSessDay('2026-03-01', 'push', [bEx('Barbell bench press', 60, 5)])]; recomputeBadges();
+    check('badges: own_program locked for built-in day', ST.badges.own_program, undefined);
+    ST.history.push(bSessDay('2026-03-03', 'cd_1', [bEx('Barbell bench press', 60, 5)])); recomputeBadges();
+    check('badges: own_program earned for custom day', ST.badges.own_program, { dk: '2026-03-03' });
+
+    // out-of-order history yields the exact same badge result as sorted history
+    const sortedHist = [
+      bSessDay('2026-01-01', 'push', [bEx('Barbell squat', 60, 5), bEx('Barbell bench press', 50, 5)]),
+      bSessDay('2026-03-01', 'cd_1', [bEx('Barbell deadlift', 80, 5)]),
+      bSessDay('2026-07-10', 'pull', [bEx('Barbell bent over row', 60, 5)])
+    ];
+    ST.history = sortedHist.slice(); recomputeBadges();
+    const sortedBadges = JSON.stringify(ST.badges);
+    ST.history = [sortedHist[2], sortedHist[0], sortedHist[1]]; recomputeBadges();
+    check('badges: out-of-order history gives the same result', JSON.stringify(ST.badges), sortedBadges);
+
+    // CFG.badgeRoster one-time line in renderBadges()
+    const keepIntro = [CFG.badgesIntroSeen, CFG.badgeRoster, ST.bdgIntroMsg, ST.bdgGrp];
+    ST.history = [bSessDay('2026-03-01', 'cd_1', [bEx('Barbell bench press', 60, 5)])]; recomputeBadges();
+    CFG.badgesIntroSeen = true; CFG.badgeRoster = 0; ST.bdgIntroMsg = null;
+    renderBadges();
+    check('badges: existing user with 1 new badge sees badges_new_1 and updates badgeRoster',
+      [gid('bdg-intro').style.display, gid('bdg-intro').textContent, CFG.badgeRoster],
+      ['block', t('badges_new_1'), 40]);
+    openBadgeGrp('work');
+    check('badges: one-time line stays visible while switching groups', gid('bdg-intro').style.display, 'block');
+    stab('wk');
+    check('badges: one-time line clears after leaving the tab', ST.bdgIntroMsg, null);
+    ST.history = [bSessDay('2026-03-01', 'cd_1', [bEx('Barbell bench press', 60, 500)])]; recomputeBadges();
+    CFG.badgesIntroSeen = true; CFG.badgeRoster = 0; ST.bdgIntroMsg = null;
+    renderBadges();
+    check('badges: existing user with >1 new badges sees badges_new count',
+      [gid('bdg-intro').textContent, CFG.badgeRoster],
+      [t('badges_new').replace('{n}', NEW_BADGES_40.filter(id => !!ST.badges[id]).length), 40]);
+    CFG.badgesIntroSeen = false; CFG.badgeRoster = 0; ST.bdgIntroMsg = null;
+    renderBadges();
+    check('badges: first-ever intro sets both badgesIntroSeen and badgeRoster',
+      [CFG.badgesIntroSeen, CFG.badgeRoster, gid('bdg-intro').textContent.includes(String(badgeCount()))],
+      [true, 40, true]);
+    [CFG.badgesIntroSeen, CFG.badgeRoster, ST.bdgIntroMsg, ST.bdgGrp] = keepIntro;
+    CFG.unit = 'kg'; CFG.freq = 5; CFG.restDays = []; CFG.restWeeks = []; ST.bw = [];
+
     // streakEndingAt is the shared definition — asking it about the current
     // week must agree with streak() itself.
     ST.history = [bSess('2026-03-02', [bEx('Barbell bent over row', 50, 5)])];
@@ -1173,6 +1420,7 @@ async function main() {
     const known = (id, name, actual, expected) => {
       out.push({ name: `[${id}] ${name}`, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected, known: id });
     };
+    known('B12', 'sessionVolume ignores the seconds of a weighted hold', sessionVolume({ exercises: [{ name: Object.values(EXPOOL).find(e => e.holdSecs).name, sets: [{ done: true, t: 'x', w: 20, r: 60 }] }] }), 0);
     // F16 (open, needs approval): Epley overstates a single and is unreliable at high reps. Proposal only:
     // r===1 -> w, and mark or ignore r>12 in charts and PRs (see docs/audits/2026-10-27/F16-e1rm-proposal.md).
     check('F16: e1rm of a single is the weight lifted', [e1rm(100, 1), e1rm(102.5, 1)], [100, 102.5]);

@@ -1097,6 +1097,9 @@ async function fitTests(engine, tag) {
         const st = document.documentElement.style; st.setProperty('--sat', a + 'px'); st.setProperty('--sab', b + 'px');
         localStorage.setItem('gp_ios_warn_dismissed', new Date().toISOString());
       }, [sat, sab]);
+      // The greeting depends on the hour and the name: pin the longest case, or this passes in the evening and fails by day.
+      await page.clock.setFixedTime(new Date('2026-12-29T14:00:00'));
+      await page.evaluate(() => { CFG.firstName = 'Maximiliana Alexandra'; });
       await page.evaluate(seed);
       const states = [
         ['Days/Calendar', "ss('home');stab('cal');ST.calSel=null;calSeg('cal')"],

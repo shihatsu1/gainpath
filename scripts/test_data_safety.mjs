@@ -720,6 +720,9 @@ async function auditTests(engine, tag, check, errors) {
   check(`${tag} F20: a malformed freqLog is rejected`, await rejects('d.cfg.freqLog=[{dk:5,freq:3}]'));
   check(`${tag} A05: customExercises that are not objects are rejected`, await rejects('d.cfg.customExercises=[1,2]'));
   check(`${tag} A05: deletedCustom that are not objects are rejected`, await rejects('d.cfg.deletedCustom=[1,2]'));
+  // A backup from before the 40-badge roster still gets its one-time line, even on a phone that has seen its own.
+  const roster = await p5.evaluate((v) => { const run = (x) => { CFG.badgeRoster = BADGES.length; const d = JSON.parse(JSON.stringify(v)); delete d.cfg.badgeRoster; if (x !== undefined) d.cfg.badgeRoster = x; applyBackup(sanitizeImport(d), false); return CFG.badgeRoster; }; return [run(), run(40)]; }, valid);
+  check('restore: the new-badges line follows the backup, not this phone', roster[0] === 0 && roster[1] === 40, roster);
   const cleaned = await p5.evaluate((v) => { const d = JSON.parse(JSON.stringify(v)); d.cfg.deletedCustom = [{ name: 'Odd <b>', mg: 'nope', equip: 'x"y', custom: true }]; applyBackup(sanitizeImport(d), false); const e = CFG.deletedCustom[0]; const r = [e.name, e.mg, e.equip]; applyBackup(sanitizeImport(v), false); return r; }, valid);
   check(`${tag} A05: a deleted custom exercise is cleaned like an active one`, JSON.stringify(cleaned) === JSON.stringify(['Odd b', 'core', 'other']), cleaned);
   check(`${tag} A05: customDays as an array is rejected`, await rejects('d.cfg.customDays=[]'));

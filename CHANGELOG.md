@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **24 new achievement badges (40 total, 8 per group):** added session milestones (`quarter_century`, `session_250`, `session_500`), streaks and tenure (`eight_weeks`, `half_year_streak`, `full_year_streak`, `six_months_in`, `one_year_in`), strength milestones (`flags_100`, `one_half_bodyweight`, `big_three`, `three_in_one`), volume/set/rep totals (`five_tonne`, `hundred_thousand`, `quarter_million`, `sets_1000`, `sets_5000`, `reps_10000`), and variety (`explorer_10`, `explorer_50`, `explorer_100`, `every_muscle`, `toolbox`, `own_program`). Added inline SVG glyphs, en/ja/ko strings, unit tests, and a one-time `CFG.badgeRoster` notice on the Badges tab when existing users already qualify for new badges.
 - **iPhone app compliance & privacy:** single `isNative()` switch (`window.GP_NATIVE === true` set by `ios/bridge-start.js`), hiding web-only install/Safari/analytics UI in native with native en/ja/ko copy; in-app Privacy Policy sheet (`#privacy-sheet`) loading bundled `privacy.html` (with a new iPhone app section); safety note in Settings → Privacy and onboarding step 3; Open source licences page in Settings → About (`#s-setlicences`); `ios/PrivacyInfo.xcprivacy` manifest (no tracking, `C617.1` file timestamp only); localized `InfoPlist.strings` (en/ja/ko); `store-check` mode in `ios/install.sh`; Dynamic Type scaling (100–200%) with `gp-large-text` reflow; one-time in-page rest notification pre-prompt before iOS asks.
 - **Plate Stack:** an optional falling-block game on the rest screen, built with round weight plates and eight piece shapes. It never changes the rest timer, keeps its board and daily best across rests (in `ps_game`, outside backups and the mirror), freezes for the last 3 seconds with "Get ready", waits for an unanswered last-set rating, and blocks stray taps for 700 ms when rest ends or is skipped.
 
@@ -23,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- A long greeting no longer pushes Days, Climb and PRs past one screen (it did in Japanese in the afternoon).
 - The weight and reps boxes in the session editor now have names for screen readers.
 - Days shows your edits and deletions at once, and personal record history opened from a muscle group can be closed by tapping. Its text is now translated in Japanese and Korean.
 - **Exercise history picker** on the Days tab now lists only exercises with at least one logged session and opens on the most recent session's exercise instead of an empty lift.
@@ -45,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The deload offer no longer returns right after a deload, and the deload banner stays after a reload or a new record.
 
 ### Known issues
+- **B12:** a timed hold done with added weight counts its seconds as reps in session volume, so a long weighted plank inflates the volume totals and volume badges.
 - The plate calculator picks the largest plate first, so with some sets of plates (15 and 10 kg only) it misses a weight that two smaller plates would make.
 
 ## [2.16.0] - 2026-12-01

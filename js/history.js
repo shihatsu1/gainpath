@@ -251,6 +251,7 @@ function renderCalSeg(){
 function prSeg(n){ST.prSeg=n;renderPrSeg();}
 function renderPrSeg(){
   const n=ST.prSeg||'rec';
+  if(n!=='bdg')ST.bdgIntroMsg=null;
   ['rec','bdg'].forEach(x=>{const on=x===n;gid('pr-seg-'+x).style.display=on?'block':'none';const b=gid('prseg-'+x);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   if(n==='rec')renderPRs();else renderBadges();
 }
@@ -259,6 +260,8 @@ function stab(t){
   // tabs are their own full screens (Days / Climb / PRs), so hide that
   // home chrome when they're active.
   const home=t==='wk';
+  gid('h-gr').classList.toggle('one',!home); // a long greeting wraps on Train only: Days and PRs have no room for a second line
+  if(t!=='pr')ST.bdgIntroMsg=null;
   const hs=gid('hm-streak');if(hs)hs.style.display=home?'flex':'none';
   const bn=gid('prt-h');if(bn)bn.style.display=home?'':'none';
   ['wk','cal','ch','pr'].forEach(x=>{gid('p-'+x).style.display=x===t?'block':'none';{const b=gid('bn-'+x);b.classList.toggle('on',x===t);if(x===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}});
@@ -293,20 +296,44 @@ function bdgFlag(x,y,h,pw){return'<rect class="gf" x="'+x+'" y="'+y+'" width="2.
 const BDG_GLYPH={
   first_rep:'<rect class="gf" x="14" y="25" width="5" height="18" rx="1.6"/><path class="gf" d="M21.6 20h4.8a1.6 1.6 0 0 1 1.6 1.6V46.4a1.6 1.6 0 0 1-1.6 1.6h-4.8a1.6 1.6 0 0 1-1.6-1.6V21.6A1.6 1.6 0 0 1 21.6 20z"/><rect class="gf" x="28" y="29.5" width="14" height="5" rx="1.6"/><rect class="gf" x="44" y="24" width="6" height="20" rx="1.6"/>',
   ten_deep:bdgTxt('10',21,40),
+  quarter_century:bdgTxt('25',21,40),
   half_century:bdgTxt('50',21,40),
   century:bdgTxt('100',17,39),
+  session_250:bdgTxt('250',16,39),
+  session_500:bdgTxt('500',16,39),
   perfect_week:'<polyline class="gs" points="21,33 29,41 44,24" stroke-width="4.6"/>',
   chain_four:'<rect class="gf" x="19" y="37" width="5" height="8" rx="1.6"/><rect class="gf" x="26" y="32" width="5" height="13" rx="1.6"/><rect class="gf" x="33" y="27" width="5" height="18" rx="1.6"/><rect class="gf" x="40" y="22" width="5" height="23" rx="1.6"/>',
+  eight_weeks:bdgTxt('8',22,40),
   twelve_weeks:bdgTxt('12',21,40),
+  half_year_streak:bdgTxt('26',21,40),
+  full_year_streak:bdgTxt('52',21,40),
+  six_months_in:bdgTxt('6M',20,40),
+  one_year_in:bdgTxt('1Y',20,40),
   back_on_track:'<path class="gs" d="M45 32a13 13 0 1 1-4.2-9.6" stroke-width="4.4"/><polygon class="gf" points="47.5,13 48.5,25.5 36.5,22"/>',
   first_flag:'<rect class="gf" x="20" y="16" width="4" height="34" rx="1.4"/><rect class="gf" x="27" y="17" width="21" height="21" rx="2"/><path class="cut" d="M30 33l7-6 5 2 6-6v6l-6 6-5-2-7 6z"/>',
   ten_flags:bdgFlag(15,28,17,9)+bdgFlag(29,20,25,9)+bdgFlag(43,25,20,9),
+  flags_100:bdgFlag(24,14,17,12)+bdgTxt('100',15,47),
   bodyweight_club:bdgBar()+bdgTxt('1×',15,48),
+  one_half_bodyweight:bdgBar()+bdgTxt('1.5×',12,48),
   double_bodyweight:bdgBar()+bdgTxt('2×',15,48),
+  big_three:'<rect class="gf" x="17" y="18" width="3.6" height="8" rx="1.2"/><rect class="gf" x="43.4" y="18" width="3.6" height="8" rx="1.2"/><rect class="gf" x="21.5" y="20.4" width="21" height="3.2" rx="1.1"/><rect class="gf" x="15" y="28" width="4" height="8" rx="1.2"/><rect class="gf" x="45" y="28" width="4" height="8" rx="1.2"/><rect class="gf" x="20" y="30.4" width="24" height="3.2" rx="1.1"/><rect class="gf" x="17" y="38" width="3.6" height="8" rx="1.2"/><rect class="gf" x="43.4" y="38" width="3.6" height="8" rx="1.2"/><rect class="gf" x="21.5" y="40.4" width="21" height="3.2" rx="1.1"/>',
+  three_in_one:'<polyline class="gs" points="21,26 32,17 43,26" stroke-width="3.8"/><polyline class="gs" points="21,36 32,27 43,36" stroke-width="3.8"/><polyline class="gs" points="21,46 32,37 43,46" stroke-width="3.8"/>',
+  five_tonne:bdgTxt('5T',20,40),
   ten_tonne:'<rect class="gf" x="19" y="39" width="26" height="6" rx="2"/><rect class="gf" x="22" y="30.5" width="20" height="6" rx="2"/><rect class="gf" x="25" y="22" width="14" height="6" rx="2"/>',
+  hundred_thousand:bdgTxt('100K',13,38),
+  quarter_million:bdgTxt('250K',13,38),
   million_club:bdgTxt('1M',21,40),
+  sets_1000:'<rect class="gf" x="20" y="18" width="24" height="3.4" rx="1.3"/><rect class="gf" x="20" y="24" width="24" height="3.4" rx="1.3"/><rect class="gf" x="20" y="30" width="24" height="3.4" rx="1.3"/>'+bdgTxt('1K',16,49),
+  sets_5000:'<rect class="gf" x="20" y="18" width="24" height="3.4" rx="1.3"/><rect class="gf" x="20" y="24" width="24" height="3.4" rx="1.3"/><rect class="gf" x="20" y="30" width="24" height="3.4" rx="1.3"/>'+bdgTxt('5K',16,49),
+  reps_10000:'<path class="gs" d="M23 26a9 9 0 0 1 16-5" stroke-width="3.2"/><polygon class="gf" points="42.5,16.5 41.5,25 34.5,21.5"/>'+bdgTxt('10K',15,46),
   all_rounder:'<polygon class="gs" points="32,19 43.3,25.5 43.3,38.5 32,45 20.7,38.5 20.7,25.5" stroke-width="2.8"/><g class="gs" stroke-width="2" opacity=".6"><line x1="32" y1="32" x2="32" y2="19"/><line x1="32" y1="32" x2="43.3" y2="25.5"/><line x1="32" y1="32" x2="43.3" y2="38.5"/><line x1="32" y1="32" x2="32" y2="45"/><line x1="32" y1="32" x2="20.7" y2="38.5"/><line x1="32" y1="32" x2="20.7" y2="25.5"/></g><circle class="gf" cx="32" cy="32" r="3"/>',
-  explorer_25:'<g class="gs" stroke-width="3"><line x1="32" y1="26" x2="32" y2="15"/><line x1="38" y1="32" x2="49" y2="32"/><line x1="32" y1="38" x2="32" y2="49"/><line x1="26" y1="32" x2="15" y2="32"/></g><g class="gs" stroke-width="2.2"><line x1="36.2" y1="27.8" x2="40.8" y2="23.2"/><line x1="36.2" y1="36.2" x2="40.8" y2="40.8"/><line x1="27.8" y1="36.2" x2="23.2" y2="40.8"/><line x1="27.8" y1="27.8" x2="23.2" y2="23.2"/></g><circle class="gf" cx="32" cy="32" r="3.4"/>'
+  explorer_10:'<g class="gs" stroke-width="2.4"><line x1="32" y1="14" x2="32" y2="19"/><line x1="32" y1="45" x2="32" y2="50"/><line x1="14" y1="32" x2="18" y2="32"/><line x1="46" y1="32" x2="50" y2="32"/></g>'+bdgTxt('10',16,38),
+  explorer_25:'<g class="gs" stroke-width="3"><line x1="32" y1="26" x2="32" y2="15"/><line x1="38" y1="32" x2="49" y2="32"/><line x1="32" y1="38" x2="32" y2="49"/><line x1="26" y1="32" x2="15" y2="32"/></g><g class="gs" stroke-width="2.2"><line x1="36.2" y1="27.8" x2="40.8" y2="23.2"/><line x1="36.2" y1="36.2" x2="40.8" y2="40.8"/><line x1="27.8" y1="36.2" x2="23.2" y2="40.8"/><line x1="27.8" y1="27.8" x2="23.2" y2="23.2"/></g><circle class="gf" cx="32" cy="32" r="3.4"/>',
+  explorer_50:'<g class="gs" stroke-width="2.4"><line x1="32" y1="14" x2="32" y2="19"/><line x1="32" y1="45" x2="32" y2="50"/><line x1="14" y1="32" x2="18" y2="32"/><line x1="46" y1="32" x2="50" y2="32"/></g>'+bdgTxt('50',16,38),
+  explorer_100:'<g class="gs" stroke-width="2.4"><line x1="32" y1="14" x2="32" y2="19"/><line x1="32" y1="45" x2="32" y2="50"/><line x1="13" y1="32" x2="16.5" y2="32"/><line x1="47.5" y1="32" x2="51" y2="32"/></g>'+bdgTxt('100',13,37),
+  every_muscle:'<circle class="gf" cx="32" cy="17.5" r="4.5"/><path class="gf" d="M24 25h16a2 2 0 0 1 2 2l-2 10h-3l1 12h-4l-2-10-2 10h-4l1-12h-3l-2-10a2 2 0 0 1 2-2z"/><path class="gs" d="M22.5 27.5l-4.5 9M41.5 27.5l4.5 9" stroke-width="3.6"/>',
+  toolbox:'<path class="gs" d="M25 25v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" stroke-width="3.4"/><rect class="gf" x="15" y="25" width="34" height="21" rx="3"/><line class="cut" x1="15" y1="33" x2="49" y2="33" stroke-width="2.4"/><rect class="cut" x="29" y="30" width="6" height="6" rx="1"/>',
+  own_program:'<rect class="gf" x="17" y="18" width="22" height="3.6" rx="1.4"/><rect class="gf" x="17" y="26" width="16" height="3.6" rx="1.4"/><rect class="gf" x="17" y="34" width="14" height="3.6" rx="1.4"/><rect class="gf" x="17" y="42" width="18" height="3.6" rx="1.4"/><path class="gs" d="M35 39l11-11" stroke-width="5"/><polygon class="gf" points="31.5,42.5 34.5,35.5 38.5,39.5"/>'
 };
 function badgeSvg(id,locked){return'<svg viewBox="0 0 64 64" class="bdg'+(locked?' lock':'')+'" aria-hidden="true">'+BDG_HEX+(BDG_GLYPH[id]||'')+'</svg>';}
 
@@ -316,52 +343,104 @@ function bdgVolT(kg){return CFG.unit==='lbs'?Math.round(kg*2.2):kg;}
 const BDG_BW_LIFTS=['Barbell squat','Barbell bench press','Barbell deadlift'];
 const BDG_DBL_LIFTS=['Barbell squat','Barbell deadlift'];
 const BDG_ALLROUND=['chest','back','shoulders','quads','hamstrings'];
+const NEW_BADGES_40=['quarter_century','session_250','session_500','eight_weeks','half_year_streak','full_year_streak','six_months_in','one_year_in','flags_100','one_half_bodyweight','big_three','three_in_one','five_tonne','hundred_thousand','quarter_million','sets_1000','sets_5000','reps_10000','explorer_10','explorer_50','explorer_100','every_muscle','toolbox','own_program'];
 // `a` is the accumulator recomputeBadges() carries forward through history.
+// Ordered easiest to hardest inside each group, mixing original and new badges.
 const BADGES=[
+  // showing_up (8)
   {id:'first_rep',grp:'showing_up',cond:a=>a.n>=1},
+  {id:'perfect_week',grp:'showing_up',cond:a=>a.weekDays[a.wk].size>=weekTarget(a.wk)},
   {id:'ten_deep',grp:'showing_up',cond:a=>a.n>=10},
+  {id:'quarter_century',grp:'showing_up',cond:a=>a.n>=25},
   {id:'half_century',grp:'showing_up',cond:a=>a.n>=50},
   {id:'century',grp:'showing_up',cond:a=>a.n>=100},
-  {id:'perfect_week',grp:'showing_up',cond:a=>a.weekDays[a.wk].size>=weekTarget(a.wk)},
-  {id:'chain_four',grp:'staying',cond:a=>a.streak>=4},
-  {id:'twelve_weeks',grp:'staying',cond:a=>a.streak>=12},
+  {id:'session_250',grp:'showing_up',cond:a=>a.n>=250},
+  {id:'session_500',grp:'showing_up',cond:a=>a.n>=500},
+  // staying (8)
   {id:'back_on_track',grp:'staying',cond:a=>a.n>=2&&a.gapDays>=14},
+  {id:'chain_four',grp:'staying',cond:a=>a.streak>=4},
+  {id:'eight_weeks',grp:'staying',cond:a=>a.streak>=8},
+  {id:'twelve_weeks',grp:'staying',cond:a=>a.streak>=12},
+  {id:'six_months_in',grp:'staying',cond:a=>a.months>=6},
+  {id:'half_year_streak',grp:'staying',cond:a=>a.streak>=26},
+  {id:'one_year_in',grp:'staying',cond:a=>a.months>=12},
+  {id:'full_year_streak',grp:'staying',cond:a=>a.streak>=52},
+  // stronger (8)
   {id:'first_flag',grp:'stronger',cond:a=>a.prCount>=1},
   {id:'ten_flags',grp:'stronger',cond:a=>a.prCount>=10},
+  {id:'three_in_one',grp:'stronger',cond:a=>a.sessPRs>=3},
   {id:'bodyweight_club',grp:'stronger',needsBW:true,cond:a=>!!a.bw&&BDG_BW_LIFTS.some(n=>a.prs[n]&&a.prs[n].w>=a.bw)},
+  {id:'flags_100',grp:'stronger',cond:a=>a.prCount>=100},
+  {id:'big_three',grp:'stronger',needsBW:true,cond:a=>!!a.bw&&BDG_BW_LIFTS.every(n=>a.prs[n]&&a.prs[n].w>=a.bw)},
+  {id:'one_half_bodyweight',grp:'stronger',needsBW:true,cond:a=>!!a.bw&&BDG_DBL_LIFTS.some(n=>a.prs[n]&&a.prs[n].w>=a.bw*1.5-1e-6)},
   {id:'double_bodyweight',grp:'stronger',needsBW:true,cond:a=>!!a.bw&&BDG_DBL_LIFTS.some(n=>a.prs[n]&&a.prs[n].w>=a.bw*2)},
+  // work (8)
+  {id:'five_tonne',grp:'work',vol:5000,cond:a=>a.sessVol>=bdgVolT(5000)},
   {id:'ten_tonne',grp:'work',vol:10000,cond:a=>a.sessVol>=bdgVolT(10000)},
+  {id:'hundred_thousand',grp:'work',vol:100000,cond:a=>a.vol>=bdgVolT(100000)},
+  {id:'sets_1000',grp:'work',cond:a=>a.workSets>=1000},
+  {id:'quarter_million',grp:'work',vol:250000,cond:a=>a.vol>=bdgVolT(250000)},
+  {id:'reps_10000',grp:'work',cond:a=>a.workReps>=10000},
+  {id:'sets_5000',grp:'work',cond:a=>a.workSets>=5000},
   {id:'million_club',grp:'work',vol:1000000,cond:a=>a.vol>=bdgVolT(1000000)},
+  // ground (8)
+  {id:'own_program',grp:'ground',cond:a=>a.hasCustomDay},
+  {id:'toolbox',grp:'ground',cond:a=>a.equips.size>=5},
   {id:'all_rounder',grp:'ground',cond:a=>{const s=a.mgWeek[a.wk];return!!s&&BDG_ALLROUND.every(m=>s.has(m))&&(s.has('biceps')||s.has('triceps'));}},
-  {id:'explorer_25',grp:'ground',cond:a=>a.exNames.size>=25}
+  {id:'explorer_10',grp:'ground',cond:a=>a.exNames.size>=10},
+  {id:'every_muscle',grp:'ground',cond:a=>MG_LIST.every(m=>a.mgs.has(m))},
+  {id:'explorer_25',grp:'ground',cond:a=>a.exNames.size>=25},
+  {id:'explorer_50',grp:'ground',cond:a=>a.exNames.size>=50},
+  {id:'explorer_100',grp:'ground',cond:a=>a.exNames.size>=100}
 ];
 // One chronological pass. Each badge is stamped with the dk of the session that
 // FIRST met its condition, so backfilled badges carry their real historical
 // date instead of all reading as today.
+// Whole calendar months from one date to a later one (Jul 1 to Dec 30 is 5, to Jan 1 is 6).
+function monthsBetween(a,b){const[y,m,d]=a.split('-').map(Number),[y2,m2,d2]=b.split('-').map(Number);return(y2-y)*12+m2-m-(d2<d?1:0);}
 function recomputeBadges(){
   const hist=chronologicalHistory().map(x=>x.h).filter(h=>h&&h.dk);
   const bw=(ST.bw||[]).slice().sort((a,b)=>a.dk.localeCompare(b.dk));
   const earned={};
-  const a={n:0,exNames:new Set(),vol:0,weekDays:{},mgWeek:{},prs:{},prCount:0,bw:null,sessVol:0,wk:null,gapDays:0,streak:0};
-  let prevDk=null;
+  const a={n:0,exNames:new Set(),mgs:new Set(),equips:new Set(),vol:0,workSets:0,workReps:0,weekDays:{},mgWeek:{},prs:{},prCount:0,sessPRs:0,bw:null,sessVol:0,wk:null,gapDays:0,months:0,streak:0,hasCustomDay:false};
+  let prevDk=null,firstDk=null;
   hist.forEach(h=>{
     a.n++;
+    if(!firstDk)firstDk=h.dk;
     a.wk=weekStartDk(h.dk);
     a.gapDays=prevDk?dkDay(h.dk)-dkDay(prevDk):0;
+    a.months=monthsBetween(firstDk,h.dk);
     prevDk=h.dk;
+    if(isCustomDay(h.day))a.hasCustomDay=true;
     if(!a.weekDays[a.wk])a.weekDays[a.wk]=new Set();
     a.weekDays[a.wk].add(h.dk);
     if(!a.mgWeek[a.wk])a.mgWeek[a.wk]=new Set();
     a.sessVol=sessionVolume(h);
     a.vol+=a.sessVol;
+    const sessBeat=new Set(),sessFirst=new Set();
     (h.exercises||[]).forEach(ex=>{
       const meta=exerciseMeta(ex.name);
+      const isHold=!!(meta&&meta.holdSecs);
       const work=(ex.sets||[]).filter(s=>s.done&&s.t!=='w');
-      if(work.length){a.exNames.add(ex.name);if(meta&&meta.mg)a.mgWeek[a.wk].add(meta.mg);}
+      if(work.length){
+        a.exNames.add(ex.name);
+        a.workSets+=work.length;
+        if(meta){
+          if(meta.mg){a.mgWeek[a.wk].add(meta.mg);a.mgs.add(meta.mg);}
+          const eq=equipRank(meta);
+          if(eq!==4)a.equips.add(eq);
+        }
+      }
       work.forEach(s=>{
-        if(prBeats(ex.name,s,a.prs[ex.name])){a.prs[ex.name]={w:s.w,r:s.r};a.prCount++;}
+        if(!isHold&&s.r>0)a.workReps+=s.r;
+        if(prBeats(ex.name,s,a.prs[ex.name])){
+          if(!a.prs[ex.name])sessFirst.add(ex.name);
+          else if(!sessFirst.has(ex.name))sessBeat.add(ex.name);
+          a.prs[ex.name]={w:s.w,r:s.r};a.prCount++;
+        }
       });
     });
+    a.sessPRs=sessBeat.size;
     const bwe=bw.filter(e=>e.dk<=h.dk).pop();
     a.bw=bwe?bwe.w:null;
     a.streak=streakEndingAt(a.weekDays,a.wk,false);
@@ -397,11 +476,19 @@ function renderBadges(){
     return'<div class="bdg-grp-item"><button class="bdg-grp'+(open?' on':'')+'" onclick="openBadgeGrp('+jsArg(g)+')" aria-expanded="'+open+'"'+(open?' aria-controls="bdg-panel-'+g+'"':'')+'><span class="bdg-grp-t">'+esc(t('bdg_grp_'+g))+'</span><span class="bdg-grp-c">'+got+'/'+items.length+'</span><i class="ti ti-chevron-'+(open?'up':'down')+'" aria-hidden="true"></i></button>'+cells+'</div>';
   }).join('');
   gid('bdg-count').textContent=badgeCount()+' / '+BADGES.length;
-  // Backfilled badges arrive as a batch on first open, not as workout unlocks —
-  // say so once rather than letting them appear from nowhere.
-  const intro=gid('bdg-intro'),show=!CFG.badgesIntroSeen&&badgeCount()>0;
-  intro.style.display=show?'block':'none';
-  if(show){intro.textContent=t('badges_intro').replace('{n}',badgeCount());CFG.badgesIntroSeen=true;saveCFG();}
+  // Backfilled badges arrive as a batch on first open (or after a roster expansion),
+  // not as workout unlocks — say so once and keep the line visible until the tab closes.
+  const intro=gid('bdg-intro');
+  if(!CFG.badgesIntroSeen&&badgeCount()>0){
+    ST.bdgIntroMsg=t('badges_intro').replace('{n}',badgeCount());
+    CFG.badgesIntroSeen=true;CFG.badgeRoster=BADGES.length;saveCFG();
+  }else if(CFG.badgesIntroSeen&&(CFG.badgeRoster||0)<BADGES.length){
+    const newEarned=NEW_BADGES_40.filter(id=>!!earned[id]).length;
+    if(newEarned>0)ST.bdgIntroMsg=newEarned===1?t('badges_new_1'):t('badges_new').replace('{n}',newEarned);
+    CFG.badgeRoster=BADGES.length;saveCFG();
+  }
+  intro.style.display=ST.bdgIntroMsg?'block':'none';
+  if(ST.bdgIntroMsg)intro.textContent=ST.bdgIntroMsg;
 }
 function showBadge(id){
   const b=BADGES.find(x=>x.id===id);if(!b)return;

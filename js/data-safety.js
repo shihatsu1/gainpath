@@ -91,7 +91,7 @@ function applyBackup(data,hasPre){
   const snap=JSON.parse(JSON.stringify({CFG,h:ST.history,p:ST.prs,mw:ST.mw,bw:ST.bw,b:ST.badges||{}}));
   localStorage.setItem('gp_restore_pending',hasPre?'pre':'nopre'); // can't be stored -> throws before anything changes
   try{
-    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deloadDk:null,deletedCustom:[],...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut
+    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deloadDk:null,deletedCustom:[],badgeRoster:0,...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut
     if(data.history)ST.history=data.history.filter(h=>isPlainObj(h));
     if(data.prs)ST.prs=data.prs;if(data.mw){ST.mw=data.mw;migrateMW();}
     if(data.bw)ST.bw=data.bw.filter(e=>isPlainObj(e));

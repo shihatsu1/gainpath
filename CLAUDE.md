@@ -224,6 +224,9 @@ their own phone. Protect existing data first.
   never back in the row. Keep `.wi` elastic (`flex:1 1 40px`), no
   `margin-left:auto` on `.log`, keep the ≤400px/≤340px media queries. Run
   `test:a11y` and `visual-check` after touching it.
+- **The set screen has no picture.** The picture, 12-frame demo and steps live in `#exinfo-sheet` behind the "How to do
+  it" button (`exPictureHtml()`, filled by `showExInstructions()`, emptied by `closeExInfo()`), and the demo file loads
+  only when the sheet opens. The tip stays with the sets. `showPRHistory()` shares the sheet.
 - **Icons are a self-hosted subset** (`fonts/tabler-icons*.css/.woff2`). A new
   `ti-*` needs re-subsetting with `pyftsubset` (`--drop-tables+=GSUB,GPOS`),
   its CSS rule, a `CACHE_NAME` bump, and a check that it renders (class names
@@ -253,7 +256,7 @@ their own phone. Protect existing data first.
   fall back to a YouTube link (`exImgFallback`).
   A redrawn picture needs its slug in `EX_IMG_REV` (`js/exercises.js`; bump the
   number) or phones that cached the old file keep it: `exImgSrc()` adds `?v=`.
-  The expanded picture loops one panel at a time from `EX_LOOP` (`c` = 1-2-3-2,
+  The picture in the How to do it sheet loops one panel at a time from `EX_LOOP` (`c` = 1-2-3-2,
   `a` = 1-2-1-3, default 1-2-3; `EX_LOOP_OFF` = still strip); a new picture
   needs its panels at exact thirds and, if it returns to the start, a `c` entry.
   **12-frame animations** (replacing the step loop, lift by lift): add a slug to

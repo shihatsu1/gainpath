@@ -109,14 +109,16 @@ function loadExAnim(box){
 const EX_LOOP_ICONS='<svg class="ex-ico-strip" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="5" height="14" rx="1"/><rect x="9.5" y="5" width="5" height="14" rx="1"/><rect x="16" y="5" width="5" height="14" rx="1"/></svg><svg class="ex-ico-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 let EX_FLAT=false;// this visit: show the three-pose strip instead of the loop
 function toggleExLoop(btn){const box=btn.closest('.ex-imgbox');EX_FLAT=box.classList.toggle('ex-flat');btn.setAttribute('aria-pressed',EX_FLAT?'true':'false');}
+function exPictureHtml(ex){
+  if(!ex)return '';
+  const imgSlug=exSlug(EX_OLD_NAME[ex.name]||ex.name);
+  const builtIn=ex.webp&&!ex.custom,sq=builtIn?exLoopSeq(imgSlug):'',rev=builtIn?EX_ANIM[imgSlug]:undefined;
+  const anim=Number.isInteger(rev)?'images/exercises/anim/'+imgSlug+'.webp'+(rev>0?'?v='+rev:''):'';
+  return '<div class="ex-imgbox'+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(exImgSrc(imgSlug,ex.webp))+'" alt="'+esc(ex.name)+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(ex.custom?1:0)+')">'+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+esc(ex.name)+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
+}
 function toggleSetMore(btn){
   const panel=btn.closest('.sr').nextElementSibling;if(!panel||!panel.classList.contains('sr-more'))return;
   const open=panel.style.display==='none';panel.style.display=open?'flex':'none';btn.setAttribute('aria-expanded',open?'true':'false');
-}
-function toggleExImg(btn){
-  const box=btn.closest('.ex-imgbox'),open=box.classList.toggle('collapsed')===false,h=btn.querySelector('.ex-img-hint');
-  btn.setAttribute('aria-expanded',open?'true':'false');if(h)h.textContent=h.getAttribute(open?'data-open':'data-closed');
-  if(open)loadExAnim(box);
 }
 function exImgFallback(img,yt,custom){
   // Custom exercises have no bundled image by design — link out to a YouTube
@@ -131,9 +133,10 @@ function exImgFallback(img,yt,custom){
     return;
   }
   const d=document.createElement('div');
-  d.className='ex-img';
-  d.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;color:var(--txt3);text-align:center;padding:16px';
+  d.className='ex-img ex-img-fallback';
   d.innerHTML='<i class="ti ti-photo-off" style="font-size:30px" aria-hidden="true"></i><span style="font-size:12px;max-width:220px">'+t('img_unavailable_offline')+'</span>';
+  const box=img.closest('.ex-imgbox');
+  if(box&&!box.classList.contains('ex-anim'))box.classList.remove('ex-hasloop');
   img.replaceWith(d);
 }
 function renderEx(){
@@ -192,12 +195,7 @@ function renderEx(){
   const tipHtml='<div style="font-size:13px;color:var(--txt2);margin-bottom:12px;display:flex;gap:6px;align-items:flex-start"><i class="ti ti-bulb" aria-hidden="true" style="flex-shrink:0;margin-top:1px;color:var(--accent)"></i><span>'+item.tipText+'</span></div>';
   const noteHtml=exNoteHtml(item,ex);
   const isLast=ST.exi>=ST.sd.length-1;
-  // First view of an exercise: full picture. After that it is collapsed to a strip (tap to expand) so the set rows sit above the fold.
-  const imgSlug=exSlug(EX_OLD_NAME[ex.name]||ex.name),imgSeen=(CFG.exImgSeen||[]).indexOf(imgSlug)>=0;
-  const builtIn=ex.webp&&!ex.custom,sq=builtIn?exLoopSeq(imgSlug):'',rev=builtIn?EX_ANIM[imgSlug]:undefined;
-  const anim=Number.isInteger(rev)?'images/exercises/anim/'+imgSlug+'.webp'+(rev>0?'?v='+rev:''):'';
-  const exImg='<div class="ex-imgbox'+(imgSeen?' collapsed':'')+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(exImgSrc(imgSlug,ex.webp))+'" alt="'+esc(ex.name)+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(ex.custom?1:0)+')">'+(imgSeen?'<button type="button" class="ex-img-toggle" aria-expanded="false" onclick="toggleExImg(this)" aria-label="'+esc(t('aria_ex_img_toggle'))+'"><span class="ex-img-hint" data-open="'+esc(t('ex_img_hide'))+'" data-closed="'+esc(t('ex_img_show'))+'">'+esc(t('ex_img_show'))+'</span></button>':'')+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+esc(ex.name)+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
-  if(!imgSeen){CFG.exImgSeen=(CFG.exImgSeen||[]).concat(imgSlug);saveCFG();}
+  const howtoBtn='<button type="button" class="bs" onclick="this.focus();showExInstructions('+jsArg(ex.name)+')" style="min-height:40px;padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0"><i class="ti ti-player-play" aria-hidden="true"></i> '+esc(t('btn_ex_howto'))+'</button>';
   let sugHtml='';
   if(!item.deload&&item.prefill){
     sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" style="padding:4px 8px" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
@@ -213,8 +211,7 @@ function renderEx(){
     const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
     if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
   }
-  gid('ex-area').innerHTML=ssBanner+'<div class="card">'+exImg+'<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt)">'+esc(exDisplayName(ex.name))+'</div><button type="button" onclick="showExInstructions('+jsArg(ex.name)+')" aria-label="'+t('aria_ex_instructions')+'" style="flex-shrink:0;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);background:var(--bg);color:var(--accent);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1">?</button></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(ex.note)+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div style="display:flex;gap:8px;margin-top:6px">'+(ST.exi>0?'<button class="bs" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp" style="flex:1;justify-content:center" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
-  if(anim&&!imgSeen)loadExAnim(gid('ex-area').querySelector('.ex-imgbox'));
+  gid('ex-area').innerHTML=ssBanner+'<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);margin-bottom:8px">'+esc(exDisplayName(ex.name))+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+howtoBtn+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(ex.note)+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div style="display:flex;gap:8px;margin-top:6px">'+(ST.exi>0?'<button class="bs" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp" style="flex:1;justify-content:center" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
   // Never over entered sets: accepting the prompt rebuilds them.
   if(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined)showFSW(ex);
   saveInProgress();

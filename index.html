@@ -104,8 +104,8 @@ body{background:var(--page-bg);min-height:100vh;display:flex;justify-content:cen
 @keyframes pr-stamp{from{opacity:0;transform:rotate(-1.5deg) scale(1.35)}to{opacity:1;transform:rotate(-1.5deg) scale(1)}}
 .ex-loop{display:none;height:240px;aspect-ratio:591/887;margin:0 auto;border-radius:10px;background-color:var(--bg2);background-size:300% 100%;background-repeat:no-repeat;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
 .ex-loop-toggle{display:none}
-.ex-imgbox.ex-hasloop:not(.collapsed):not(.ex-flat) .ex-img{display:none}
-.ex-imgbox.ex-hasloop:not(.collapsed):not(.ex-flat) .ex-loop{display:block}
+.ex-imgbox.ex-hasloop:not(.ex-flat) .ex-img{display:none}
+.ex-imgbox.ex-hasloop:not(.ex-flat) .ex-loop{display:block}
 .ex-loop[data-seq=p]{animation-name:exl-p;animation-duration:1.8s}
 .ex-loop[data-seq=c]{animation-name:exl-c;animation-duration:2.4s}
 .ex-loop[data-seq=a]{animation-name:exl-a;animation-duration:2.4s}
@@ -114,13 +114,13 @@ body{background:var(--page-bg);min-height:100vh;display:flex;justify-content:cen
 @keyframes exl-c{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:100% 0}75%{background-position:50% 0}}
 @keyframes exl-a{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:0 0}75%{background-position:100% 0}}
 @keyframes exl-n{from{background-position:0 0}to{background-position:100% 0}}
-.ex-imgbox.ex-hasloop:not(.collapsed) .ex-loop-toggle{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:rgba(12,21,18,.78);color:var(--txt);cursor:pointer}
+.ex-imgbox.ex-hasloop .ex-loop-toggle{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:rgba(12,21,18,.78);color:var(--txt);cursor:pointer}
 .ex-loop-toggle .ex-ico-play{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-strip{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-play{display:block}
 @media (prefers-reduced-motion:reduce){
   .screen.active,.pr-stamp{animation:none !important}.ex-loop,.ex-loop-toggle{display:none !important}.ex-imgbox.ex-hasloop .ex-img{display:block !important}
-  .ex-imgbox.ex-anim:not(.collapsed):not(.ex-flat) .ex-img{display:none !important}.ex-imgbox.ex-anim:not(.collapsed):not(.ex-flat) .ex-loop{display:block !important;animation:none;background-position:0 0}.ex-imgbox.ex-anim:not(.collapsed) .ex-loop-toggle{display:flex !important}
+  .ex-imgbox.ex-anim:not(.ex-flat) .ex-img{display:none !important}.ex-imgbox.ex-anim:not(.ex-flat) .ex-loop{display:block !important;animation:none;background-position:0 0}.ex-imgbox.ex-anim .ex-loop-toggle{display:flex !important}
 }
 
 /* Display type & numerals — the "handwritten entries" of the logbook */
@@ -137,12 +137,9 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .pr-grp-n{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 8px;flex-shrink:0}
 .pr-grp-body{padding-left:10px;border-left:2px solid var(--bdr);margin:0 0 16px 6px}
 .ex-img{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:12px;background:var(--bg2)}
+.ex-img-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;color:var(--txt3);text-align:center;padding:16px}
 .ex-imgbox{position:relative;margin-bottom:12px}
 .ex-imgbox .ex-img{margin-bottom:0}
-.ex-imgbox.collapsed .ex-img{height:56px;object-fit:cover;object-position:50% 38%}
-.ex-img-toggle{position:absolute;right:6px;bottom:6px;min-height:40px;padding:0 12px;border:0;border-radius:20px;background:rgba(12,21,18,.78);color:var(--txt);font:600 12px inherit;cursor:pointer}
-.ex-imgbox.collapsed .ex-img-toggle{inset:0;width:100%;border-radius:10px;background:transparent;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 10px 6px}
-.ex-imgbox.collapsed .ex-img-hint{background:rgba(12,21,18,.78);border-radius:14px;padding:4px 10px}
 .cal-wrap{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow-sm)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-tit{font-size:15px;font-weight:600;color:var(--txt)}
@@ -984,11 +981,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/home.png" alt="GainPath home screen" data-i18n-alt="alt_tut_home">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask1"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="42.8" width="94.9" height="9" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask1"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="43.1" width="94.9" height="9" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask1)"/>
-        <rect x="2.6" y="42.8" width="94.9" height="9" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="2.6" y="43.1" width="94.9" height="9" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:53.8%"><div class="tut-step-badge">1</div><div class="tut-tooltip-title" data-i18n="tut1_title">Pick a day</div><div class="tut-tooltip-body" data-i18n="tut1_body">Tap any day to start — GainPath pre-fills weights from last time you did it.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:54.1%"><div class="tut-step-badge">1</div><div class="tut-tooltip-title" data-i18n="tut1_title">Pick a day</div><div class="tut-tooltip-body" data-i18n="tut1_body">Tap any day to start — GainPath pre-fills weights from last time you did it.</div></div>
     </div>
   </div>
 
@@ -1008,11 +1005,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/program-builder.png" alt="GainPath custom program builder">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask3"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="29.1" width="94.9" height="7.2" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask3"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="29.9" width="94.9" height="7.2" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask3)"/>
-        <rect x="2.6" y="29.1" width="94.9" height="7.2" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="2.6" y="29.9" width="94.9" height="7.2" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:38.3%"><div class="tut-step-badge">3</div><div class="tut-tooltip-title" data-i18n="tut3_title">Build your own program</div><div class="tut-tooltip-body" data-i18n="tut3_body">Not locked into the built-in splits — name your program and add your own training days from scratch.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:39.1%"><div class="tut-step-badge">3</div><div class="tut-tooltip-title" data-i18n="tut3_title">Build your own program</div><div class="tut-tooltip-body" data-i18n="tut3_body">Not locked into the built-in splits — name your program and add your own training days from scratch.</div></div>
     </div>
   </div>
 
@@ -1020,11 +1017,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/workout.png" alt="GainPath workout logging screen">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask4"><rect width="100" height="100" fill="#fff"/><rect x="67.9" y="36.8" width="13.3" height="6.2" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask4"><rect width="100" height="100" fill="#fff"/><rect x="67.7" y="32" width="13.3" height="6.2" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask4)"/>
-        <rect x="67.9" y="36.8" width="13.3" height="6.2" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="67.7" y="32" width="13.3" height="6.2" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:45%"><div class="tut-step-badge">4</div><div class="tut-tooltip-title" data-i18n="tut4_title">Log each set</div><div class="tut-tooltip-body" data-i18n="tut4_body">Enter the weight and reps, tap LOG, then rest with the built-in timer. GainPath catches new personal records automatically.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:41.2%"><div class="tut-step-badge">4</div><div class="tut-tooltip-title" data-i18n="tut4_title">Log each set</div><div class="tut-tooltip-body" data-i18n="tut4_body">Enter the weight and reps, tap LOG, then rest with the built-in timer. GainPath catches new personal records automatically.</div></div>
     </div>
   </div>
 
@@ -1032,11 +1029,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/workout.png" alt="GainPath set list showing the add and remove set controls">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask5"><rect width="100" height="100" fill="#fff"/><rect x="6.9" y="58.2" width="86.2" height="12" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask5"><rect width="100" height="100" fill="#fff"/><rect x="6.9" y="53.3" width="86.2" height="11.7" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask5)"/>
-        <rect x="6.9" y="58.2" width="86.2" height="12" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="6.9" y="53.3" width="86.2" height="11.7" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:29.2%"><div class="tut-step-badge">5</div><div class="tut-tooltip-title" data-i18n="tut5_title">Add or drop a set</div><div class="tut-tooltip-body" data-i18n="tut5_body">Tap the bin on any set you haven't logged yet to drop it, or Add set to tack one on.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:68%"><div class="tut-step-badge">5</div><div class="tut-tooltip-title" data-i18n="tut5_title">Add or drop a set</div><div class="tut-tooltip-body" data-i18n="tut5_body">Tap the bin on any set you haven't logged yet to drop it, or Add set to tack one on.</div></div>
     </div>
   </div>
 
@@ -1044,11 +1041,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/plate-calc.png" alt="GainPath plate calculator">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask6"><rect width="100" height="100" fill="#fff"/><rect x="6.9" y="41.9" width="86.2" height="29.9" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask6"><rect width="100" height="100" fill="#fff"/><rect x="6.9" y="42.4" width="86.2" height="30" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask6)"/>
-        <rect x="6.9" y="41.9" width="86.2" height="29.9" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="6.9" y="42.4" width="86.2" height="30" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:10.5%"><div class="tut-step-badge">6</div><div class="tut-tooltip-title" data-i18n="tut6_title">Calculate your plates</div><div class="tut-tooltip-body" data-i18n="tut6_body">Tap the plate icon next to any weight to see exactly which plates to load per side.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:11.1%"><div class="tut-step-badge">6</div><div class="tut-tooltip-title" data-i18n="tut6_title">Calculate your plates</div><div class="tut-tooltip-body" data-i18n="tut6_body">Tap the plate icon next to any weight to see exactly which plates to load per side.</div></div>
     </div>
   </div>
 
@@ -1056,11 +1053,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/rest-timer.png" alt="GainPath rest timer">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask7"><rect width="100" height="100" fill="#fff"/><ellipse cx="50.0" cy="20.6" rx="20.8" ry="9.6" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask7"><rect width="100" height="100" fill="#fff"/><ellipse cx="50" cy="20.7" rx="20.8" ry="9.6" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask7)"/>
-        <ellipse cx="50.0" cy="20.6" rx="20.8" ry="9.6" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <ellipse cx="50" cy="20.7" rx="20.8" ry="9.6" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:32.2%"><div class="tut-step-badge">7</div><div class="tut-tooltip-title" data-i18n="tut7_title">Rest, with tips</div><div class="tut-tooltip-body" data-i18n="tut7_body">The timer counts down automatically between sets, with a form tip and a preview of what's next.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:32.3%"><div class="tut-step-badge">7</div><div class="tut-tooltip-title" data-i18n="tut7_title">Rest, with tips</div><div class="tut-tooltip-body" data-i18n="tut7_body">The timer counts down automatically between sets, with a form tip and a preview of what's next.</div></div>
     </div>
   </div>
 
@@ -1068,11 +1065,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/climb.png" alt="GainPath Climb tab">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask8"><rect width="100" height="100" fill="#fff"/><rect x="48.5" y="91.2" width="27.6" height="8.5" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask8"><rect width="100" height="100" fill="#fff"/><rect x="48.5" y="93.5" width="27.6" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask8)"/>
-        <rect x="48.5" y="91.2" width="27.6" height="8.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="48.5" y="93.5" width="27.6" height="6.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:64.4%"><div class="tut-step-badge">8</div><div class="tut-tooltip-title" data-i18n="tut8_title">Track your progress</div><div class="tut-tooltip-body" data-i18n="tut8_body">Tap here anytime to see your strength climb over time.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:64.7%"><div class="tut-step-badge">8</div><div class="tut-tooltip-title" data-i18n="tut8_title">Track your progress</div><div class="tut-tooltip-body" data-i18n="tut8_body">Tap here anytime to see your strength climb over time.</div></div>
     </div>
   </div>
 
@@ -1080,11 +1077,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/prs.png" alt="GainPath personal records list">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask9"><rect width="100" height="100" fill="#fff"/><rect x="72.9" y="91.2" width="27.1" height="8.5" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask9"><rect width="100" height="100" fill="#fff"/><rect x="72.9" y="93.5" width="27.1" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask9)"/>
-        <rect x="72.9" y="91.2" width="27.1" height="8.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="72.9" y="93.5" width="27.1" height="6.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:64.4%"><div class="tut-step-badge">9</div><div class="tut-tooltip-title" data-i18n="tut9_title">Celebrate your PRs</div><div class="tut-tooltip-body" data-i18n="tut9_body">New PRs are tracked automatically — tap here to see your full list.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:64.7%"><div class="tut-step-badge">9</div><div class="tut-tooltip-title" data-i18n="tut9_title">Celebrate your PRs</div><div class="tut-tooltip-body" data-i18n="tut9_body">New PRs are tracked automatically — tap here to see your full list.</div></div>
     </div>
   </div>
 
@@ -1092,11 +1089,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/calendar.png" alt="GainPath training history">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask10"><rect width="100" height="100" fill="#fff"/><rect x="24" y="91.2" width="27.6" height="8.5" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask10"><rect width="100" height="100" fill="#fff"/><rect x="24" y="93.5" width="27.6" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask10)"/>
-        <rect x="24" y="91.2" width="27.6" height="8.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="24" y="93.5" width="27.6" height="6.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:60.4%"><div class="tut-step-badge">10</div><div class="tut-tooltip-title" data-i18n="tut10_title">Browse your calendar</div><div class="tut-tooltip-body" data-i18n="tut10_body">Every session, color-coded by type — tap a day to review or edit it.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:60.7%"><div class="tut-step-badge">10</div><div class="tut-tooltip-title" data-i18n="tut10_title">Browse your calendar</div><div class="tut-tooltip-body" data-i18n="tut10_body">Every session, color-coded by type — tap a day to review or edit it.</div></div>
     </div>
   </div>
 
@@ -1104,11 +1101,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/reports.png" alt="GainPath reports and backup screen">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask11"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="24.5" width="94.9" height="6.5" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask11"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="16" width="47.7" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask11)"/>
-        <rect x="2.6" y="24.5" width="94.9" height="6.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="2.6" y="16" width="47.7" height="6.5" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:33.0%"><div class="tut-step-badge">11</div><div class="tut-tooltip-title" data-i18n="tut11_title">Reports &amp; backups</div><div class="tut-tooltip-body" data-i18n="tut11_body">Generate a monthly PDF report, or back up your data as JSON or CSV — under Settings → Reports &amp; backup.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:24.5%"><div class="tut-step-badge">11</div><div class="tut-tooltip-title" data-i18n="tut11_title">Reports &amp; backups</div><div class="tut-tooltip-body" data-i18n="tut11_body">Generate a monthly PDF report, or back up your data as JSON or CSV — under Settings → Reports &amp; backup.</div></div>
     </div>
   </div>
 
@@ -1116,11 +1113,11 @@ textarea{resize:vertical;min-height:100px}
     <div class="tut-ss-wrap">
       <img loading="lazy" decoding="async" src="images/tutorial/settings.png" alt="GainPath settings screen">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
-        <defs><mask id="tutmask12"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="36.6" width="94.9" height="9.2" rx="3" fill="#000"/></mask></defs>
+        <defs><mask id="tutmask12"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="37.1" width="94.9" height="9.2" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask12)"/>
-        <rect x="2.6" y="36.6" width="94.9" height="9.2" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
+        <rect x="2.6" y="37.1" width="94.9" height="9.2" rx="3" fill="none" stroke="#C6F24E" stroke-width=".6"/>
       </svg>
-      <div class="tut-tooltip" style="left:5%;top:47.8%"><div class="tut-step-badge">12</div><div class="tut-tooltip-title" data-i18n="tut12_title">Make it yours</div><div class="tut-tooltip-body" data-i18n="tut12_body">Settings is where you tell GainPath which plates/dumbbells you have, connect Apple Watch and send feedback. No account needed, ever.</div></div>
+      <div class="tut-tooltip" style="left:5%;top:48.3%"><div class="tut-step-badge">12</div><div class="tut-tooltip-title" data-i18n="tut12_title">Make it yours</div><div class="tut-tooltip-body" data-i18n="tut12_body">Settings is where you tell GainPath which plates/dumbbells you have, connect Apple Watch and send feedback. No account needed, ever.</div></div>
     </div>
   </div>
 
@@ -1263,11 +1260,12 @@ textarea{resize:vertical;min-height:100px}
 
 <!-- EXERCISE INSTRUCTIONS OVERLAY -->
 <div id="exinfo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeExInfo()"></div>
-<div id="exinfo-sheet" role="dialog" aria-modal="true" aria-labelledby="exinfo-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:20px 16px 32px;max-height:78vh;overflow-y:auto;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+<div id="exinfo-sheet" role="dialog" aria-modal="true" aria-labelledby="exinfo-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px 32px;max-height:78vh;overflow-y:auto;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
+  <div style="position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
     <div style="font-size:17px;font-weight:600;color:var(--txt)" id="exinfo-name"></div>
     <button class="bg" onclick="closeExInfo()" aria-label="Close instructions" data-i18n-aria="aria_close_instructions" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
+  <div id="exinfo-pic"></div>
   <ol id="exinfo-list" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px"></ol>
 </div>
 

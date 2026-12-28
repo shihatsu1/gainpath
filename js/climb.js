@@ -245,8 +245,10 @@ function showPRHistory(name){
   const meta=exerciseMeta(name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);
   const events=prHistoryFor(name);
   gid('exinfo-name').textContent=name+' \u2014 PR history';
+  gid('exinfo-pic').innerHTML='';
   gid('exinfo-list').innerHTML=events.length?events.slice().reverse().map(e=>'<li style="font-size:15px;color:var(--txt);line-height:1.6;margin-bottom:2px">'+esc(showDate(null,e.date))+' \u2014 '+(isBW?bwWeightLabel(e.w):isHold?fmt(e.r)+' held':e.w+CFG.unit+' \u00d7 '+e.r)+'</li>').join(''):'<li style="font-size:13px;color:var(--txt2)">'+t('cl_no_pr_hist')+'</li>';
-  gid('exinfo-overlay').style.display='block';gid('exinfo-sheet').style.display='block';document.body.style.overflow='hidden';
+  gid('exinfo-overlay').style.display='block';gid('exinfo-sheet').style.display='block';gid('exinfo-sheet').scrollTop=0;document.body.style.overflow='hidden';
+  modalOpen('exinfo-sheet',closeExInfo,{keep:['exinfo-overlay']});
 }
 function openDataSettings(){initExport();renderBackupStatus();ss('setdata');}
 // Month names for the report picker follow the app language (the PDF body stays English).

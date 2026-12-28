@@ -1942,9 +1942,9 @@ async function main() {
       const own = new Set(Object.keys(EXPOOL).filter((n) => !EXPOOL[n].custom).map((n) => exSlug(EX_OLD_NAME[n] || n)));
       const listed = typeof EX_LOOP === 'object' ? Object.keys(EX_LOOP) : [];
       const ex = EXPOOL['Barbell squat'], slug = exSlug(EX_OLD_NAME[ex.name] || ex.name);
-      const build = (lift = ex) => { ST.day = 'push'; ST.exi = 0; ST.sd = [{ ex: { ...lift }, sets: [{ w: 60, r: 8, t: 'x', done: false }], sugDone: true }]; CFG.exImgSeen = []; renderEx(); };
+      const build = (lift = ex) => { ST.day = 'push'; ST.exi = 0; ST.sd = [{ ex: { ...lift }, sets: [{ w: 60, r: 8, t: 'x', done: false }], sugDone: true }]; showExInstructions(lift.name); };
       build();
-      const box = document.querySelector('#ex-area .ex-imgbox'), loop = box && box.querySelector('.ex-loop');
+      const box = document.querySelector('#exinfo-pic .ex-imgbox'), loop = box && box.querySelector('.ex-loop');
       const info = {
         fn: typeof exLoopSeq === 'function' ? [exLoopSeq('zz-none'), exLoopSeq(listed.find((k) => EX_LOOP[k] === 'a') || ''), exLoopSeq(listed.find((k) => EX_LOOP[k] === 'c') || '')] : null,
         n: listed.length, bad: listed.filter((k) => !own.has(k) || !/^[ca]$/.test(EX_LOOP[k])),
@@ -1954,12 +1954,11 @@ async function main() {
         toggles: box ? box.querySelectorAll('.ex-loop-toggle').length : 0,
         labelled: box ? [...box.querySelectorAll('.ex-loop-toggle')].every((b) => (b.getAttribute('aria-label') || '').trim().length > 3) : false,
       };
-      const t = box && box.querySelector('.ex-loop-toggle'); if (t) { t.click(); info.afterToggle = document.querySelector('#ex-area .ex-imgbox').classList.contains('ex-flat'); build(); info.persists = document.querySelector('#ex-area .ex-imgbox').classList.contains('ex-flat'); document.querySelector('#ex-area .ex-loop-toggle').click(); info.back = !document.querySelector('#ex-area .ex-imgbox').classList.contains('ex-flat'); }
-      CFG.exImgSeen = [];
-      const cust = { ...ex, name: 'My custom move', custom: true, webp: false }; ST.sd = [{ ex: cust, sets: [{ w: 1, r: 1, t: 'x', done: false }], sugDone: true }]; renderEx();
-      info.customHasLoop = !!document.querySelector('#ex-area .ex-loop');
+      const t = box && box.querySelector('.ex-loop-toggle'); if (t) { t.click(); info.afterToggle = document.querySelector('#exinfo-pic .ex-imgbox').classList.contains('ex-flat'); build(); info.persists = document.querySelector('#exinfo-pic .ex-imgbox').classList.contains('ex-flat'); document.querySelector('#exinfo-pic .ex-loop-toggle').click(); info.back = !document.querySelector('#exinfo-pic .ex-imgbox').classList.contains('ex-flat'); }
+      const cust = { ...ex, name: 'My custom move', custom: true, webp: false }; ST.sd = [{ ex: cust, sets: [{ w: 1, r: 1, t: 'x', done: false }], sugDone: true }]; showExInstructions(cust.name);
+      info.customHasLoop = !!document.querySelector('#exinfo-pic .ex-loop');
       build(EXPOOL['Dumbbell seated overhead press']);
-      info.offHasLoop = !!document.querySelector('#ex-area .ex-loop');
+      info.offHasLoop = !!document.querySelector('#exinfo-pic .ex-loop');
       build(EXPOOL['Barbell bench press']);
       return info;
     });
@@ -1973,9 +1972,10 @@ async function main() {
     lp('loop: one labelled toggle, switches to the strip, is remembered next render, and switches back', [L.toggles, L.labelled, L.afterToggle, L.persists, L.back], [1, true, true, true, true]);
     lp('loop: a custom exercise has no loop', L.customHasLoop, false);
     lp('loop: Dumbbell seated overhead press (uneven panels) has no loop', L.offHasLoop, false);
-    const sprite = page.locator('#ex-area .ex-loop[data-seq="n"]');
+    const sprite = page.locator('#exinfo-pic .ex-loop[data-seq="n"]');
     const spriteStyle = await sprite.getAttribute('style', { timeout: 3000 }).catch(() => '');
     lp('loop: bench press plays the approved sprite', /images\/exercises\/anim\/flat-barbell-bench-press\.webp["']?\)/.test(spriteStyle || ''), true);
+    await page.evaluate(() => closeExInfo());
   }
 
   // ── Translations. Every language has every key, placeholders ({n}, {w}…) match,

@@ -38,7 +38,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 
 **During a workout**
 - One-tap set logging, with thumb-sized steppers to adjust the weight; plate calculator and delete sit behind each set's "…" button.
-- Exercise pictures start expanded and fold to a strip on later views, so the sets stay on screen. When expanded, some lifts play a 12-frame demo, pictures with evenly spaced panels can loop through their poses, and pictures with uneven panels stay still. Tap the loop button to see all three poses side by side. With reduced motion on they stay still; the demos keep the button for all three poses.
+- Exercise pictures and written steps open from the "How to do it" button, so the sets stay on screen during a workout. Some lifts play a 12-frame demo, pictures with evenly spaced panels can loop through their poses, and pictures with uneven panels stay still. Tap the loop button to see all three poses side by side. With reduced motion on they stay still; the demos keep the button for all three poses.
 - Rest timer with sound, vibration, form tips and a preview of the next set.
 - Hold timers for planks and carries, drop sets, notes that remind you next time, and a keep-screen-awake option.
 

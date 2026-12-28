@@ -8,9 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Swapping an exercise opens its muscle group first, puts similar movements at the top, and highlights exercises you’ve logged before.
-- 870 exercises, including the built-in program lifts, now show a 12-frame movement demo when expanded. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
+- During a workout, the exercise picture and steps now live behind the “How to do it” button so the set screen scrolls less.
+- 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- Opening PR history from the PRs tab now traps focus inside the sheet, closes on Escape, and returns focus when closed.
 - The leg extension, reverse fly, hamstring curl, kneeling cable crunch and hanging leg raise pictures are redrawn to fix the machine or body position.
 - Exercise names on the Swap and Add exercise lists were black on the dark background; they are now readable.
 - Rest timer notifications, muscle balance messages and the custom exercise button now follow your language setting.

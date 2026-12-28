@@ -63,6 +63,7 @@ const SHEETS = [
   { id: 'cancelwo-sheet', open: 'openCancelWorkoutSheet()', label: 'cancel workout', alert: true },
   { id: 'exnow-sheet', open: "ST.editList=[{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell'}];openExNowSheet(0)", label: 'exercise now' },
   { id: 'exinfo-sheet', open: "showExInstructions('Barbell bench press')", label: 'exercise info' },
+  { id: 'exinfo-sheet', open: "showPRHistory('Barbell bench press')", label: 'PR history' },
   { id: 'whatsnew-sheet', open: 'showWhatsNew()', label: "what's new" },
   { id: 'bdg-sheet', open: 'showBadge(BADGES[0].id)', label: 'badge' },
   { id: 'ph-view', open: "PH_VIEW={p:{dk:'2026-10-01'},blob:new Blob([]),url:'blob:none'};gid('ph-view-date').textContent='1 Oct';gid('ph-view').style.display='flex';modalOpen('ph-view',closePhoto,{trigger:document.activeElement})", label: 'photo viewer' },
@@ -131,28 +132,110 @@ async function chartFailTests(engine, tag) {
   await browser.close();
 }
 
-// F18: the exercise picture is open the first time you see an exercise and collapsed afterwards,
-// so the set rows are above the fold on a small phone; a tap expands it.
+// During a workout the picture and steps live behind the "How to do it" button
+// inside #exinfo-sheet, so the set rows sit above the fold on the first view.
 async function exImageTests(engine, tag) {
   const { browser, page, errors } = await boot(engine, 'en', { width: 375, height: 667 });
+  const spriteReqs = [];
+  page.on('request', (req) => { if (/\/images\/exercises\/anim\//.test(req.url())) spriteReqs.push(req.url()); });
   const setup = `CFG.startingWeights='manual';ST.day='push';ST.exi=0;ST.t0=Date.now();ST.sd=[{ex:{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell',webp:true},sets:[{w:20,r:12,t:'w',done:false},{w:60,r:8,t:'x',done:false}],sugDone:true}];renderEx();ss('wo');`;
-  const state = () => page.evaluate(() => { const b = document.querySelector('#ex-area .ex-imgbox'), r = document.querySelector('#ex-area .sr'); return { box: !!b, collapsed: !!b && b.classList.contains('collapsed'), expanded: b && b.querySelector('.ex-img-toggle') ? b.querySelector('.ex-img-toggle').getAttribute('aria-expanded') : null, rowTop: r ? Math.round(r.getBoundingClientRect().top) : null, seen: (CFG.exImgSeen || []).slice() }; });
   await page.evaluate(setup);
-  await page.waitForFunction(() => { const i = document.querySelector('#ex-area .ex-img'); return i && i.complete && i.naturalWidth > 0; });
-  const first = await state();
-  check(`${tag} F18: the first view of an exercise shows the full picture`, first.box && !first.collapsed && first.seen.includes('flat-barbell-bench-press'), first);
+  const first = await page.evaluate(() => {
+    const btn = document.querySelector('#ex-area button.bs[onclick*="showExInstructions"]');
+    const r = document.querySelector('#ex-area .sr');
+    return {
+      picInArea: !!document.querySelector('#ex-area .ex-imgbox, #ex-area .ex-img'),
+      rowTop: r ? Math.round(r.getBoundingClientRect().top) : null,
+      btnExists: !!btn,
+      btnH: btn ? Math.round(btn.getBoundingClientRect().height) : 0,
+      btnText: btn ? btn.textContent.trim() : '',
+      btnAria: btn ? btn.getAttribute('aria-label') : null,
+    };
+  });
+  check(`${tag} F18: no picture inside #ex-area on the first view`, !first.picInArea, first);
+  check(`${tag} F18: first set row top < 400px at 375x667 on the first view (${first.rowTop}px)`, first.rowTop !== null && first.rowTop < 400, first);
+  check(`${tag} F18: How-to button is >= 40px tall with visible-text accessible name in en`, first.btnExists && first.btnH >= 40 && first.btnText.includes('How to do it') && !first.btnAria, first);
   await page.evaluate(setup);
-  const second = await state();
-  check(`${tag} F18: the next view collapses it, and the set rows are above the fold at 375x667 (row top ${second.rowTop}px)`, second.collapsed && second.rowTop !== null && second.rowTop < first.rowTop && second.rowTop < 400, { first, second });
-  await page.click('#ex-area .ex-img-toggle');
-  const opened = await state();
-  check(`${tag} F18: tapping it expands the picture (aria-expanded true) and tapping again collapses it`, !opened.collapsed && opened.expanded === 'true', opened);
-  await page.click('#ex-area .ex-img-toggle');
-  check(`${tag} F18: collapsed again after a second tap`, (await state()).collapsed);
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gp_cfg')).exImgSeen);
-  check(`${tag} F18: which exercises have been seen is saved with the profile`, Array.isArray(saved) && saved.includes('flat-barbell-bench-press'), saved);
+  const secondPic = await page.evaluate(() => !!document.querySelector('#ex-area .ex-imgbox, #ex-area .ex-img'));
+  check(`${tag} F18: no picture inside #ex-area on later renders`, !secondPic);
+  check(`${tag} F18: sprite is not requested before opening the sheet`, spriteReqs.length === 0, spriteReqs);
+  // Press How-to button
+  await page.focus('#ex-area button.bs[onclick*="showExInstructions"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => { const i = document.querySelector('#exinfo-pic .ex-img'); return i && i.complete && i.naturalWidth > 0; });
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#exinfo-pic .ex-loop[data-seq="n"]');
+    return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+  }, null, { timeout: 3000 });
+  const sheet = await page.evaluate(() => {
+    const sh = document.getElementById('exinfo-sheet'), pic = document.getElementById('exinfo-pic'), list = document.getElementById('exinfo-list');
+    const pb = pic ? pic.getBoundingClientRect() : null, lb = list ? list.getBoundingClientRect() : null;
+    const loop = pic && pic.querySelector('.ex-loop[data-seq="n"]');
+    return {
+      open: sh && getComputedStyle(sh).display !== 'none',
+      hasImgBox: !!(pic && pic.querySelector('.ex-imgbox')),
+      aboveList: !!(pb && lb && pb.bottom <= lb.top + 4),
+      steps: list ? list.querySelectorAll('li').length : 0,
+      spriteVisible: !!(loop && getComputedStyle(loop).display !== 'none' && loop.getBoundingClientRect().height > 0),
+    };
+  });
+  check(`${tag} F18: How-to opens #exinfo-sheet with the picture above a non-empty step list`, sheet.open && sheet.hasImgBox && sheet.aboveList && sheet.steps > 0, sheet);
+  check(`${tag} F18: sprite loads and .ex-loop[data-seq="n"] is visible after opening the sheet`, spriteReqs.some((u) => /flat-barbell-bench-press\.webp/.test(u)) && sheet.spriteVisible, { spriteReqs, spriteVisible: sheet.spriteVisible });
+  await page.keyboard.press('Escape');
+  const afterClose = await page.evaluate(() => ({
+    picHtml: (document.getElementById('exinfo-pic') || {}).innerHTML || '',
+    focusOnBtn: !!(document.activeElement && document.activeElement.matches('#ex-area button.bs[onclick*="showExInstructions"]')),
+  }));
+  check(`${tag} F18: closing empties #exinfo-pic and returns focus to the How-to button`, afterClose.picHtml === '' && afterClose.focusOnBtn, afterClose);
+  // Click How-to with the mouse (WebKit does not focus buttons on pointer click by default) and verify focus return.
+  await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+  await page.click('#ex-area button.bs[onclick*="showExInstructions"]');
+  await page.waitForSelector('#exinfo-sheet', { state: 'visible' });
+  await page.keyboard.press('Escape');
+  const focusAfterClick = await page.evaluate(() => !!(document.activeElement && document.activeElement.matches('#ex-area button.bs[onclick*="showExInstructions"]')));
+  check(`${tag} F18: clicking How-to with the mouse and closing with Escape returns focus to the button`, focusAfterClick);
+  // Check ja and ko How-to button height and visible-text accessible name
+  for (const [lang, want] of [['ja', 'やり方を見る'], ['ko', '동작 방법 보기']]) {
+    const binfo = await page.evaluate(([l, w]) => {
+      const old = CFG.lang; CFG.lang = l; renderEx();
+      const b = document.querySelector('#ex-area button.bs[onclick*="showExInstructions"]');
+      const out = b ? { h: Math.round(b.getBoundingClientRect().height), text: b.textContent.trim(), aria: b.getAttribute('aria-label'), ok: b.textContent.trim().includes(w) && !b.getAttribute('aria-label') } : null;
+      CFG.lang = old; renderEx(); return out;
+    }, [lang, want]);
+    check(`${tag} F18: How-to button is >= 40px tall with visible-text accessible name in ${lang}`, !!binfo && binfo.h >= 40 && binfo.ok, binfo);
+  }
+  // Old saved config with exImgSeen still loads
+  await page.evaluate(() => { ST.day = null; clearInProgress(); const c = JSON.parse(localStorage.getItem('gp_cfg')); c.exImgSeen = ['flat-barbell-bench-press']; localStorage.setItem('gp_cfg', JSON.stringify(c)); });
+  await page.reload(); await page.waitForSelector('#s-home.active');
+  const loaded = await page.evaluate(() => CFG.setup === true && !Object.keys(LOAD_BAD || {}).length);
+  check(`${tag} F18: a saved config with exImgSeen still loads`, loaded);
   check(`${tag} F18: no page errors`, errors.length === 0, errors);
   await browser.close();
+  // When all images under images/exercises fail to load, the placeholder shows with no blank loop or toggle.
+  {
+    const { browser: b2, page: p2, errors: e2 } = await boot(engine, 'en', { width: 375, height: 667 });
+    await p2.route('**/images/exercises/**', (r) => r.abort());
+    await p2.evaluate(setup);
+    await p2.click('#ex-area button.bs[onclick*="showExInstructions"]');
+    await p2.waitForFunction(() => !!document.querySelector('#exinfo-pic .ex-img-fallback'));
+    const fb = await p2.evaluate(() => {
+      const pic = document.getElementById('exinfo-pic');
+      const box = pic && pic.querySelector('.ex-imgbox');
+      const ph = pic && pic.querySelector('.ex-img-fallback');
+      const loop = pic && pic.querySelector('.ex-loop');
+      const toggle = pic && pic.querySelector('.ex-loop-toggle');
+      return {
+        hasHasLoop: !!(box && box.classList.contains('ex-hasloop')),
+        phVisible: !!(ph && getComputedStyle(ph).display !== 'none' && ph.getBoundingClientRect().height > 0),
+        phText: ph ? ph.textContent.trim() : '',
+        loopHidden: !loop || getComputedStyle(loop).display === 'none',
+        toggleHidden: !toggle || getComputedStyle(toggle).display === 'none',
+      };
+    });
+    check(`${tag} F18: failed exercise images show placeholder text with no blank loop or toggle`, !fb.hasHasLoop && fb.phVisible && fb.phText.length > 0 && fb.loopHidden && fb.toggleHidden, fb);
+    check(`${tag} F18 (aborted images): no page errors`, e2.length === 0, e2);
+    await b2.close();
+  }
 }
 
 // F10: Home has one primary action (start the suggested day); Repeat last is secondary; the streak card is

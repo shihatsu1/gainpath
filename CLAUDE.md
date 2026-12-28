@@ -227,6 +227,10 @@ their own phone. Protect existing data first.
 - **The set screen has no picture.** The picture, 12-frame demo and steps live in `#exinfo-sheet` behind the "How to do
   it" button (`exPictureHtml()`, filled by `showExInstructions()`, emptied by `closeExInfo()`), and the demo file loads
   only when the sheet opens. The tip stays with the sets. `showPRHistory()` shares the sheet.
+- **Plate Stack** (`js/game.js`) is a panel inside `#s-rest` (`.playing`), not a screen or sheet. The rest timer and workout
+  never depend on it: every hook is guarded and `psFailSafe()` falls back to the normal rest screen. Keep the 3 s freeze and the
+  700 ms tap shield (a late tap could land on Log). Its save is `ps_game`, deliberately not `gp_*` (no mirror, no backup), and
+  `gpSetItem()` drops it first when storage is full. Never call it Tetris.
 - **Icons are a self-hosted subset** (`fonts/tabler-icons*.css/.woff2`). A new
   `ti-*` needs re-subsetting with `pyftsubset` (`--drop-tables+=GSUB,GPOS`),
   its CSS rule, a `CACHE_NAME` bump, and a check that it renders (class names
@@ -278,6 +282,19 @@ their own phone. Protect existing data first.
   image must not claim more than `privacy.html`.
 - **Copy must match the code.** Check README on every change and fix stale
   claims. `privacy.html` states only what the code does.
+
+## iPhone app (`ios/`, never published on the site)
+
+- WKWebView shell built with xtool; `ios/APPLE-REQUIREMENTS.md` is the checklist, "done" only with proof. Re-read Apple's live pages
+  before any store submission.
+- **Frozen, because data is tied to them:** bundle ID `io.github.shihatsu1.gainpath`, address `gainpath://app/index.html`,
+  `WKWebsiteDataStore.default()`. Same Apple ID for every install. Never uninstall the app to fix a problem.
+- Install only with `bash ios/install.sh install` (builds in `~/Projects/GainPath-ios-build`); it stops when the signed ID can't be
+  confirmed against the installed one.
+- Native-only behaviour goes behind `isNative()`, with wording through `NATIVE_KEYS`. The web app must not change by accident.
+- Reset clears localStorage only after the native backups are confirmed erased. Recovery offers the newest backup, plus a larger one if
+  there is one; the user picks.
+- Checks: `npm run test:ios-bridge`, `scripts/test_ios_store.sh`, `scripts/test_ios_install.sh`, `bash ios/install.sh store-check`.
 
 ## Workflow
 

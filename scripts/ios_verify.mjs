@@ -26,7 +26,7 @@ import { promisify } from 'util';
 import path from 'path';
 
 const run = promisify(execFile);
-const ROOT = '/Volumes/EngrJed SSD/03 Projects/GainPath';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/%20/g, ' ')), '..'); // the folder this script is in, so a clone tests itself
 const OUT_DIR = path.join(ROOT, 'scripts/.ios-verify');
 const HTTP_PORT = 8761;
 const APPIUM_PORT = 4725;

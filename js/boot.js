@@ -17,7 +17,8 @@ const ANALYTICS_ENDPOINT='https://gainpath-analytics.jedmangubat.workers.dev';
 // Counts are on by default. They are off when the user turned them off (Settings →
 // Privacy) or the browser sends Global Privacy Control; either way the random ID is
 // removed from the device and nothing is sent.
-function analyticsOn(){return !CFG.analyticsOff&&navigator.globalPrivacyControl!==true;}
+function isNative(){return window.GP_NATIVE===true;}
+function analyticsOn(){return !isNative()&&!CFG.analyticsOff&&navigator.globalPrivacyControl!==true;}
 function dropAnonId(){try{localStorage.removeItem('gp_anon_id');}catch(e){}idbMirrorDelete('gp_anon_id');}
 function getAnonId(){
   let id=localStorage.getItem('gp_anon_id');

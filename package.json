@@ -17,7 +17,9 @@
     "simulate": "node scripts/simulate.mjs",
     "chaos": "node scripts/chaos.mjs",
     "ios-verify": "node scripts/ios_verify.mjs",
-    "ios-chaos": "node scripts/ios_chaos.mjs"
+    "ios-chaos": "node scripts/ios_chaos.mjs",
+    "test:ios-bridge": "node scripts/test_ios_bridge.mjs",
+    "test:ios-store": "bash scripts/test_ios_store.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

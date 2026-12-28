@@ -25,7 +25,7 @@ import { createServer } from 'http';
 import { readFile } from 'fs/promises';
 import path from 'path';
 
-const ROOT = '/Volumes/EngrJed SSD/03 Projects/GainPath';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/%20/g, ' ')), '..'); // the folder this script is in, so a clone tests itself
 const PORT = 8751;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const GREMLINS_BUNDLE = path.join(ROOT, 'node_modules/gremlins.js/dist/gremlins.min.js');

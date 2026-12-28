@@ -87,8 +87,8 @@ th{color:var(--txt2);font-weight:600}
   <ul>
     <li>the feedback type, subject and message you typed</li>
     <li>the reply email you enter, or <code>no-reply@gainpath.app</code> if you leave it blank</li>
-    <li>your profile name (also used as the sender name, or <code>GainPath User</code> if blank), sex, training split and experience level</li>
   </ul>
+  <p>Sent feedback is delivered to the developer by email. <strong>Reset app</strong> does not remove feedback you already sent. To ask for its deletion, contact the developer through the feedback form.</p>
   <p><strong>Native app updates</strong> (Settings → Native app updates): tapping “Notify me” stores the email address you enter, with the date, so you can be told when a native app ships. Choosing “Use a different email” adds the new address; it doesn't delete the old one. To remove your email, use Settings → Send feedback or a GitHub issue.</p>
 
   <h2>4. Where the app is served from</h2>
@@ -99,7 +99,18 @@ th{color:var(--txt2);font-weight:600}
   <p>Fonts and icons are hosted with the app, not loaded from Google. The app sets no cookies.</p>
   <p>Tapping a “Tutorial” link on a custom exercise opens a YouTube search, and Apple Watch sync runs a Shortcut on your own device. Neither happens unless you choose it.</p>
 
-  <h2>5. Changes</h2>
+  <h2>5. iPhone app</h2>
+  <p>When you use the GainPath iPhone app instead of the website:</p>
+  <ul>
+    <li><strong>Data stays on your phone:</strong> workouts, weights, body weight, notes, settings and progress photos are stored inside the app on your iPhone. Nothing is uploaded automatically.</li>
+    <li><strong>Automatic backups:</strong> the app writes backup files to <code>Documents/Automatic Backups/</code> inside the app's folder (visible in the Files app). That folder is included in your normal iPhone/iCloud device backups managed by iOS. GainPath itself never uploads your data to iCloud.</li>
+    <li><strong>No usage counts:</strong> the iPhone app sends no anonymous usage counts.</li>
+    <li><strong>Notifications are local:</strong> optional rest timer notifications and (on personal builds) a signing-expiry reminder are scheduled on your iPhone only. They contain no weights, names or exercise names.</li>
+    <li><strong>Feedback:</strong> sending feedback emails only the feedback type, subject, message and optional reply address to the developer through EmailJS. <strong>Reset app</strong> does not remove feedback you already sent; you can ask for its deletion through the feedback form.</li>
+    <li><strong>Deleting everything:</strong> <strong>Reset app</strong> in Settings erases the app's stored data, progress photos and automatic backups. Deleting the GainPath app from your iPhone also deletes all data inside the app container.</li>
+  </ul>
+
+  <h2>6. Changes</h2>
   <p>Changes to this page are recorded in the <a href="https://github.com/shihatsu1/gainpath/blob/main/CHANGELOG.md">changelog</a>. GainPath is open source, so everything above can be checked in its <a href="https://github.com/shihatsu1/gainpath">code</a>.</p>
 
   <a class="btn" href="index.html">Open GainPath</a>

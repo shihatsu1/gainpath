@@ -1,0 +1,369 @@
+import Foundation
+import UIKit
+import WebKit
+
+/// Handles all JS -> native bridge messages after verifying the main frame and `gainpath://app` origin.
+@MainActor
+final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
+    static let handlerNames = ["gpShare", "gpHaptics", "gpWakeLock", "gpNotify", "gpBackup", "gpReset"]
+
+    private weak var presenter: UIViewController?
+    private let presentationCoordinator: PresentationCoordinator
+    private let backupStore: BackupStore
+    private let notifications: NotificationManager
+    private var saveGeneration: UInt64 = 0
+
+    init(
+        presenter: UIViewController,
+        presentationCoordinator: PresentationCoordinator,
+        backupStore: BackupStore = BackupStore(),
+        notifications: NotificationManager = .shared
+    ) {
+        self.presenter = presenter
+        self.presentationCoordinator = presentationCoordinator
+        self.backupStore = backupStore
+        self.notifications = notifications
+        super.init()
+    }
+
+    func retryPendingEraseOnLaunch() {
+        Task {
+            await backupStore.retryPendingEraseIfNeeded()
+        }
+    }
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage,
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        guard isTrusted(message) else {
+            replyHandler(nil, "Untrusted message origin")
+            return
+        }
+
+        let body = message.body as? [String: Any] ?? [:]
+
+        switch message.name {
+        case "gpShare":
+            handleShare(body: body, replyHandler: replyHandler)
+        case "gpHaptics":
+            handleHaptics(body: body)
+            replyHandler(["ok": true], nil)
+        case "gpWakeLock":
+            let enabled = body["enabled"] as? Bool ?? false
+            UIApplication.shared.isIdleTimerDisabled = enabled
+            replyHandler(["ok": true], nil)
+        case "gpNotify":
+            handleNotify(body: body, replyHandler: replyHandler)
+        case "gpBackup":
+            handleBackup(body: body, replyHandler: replyHandler)
+        case "gpReset":
+            handleReset(replyHandler: replyHandler)
+        default:
+            replyHandler(nil, "Unknown handler")
+        }
+    }
+
+    // MARK: - Origin check
+
+    private func isTrusted(_ message: WKScriptMessage) -> Bool {
+        guard message.frameInfo.isMainFrame else { return false }
+        let origin = message.frameInfo.securityOrigin
+        if origin.protocol.lowercased() == "gainpath" && origin.host.lowercased() == "app" {
+            return true
+        }
+        if let url = message.frameInfo.request.url {
+            return url.scheme?.lowercased() == "gainpath" && url.host?.lowercased() == "app"
+        }
+        return false
+    }
+
+    // MARK: - Share sheet
+
+    private func handleShare(
+        body: [String: Any],
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        // Duplicate share requests while one is open or queued answer "cancelled".
+        if presentationCoordinator.hasActiveOrQueuedShare {
+            replyHandler(["cancelled": true], nil)
+            return
+        }
+
+        guard presenter != nil else {
+            replyHandler(["cancelled": true], nil)
+            return
+        }
+
+        var items: [Any] = []
+        var tempDir: URL?
+
+        if let files = body["files"] as? [[String: Any]], !files.isEmpty {
+            let dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("gainpath-share-\(UUID().uuidString)", isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                tempDir = dir
+                for file in files {
+                    guard let b64 = file["data"] as? String,
+                          let data = Data(base64Encoded: b64) else {
+                        continue
+                    }
+                    let rawName = file["name"] as? String ?? "gainpath-export.bin"
+                    let safeName = sanitizeFilename(rawName)
+                    let fileURL = dir.appendingPathComponent(safeName)
+                    try data.write(to: fileURL, options: [.atomic])
+                    items.append(fileURL)
+                }
+            } catch {
+                if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
+                replyHandler(["error": "Could not prepare file for sharing"], nil)
+                return
+            }
+        }
+
+        if let text = body["text"] as? String, !text.isEmpty {
+            items.append(text)
+        } else if let title = body["title"] as? String, !title.isEmpty, items.isEmpty {
+            items.append(title)
+        }
+        if let urlStr = body["url"] as? String, let url = URL(string: urlStr) {
+            items.append(url)
+        }
+
+        guard !items.isEmpty else {
+            if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
+            replyHandler(["error": "Nothing to share"], nil)
+            return
+        }
+
+        let capturedTempDir = tempDir
+        let cleanup: @Sendable () -> Void = {
+            if let dir = capturedTempDir {
+                try? FileManager.default.removeItem(at: dir)
+            }
+        }
+
+        let replyState = ShareReplyState(cleanup: cleanup, replyHandler: replyHandler)
+
+        presentationCoordinator.enqueue(
+            isShare: true,
+            present: { target, finishQueue in
+                let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
+                if let popover = activity.popoverPresentationController {
+                    popover.sourceView = target.view
+                    popover.sourceRect = CGRect(
+                        x: target.view.bounds.midX,
+                        y: target.view.bounds.midY,
+                        width: 0,
+                        height: 0
+                    )
+                    popover.permittedArrowDirections = []
+                }
+
+                activity.completionWithItemsHandler = { _, completed, _, error in
+                    let errorMessage = error?.localizedDescription
+                    Task { @MainActor in
+                        if let errorMessage {
+                            replyState.send(["error": errorMessage])
+                        } else if completed {
+                            replyState.send(["ok": true])
+                        } else {
+                            replyState.send(["cancelled": true])
+                        }
+                        finishQueue()
+                    }
+                }
+
+                target.present(activity, animated: true)
+                return activity
+            },
+            cancel: {
+                replyState.send(["cancelled": true])
+            }
+        )
+    }
+
+    private func sanitizeFilename(_ name: String) -> String {
+        let base = URL(fileURLWithPath: name).lastPathComponent
+        let cleaned = base
+            .components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|\n\r\t"))
+            .joined(separator: "_")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.isEmpty || cleaned == "." || cleaned == ".." {
+            return "gainpath-export.bin"
+        }
+        return cleaned
+    }
+
+    // MARK: - Haptics
+
+    private func handleHaptics(body: [String: Any]) {
+        let pattern = body["pattern"] as? [Any] ?? []
+        let firstMs = pattern.first.flatMap { ($0 as? NSNumber)?.doubleValue } ?? 0
+        if firstMs <= 0 { return }
+        if firstMs >= 200 {
+            let gen = UINotificationFeedbackGenerator()
+            gen.notificationOccurred(.warning)
+        } else {
+            let style: UIImpactFeedbackGenerator.FeedbackStyle = firstMs >= 100 ? .medium : .light
+            let gen = UIImpactFeedbackGenerator(style: style)
+            gen.impactOccurred()
+        }
+    }
+
+    // MARK: - Rest notifications
+
+    private func handleNotify(
+        body: [String: Any],
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        let action = body["action"] as? String ?? ""
+        if action == "status" {
+            notifications.getAuthorizationStatus { status in
+                Task { @MainActor in
+                    replyHandler(["status": status], nil)
+                }
+            }
+        } else if action == "requestPermission" {
+            notifications.requestAuthorization { granted in
+                Task { @MainActor in
+                    replyHandler(["granted": granted], nil)
+                }
+            }
+        } else if action == "schedule",
+           let at = (body["at"] as? NSNumber)?.doubleValue {
+            let title = body["title"] as? String ?? "Rest over, back to work"
+            let text = body["body"] as? String ?? "Your rest timer is done."
+            let sound = body["sound"] as? Bool ?? false
+            notifications.scheduleRest(at: at, title: title, body: text, sound: sound)
+            replyHandler(["ok": true], nil)
+        } else if action == "cancel" {
+            notifications.cancelRest()
+            replyHandler(["ok": true], nil)
+        } else {
+            replyHandler(["ok": false], nil)
+        }
+    }
+
+    // MARK: - Automatic backups
+
+    private func handleBackup(
+        body: [String: Any],
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        let action = body["action"] as? String ?? ""
+        if action == "save", let json = body["json"] as? String {
+            let gen = saveGeneration
+            let store = backupStore
+            Task { @MainActor [weak self] in
+                guard let self, gen == self.saveGeneration else {
+                    replyHandler(["ok": false], nil)
+                    return
+                }
+                let ok = await store.save(json: json, expectedGeneration: gen)
+                replyHandler(["ok": ok], nil)
+            }
+        } else if action == "getLatest" {
+            let store = backupStore
+            Task { @MainActor in
+                if let json = await store.readLatest() {
+                    replyHandler(["json": json], nil)
+                } else {
+                    replyHandler(["json": NSNull()], nil)
+                }
+            }
+        } else if action == "getRecovery" {
+            let store = backupStore
+            Task { @MainActor in
+                if let payload = await store.readRecovery() {
+                    var res: [String: Any] = [
+                        "json": payload.json,
+                        "workouts": payload.workouts,
+                        "date": payload.date,
+                        "fileName": payload.fileName
+                    ]
+                    if let larger = payload.larger {
+                        res["larger"] = [
+                            "json": larger.json,
+                            "workouts": larger.workouts,
+                            "date": larger.date,
+                            "fileName": larger.fileName
+                        ]
+                    }
+                    replyHandler(res, nil)
+                } else {
+                    replyHandler(["json": NSNull(), "workouts": 0, "date": "", "fileName": ""], nil)
+                }
+            }
+        } else {
+            replyHandler(["ok": false], nil)
+        }
+    }
+
+    // MARK: - Reset
+
+    private func handleReset(
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        saveGeneration &+= 1
+        let resetGen = saveGeneration
+        notifications.cancelAll()
+        UIApplication.shared.isIdleTimerDisabled = false
+        let store = backupStore
+        Task { @MainActor in
+            let result = await store.eraseAll(minGeneration: resetGen)
+            if result.ok {
+                replyHandler(["ok": true], nil)
+            } else {
+                replyHandler(["ok": false, "error": result.error ?? "Erase failed"], nil)
+            }
+        }
+    }
+}
+
+/// Ensures share completion runs cleanup and replies exactly once on the main actor.
+@MainActor
+private final class ShareReplyState {
+    private var finished = false
+    private let cleanup: @Sendable () -> Void
+    private let replyHandler: @MainActor @Sendable (Any?, String?) -> Void
+
+    init(
+        cleanup: @escaping @Sendable () -> Void,
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        self.cleanup = cleanup
+        self.replyHandler = replyHandler
+    }
+
+    func send(_ reply: Any?) {
+        guard !finished else { return }
+        finished = true
+        cleanup()
+        replyHandler(reply, nil)
+    }
+}
+
+/// Weak proxy to avoid WKUserContentController retaining the controller/handler.
+final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandlerWithReply {
+    weak var delegate: (any WKScriptMessageHandlerWithReply)?
+
+    init(delegate: any WKScriptMessageHandlerWithReply) {
+        self.delegate = delegate
+        super.init()
+    }
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage,
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        guard let delegate else {
+            replyHandler(nil, "Handler unavailable")
+            return
+        }
+        delegate.userContentController(userContentController, didReceive: message, replyHandler: replyHandler)
+    }
+}

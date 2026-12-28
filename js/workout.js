@@ -196,7 +196,7 @@ function renderEx(){
   const tipHtml='<div style="font-size:13px;color:var(--txt2);margin-bottom:12px;display:flex;gap:6px;align-items:flex-start"><i class="ti ti-bulb" aria-hidden="true" style="flex-shrink:0;margin-top:1px;color:var(--accent)"></i><span>'+item.tipText+'</span></div>';
   const noteHtml=exNoteHtml(item,ex);
   const isLast=ST.exi>=ST.sd.length-1;
-  const howtoBtn='<button type="button" class="bs" onclick="this.focus();showExInstructions('+jsArg(ex.name)+')" style="min-height:40px;padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0"><i class="ti ti-player-play" aria-hidden="true"></i> '+esc(t('btn_ex_howto'))+'</button>';
+  const howtoBtn='<button type="button" class="bs" onclick="this.focus();showExInstructions('+jsArg(ex.name)+')" style="min-height:44px;padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0"><i class="ti ti-player-play" aria-hidden="true"></i> '+esc(t('btn_ex_howto'))+'</button>';
   let sugHtml='';
   if(!item.deload&&item.prefill){
     sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" style="padding:4px 8px" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';

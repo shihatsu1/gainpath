@@ -49,7 +49,7 @@ const COLLECT = (allow) => {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName)) continue;
-    if (p.closest('#ch-hist-sel,#ch-sel')) continue; // exercise pickers list exercise data (out of scope)
+    if (p.closest('#ch-hist-sel,#ch-sel,#s-setlicences [lang="en"]')) continue; // out of scope: exercise data in the pickers, licence texts in their original English
     const text = n.textContent.replace(/\s+/g, ' ').trim(); if (!text || !visible(p)) continue;
     if (!/@/.test(text) && english(text)) out.push({ kind: 'text', text: text.slice(0, 120), where: (p.id ? '#' + p.id : p.tagName.toLowerCase() + (p.className ? '.' + String(p.className).split(' ')[0] : '')) });
   }
@@ -81,6 +81,7 @@ const SCREENS = [
   ['settings notifications', "openSettings();ss('setnotify')"],
   ['settings watch', "openSettings();ss('setwatch')"],
   ['settings about', "openSettings();ss('setabout')"],
+  ['settings licences', "openSettings();ss('setlicences')"],
   ['settings reports & backup', "openSettings();openDataSettings()"],
   ['settings privacy', "openSettings();openPrivacySettings()"],
   ['settings prefs (pyramid)', "openSettings();ss('setprefs');setSettingSetStyle('pyramid')"],

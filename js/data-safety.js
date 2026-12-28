@@ -215,7 +215,8 @@ function renderBackupStatus(){
   if(SAVE_FAILED)lines.push('<span style="color:var(--alert-txt)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+t('bk_failed')+'</span>');
   if(MIRROR_DEGRADED)lines.push('<span style="color:var(--alert-txt)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+t('bk_mirror')+'</span>');
   lines.push('<i class="ti ti-clock" aria-hidden="true"></i> '+(d===null?t('bk_never'):d===0?t('bk_today'):t('bk_ago').replace('{n}',d)));
-  if(isIOS()&&!isStandalone())lines.push('<span style="color:var(--alert-txt)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+t('bk_ios_risk')+'</span>');
+  if(isNative())lines.push('<i class="ti ti-shield-check" aria-hidden="true"></i> '+t('bk_native_status'));
+  else if(isIOS()&&!isStandalone())lines.push('<span style="color:var(--alert-txt)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+t('bk_ios_risk')+'</span>');
   else lines.push('<i class="ti ti-shield-check" aria-hidden="true"></i> '+(STORAGE_PERSISTED?t('bk_persisted'):t('bk_not_persisted')));
   el.innerHTML=lines.join('<br>');
   const every=CFG.backupEveryDays||7;[3,7,14,30].forEach(n=>{const b=gid('bkd-'+n);if(b)b.classList.toggle('on',n===every);});
@@ -228,13 +229,13 @@ function renderHomeBanners(){
   // iPhone/iPad, not installed: WebKit deletes a site's script-written storage
   // after 7 days without a visit, so this is a data-loss warning, not a tip.
   // It returns 30 days after being dismissed, because the risk doesn't go away.
-  if(!isStandalone()&&isIOS()&&iosWarnDue()){
+  if(!isNative()&&!isStandalone()&&isIOS()&&iosWarnDue()){
     const has=ST.history.length>0;
     el.innerHTML='<div class="prt prt-alert"><div style="display:flex;align-items:flex-start;gap:8px"><i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:16px;flex-shrink:0;margin-top:1px"></i><div style="flex:1"><div style="font-weight:600">'+t('ios_warn_title')+'</div><div style="font-size:13px;margin-top:2px;line-height:1.5">'+t('ios_warn_body')+'</div><div id="a2hs-steps" style="display:none;font-size:13px;margin-top:8px;line-height:1.6">'+t(has?'ios_steps_backup':'ios_steps_plain')+'</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="bp" style="font-size:13px;padding:8px 12px" onclick="toggleA2HSSteps()">'+t('ios_how_install')+'</button>'+(has?'<button class="bs" style="font-size:13px;padding:8px 12px" onclick="exportData()">'+t('btn_back_up')+'</button>':'')+'<button class="bg" style="font-size:13px;color:var(--alert-txt)" onclick="dismissIOSWarn()">'+t('ios_later')+'</button></div></div></div></div>';
     return;
   }
   const deload=deloadOn();
-  if(!deload&&!isStandalone()&&!isIOS()&&localStorage.getItem('gp_a2hs_dismissed')!=='true'){
+  if(!isNative()&&!deload&&!isStandalone()&&!isIOS()&&localStorage.getItem('gp_a2hs_dismissed')!=='true'){
     el.innerHTML='<div class="prt" style="background:var(--tint-green-1);border:1px solid var(--tint-green-2);color:var(--brand-green);display:block"><div style="display:flex;align-items:flex-start;gap:8px"><i class="ti ti-home-2" aria-hidden="true" style="font-size:16px;flex-shrink:0;margin-top:1px"></i><div style="flex:1"><div style="font-weight:600">'+t('a2hs_title')+'</div><div style="font-size:13px;margin-top:2px;line-height:1.5">'+t('a2hs_body')+'</div><div id="a2hs-steps" style="display:none;font-size:13px;margin-top:8px;line-height:1.6">'+t('a2hs_steps')+'</div><div style="display:flex;gap:8px;margin-top:10px"><button class="bp" style="font-size:13px;padding:8px 12px" onclick="toggleA2HSSteps()">'+t('a2hs_how')+'</button><button class="bg" style="font-size:13px;color:var(--brand-green)" onclick="dismissA2HS()">'+t('a2hs_later')+'</button></div></div></div></div>';
     return;
   }
@@ -316,21 +317,20 @@ async function sendFeedback(){
   if(!subj||!msg){alert(t('fb_fill'));return;}
   const btn=gid('fb-send-btn');
   btn.disabled=true;btn.textContent=t('fb_sending');
-  const splitName=(SPLITS.find(s=>s.id===CFG.split)||{name:CFG.split}).name;
   try{
     await loadLib('emailjs');
     await emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_TEMPLATE_ID,{
       feedback_type:fbType,subject:subj,message:msg,
-      from_name:CFG.name||'GainPath User',
+      from_name:'',
       reply_to:gid('fb-email').value.trim()||'no-reply@gainpath.app',
-      user_name:CFG.name,user_sex:CFG.sex,user_split:splitName,user_exp:CFG.exp
+      user_name:'',user_sex:'',user_split:'',user_exp:''
     });
     gid('fb-status').style.color='#3C8464';
     gid('fb-status').textContent=t('fb_sent');
     gid('fb-subject').value='';gid('fb-message').value='';gid('fb-email').value='';
     fbType='';['bug','feat','gen'].forEach(x=>{const el=gid('fb-'+x);if(el)el.classList.remove('on');});
   }catch(e){
-    gid('fb-status').style.color='#E24B4A';
+    gid('fb-status').style.color='var(--alert-txt)';
     gid('fb-status').textContent=t('fb_failed');
   }
   btn.disabled=false;btn.innerHTML='<i class="ti ti-send" aria-hidden="true"></i> '+t('btn_send_feedback');

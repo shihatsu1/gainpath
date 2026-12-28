@@ -11,3 +11,6 @@ scripts/.ios-chaos/
 secrets/
 scripts/__pycache__/
 _site/
+ios/.build/
+ios/xtool/
+ios/www/

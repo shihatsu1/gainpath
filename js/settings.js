@@ -25,6 +25,7 @@ function openSettings(){
   gid('notify-done').style.display=CFG.leadSubmitted?'block':'none';
   gid('notify-status').textContent='';
   gid('about-version').textContent='v'+APP_VERSION;
+  const mn=gid('set-menu-notify');if(mn)mn.style.display=isNative()?'none':'';
   renderSplitOpts('set-split-opts',CFG.split,(id)=>{CFG.split=id;});
   const spbtn=gid('set-prog-btn');
   spbtn.innerHTML=CFG.customProgram?'<i class="ti ti-pencil" aria-hidden="true"></i> '+esc(t('st_edit_program').replace('{name}',CFG.customProgram.name)):'<i class="ti ti-layout-grid-add" aria-hidden="true"></i> '+t('st_build_program');
@@ -117,7 +118,7 @@ function isValidLeadEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 async function submitLeadEmail(){
   const email=(gid('set-notify-email').value||'').trim();
   const status=gid('notify-status');
-  if(!isValidLeadEmail(email)){status.textContent=t('st_email_invalid');status.style.color='#C05A3E';return;}
+  if(!isValidLeadEmail(email)){status.textContent=t('st_email_invalid');status.style.color='var(--alert-txt)';return;}
   if(!ANALYTICS_ENDPOINT||ANALYTICS_ENDPOINT.includes('YOUR-SUBDOMAIN')){status.textContent=t('st_not_available');status.style.color='var(--txt2)';return;}
   const btn=gid('notify-send-btn');btn.disabled=true;status.textContent=t('fb_sending');status.style.color='var(--txt2)';
   try{
@@ -126,7 +127,7 @@ async function submitLeadEmail(){
     CFG.leadEmail=email;CFG.leadSubmitted=true;saveCFG();
     gid('notify-form').style.display='none';gid('notify-done').style.display='block';
   }catch(e){
-    status.textContent=t('st_net_error');status.style.color='#C05A3E';
+    status.textContent=t('st_net_error');status.style.color='var(--alert-txt)';
   }finally{
     btn.disabled=false;
   }
@@ -137,7 +138,7 @@ function undoLeadEmail(){CFG.leadSubmitted=false;saveCFG();gid('notify-form').st
 // settings sub-screen's back button is tapped (autosave-on-exit, no
 // separate global "Save" button).
 function collectSettingsFields(){
-  CFG.firstName=gid('set-fname').value.trim()||CFG.firstName;CFG.lastName=gid('set-lname').value.trim();updateFullName();const nbw=parseFloat(gid('set-bw').value);if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);CFG.ht=parseFloat(gid('set-ht').value)||CFG.ht;CFG.bf=parseFloat(gid('set-bf').value)||null;
+  CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();const nbw=parseFloat(gid('set-bw').value);if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);CFG.ht=parseFloat(gid('set-ht').value)||CFG.ht;CFG.bf=parseFloat(gid('set-bf').value)||null;
   const denoms=PLATES[CFG.unit]||PLATES.kg;const gymPlates={};
   denoms.forEach(d=>{if(gid('set-plate-'+d).classList.contains('on'))gymPlates[d]=1;});
   CFG.gymPlates=gymPlates;
@@ -150,15 +151,34 @@ function collectSettingsFields(){
 }
 // Shows the ID without creating one: nothing has been sent if there's none yet.
 function renderPrivacySettings(){
+  const pc=gid('priv-counts-controls');if(pc)pc.style.display=isNative()?'none':'';
   let id=null;try{id=localStorage.getItem('gp_anon_id');}catch(e){}
   gid('privacy-anon-id').textContent=id||'—';
   const gpc=navigator.globalPrivacyControl===true,on=analyticsOn(),b=gid('stog-analytics');
   b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');b.disabled=gpc;
-  gid('priv-gpc').style.display=gpc?'block':'none';
+  gid('priv-gpc').style.display=!isNative()&&gpc?'block':'none';
 }
 function openPrivacySettings(){renderPrivacySettings();ss('setprivacy');}
+function hideEmbeddedPrivacyLinks(fr){
+  try{const d=fr.contentDocument;if(d)d.querySelectorAll('a[href="index.html"],a.btn').forEach(a=>{a.style.display='none';});}catch(e){}
+}
+function openFullPrivacy(){
+  if(!isNative()){window.open('privacy.html','_blank','noopener');return;}
+  const ov=gid('privacy-overlay'),sh=gid('privacy-sheet'),fr=gid('privacy-frame');
+  if(!ov||!sh||!fr)return;
+  if(!fr.dataset.gpHideWired){fr.dataset.gpHideWired='1';fr.addEventListener('load',()=>hideEmbeddedPrivacyLinks(fr));}
+  if(!fr.getAttribute('src'))fr.setAttribute('src','privacy.html');
+  else hideEmbeddedPrivacyLinks(fr);
+  ov.style.display='block';sh.style.display='flex';document.body.style.overflow='hidden';
+  modalOpen('privacy-sheet',closeFullPrivacy,{keep:['privacy-overlay']});
+}
+function closeFullPrivacy(){
+  const ov=gid('privacy-overlay'),sh=gid('privacy-sheet');
+  if(ov)ov.style.display='none';if(sh)sh.style.display='none';
+  document.body.style.overflow='';modalClose('privacy-sheet');
+}
 // Off = no counts sent and the random ID erased from this device; on again = a fresh ID.
-function setSettingAnalytics(){CFG.analyticsOff=analyticsOn();saveCFG();if(!analyticsOn())dropAnonId();renderPrivacySettings();}
+function setSettingAnalytics(){if(isNative())return;CFG.analyticsOff=analyticsOn();saveCFG();if(!analyticsOn())dropAnonId();renderPrivacySettings();}
 function closeSettingsSection(){collectSettingsFields();accentColor();refreshHome();ss('settings');}
 // Erase must clear the IndexedDB mirror too, or idbRecover() would bring the data back.
 // Reset erases everything, including the pre-migration IndexedDB snapshot that

@@ -266,7 +266,7 @@ async function genPDF(){
   const acRGB=[47,107,79];
   doc.setFillColor(acRGB[0],acRGB[1],acRGB[2]);doc.rect(0,0,W,30,'F');
   doc.setTextColor(255,255,255);doc.setFontSize(20);doc.setFont('helvetica','bold');doc.text('GainPath - Workout Report',pd,14);
-  doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text(mName+' '+year+'  '+CFG.name,pd,23);
+  doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text(mName+' '+year+(CFG.name?'  '+CFG.name:''),pd,23);
   doc.setTextColor(205,225,215);doc.setFontSize(9);doc.text('Generated '+new Date().toLocaleDateString(),W-pd,23,{align:'right'});y=40;
   const totalSets=sessions.reduce((a,h)=>a+h.sets,0);
   const prTM=Object.entries(ST.prs).filter(([,v])=>{if(!v.date)return false;try{const d=new Date(v.date);return d.getFullYear()==year&&String(d.getMonth()+1).padStart(2,'0')===month;}catch(e){return false;}});

@@ -46,6 +46,7 @@
    type for headers/numerals, topographic contour motif, moss+amber accent
    (unchanged from the logo-matched palette), PRs marked as trail flags. */
 :root{--alert-bg:#2B1813;--alert-bdr:#9A4A33;--alert-txt:#FFD0C2;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
   --paper:#ECEEE4;--contour:#CDD0C0;
   --bg:#FFFFFF;--bg2:#F4F6EC;--bg3:#E7EADB;
   --txt:#131A16;--txt2:#4F5E57;--txt3:#7D8C83;
@@ -71,7 +72,7 @@
 html[data-theme="dark"]{
   --paper:#0A100D;--contour:#22332A;
   --bg:#141F1A;--bg2:#18251F;--bg3:#22332A;
-  --txt:#F0EFE8;--txt2:#8FA39A;--txt3:#5C6F65;
+  --txt:#F0EFE8;--txt2:#8FA39A;--txt3:#8FA39A;
   --bdr:#22332A;
   --accent:#C6F24E;--accent-2:#A4D63A;
   --brand-green:#C6F24E;--brand-amber:#C6F24E;
@@ -98,7 +99,7 @@ html[data-theme="dark"]{
    the trigger condition entirely. */
 html,body{overscroll-behavior-y:none}
 body{background:var(--page-bg);min-height:100vh;display:flex;justify-content:center;padding:0}
-.app{background:var(--paper);background-image:var(--topo-bg);background-repeat:repeat;width:100%;max-width:480px;min-height:100vh;padding:20px 16px;position:relative}
+.app{background:var(--paper);background-image:var(--topo-bg);background-repeat:repeat;width:100%;max-width:480px;min-height:100vh;padding:calc(var(--sat) + 20px) 16px calc(var(--sab) + 20px);position:relative}
 .screen{display:none}.screen.active{display:block;animation:screen-in .16s ease-out}
 @keyframes screen-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pr-stamp{from{opacity:0;transform:rotate(-1.5deg) scale(1.35)}to{opacity:1;transform:rotate(-1.5deg) scale(1)}}
@@ -114,7 +115,7 @@ body{background:var(--page-bg);min-height:100vh;display:flex;justify-content:cen
 @keyframes exl-c{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:100% 0}75%{background-position:50% 0}}
 @keyframes exl-a{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:0 0}75%{background-position:100% 0}}
 @keyframes exl-n{from{background-position:0 0}to{background-position:100% 0}}
-.ex-imgbox.ex-hasloop .ex-loop-toggle{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;top:6px;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:rgba(12,21,18,.78);color:var(--txt);cursor:pointer}
+.ex-imgbox.ex-hasloop .ex-loop-toggle{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;top:6px;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:rgba(12,21,18,.78);color:var(--txt);cursor:pointer}
 .ex-loop-toggle .ex-ico-play{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-strip{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-play{display:block}
@@ -143,7 +144,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .cal-wrap{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow-sm)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-tit{font-size:15px;font-weight:600;color:var(--txt)}
-.cal-nav{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt2);font-size:15px}
+.cal-nav{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt2);font-size:15px}
 .cal-nav:disabled{opacity:.35;cursor:default}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-dow{text-align:center;font-size:11px;font-weight:500;color:var(--txt3);padding:2px 0}
@@ -165,12 +166,13 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .day-btn:hover{background:var(--bg2);transform:translateY(-2px);box-shadow:var(--shadow-md)}
 .day-btn:active{transform:translateY(0);box-shadow:var(--shadow-sm)}
 .day-btn.sug{border:2px solid var(--brand-forge);background:var(--bg);box-shadow:var(--shadow-sm)}
+.bp,.bs{min-height:44px}
 .bp{background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:600;letter-spacing:.01em;cursor:pointer;transition:transform .12s,box-shadow .15s,opacity .15s;display:inline-flex;align-items:center;gap:6px;box-shadow:var(--shadow-sm)}
 .bp:hover{opacity:.92}.bp:active{transform:scale(.97)}
 .bs{background:var(--bg);color:var(--txt);border:1px solid var(--bdr);border-radius:10px;padding:12px 24px;font-size:15px;cursor:pointer;transition:background .15s,transform .12s}
 .bs:hover{background:var(--bg3)}.bs:active{transform:scale(.97)}
-.bg{background:transparent;color:var(--txt2);border:none;font-size:15px;cursor:pointer;padding:8px 12px}
-.byt{display:inline-flex;align-items:center;gap:4px;background:#E24B4A;color:#fff;border:none;border-radius:8px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+.bg{background:transparent;color:var(--txt2);border:none;font-size:15px;cursor:pointer;padding:8px 12px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.byt{display:inline-flex;align-items:center;gap:4px;background:#B83232;color:#fff;border:none;border-radius:8px;padding:8px 12px;min-height:44px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
 .sr{display:flex;align-items:center;gap:4px;padding:8px 8px;margin-bottom:8px;background:var(--bg2);border:1px solid var(--bdr);border-radius:14px;transition:opacity .15s}
 .sr.done{opacity:.5}
 .sr.active{background:linear-gradient(100deg,var(--tint-green-1),var(--bg2));border:1.5px solid var(--accent)}
@@ -178,29 +180,30 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .sn.on{background:var(--accent);color:var(--accent-ink)}
 .sn.d{background:var(--tint-green-1);color:var(--accent)}
 .sn.w{background:var(--bg3);color:var(--txt3)}
-.sst{width:40px;height:40px;flex-shrink:0;border-radius:10px;background:var(--bg3);border:1px solid var(--bdr);color:var(--accent);font-family:var(--font-display);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.sst{width:44px;height:44px;flex-shrink:0;border-radius:10px;background:var(--bg3);border:1px solid var(--bdr);color:var(--accent);font-family:var(--font-display);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .sst:active{transform:scale(.92)}.sst.plate{font-size:13px}
-.sdel{width:28px;height:28px;flex-shrink:0;border-radius:9px;background:transparent;border:1px solid var(--bdr);color:var(--txt3);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.sdel{width:44px;height:44px;flex-shrink:0;border-radius:9px;background:transparent;border:1px solid var(--bdr);color:var(--txt2);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .sdel:active{transform:scale(.92)}.sdel.hide{visibility:hidden;pointer-events:none}
-.addset{width:100%;margin:2px 0 12px;padding:8px 12px;border:1px dashed var(--bdr);border-radius:12px;background:transparent;color:var(--txt2);font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.addset{width:100%;min-height:44px;margin:2px 0 12px;padding:8px 12px;border:1px dashed var(--bdr);border-radius:12px;background:transparent;color:var(--txt2);font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .addset:active{transform:scale(.99)}.addset:hover{border-color:var(--accent);color:var(--accent)}
 .wi{flex:1 1 5ch;min-width:5ch;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:right;padding:0}
 .ri{width:28px;width:round(up,3.3ch,1px);border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:center;padding:0}
 .wi,.ri{-moz-appearance:textfield;appearance:textfield}.wi::-webkit-inner-spin-button,.wi::-webkit-outer-spin-button,.ri::-webkit-inner-spin-button,.ri::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sr-u{font-size:11px;color:var(--txt2);margin:0 2px 0 1px}
 .sr-x{font-size:13px;color:var(--txt2);margin:0 1px 0 4px}
-.bw-mode{min-width:38px;padding:6px 4px;border:1px solid var(--bdr);border-radius:9px;font-size:13px;font-weight:600;background:var(--bg3);color:var(--accent);cursor:pointer;text-align:center;flex-shrink:0}
-.log{flex-shrink:0;min-width:44px;min-height:40px;background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;padding:0 10px;font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
+.bw-mode{min-width:44px;min-height:44px;padding:6px 4px;border:1px solid var(--bdr);border-radius:9px;font-size:13px;font-weight:600;background:var(--bg3);color:var(--accent);cursor:pointer;text-align:center;flex-shrink:0}
+.log{flex-shrink:0;min-width:44px;min-height:44px;background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;padding:0 10px;font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
 /* .wi is the row's flexible element, so it absorbs the slack and leaves .log
    flush right. Bodyweight rows in "BW" mode render no weight input at all,
    so there they need the old auto margin to stay right-aligned. */
 .sr:not(:has(.wi)) .log{margin-left:auto}
 .log:active{transform:scale(.95)}.log.done{background:var(--tint-green-1);color:var(--accent);padding:0 10px}
 .sst.more{font-size:18px}.sst.more.hide{visibility:hidden;pointer-events:none}
-.sr-more{gap:8px;margin:-2px 0 8px;padding:0 4px}.sr-more .sr-act{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}
+.sr-more{gap:8px;margin:-2px 0 8px;padding:0 4px}.sr-more .sr-act{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}
 /* Narrow phones: the plate-loaded set row carries ten controls, which overflow
    below ~400px. Tighten every element so the row stays on one line. */
-@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px}.ri{font-size:14px}.sr-u{display:none}.log{min-width:40px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0}}
+@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px}.ri{font-size:14px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0}}
+@media(max-width:374px){.sst{width:40px}.log{min-width:40px}}
 /* Sub-340px (iPhone SE 1st gen and similar): even compacted the controls
    don't fit, so the plate calculator goes too — a clipped, unreachable
    button is worse than an absent one. */
@@ -213,7 +216,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .de-grp-last{margin-bottom:8px}
 .de-row-actions{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:13px;font-weight:600;pointer-events:none}
 .de-act-swap{color:var(--brand-green);opacity:0}
-.de-act-del{color:#fff;background:#E24B4A;position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;opacity:0}
+.de-act-del{color:#fff;background:#B83232;position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;opacity:0}
 .de-row{position:relative;background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 12px;display:flex;align-items:center;gap:10px;touch-action:pan-y;box-shadow:var(--shadow-sm)}
 .de-handle{font-size:17px;color:var(--txt3);cursor:grab;touch-action:none;padding:4px}
 .de-row.dragging{box-shadow:0 4px 14px rgba(0,0,0,.15)}
@@ -228,7 +231,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .ps-play-btn:disabled{opacity:.45;cursor:not-allowed}
 .ps-close-btn{display:none}
 #ps-panel{display:none}
-#s-rest.playing{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+#s-rest.playing{padding-top:calc(12px + var(--sat));padding-bottom:calc(36px + var(--sab))}
 #s-rest.playing .rest-hdr,#s-rest.playing .ps-play-btn,#s-rest.playing #r-feel,#s-rest.playing .rest-tip-h,#s-rest.playing #r-fb,#s-rest.playing #r-nx-h,#s-rest.playing #r-nx{display:none!important}
 #s-rest.playing #ps-hdr{display:flex;align-items:center;gap:4px;margin-bottom:8px}
 #s-rest.playing #t-cir{width:auto;height:44px;min-width:52px;border-radius:8px;padding:2px;margin:0;box-shadow:none;flex-shrink:0}
@@ -264,7 +267,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .bi{background:var(--tint-green-1);color:var(--brand-green);border:1px solid var(--tint-green-2)}
 .sc{background:var(--bg2);border:1px solid var(--bdr);border-radius:12px;padding:16px;text-align:center;position:relative;overflow:hidden}
 .sv{font-size:24px;font-weight:600;color:var(--txt);position:relative;font-variant-numeric:tabular-nums}.sl{font-size:13px;color:var(--txt2);margin-top:4px;position:relative}
-.bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateZ(0);width:100%;max-width:480px;display:flex;background:var(--bg);border-top:1px solid var(--bdr);padding:0 4px env(safe-area-inset-bottom);z-index:50}
+.bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateZ(0);width:100%;max-width:480px;display:flex;background:var(--bg);border-top:1px solid var(--bdr);padding:0 4px var(--sab);z-index:50}
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.bottom-nav{background:color-mix(in srgb,var(--bg) 85%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}}
 .bn-item{flex:1;height:49px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;border:none;border-radius:8px;background:transparent;color:var(--txt2);cursor:pointer;font-size:10px;font-weight:500;line-height:1.2;transition:color .15s,opacity .15s}
 .bn-item i{font-size:24px;line-height:1}
@@ -276,7 +279,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
    bare 86px under-reserves by that inset on any notch/Dynamic-Island iPhone,
    letting the nav's own safe-area padding cover the last ~34px of content
    (e.g. the rest screen's "Next set" card) instead of sitting past it. */
-.app.has-nav .screen.active{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.app.has-nav .screen.active{padding-bottom:calc(72px + var(--sab))}
 @keyframes penline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .streak-hero{background:var(--accent);color:var(--accent-ink);border:none;border-radius:20px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .streak-hero-l{display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -305,7 +308,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .bdg-cell{background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
 .bdg-cell .bdg-wrap{width:100%;max-width:64px}
 .bdg-cell .bdg-nm{font-size:11px;line-height:1.25;font-weight:500;color:var(--txt2);text-align:center}
-.bdg-cell.locked .bdg-nm{color:var(--lock-fg)}
+.bdg-cell.locked .bdg-nm{color:var(--txt2)}
 .bdg-cell:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .bdg-unlock{display:flex;align-items:center;gap:12px;border:1.5px solid var(--accent);border-radius:14px;padding:12px 16px;margin-bottom:8px;background:var(--tint-green-1);animation:pr-stamp .18s ease-out}
 .bdg-unlock .bdg-wrap{width:42px;flex-shrink:0}
@@ -316,7 +319,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .ail{display:flex;align-items:center;gap:6px;color:var(--txt2);font-size:13px}
 .da span{animation:bl 1.2s infinite}.da span:nth-child(2){animation-delay:.2s}.da span:nth-child(3){animation-delay:.4s}
 @keyframes bl{0%,80%,100%{opacity:0}40%{opacity:1}}
-.save-alert{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;display:none;align-items:center;gap:10px;background:var(--alert-bg);border:1px solid var(--alert-bdr);color:var(--alert-txt);border-radius:10px;padding:12px 16px;font-size:13px;line-height:1.45;max-width:520px;margin:0 auto}
+.save-alert{position:fixed;left:12px;right:12px;top:calc(var(--sat) + 8px);z-index:9999;display:none;align-items:center;gap:10px;background:var(--alert-bg);border:1px solid var(--alert-bdr);color:var(--alert-txt);border-radius:10px;padding:12px 16px;font-size:13px;line-height:1.45;max-width:520px;margin:0 auto}
 .ph-note{margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--txt2);background:var(--bg2);border-radius:10px;padding:10px 12px}
 .ph-note .ti{color:var(--accent)}
 .ph-msg{margin-top:10px;font-size:13px;line-height:1.45;color:var(--txt)}
@@ -325,7 +328,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .ph-tile{position:relative;aspect-ratio:3/4;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--bg2);cursor:pointer}
 .ph-tile img{width:100%;height:100%;object-fit:cover;display:block}
 .ph-tile span{position:absolute;left:4px;bottom:4px;font-size:10px;font-family:'Space Mono',monospace;background:rgba(0,0,0,.6);color:#fff;padding:1px 4px;border-radius:4px}
-.ph-view{position:fixed;inset:0;z-index:950;background:rgba(5,9,7,.96);flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.ph-view{position:fixed;inset:0;z-index:950;background:rgba(5,9,7,.96);flex-direction:column;padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 16px)}
 .ph-view-top{display:flex;justify-content:space-between;align-items:center;color:var(--txt);font-family:'Space Mono',monospace;font-size:14px}
 .ph-view img{flex:1;min-height:0;width:100%;object-fit:contain;margin:10px 0}
 .ph-view-btns{display:flex;gap:10px}.ph-view-btns button{flex:1;justify-content:center}
@@ -340,10 +343,10 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .ob-step{display:none}.ob-step.active{display:block}
 .inp{width:100%;padding:12px 16px;border:1px solid var(--bdr);border-radius:10px;font-size:15px;background:var(--bg);color:var(--txt);margin-bottom:12px;outline:none}
 .inp:focus{border-color:var(--accent)}
-.opt-btn{padding:12px 8px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s;width:100%}
+.opt-btn{padding:12px 8px;min-height:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s;width:100%}
 .opt-btn:hover{border-color:var(--accent)}
 .opt-btn.on{border-color:transparent;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-sm)}
-.chip-tog{padding:8px 4px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
+.chip-tog{padding:8px 4px;min-height:44px;min-width:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
 .chip-tog:hover{border-color:var(--accent)}
 .chip-tog.on{border-color:transparent;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-sm)}
 /* Plate calculator — loaded-barbell visual */
@@ -376,14 +379,23 @@ textarea{resize:vertical;min-height:100px}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px dashed var(--bdr)}
 .toggle-row:last-child{border-bottom:none}
 .toggle{width:44px;height:26px;background:var(--bdr);border-radius:13px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;border:none}
+.toggle::before{content:'';position:absolute;inset:-9px 0}
 .toggle.on{background:var(--accent)}
 .toggle::after{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .toggle.on::after{left:21px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.rng{display:flex;gap:6px;margin-bottom:10px}.rng-b{flex:1;padding:8px 4px;border:1px solid var(--bdr);border-radius:999px;background:var(--bg);color:var(--txt2);font-size:12px;font-weight:600;cursor:pointer}.rng-b.on{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.rng{display:flex;gap:6px;margin-bottom:10px}.rng-b{flex:1;min-height:44px;padding:8px 4px;border:1px solid var(--bdr);border-radius:999px;background:var(--bg);color:var(--txt2);font-size:12px;font-weight:600;cursor:pointer}.rng-b.on{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
 .mw-inp{display:inline-block;background:var(--tint-amber-1);color:var(--tint-amber-text);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:600}
 .sug-chip{background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:var(--tint-amber-text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.5}
+/* Dynamic Type reflow (130%..200% on iPhone) */
+html.gp-large-text .sr{flex-wrap:wrap;row-gap:6px}
+html.gp-large-text .sr .wi{flex:1 1 60px}
+html.gp-large-text .streak-hero{flex-wrap:wrap}
+html.gp-large-text .streak-hero-r{white-space:normal;text-align:left;align-items:flex-start}
+html.gp-large-text .bottom-nav .bn-item{height:auto;min-height:49px;padding:6px 4px}
+html.gp-large-text .day-btn,html.gp-large-text .toggle-row{gap:8px;flex-wrap:wrap}
+html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -410,9 +422,10 @@ textarea{resize:vertical;min-height:100px}
     </div>
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt);margin-bottom:4px" data-i18n="ob1_title">Let's get started</div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:20px" data-i18n="ob1_sub">Tell us about yourself</div>
-    <label data-i18n="ph_first_name">First name</label>
+    <label data-i18n="ob_fname_label">First name (optional)</label>
     <input class="inp" id="ob-fname" type="text" placeholder="First name" autocomplete="given-name" data-i18n-ph="ph_first_name">
     <label data-i18n="ob_sex_label">Sex</label>
+    <div style="font-size:12px;color:var(--txt2);margin:-4px 0 8px" data-i18n="ob_sex_why">Used to estimate your starting weights.</div>
     <div class="g2">
       <button class="opt-btn" id="sex-m" onclick="setSex('male')" data-i18n="ob_sex_male">Male</button>
       <button class="opt-btn" id="sex-f" onclick="setSex('female')" data-i18n="ob_sex_female">Female</button>
@@ -428,6 +441,7 @@ textarea{resize:vertical;min-height:100px}
     <label data-i18n="ob2_unit_label">Weight unit</label>
     <div class="g2"><button class="opt-btn on" id="unit-kg" onclick="setUnit('kg')">kg</button><button class="opt-btn" id="unit-lbs" onclick="setUnit('lbs')">lbs</button></div>
     <label data-i18n="ob2_bw_label">Body weight (<span id="unit-lbl1">kg</span>)</label>
+    <div style="font-size:12px;color:var(--txt2);margin:-4px 0 8px" data-i18n="ob_bw_why">Used to estimate your starting weights.</div>
     <input class="inp" id="ob-bw" type="number" placeholder="e.g. 75" min="30" max="400" data-i18n-ph="ph_bw_example">
     <label data-i18n="ob4_exp_label">Experience level</label>
     <div class="g3" style="margin-bottom:16px">
@@ -482,7 +496,8 @@ textarea{resize:vertical;min-height:100px}
       <div id="split-opts" style="margin-bottom:8px"></div>
       <div style="font-size:13px;color:var(--txt2);margin-bottom:4px" data-i18n="ob_later_hint">Sets, reps, rest, warm-ups and your gym's plates and dumbbells are in Settings whenever you want them.</div>
     </div>
-    <button class="bp" style="width:100%;margin-top:16px;justify-content:center" onclick="obFinish()" data-i18n="btn_start_training">Start training</button>
+    <div style="font-size:12px;color:var(--txt2);margin-top:14px;line-height:1.45;text-align:center" data-i18n="safety_ob_line">Training guidance, not medical advice. Stop if something hurts; check with a doctor if you have a health condition.</div>
+    <button class="bp" style="width:100%;margin-top:12px;justify-content:center" onclick="obFinish()" data-i18n="btn_start_training">Start training</button>
     <button class="bg" style="width:100%;margin-top:8px" onclick="obBack(3)" data-i18n="btn_back">Back</button>
   </div>
 </div>
@@ -636,7 +651,7 @@ textarea{resize:vertical;min-height:100px}
     <div id="cancelwo-title" class="tt" style="font-size:19px;font-weight:600;margin-top:10px;color:var(--txt)" data-i18n="wo_cancel_title">Cancel this workout?</div>
     <div id="cancelwo-body" style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5" data-i18n="wo_cancel_body">All progress from this session — every set you've logged — will be lost. This can't be undone.</div>
   </div>
-  <button class="bp" style="width:100%;justify-content:center;background:#E24B4A;color:#fff" onclick="doCancelWorkout()" data-i18n="wo_cancel_confirm_btn">Cancel workout</button>
+  <button class="bp" style="width:100%;justify-content:center;background:#B83232;color:#fff" onclick="doCancelWorkout()" data-i18n="wo_cancel_confirm_btn">Cancel workout</button>
   <button class="bs" data-autofocus style="width:100%;justify-content:center;margin-top:10px" onclick="closeCancelWorkoutSheet()" data-i18n="wo_cancel_keep_btn">Keep training</button>
 </div>
 
@@ -665,7 +680,7 @@ textarea{resize:vertical;min-height:100px}
   <div id="prog-days"></div>
   <button class="bg" style="width:100%;justify-content:center;margin:6px 0 16px" onclick="addProgDay()"><i class="ti ti-plus" aria-hidden="true"></i> <span data-i18n="btn_add_day">Add day</span></button>
   <button class="bp" style="width:100%;justify-content:center;margin-bottom:8px" onclick="saveProgram()"><span data-i18n="btn_save_use_program">Save &amp; use program</span> <i class="ti ti-check" aria-hidden="true"></i></button>
-  <button class="bg" id="prog-delete-btn" style="width:100%;justify-content:center;color:#E24B4A" onclick="deleteProgram()"><i class="ti ti-trash" aria-hidden="true"></i> <span data-i18n="btn_delete_program">Delete program</span></button>
+  <button class="bg" id="prog-delete-btn" style="width:100%;justify-content:center;color:var(--alert-txt)" onclick="deleteProgram()"><i class="ti ti-trash" aria-hidden="true"></i> <span data-i18n="btn_delete_program">Delete program</span></button>
 </div>
 
 <!-- SWAP EXERCISE -->
@@ -727,12 +742,12 @@ textarea{resize:vertical;min-height:100px}
   <button class="day-btn" onclick="ss('setrestplan')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-calendar-off" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_restplan">Planned rest</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_restplan_sub">Mark sick days or deload weeks</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="day-btn" onclick="openDataSettings()"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-download" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_data">Reports &amp; backup</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_data_sub">Monthly PDF report, export and import your data</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="day-btn" onclick="ss('setwatch')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-heart-rate-monitor" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_watch">Apple Watch sync</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_watch_sub">Auto-start/end a Watch workout via Shortcuts</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
-  <button class="day-btn" onclick="ss('setnotify')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-mail" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_notify">Native app updates</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_notify_sub">Optional — get an email when the iOS/Android app ships</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
+  <button class="day-btn" id="set-menu-notify" onclick="ss('setnotify')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-mail" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_notify">Native app updates</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_notify_sub">Optional — get an email when the iOS/Android app ships</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="day-btn" onclick="showTutorial(false)"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-map-2" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_tutorial">How to use</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_tutorial_sub">Revisit the quick walkthrough</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="day-btn" onclick="openPrivacySettings()"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-shield-check" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_privacy">Privacy</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_privacy_sub">What stays on your device and what's sent</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="day-btn" onclick="ss('setabout')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-list-details" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_about">About</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_about_sub">Version and what's new</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="bs" style="width:100%;margin-top:16px" onclick="ss('feedback')" data-i18n="btn_send_feedback">Send feedback</button>
-  <button class="bs" style="width:100%;margin-top:10px;color:#E24B4A;border-color:#E24B4A" onclick="resetApp()" data-i18n="btn_reset_app">Reset app</button>
+  <button class="bs" style="width:100%;margin-top:10px;color:var(--alert-txt);border-color:var(--alert-bdr)" onclick="resetApp()" data-i18n="btn_reset_app">Reset app</button>
   <div id="reset-st" role="status" style="margin-top:8px;font-size:13px;color:var(--alert-txt);text-align:center"></div>
 </div>
 
@@ -910,7 +925,219 @@ textarea{resize:vertical;min-height:100px}
   <div class="card">
     <div style="font-size:13px;color:var(--txt2);margin-bottom:10px" data-i18n="about_dev_hint">See what changed in the latest release, or follow ongoing development on GitHub.</div>
     <button type="button" class="bs" style="width:100%;margin-bottom:8px" onclick="showWhatsNew()"><i class="ti ti-sparkles" aria-hidden="true"></i> <span data-i18n="btn_whats_new">What's new</span></button>
+    <button type="button" class="bs" style="width:100%;margin-bottom:8px" onclick="ss('setlicences')"><i class="ti ti-notes" aria-hidden="true"></i> <span data-i18n="menu_licences">Open source licences</span></button>
     <button type="button" class="bs" style="width:100%" onclick="window.open('https://github.com/shihatsu1/gainpath/blob/main/CHANGELOG.md','_blank','noopener')"><i class="ti ti-link" aria-hidden="true"></i> <span data-i18n="btn_full_changelog">Full changelog on GitHub</span></button>
+  </div>
+</div>
+
+<!-- SETTINGS: OPEN SOURCE LICENCES -->
+<div id="s-setlicences" class="screen">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+    <button class="bg" onclick="ss('setabout')" aria-label="Back" data-i18n-aria="aria_back"><i class="ti ti-arrow-left" style="font-size:20px" aria-hidden="true"></i></button>
+    <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="menu_licences">Open source licences</div>
+  </div>
+  <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="lic_intro">GainPath includes the following open source software, fonts and icons.</div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">Chart.js 4.4.1 — MIT</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">The MIT License (MIT)
+
+Copyright (c) 2014-2022 Chart.js Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">jsPDF 4.2.1 — MIT</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">Copyright (c) 2010-2025 James Hall &lt;james@parall.ax&gt;, https://github.com/MrRio/jsPDF
+              2015-2025 yWorks GmbH, http://www.yworks.com
+              2015-2025 Lukas Holländer &lt;lukas.hollaender@yworks.com&gt;, https://github.com/HackbrettXXX
+              2016-2018 Aras Abbasi &lt;aras.abbasi@gmail.com&gt;
+              2010 Aaron Spike, https://github.com/acspike
+              2012 Willow Systems Corporation, https://github.com/willowsystems
+              2012 Pablo Hess, https://github.com/pablohess
+              2012 Florian Jenett, https://github.com/fjenett
+              2013 Warren Weckesser, https://github.com/warrenweckesser
+              2013 Youssef Beddad, https://github.com/lifof
+              2013 Lee Driscoll, https://github.com/lsdriscoll
+              2013 Stefan Slonevskiy, https://github.com/stefslon
+              2013 Jeremy Morel, https://github.com/jmorel
+              2013 Christoph Hartmann, https://github.com/chris-rock
+              2014 Juan Pablo Gaviria, https://github.com/juanpgaviria
+              2014 James Makes, https://github.com/dollaruw
+              2014 Diego Casorran, https://github.com/diegocr
+              2014 Steven Spungin, https://github.com/Flamenco
+              2014 Kenneth Glassey, https://github.com/Gavvers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">@emailjs/browser 4.4.1 — BSD-3-Clause</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">BSD 3-Clause License
+
+Copyright (c) 2021 EmailJS. https://www.emailjs.com
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">Tabler Icons 2.47.0 — MIT</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">MIT License
+
+Copyright (c) 2020-2023 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">Archivo — SIL Open Font License 1.1</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+(licence text below)</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">Space Grotesk — SIL Open Font License 1.1</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+(licence text below)</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">Space Mono — SIL Open Font License 1.1</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   </div>
 </div>
 
@@ -927,20 +1154,36 @@ textarea{resize:vertical;min-height:100px}
   <div class="card">
     <div style="font-size:15px;font-weight:600;color:var(--txt)" data-i18n="priv_counts_t">Anonymous usage counts</div>
     <div style="font-size:13px;color:var(--txt2);margin-top:6px;line-height:1.55" data-i18n="priv_counts_b">When you start or finish a workout, set a PR, save a program, make a PDF report or export a backup, the app sends two things to GainPath's counter: a random ID made on this device, and which of those actions happened. No names, weights, workouts or emails. Your IP address reaches Cloudflare, which runs the counter, but the counter doesn't store it.</div>
-    <div style="font-size:13px;color:var(--txt2);margin-top:10px" data-i18n="priv_id_label">Your random ID</div>
-    <div id="privacy-anon-id" style="font-family:'Space Mono',monospace;font-size:13px;color:var(--txt);word-break:break-all;margin-top:2px"></div>
-    <div class="toggle-row" style="margin-top:10px">
-      <div><div id="priv-switch-lbl" style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="priv_switch_label">Send anonymous usage counts</div>
-      <div id="priv-gpc" style="display:none;font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="priv_gpc_note">Your browser sends Global Privacy Control, so counts are off.</div></div>
-      <button class="toggle on" id="stog-analytics" role="switch" aria-checked="true" aria-labelledby="priv-switch-lbl" onclick="setSettingAnalytics()"></button>
+    <div id="priv-counts-controls">
+      <div style="font-size:13px;color:var(--txt2);margin-top:10px" data-i18n="priv_id_label">Your random ID</div>
+      <div id="privacy-anon-id" style="font-family:'Space Mono',monospace;font-size:13px;color:var(--txt);word-break:break-all;margin-top:2px"></div>
+      <div class="toggle-row" style="margin-top:10px">
+        <div><div id="priv-switch-lbl" style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="priv_switch_label">Send anonymous usage counts</div>
+        <div id="priv-gpc" style="display:none;font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="priv_gpc_note">Your browser sends Global Privacy Control, so counts are off.</div></div>
+        <button class="toggle on" id="stog-analytics" role="switch" aria-checked="true" aria-labelledby="priv-switch-lbl" onclick="setSettingAnalytics()"></button>
+      </div>
+      <div style="font-size:13px;color:var(--txt2);margin-top:10px;line-height:1.55" data-i18n="priv_optout_b">Turning this off stops the counts and erases your random ID from this device. To have the record already sent deleted, send your ID with Send feedback before you turn it off.</div>
     </div>
-    <div style="font-size:13px;color:var(--txt2);margin-top:10px;line-height:1.55" data-i18n="priv_optout_b">Turning this off stops the counts and erases your random ID from this device. To have the record already sent deleted, send your ID with Send feedback before you turn it off.</div>
   </div>
   <div class="card">
     <div style="font-size:15px;font-weight:600;color:var(--txt)" data-i18n="priv_choice_t">Only if you send it</div>
-    <div style="font-size:13px;color:var(--txt2);margin-top:6px;line-height:1.55" data-i18n="priv_choice_b">Send feedback emails your message (and reply address, if you give one) with your name, sex, split and experience level, through EmailJS. Native app updates stores the email address you enter.</div>
+    <div style="font-size:13px;color:var(--txt2);margin-top:6px;line-height:1.55" data-i18n="priv_choice_b">Send feedback emails only the feedback type, subject, message and optional reply address through EmailJS. Native app updates stores the email address you enter.</div>
   </div>
-  <button type="button" class="bs" style="width:100%" onclick="window.open('privacy.html','_blank','noopener')"><span data-i18n="priv_full">Read the full privacy page</span></button>
+  <div class="card">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)" data-i18n="safety_title">Safety note</div>
+    <div style="font-size:13px;color:var(--txt2);margin-top:6px;line-height:1.55" data-i18n="safety_body">GainPath provides general training guidance, not medical advice. Stop if something hurts. Talk to a doctor before starting if you have a health condition.</div>
+  </div>
+  <button type="button" class="bs" style="width:100%" onclick="openFullPrivacy()"><span data-i18n="priv_full">Read the full privacy page</span></button>
+</div>
+
+<!-- IN-APP PRIVACY SHEET (native) -->
+<div id="privacy-overlay" onclick="closeFullPrivacy()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:260"></div>
+<div id="privacy-sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-sheet-title" style="display:none;flex-direction:column;position:fixed;left:0;right:0;bottom:0;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 16px);max-width:520px;margin:0 auto;background:var(--bg);border-radius:16px 16px 0 0;z-index:261;overflow:hidden;border-top:1px solid var(--bdr)">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0">
+    <div id="privacy-sheet-title" class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="menu_privacy">Privacy</div>
+    <button type="button" class="bs" style="padding:8px 14px;min-height:44px;min-width:44px" onclick="closeFullPrivacy()" data-i18n="btn_close">Close</button>
+  </div>
+  <iframe id="privacy-frame" title="Privacy policy" style="flex:1;width:100%;border:0;background:var(--bg)"></iframe>
 </div>
 
 <!-- SETTINGS: NOTIFY ON NATIVE APP LAUNCH -->
@@ -1169,7 +1412,7 @@ textarea{resize:vertical;min-height:100px}
   <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" data-i18n="session_edit_hint">Fix a mis-logged weight or reps, or delete the session. PRs recalculate automatically.</div>
   <div id="se-list"></div>
   <button class="bp" style="width:100%;justify-content:center;margin-top:6px" onclick="saveSessionEdit()" data-i18n="btn_save_changes">Save changes</button>
-  <button class="bs" style="width:100%;margin-top:10px;color:#E24B4A;border-color:#E24B4A" onclick="deleteSession()"><i class="ti ti-trash" aria-hidden="true"></i> <span data-i18n="btn_delete_session">Delete this session</span></button>
+  <button class="bs" style="width:100%;margin-top:10px;color:var(--alert-txt);border-color:var(--alert-bdr)" onclick="deleteSession()"><i class="ti ti-trash" aria-hidden="true"></i> <span data-i18n="btn_delete_session">Delete this session</span></button>
 </div>
 
 <!-- FEEDBACK -->
@@ -1190,6 +1433,7 @@ textarea{resize:vertical;min-height:100px}
   <textarea class="inp" id="fb-message" placeholder="Describe your bug, idea, or feedback in detail..." data-i18n-ph="ph_describe_feedback" style="min-height:120px;margin-bottom:12px"></textarea>
   <label data-i18n="your_email_label">Your email <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_for_reply">(optional — for reply)</span></label>
   <input class="inp" id="fb-email" type="email" placeholder="your@email.com">
+  <div style="font-size:12px;color:var(--txt2);margin:-4px 0 12px;line-height:1.45" data-i18n="fb_privacy_note">Your message and reply address, if given, are emailed to the developer through EmailJS.</div>
   <button class="bp" style="width:100%;justify-content:center" id="fb-send-btn" onclick="sendFeedback()"><i class="ti ti-send" aria-hidden="true"></i> <span data-i18n="btn_send_feedback">Send feedback</span></button>
   <div id="fb-status" role="status" aria-live="polite" style="margin-top:12px;font-size:13px;text-align:center"></div>
 </div>
@@ -1203,7 +1447,7 @@ textarea{resize:vertical;min-height:100px}
       <div style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" id="wo-tit"></div>
       <div style="font-size:13px;color:var(--txt2)" id="wo-pl"></div>
     </div>
-    <div style="font-size:13px;color:var(--txt2);background:var(--bg2);padding:4px 12px;border-radius:20px;display:flex;align-items:center;gap:8px"><i class="ti ti-clock" aria-hidden="true"></i> <span id="wo-el">0:00</span><button onclick="toggleWoPause()" id="wo-pause-btn" aria-label="Pause workout timer" data-i18n-aria="aria_pause_timer" style="background:none;border:none;padding:8px;margin:-8px;cursor:pointer;color:var(--txt2);display:flex;align-items:center"><i class="ti ti-player-pause" id="wo-pause-icon" aria-hidden="true"></i></button></div>
+    <div style="font-size:13px;color:var(--txt2);background:var(--bg2);padding:4px 12px;border-radius:20px;display:flex;align-items:center;gap:8px"><i class="ti ti-clock" aria-hidden="true"></i> <span id="wo-el">0:00</span><button onclick="toggleWoPause()" id="wo-pause-btn" aria-label="Pause workout timer" data-i18n-aria="aria_pause_timer" style="background:none;border:none;padding:16px;margin:-16px;min-width:44px;min-height:44px;cursor:pointer;color:var(--txt2);display:flex;align-items:center"><i class="ti ti-player-pause" id="wo-pause-icon" aria-hidden="true"></i></button></div>
   </div>
   <div class="pbw"><div class="pb" id="wo-pb" style="width:0%"></div></div>
   <div id="ex-area"></div>
@@ -1407,7 +1651,7 @@ textarea{resize:vertical;min-height:100px}
       <button class="feel-btn" style="margin-bottom:0" onclick="submitExFeel('easy')"><span class="feel-icon"><i class="feel-dot" style="background:#3C8464" aria-hidden="true"></i></span><div><div style="font-size:13px;font-weight:600;color:#3C8464" data-i18n="rir_5plus">5+ reps left</div><div style="font-size:11px;color:var(--txt2);margin-top:2px" data-i18n="rir_5plus_sub">Way too light</div></div></button>
       <button class="feel-btn" style="margin-bottom:0" onclick="submitExFeel('good')"><span class="feel-icon"><i class="feel-dot" style="background:#4A6FA5" aria-hidden="true"></i></span><div><div style="font-size:13px;font-weight:600;color:#4A6FA5" data-i18n="rir_3_4">3–4 reps left</div><div style="font-size:11px;color:var(--txt2);margin-top:2px" data-i18n="rir_3_4_sub">Room to grow</div></div></button>
       <button class="feel-btn" style="margin-bottom:0" onclick="submitExFeel('hard')"><span class="feel-icon"><i class="feel-dot" style="background:#A5822B" aria-hidden="true"></i></span><div><div style="font-size:13px;font-weight:600;color:#A5822B" data-i18n="rir_1_2">1–2 reps left</div><div style="font-size:11px;color:var(--txt2);margin-top:2px" data-i18n="rir_1_2_sub">Dialed in</div></div></button>
-      <button class="feel-btn" style="margin-bottom:0" onclick="submitExFeel('max')"><span class="feel-icon"><i class="feel-dot" style="background:#C05A3E" aria-hidden="true"></i></span><div><div style="font-size:13px;font-weight:600;color:#C05A3E" data-i18n="rir_0">0 — to failure</div><div style="font-size:11px;color:var(--txt2);margin-top:2px" data-i18n="rir_0_sub">Nothing left</div></div></button>
+      <button class="feel-btn" style="margin-bottom:0" onclick="submitExFeel('max')"><span class="feel-icon"><i class="feel-dot" style="background:#C05A3E" aria-hidden="true"></i></span><div><div style="font-size:13px;font-weight:600;color:var(--alert-txt)" data-i18n="rir_0">0 — to failure</div><div style="font-size:11px;color:var(--txt2);margin-top:2px" data-i18n="rir_0_sub">Nothing left</div></div></button>
     </div>
   </div>
   <button class="bs" style="width:100%;margin-top:4px;font-size:13px" onclick="submitExFeel(null)" data-i18n="btn_skip">Skip</button>
@@ -1423,7 +1667,7 @@ textarea{resize:vertical;min-height:100px}
   <button class="feel-btn" onclick="submitFeel('easy')"><span class="feel-icon"><i class="feel-dot" style="background:#3C8464" aria-hidden="true"></i></span><div><div style="font-size:15px;font-weight:600;color:#3C8464" data-i18n="feel_too_easy">Too easy</div><div style="font-size:13px;color:var(--txt2);margin-top:2px" data-i18n="feel_couldve_done_more">Could've done more</div></div></button>
   <button class="feel-btn" onclick="submitFeel('good')"><span class="feel-icon"><i class="feel-dot" style="background:#4A6FA5" aria-hidden="true"></i></span><div><div style="font-size:15px;font-weight:600;color:#4A6FA5" data-i18n="feel_just_right">Just right</div><div style="font-size:13px;color:var(--txt2);margin-top:2px" data-i18n="feel_challenging_controlled">Challenging but controlled</div></div></button>
   <button class="feel-btn" onclick="submitFeel('hard')"><span class="feel-icon"><i class="feel-dot" style="background:#A5822B" aria-hidden="true"></i></span><div><div style="font-size:15px;font-weight:600;color:#A5822B" data-i18n="feel_hard">Hard</div><div style="font-size:13px;color:var(--txt2);margin-top:2px" data-i18n="feel_pushed_to_limit">Pushed to the limit</div></div></button>
-  <button class="feel-btn" onclick="submitFeel('max')"><span class="feel-icon"><i class="feel-dot" style="background:#C05A3E" aria-hidden="true"></i></span><div><div style="font-size:15px;font-weight:600;color:#C05A3E" data-i18n="feel_too_much">Too much</div><div style="font-size:13px;color:var(--txt2);margin-top:2px" data-i18n="feel_overdid_it">Overdid it</div></div></button>
+  <button class="feel-btn" onclick="submitFeel('max')"><span class="feel-icon"><i class="feel-dot" style="background:#C05A3E" aria-hidden="true"></i></span><div><div style="font-size:15px;font-weight:600;color:var(--alert-txt)" data-i18n="feel_too_much">Too much</div><div style="font-size:13px;color:var(--txt2);margin-top:2px" data-i18n="feel_overdid_it">Overdid it</div></div></button>
   <label style="margin-top:4px" data-i18n="session_note_label">Session note <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label>
   <textarea class="inp" id="feel-note-inp" placeholder="How the session went, anything worth remembering…" data-i18n-ph="ph_session_note" style="min-height:60px"></textarea>
 </div>

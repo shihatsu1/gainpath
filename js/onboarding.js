@@ -81,7 +81,7 @@ function obDots(){
 }
 
 function obNext(step){
-  if(step===1){const fname=gid('ob-fname').value.trim();if(!fname){alert(t('os_name'));return;}if(!OB.sex){alert(t('os_sex'));return;}OB.firstName=fname;}
+  if(step===1){const fname=gid('ob-fname').value.trim();if(!OB.sex){alert(t('os_sex'));return;}OB.firstName=fname;}
   if(step===2){const bw=parseFloat(gid('ob-bw').value);if(!bw||bw<30){alert(t('os_bw'));return;}if(!OB.exp){alert(t('os_exp'));return;}OB.bw=bw;OB.keyLifts={squat:{w:parseFloat(gid('ob-sq-w').value)||0,r:parseInt(gid('ob-sq-r').value)||0},chest:{w:parseFloat(gid('ob-cp-w').value)||0,r:parseInt(gid('ob-cp-r').value)||0},lat:{w:parseFloat(gid('ob-lp-w').value)||0,r:parseInt(gid('ob-lp-r').value)||0},ohp:{w:parseFloat(gid('ob-op-w').value)||0,r:parseInt(gid('ob-op-r').value)||0}};}
   gid('ob-'+step).classList.remove('active');
   OB.step=step+1;

@@ -130,6 +130,7 @@ document.addEventListener('keydown',e=>{
 });
 const NO_NAV_SCREENS=new Set(['ob','mw','plate','fsw','exfeel','feel','sum']);
 function ss(id,noPs){
+  if(id==='setnotify'&&isNative())id='settings';
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));gid('s-'+id).classList.add('active');
   const showNav=!NO_NAV_SCREENS.has(id);
   gid('bnav').style.display=showNav?'flex':'none';

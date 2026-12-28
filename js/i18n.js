@@ -464,7 +464,7 @@ en:{
 "menu_privacy": "Privacy",
 "menu_privacy_sub": "What stays on your device and what's sent",
 "priv_local_t": "Your workouts stay on this device",
-"priv_local_b": "Workouts, weights, body weight, notes and progress photos are stored only in this browser and are never uploaded. Settings stay here too, except the few profile details you choose to send with feedback. Backups go only where you save them, and photos aren't included in backups.",
+"priv_local_b": "Workouts, weights, body weight, notes, progress photos and settings are stored only in this browser and are never uploaded. Sending feedback emails only the feedback type, subject, message and optional reply address. Backups go only where you save them, and photos aren't included in backups.",
 "priv_counts_t": "Anonymous usage counts",
 "priv_counts_b": "When you start or finish a workout, set a PR, save a program, make a PDF report or export a backup, the app sends two things to GainPath's counter: a random ID made on this device, and which of those actions happened. No names, weights, workouts or emails. Your IP address reaches Cloudflare, which runs the counter, but the counter doesn't store it.",
 "priv_id_label": "Your random ID",
@@ -472,7 +472,7 @@ en:{
 "priv_switch_label": "Send anonymous usage counts",
 "priv_gpc_note": "Your browser sends Global Privacy Control, so counts are off.",
 "priv_choice_t": "Only if you send it",
-"priv_choice_b": "Send feedback emails your message (and reply address, if you give one) with your name, sex, split and experience level, through EmailJS. Native app updates stores the email address you enter.",
+"priv_choice_b": "Send feedback emails only the feedback type, subject, message and optional reply address through EmailJS. Native app updates stores the email address you enter.",
 "priv_full": "Read the full privacy page",
 "menu_about_sub": "Version and what's new",
 "about_version_label": "Version installed",
@@ -737,7 +737,37 @@ en:{
 "wo_jump_do_btn": "Do it now",
 "wo_jump_back_btn": "Go back",
 "your_custom_ex_title": "Your custom exercises",
-"your_email_label": "Your email"
+"your_email_label": "Your email",
+"priv_local_b_native": "Workouts, weights, body weight, notes and progress photos are stored only in this app on your iPhone. GainPath itself uploads nothing, but your iPhone's own iCloud or computer backup can include this data. Automatic backup files are saved in the GainPath folder in Files, and deleting the app deletes all app data. Backups do not include progress photos.",
+"priv_counts_b_native": "The iPhone app sends no anonymous usage counts.",
+"priv_choice_b_native": "Send feedback emails only the feedback type, subject, message and optional reply address through EmailJS.",
+"priv_gpc_note_native": "Anonymous usage counts are off in the iPhone app.",
+"bk_native_status": "Data is kept in this app on your iPhone. Deleting the app deletes it. Automatic backups are saved in the GainPath folder in Files.",
+"ph_notice_native": "Photos stay only in this app on your iPhone. They aren't in your backup file, so if you lose this phone or delete the app, they're gone. Save the ones you want to keep to your photo library.",
+"ph_unavail_native": "Photos can't be stored right now on this device.",
+"stale_title_native": "Data updated",
+"stale_body_native": "GainPath data changed elsewhere, so saving paused to protect the newer data. Reload to continue. A workout you were logging is kept and will be added after the reload. Back up first if you want a copy.",
+"reset_blocked_native": "Couldn't erase the photos because they are currently in use. Your training data was not erased. Close and reopen the app, then try again.",
+"fb_privacy_note": "Your message and reply address, if given, are emailed to the developer through EmailJS.",
+"ob_fname_label": "First name (optional)",
+"ob_sex_why": "Used to estimate your starting weights.",
+"ob_bw_why": "Used to estimate your starting weights.",
+"greet_returning_noname_morning": "Good morning · Last: {day}",
+"greet_returning_noname_afternoon": "Good afternoon · Last: {day}",
+"greet_returning_noname_evening": "Good evening · Last: {day}",
+"greet_new_noname_morning": "Good morning. Ready to train?",
+"greet_new_noname_afternoon": "Good afternoon. Ready to train?",
+"greet_new_noname_evening": "Good evening. Ready to train?",
+"safety_title": "Safety note",
+"safety_body": "GainPath provides general training guidance, not medical advice. Stop if something hurts. Talk to a doctor before starting if you have a health condition.",
+"safety_ob_line": "Training guidance, not medical advice. Stop if something hurts; check with a doctor if you have a health condition.",
+"menu_licences": "Open source licences",
+"menu_licences_sub": "Fonts, icons and libraries used by GainPath",
+"lic_intro": "GainPath includes the following open source software, fonts and icons.",
+"btn_close": "Close",
+"rest_notif_prompt_text": "Allow notifications to get an alert when your rest timer finishes while the app is in the background?",
+"rest_notif_allow": "Allow",
+"rest_notif_not_now": "Not now"
 },
 ja:{
 "add_custom_ex_title": "カスタム種目を追加",
@@ -1193,7 +1223,7 @@ ja:{
 "menu_privacy": "プライバシー",
 "menu_privacy_sub": "端末に残るデータと送信されるデータ",
 "priv_local_t": "ワークアウトはこの端末に保存されます",
-"priv_local_b": "ワークアウト、重量、体重、メモ、進捗写真はこのブラウザ内にのみ保存され、アップロードされることはありません。設定もここに残りますが、フィードバックと一緒に送ることを選んだ一部のプロフィール情報は除きます。バックアップはあなたが保存した場所にだけ保存され、写真はバックアップに含まれません。",
+"priv_local_b": "ワークアウト、重量、体重、メモ、進捗写真、設定はこのブラウザ内にのみ保存され、アップロードされることはありません。フィードバックの送信では、種類、件名、本文、任意の返信先メールアドレスのみがメールで送られます。バックアップはあなたが保存した場所にだけ保存され、写真はバックアップに含まれません。",
 "priv_counts_t": "匿名の利用回数",
 "priv_counts_b": "ワークアウトの開始・完了、自己ベスト更新、プログラム保存、PDFレポート作成、バックアップ書き出しのときに、GainPathのカウンターへ2つの情報だけを送ります:この端末で作られたランダムなIDと、どの操作が行われたか。名前、重量、ワークアウト内容、メールアドレスは送りません。IPアドレスはカウンターを運用するCloudflareに届きますが、カウンターには保存されません。",
 "priv_id_label": "あなたのランダムID",
@@ -1201,7 +1231,7 @@ ja:{
 "priv_switch_label": "匿名の利用カウントを送信",
 "priv_gpc_note": "お使いのブラウザが Global Privacy Control を送信しているため、カウントはオフです。",
 "priv_choice_t": "送信を選んだときだけ",
-"priv_choice_b": "「フィードバックを送信」は、メッセージ(入力した場合は返信先アドレスも)と、名前・性別・分割法・経験レベルをEmailJS経由でメール送信します。「ネイティブアプリの最新情報」は入力したメールアドレスを保存します。",
+"priv_choice_b": "「フィードバックを送信」は、種別・件名・本文と、入力した場合のみ返信先メールアドレスをEmailJS経由でメール送信します。「ネイティブアプリの最新情報」は入力したメールアドレスを保存します。",
 "priv_full": "プライバシーページを読む",
 "menu_about_sub": "バージョンと最新情報",
 "about_version_label": "インストール済みバージョン",
@@ -1467,7 +1497,37 @@ ja:{
 "wo_jump_do_btn": "今すぐ行う",
 "wo_jump_back_btn": "戻る",
 "your_custom_ex_title": "あなたのカスタム種目",
-"your_email_label": "メールアドレス"
+"your_email_label": "メールアドレス",
+"priv_local_b_native": "ワークアウト、重量、体重、メモ、プログレス写真は、このiPhoneのアプリ内にのみ保存されます。GainPath自体はデータをアップロードしませんが、iPhoneのiCloudまたはコンピュータのバックアップに含まれる場合があります。自動バックアップは「ファイル」アプリのGainPathフォルダに保存され、アプリを削除するとすべてのアプリデータが削除されます。バックアップに写真は含まれません。",
+"priv_counts_b_native": "iPhoneアプリは匿名の利用回数カウントを送信しません。",
+"priv_choice_b_native": "「フィードバックを送信」は、種別・件名・本文と、入力した場合のみ返信先メールアドレスをEmailJS経由でメール送信します。",
+"priv_gpc_note_native": "iPhoneアプリでは匿名利用カウントは無効です。",
+"bk_native_status": "データはこのiPhoneのアプリ内に保存されます。アプリを削除すると削除されます。自動バックアップは「ファイル」アプリのGainPathフォルダに保存されます。",
+"ph_notice_native": "写真はこのiPhoneのアプリ内にのみ保存されます。バックアップファイルには含まれないため、端末を紛失したりアプリを削除したりすると失われます。残したい写真は写真ライブラリに保存してください。",
+"ph_unavail_native": "現在この端末では写真を保存できません。",
+"stale_title_native": "データが更新されました",
+"stale_body_native": "別の場所でGainPathのデータが変更されたため、新しいデータを保護するために保存を一時停止しました。続行するには再読み込みしてください。記録中のワークアウトは保持され、再読み込み後に追加されます。必要なら先にバックアップしてください。",
+"reset_blocked_native": "写真が現在使用中のため削除できませんでした。トレーニングデータは削除されていません。アプリを閉じて開き直してから、もう一度お試しください。",
+"fb_privacy_note": "メッセージと、入力された場合の返信先メールアドレスはEmailJSを通じて開発者にメールで送信されます。",
+"ob_fname_label": "名（任意）",
+"ob_sex_why": "初期重量の推定に使用します。",
+"ob_bw_why": "初期重量の推定に使用します。",
+"greet_returning_noname_morning": "おはようございます · 前回: {day}",
+"greet_returning_noname_afternoon": "こんにちは · 前回: {day}",
+"greet_returning_noname_evening": "こんばんは · 前回: {day}",
+"greet_new_noname_morning": "おはようございます。トレーニングの準備はいいですか？",
+"greet_new_noname_afternoon": "こんにちは。トレーニングの準備はいいですか？",
+"greet_new_noname_evening": "こんばんは。トレーニングの準備はいいですか？",
+"safety_title": "安全に関する注意",
+"safety_body": "GainPathは一般的なトレーニングの目安を提供するものであり、医療上の助言ではありません。痛みを感じたら中止してください。持病がある場合は始める前に医師にご相談ください。",
+"safety_ob_line": "一般的なトレーニングの目安であり、医療上の助言ではありません。痛みがあれば中止し、持病がある場合は医師にご相談ください。",
+"menu_licences": "オープンソースライセンス",
+"menu_licences_sub": "GainPathで使用しているフォント・アイコン・ライブラリ",
+"lic_intro": "GainPathには以下のオープンソースソフトウェア、フォント、アイコンが含まれています。",
+"btn_close": "閉じる",
+"rest_notif_prompt_text": "アプリがバックグラウンドにあるときに休憩タイマー終了の通知を受け取るため、通知を許可しますか？",
+"rest_notif_allow": "許可する",
+"rest_notif_not_now": "今はしない"
 },
 ko:{
 "add_custom_ex_title": "커스텀 운동 추가",
@@ -1923,7 +1983,7 @@ ko:{
 "menu_privacy": "개인정보",
 "menu_privacy_sub": "기기에 남는 것과 전송되는 것",
 "priv_local_t": "운동 기록은 이 기기에만 저장돼요",
-"priv_local_b": "운동, 무게, 체중, 메모, 진행 사진은 이 브라우저에만 저장되고 업로드되지 않아요. 설정도 여기에 남지만, 피드백과 함께 보내기로 선택한 일부 프로필 정보는 제외돼요. 백업은 직접 저장한 곳에만 있고, 사진은 백업에 포함되지 않아요.",
+"priv_local_b": "운동, 무게, 체중, 메모, 진행 사진, 설정은 이 브라우저에만 저장되고 업로드되지 않아요. 피드백을 보낼 때는 유형, 제목, 내용, 선택 사항인 회신 이메일 주소만 이메일로 전송돼요. 백업은 직접 저장한 곳에만 있고, 사진은 백업에 포함되지 않아요.",
 "priv_counts_t": "익명 사용 횟수",
 "priv_counts_b": "운동을 시작하거나 마칠 때, PR을 세울 때, 프로그램을 저장할 때, PDF 리포트를 만들 때, 백업을 내보낼 때 GainPath 카운터로 두 가지만 보내요: 이 기기에서 만든 무작위 ID와 어떤 동작이 있었는지. 이름, 무게, 운동 내용, 이메일은 보내지 않아요. IP 주소는 카운터를 운영하는 Cloudflare에 전달되지만 카운터에 저장되지 않아요.",
 "priv_id_label": "내 무작위 ID",
@@ -1931,7 +1991,7 @@ ko:{
 "priv_switch_label": "익명 사용 횟수 보내기",
 "priv_gpc_note": "브라우저가 Global Privacy Control을 보내고 있어 카운트가 꺼져 있습니다.",
 "priv_choice_t": "직접 보낼 때만",
-"priv_choice_b": "'피드백 보내기'는 메시지(입력한 경우 회신 주소 포함)와 이름, 성별, 분할, 경험 수준을 EmailJS를 통해 이메일로 보내요. '네이티브 앱 소식'은 입력한 이메일 주소를 저장해요.",
+"priv_choice_b": "'피드백 보내기'는 유형, 제목, 내용과 입력한 경우에만 회신 이메일 주소를 EmailJS를 통해 이메일로 보냅니다. '네이티브 앱 소식'은 입력한 이메일 주소를 저장합니다.",
 "priv_full": "개인정보 페이지 전체 보기",
 "menu_about_sub": "버전 및 새로운 소식",
 "about_version_label": "설치된 버전",
@@ -2197,13 +2257,60 @@ ko:{
 "wo_jump_do_btn": "지금 하기",
 "wo_jump_back_btn": "돌아가기",
 "your_custom_ex_title": "내 커스텀 운동",
-"your_email_label": "이메일"
+"your_email_label": "이메일",
+"priv_local_b_native": "운동, 무게, 체중, 메모, 진행 사진은 이 iPhone의 앱 안에만 저장됩니다. GainPath 자체는 아무것도 업로드하지 않지만, iPhone의 iCloud 또는 컴퓨터 백업에 이 데이터가 포함될 수 있습니다. 자동 백업 파일은 파일 앱의 GainPath 폴더에 저장되며, 앱을 삭제하면 모든 앱 데이터가 삭제됩니다. 사진은 백업에 포함되지 않습니다.",
+"priv_counts_b_native": "iPhone 앱은 익명 사용 횟수를 보내지 않습니다.",
+"priv_choice_b_native": "'피드백 보내기'는 유형, 제목, 내용과 입력한 경우에만 회신 이메일 주소를 EmailJS를 통해 이메일로 보냅니다.",
+"priv_gpc_note_native": "iPhone 앱에서는 익명 사용 횟수가 꺼져 있습니다.",
+"bk_native_status": "데이터는 이 iPhone의 앱 안에 보관됩니다. 앱을 삭제하면 함께 삭제됩니다. 자동 백업은 파일 앱의 GainPath 폴더에 저장됩니다.",
+"ph_notice_native": "사진은 이 iPhone의 앱 안에만 저장됩니다. 백업 파일에 포함되지 않으므로 휴대폰을 잃어버리거나 앱을 삭제하면 사라집니다. 남기고 싶은 사진은 사진 보관함에 저장하세요.",
+"ph_unavail_native": "지금은 이 기기에 사진을 저장할 수 없습니다.",
+"stale_title_native": "데이터가 업데이트됨",
+"stale_body_native": "다른 곳에서 GainPath 데이터가 변경되어 최신 데이터를 보호하기 위해 저장을 멈췄습니다. 계속하려면 다시 불러오세요. 기록 중이던 운동은 유지되며 다시 불러온 뒤 추가됩니다. 필요하면 먼저 백업하세요.",
+"reset_blocked_native": "사진이 사용 중이어서 삭제하지 못했습니다. 운동 데이터는 삭제되지 않았습니다. 앱을 닫았다가 다시 연 뒤 시도해 주세요.",
+"fb_privacy_note": "메시지와 입력한 경우의 회신 주소는 EmailJS를 통해 개발자에게 이메일로 전송됩니다.",
+"ob_fname_label": "이름 (선택)",
+"ob_sex_why": "시작 무게를 추정하는 데 사용합니다.",
+"ob_bw_why": "시작 무게를 추정하는 데 사용합니다.",
+"greet_returning_noname_morning": "좋은 아침이에요 · 지난 운동: {day}",
+"greet_returning_noname_afternoon": "안녕하세요 · 지난 운동: {day}",
+"greet_returning_noname_evening": "좋은 저녁이에요 · 지난 운동: {day}",
+"greet_new_noname_morning": "좋은 아침이에요. 운동할 준비 되셨나요?",
+"greet_new_noname_afternoon": "안녕하세요. 운동할 준비 되셨나요?",
+"greet_new_noname_evening": "좋은 저녁이에요. 운동할 준비 되셨나요?",
+"safety_title": "안전 안내",
+"safety_body": "GainPath는 일반적인 운동 가이드를 제공하며 의학적 조언이 아닙니다. 통증이 있으면 중단하세요. 건강 문제가 있다면 시작하기 전에 의사와 상담하세요.",
+"safety_ob_line": "일반적인 운동 가이드이며 의학적 조언이 아닙니다. 통증이 있으면 중단하고 건강 문제가 있으면 의사와 상담하세요.",
+"menu_licences": "오픈소스 라이선스",
+"menu_licences_sub": "GainPath에서 사용하는 글꼴, 아이콘 및 라이브러리",
+"lic_intro": "GainPath에는 다음 오픈소스 소프트웨어, 글꼴 및 아이콘이 포함되어 있습니다.",
+"btn_close": "닫기",
+"rest_notif_prompt_text": "앱이 백그라운드에 있을 때 휴식 타이머가 끝나면 알림을 받을 수 있도록 알림을 허용할까요?",
+"rest_notif_allow": "허용",
+"rest_notif_not_now": "나중에"
 }
 };
+const NATIVE_KEYS={
+  priv_local_b:'priv_local_b_native',
+  priv_counts_b:'priv_counts_b_native',
+  priv_choice_b:'priv_choice_b_native',
+  priv_gpc_note:'priv_gpc_note_native',
+  ph_notice:'ph_notice_native',
+  ph_unavail:'ph_unavail_native',
+  stale_title:'stale_title_native',
+  stale_body:'stale_body_native',
+  reset_blocked:'reset_blocked_native'
+};
 function t(key){
+  if(typeof isNative==='function'&&isNative()&&NATIVE_KEYS[key])key=NATIVE_KEYS[key];
   const d=STRINGS[CFG.lang||'en'];
   if(d&&d[key]!=null)return d[key];
   return STRINGS.en[key]!=null?STRINGS.en[key]:key;
+}
+function applyNativeUI(){
+  const nat=typeof isNative==='function'&&isNative();
+  const mn=gid('set-menu-notify');if(mn)mn.style.display=nat?'none':'';
+  const pc=gid('priv-counts-controls');if(pc)pc.style.display=nat?'none':'';
 }
 function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.getAttribute('data-i18n'));});
@@ -2214,6 +2321,7 @@ function applyLang(){
   const lang=CFG.lang||'en';
   document.querySelectorAll('#lang-en,#lang-ja,#lang-ko').forEach(b=>b.classList.toggle('on',b.id==='lang-'+lang));
   document.querySelectorAll('#setlang-en,#setlang-ja,#setlang-ko').forEach(b=>b.classList.toggle('on',b.id==='setlang-'+lang));
+  applyNativeUI();
 }
 // The new language's exercise text is loaded before anything is re-rendered, so
 // names and tips never flash back to English. Already loaded (en, or a language

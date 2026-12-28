@@ -80,12 +80,18 @@ function tidyCFG(){
 function load(){
   const c=loadKey('gp_cfg',null,LOAD_SHAPE.gp_cfg);if(c)CFG=Object.assign(CFG,c);
   ST.history=loadKey('gp_h',[],LOAD_SHAPE.gp_h);ST.prs=loadKey('gp_p',{},LOAD_SHAPE.gp_p);ST.mw=loadKey('gp_mw',{},LOAD_SHAPE.gp_mw);ST.bw=loadKey('gp_bw',[],LOAD_SHAPE.gp_bw);
-  try{tidyCFG();syncProgramMeta();migrateDkTz();migrateDumbbellInc();migrateName();migrateMW();if(migrateExNames()){recomputePRs();saveCFG();saveData();}mergeCustomExercises();syncBW(true);}
+  try{tidyCFG();syncProgramMeta();migrateDkTz();migrateDumbbellInc();migrateName(c);migrateMW();if(migrateExNames()){recomputePRs();saveCFG();saveData();}mergeCustomExercises();syncBW(true);}
   catch(e){console.warn('[GainPath] startup migration stopped:',e&&e.message);}
 }
 // One-time migration: CFG.name used to be a single field; split it into
 // firstName/lastName on first load so the greeting can address just the first name.
-function migrateName(){
-  if(!CFG.firstName&&CFG.name){const parts=CFG.name.trim().split(/\s+/);CFG.firstName=parts[0]||'';CFG.lastName=parts.slice(1).join(' ');}
+function migrateName(raw){
+  if(raw){
+    if(raw.name&&!Object.prototype.hasOwnProperty.call(raw,'firstName')&&!Object.prototype.hasOwnProperty.call(raw,'lastName')){
+      const parts=raw.name.trim().split(/\s+/);CFG.firstName=parts[0]||'';CFG.lastName=parts.slice(1).join(' ');
+    }
+    return;
+  }
+  if(!CFG.firstName&&!CFG.lastName&&CFG.name){const parts=CFG.name.trim().split(/\s+/);CFG.firstName=parts[0]||'';CFG.lastName=parts.slice(1).join(' ');}
 }
 function updateFullName(){CFG.name=(CFG.firstName+' '+CFG.lastName).trim();}

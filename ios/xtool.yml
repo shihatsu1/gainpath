@@ -1,0 +1,11 @@
+version: 1
+bundleID: io.github.shihatsu1.gainpath
+product: GainPath
+infoPath: Info.plist
+iconPath: Resources/AppIcon.png
+resources:
+  - www
+  - PrivacyInfo.xcprivacy
+  - en.lproj
+  - ja.lproj
+  - ko.lproj

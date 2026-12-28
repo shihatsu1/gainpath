@@ -400,10 +400,10 @@ function refreshHome(){
   const tod=hr<12?'morning':hr<17?'afternoon':'evening';
   if(ST.history.length){
     const lastDay=lastSession().day,last=getDayName(lastDay);
-    gid('h-gr').textContent=t('greet_returning_'+tod).split('{name}').join(CFG.firstName).split('{day}').join(last);gid('h-sg').innerHTML=t('suggested_next_prefix')+' <strong style="color:var(--tint-amber-text)">'+esc(getDayName(sug))+'</strong>';
+    gid('h-gr').textContent=(CFG.firstName?t('greet_returning_'+tod).split('{name}').join(CFG.firstName):t('greet_returning_noname_'+tod)).split('{day}').join(last);gid('h-sg').innerHTML=t('suggested_next_prefix')+' <strong style="color:var(--tint-amber-text)">'+esc(getDayName(sug))+'</strong>';
     const rbtn=gid('h-repeat-btn');rbtn.style.display='flex';rbtn.innerHTML='<i class="ti ti-rotate-clockwise" aria-hidden="true"></i> '+t('repeat_last_workout_prefix')+esc(last);
   }
-  else{gid('h-gr').textContent=t('greet_new_'+tod).split('{name}').join(CFG.firstName);gid('h-sg').textContent=t('pick_first_session');gid('h-repeat-btn').style.display='none';}
+  else{gid('h-gr').textContent=CFG.firstName?t('greet_new_'+tod).split('{name}').join(CFG.firstName):t('greet_new_noname_'+tod);gid('h-sg').textContent=t('pick_first_session');gid('h-repeat-btn').style.display='none';}
   gid('h-tour').style.display=!ST.history.length&&!CFG.tutorialSeen?'block':'none';
   const con=gid('dbtn-list');con.innerHTML='';
   getSplitDays().forEach(k=>{

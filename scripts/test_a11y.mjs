@@ -66,6 +66,7 @@ const SHEETS = [
   { id: 'exinfo-sheet', open: "showPRHistory('Barbell bench press')", label: 'PR history' },
   { id: 'whatsnew-sheet', open: 'showWhatsNew()', label: "what's new" },
   { id: 'bdg-sheet', open: 'showBadge(BADGES[0].id)', label: 'badge' },
+  { id: 'privacy-sheet', open: 'window.GP_NATIVE=true;openFullPrivacy()', label: 'native privacy policy' },
   { id: 'ph-view', open: "PH_VIEW={p:{dk:'2026-10-01'},blob:new Blob([]),url:'blob:none'};gid('ph-view-date').textContent='1 Oct';gid('ph-view').style.display='flex';modalOpen('ph-view',closePhoto,{trigger:document.activeElement})", label: 'photo viewer' },
 ];
 
@@ -776,6 +777,114 @@ async function gameTests(engine, tag) {
   await browser.close();
 }
 
+async function iosComplianceTests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 390, height: 844 });
+  const crawlScreens = [
+    ['home', "ss('home')"],
+    ['settings', "openSettings()"],
+    ['privacy', "openSettings();openPrivacySettings()"],
+    ['about', "openSettings();ss('setabout')"],
+    ['licences', "openSettings();ss('setlicences')"],
+    ['feedback', "openSettings();ss('feedback')"],
+    ['workout', "CFG.startingWeights='manual';startDay('push',[{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell'}]);renderEx();ss('wo')"],
+    ['rest', "startRest(ST.sd[0].ex,0,ST.sd[0].sets[0],ST.sd[0].sets[1],null)"],
+    ['howto', "showExInstructions('Barbell bench press')"]
+  ];
+
+  // Touch targets (>=44x44) and contrast (>=4.5:1 normal, >=3:1 large/bold) across screens
+  for (const [name, code] of crawlScreens) {
+    await page.evaluate(code);
+    await page.waitForTimeout(200);
+    const audit = await page.evaluate(() => {
+      const parseRGB = (c) => {
+        const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || '');
+        if (!m) return null;
+        return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+      };
+      const lum = ({ r, g, b }) => {
+        const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      };
+      const contrast = (c1, c2) => {
+        const l1 = lum(c1), l2 = lum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const bgOf = (el) => {
+        let cur = el;
+        while (cur) {
+          const bg = parseRGB(getComputedStyle(cur).backgroundColor);
+          if (bg && bg.a > 0.5) return bg;
+          cur = cur.parentElement;
+        }
+        return { r: 12, g: 21, b: 18, a: 1 };
+      };
+      const smallTargets = [];
+      document.querySelectorAll('button, [role="button"], select, input[type="button"], input[type="submit"]').forEach((el) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || el.disabled) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const isToggle = el.classList.contains('toggle');
+        const hitH = isToggle ? r.height + 18 : r.height;
+        if (r.width < 43.5 || hitH < 43.5) {
+          smallTargets.push([el.id || el.className || el.tagName, Math.round(r.width), Math.round(hitH)]);
+        }
+      });
+      const lowContrast = [];
+      document.querySelectorAll('h1,h2,h3,button,label,p,div,span').forEach((el) => {
+        if (!el.childNodes.length) return;
+        const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
+        if (!hasText) return;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.5) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const fg = parseRGB(cs.color), bg = bgOf(el);
+        if (!fg || !bg) return;
+        const fs = parseFloat(cs.fontSize) || 14;
+        const bold = parseInt(cs.fontWeight, 10) >= 700;
+        const min = (fs >= 24 || (bold && fs >= 18.66)) ? 3.0 : 4.5;
+        const cr = contrast(fg, bg);
+        if (cr < min) lowContrast.push([el.textContent.trim().slice(0, 24), +cr.toFixed(2), min]);
+      });
+      return { smallTargets: smallTargets.slice(0, 12), lowContrast: lowContrast.slice(0, 12) };
+    });
+    check(`${tag} 44pt targets (${name})`, audit.smallTargets.length === 0, audit.smallTargets);
+    check(`${tag} contrast (${name})`, audit.lowContrast.length === 0, audit.lowContrast);
+  }
+
+  // 200% text scale reflow (no sideways scroll) on Home, Workout, Rest, How to do it, Settings
+  await page.evaluate(() => {
+    document.documentElement.classList.add('gp-large-text', 'gp-xl-text');
+    document.documentElement.style.webkitTextSizeAdjust = '200%';
+  });
+  for (const [name, code] of [
+    ['home', "closeExInfo();ss('home')"],
+    ['workout', "ss('wo')"],
+    ['rest', "startRest(ST.sd[0].ex,0,ST.sd[0].sets[0],ST.sd[0].sets[1],null)"],
+    ['howto', "showExInstructions('Barbell bench press')"],
+    ['settings', "closeExInfo();openSettings()"]
+  ]) {
+    await page.evaluate(code);
+    await page.waitForTimeout(150);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check(`${tag} 200% text scale no sideways scroll (${name})`, !overflow);
+  }
+
+  // Simulated safe areas via --sat / --sab
+  const insets = await page.evaluate(() => {
+    document.documentElement.style.setProperty('--sat', '47px');
+    document.documentElement.style.setProperty('--sab', '34px');
+    ss('home');
+    const appPadTop = parseFloat(getComputedStyle(document.querySelector('.app')).paddingTop) || 0;
+    const navPadBot = parseFloat(getComputedStyle(gid('bnav')).paddingBottom) || 0;
+    return { appPadTop, navPadBot };
+  });
+  check(`${tag} safe area insets respected (--sat/--sab)`, insets.appPadTop >= 60 && insets.navPadBot >= 34, insets);
+  check(`${tag} iOS compliance crawl: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await sheetTests(engine, tag);
   await chartFailTests(engine, tag);
@@ -785,6 +894,7 @@ for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await tapTargetTests(engine, tag);
   await miscTests(engine, tag);
   await gameTests(engine, tag);
+  await iosComplianceTests(engine, tag);
   for (const lang of ['ja', 'ko']) await langTests(engine, tag, lang);
 }
 server.close();

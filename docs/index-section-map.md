@@ -5,12 +5,12 @@
 
 | File | Sections |
 |---|---|
-| `js/boot.js` | Boot constants, analytics, What's New |
+| `js/boot.js` | Boot constants, `isNative()` switch, analytics, What's New |
 | `js/exercises.js` | Splits and machine keys, exercise database, exercise pool |
 | `js/exercise-text-en.js` | Exercise tips and instructions in English plus the lookup helpers; always loaded (~0.9 MB) |
 | `js/exercise-text-ja.js`, `js/exercise-text-ko.js` | Japanese / Korean names, tips and instructions (~1.1 MB each), loaded on demand by `loadExText()` and precached |
 | `js/state.js` | State (`CFG`, `ST`), `load()` with per-key validation (`LOAD_BAD`) |
-| `js/i18n.js` | `STRINGS`, `t()` |
+| `js/i18n.js` | `STRINGS`, `NATIVE_KEYS`, `t()`, `applyNativeUI()` |
 | `js/storage.js` | Migrations, per-store saving (`SAVE_FAILS`), pending-completion settling, IndexedDB mirror, in-progress workout |
 | `js/ui-core.js` | Date/DOM helpers (`locTag`, `fmtDk`, `showDate`), `ss()` navigation, on-demand libraries (`loadLib`, `vendor/`), modal manager (`modalOpen`/`modalClose`), accessible-name linking, audio and timers |
 | `js/onboarding.js` | Onboarding, tutorial |

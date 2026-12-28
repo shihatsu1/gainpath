@@ -2205,6 +2205,25 @@ async function main() {
   const banned = code.match(/\bgid\(|\bdocument\.|innerHTML|textContent|\bsave[A-Z]\w*\(|localStorage|\balert\(|\btrack\(|\bss\(|\brender[A-Z]\w*\(/g);
   results.push({ name: 'math section: exists and has no DOM/storage/UI calls', pass: !!sec && !banned, actual: sec ? (banned || []) : 'section markers missing', expected: [] });
 
+  // Regression test (item 11): clearing firstName while lastName remains must survive reload;
+  // migrateName() only migrates true legacy data without firstName/lastName keys.
+  {
+    const vm = await import('node:vm');
+    const stateSrc = await readFile(path.join(ROOT, 'js', 'state.js'), 'utf8');
+    const match = stateSrc.match(/function migrateName\([\s\S]*?\n\}/);
+    const ctx = { CFG: { name: 'Smith', firstName: '', lastName: 'Smith' } };
+    vm.runInNewContext((match ? match[0] : '') + ';', ctx);
+    ctx.migrateName({ name: 'Smith', firstName: '', lastName: 'Smith' });
+    const keptBlankModern = ctx.CFG.firstName === '' && ctx.CFG.lastName === 'Smith';
+    ctx.CFG = { name: 'Smith', firstName: '', lastName: 'Smith' };
+    ctx.migrateName();
+    const keptBlankNoArg = ctx.CFG.firstName === '' && ctx.CFG.lastName === 'Smith';
+    ctx.CFG = { name: 'Alex Smith', firstName: '', lastName: '' };
+    ctx.migrateName({ name: 'Alex Smith' });
+    const migratedLegacy = ctx.CFG.firstName === 'Alex' && ctx.CFG.lastName === 'Smith';
+    results.push({ name: 'migrateName: preserves cleared firstName with surname and migrates legacy profiles', pass: keptBlankModern && keptBlankNoArg && migratedLegacy, actual: { keptBlankModern, keptBlankNoArg, migratedLegacy }, expected: { keptBlankModern: true, keptBlankNoArg: true, migratedLegacy: true } });
+  }
+
   // Known bugs (see the [Bn] ids) are reported but don't fail the run; one
   // that starts passing is flagged so it can be promoted to a normal check.
   const failed = results.filter(r => !r.pass && !r.known);

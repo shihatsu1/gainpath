@@ -263,7 +263,12 @@ read_xtool_auth_hash() {
   if printf '%s\n' "$raw" | grep -qiE 'not logged in|logged out|not signed in|signed out|not authenticated|unauthenticated|no account'; then
     return 1
   fi
-  if ! hash="$(printf '%s' "$raw" | sha256_stdin)" || [ -z "$hash" ]; then
+  # Only the account and team identify the signer; the token expiry changes at every sign-in.
+  trimmed="$(printf '%s\n' "$raw" | grep -E '^- (Apple ID|Team ID): .' || true)"
+  if ! printf '%s\n' "$trimmed" | grep -q '^- Team ID: '; then
+    return 1
+  fi
+  if ! hash="$(printf '%s' "$trimmed" | sha256_stdin)" || [ -z "$hash" ]; then
     return 1
   fi
   printf '%s' "$hash"

@@ -169,7 +169,7 @@ case_auth_hash() {
   cat > "$FAKE_BIN/xtool" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1" = "auth" ] && [ "$2" = "status" ]; then
-  echo "Signed in as secret-user@example.com (Team ABCDE12345)"
+  printf 'Logged in.\n- Apple ID: %s\n- Team ID: %s\n- Token expiry: %s\n' "secret-user@example.com" "ABCDE12345" "${FAKE_EXPIRY:-2027/12/28, 22:13}"
   exit 0
 fi
 exit 1
@@ -178,6 +178,8 @@ EOF
   local h
   h="$(read_xtool_auth_hash)"
   [[ "$h" =~ ^[0-9a-f]{64}$ ]]
+  # A new sign-in changes only the token expiry; the account is still the same.
+  [ "$(FAKE_EXPIRY="2028/01/05, 09:00" read_xtool_auth_hash)" = "$h" ]
   if printf '%s' "$h" | grep -qi "secret-user"; then
     echo "plain text leaked into hash" >&2; return 1
   fi
@@ -208,7 +210,7 @@ case_signing_account_guard() {
   cat > "$FAKE_BIN/xtool" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1" = "auth" ] && [ "$2" = "status" ]; then
-  echo "Signed in as account-a@example.com"
+  printf 'Logged in.\n- Apple ID: %s\n- Team ID: %s\n- Token expiry: %s\n' "account-a@example.com" "TEAMA00000" "${FAKE_EXPIRY:-2027/12/28, 22:13}"
   exit 0
 fi
 exit 1

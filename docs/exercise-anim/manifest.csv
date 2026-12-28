@@ -758,44 +758,44 @@ landmine-split-squat,Landmine split squat,quads,other,lunge/step-up,p,false,79,p
 plate-curtsy-lunge,Plate curtsy lunge,glutes,other,lunge/step-up,p,false,79,pending,,51962,1774,887,,0-588;590-1184;1186-1774,,,,,,
 plate-overhead-walking-lunge,Plate overhead walking lunge,quads,other,lunge/step-up,p,false,79,pending,,49846,1774,887,,0-591;593-1181;1183-1774,,,,,,
 barbell-cossack-squat,Barbell cossack squat,quads,barbell,squat,p,false,80,pending,,49584,1774,887,,0-589;591-1180;1183-1774,,,,,,
-barbell-front-squat,Barbell front squat Olympic,quads,barbell,squat,p,false,80,pending,,55402,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-barbell-front-squat-bodybuilding,Barbell front squat bodybuilding,quads,barbell,squat,p,false,80,pending,,61092,1774,887,,0-588;590-1178;1181-1774,,,,,,
-barbell-heels-up-back-squat,Barbell heels-up back squat,quads,barbell,squat,p,false,80,pending,,54620,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-heels-up-front-squat,Barbell heels-up front squat,quads,barbell,squat,p,false,80,pending,,62244,1774,887,,0-592;594-1181;1183-1774,,,,,,
+barbell-front-squat,Barbell front squat Olympic,quads,barbell,squat,p,false,80,approved,sheet12,55402,1774,887,1,0-592;594-1181;1183-1774,,,92326,,,passes
+barbell-front-squat-bodybuilding,Barbell front squat bodybuilding,quads,barbell,squat,p,false,80,approved,sheet12,61092,1774,887,,0-588;590-1178;1181-1774,,,94962,,,passes
+barbell-heels-up-back-squat,Barbell heels-up back squat,quads,barbell,squat,p,false,80,approved,sheet12,54620,1774,887,,0-592;594-1181;1183-1774,,,80836,,,passes
+barbell-heels-up-front-squat,Barbell heels-up front squat,quads,barbell,squat,p,false,80,approved,sheet12,62244,1774,887,,0-592;594-1181;1183-1774,,,81610,,,passes
 barbell-kickstand-squat,Barbell kickstand squat,quads,barbell,squat,p,false,80,pending,,57242,1774,887,,0-589;591-1181;1185-1774,,,,,,
 barbell-landmine-sissy-squat,Barbell landmine sissy squat,quads,barbell,squat,p,false,80,pending,,43600,1774,887,,0-589;591-1183;1185-1774,,,,,,
-barbell-low-bar-squat,Barbell low-bar squat,quads,barbell,squat,p,false,80,pending,,56618,1774,887,,0-591;594-1182;1184-1774,,,,,,
-barbell-zercher-squat,Barbell Zercher squat,quads,barbell,squat,p,false,80,pending,,63568,1774,887,,0-590;593-1183;1185-1774,,,,,,
-ez-bar-zercher-squat,EZ bar Zercher squat,quads,barbell,squat,p,false,80,pending,,53718,1774,887,,0-592;594-1181;1184-1774,,,,,,
+barbell-low-bar-squat,Barbell low-bar squat,quads,barbell,squat,p,false,80,approved,sheet12,56618,1774,887,,0-591;594-1182;1184-1774,,,87176,,,passes
+barbell-zercher-squat,Barbell Zercher squat,quads,barbell,squat,p,false,80,approved,sheet12,63568,1774,887,,0-590;593-1183;1185-1774,,,96482,,,passes
+ez-bar-zercher-squat,EZ bar Zercher squat,quads,barbell,squat,p,false,80,approved,sheet12,53718,1774,887,,0-592;594-1181;1184-1774,,,76230,,,passes
 bodyweight-assisted-sissy-squat,Bodyweight assisted sissy squat,quads,bodyweight,squat,p,false,81,pending,,45188,1774,887,,0-592;594-1184;1186-1774,,,,,,
-bodyweight-heels-up-squat,Bodyweight heels-up squat,quads,bodyweight,squat,p,false,81,pending,,45054,1774,887,,0-589;591-1184;1186-1774,,,,,,
-bodyweight-kickstand-squat,Bodyweight kickstand squat,quads,bodyweight,squat,p,false,81,pending,,46346,1774,887,,0-592;594-1181;1183-1774,,,,,,
-bodyweight-single-leg-squat,Bodyweight single-leg squat,quads,bodyweight,squat,p,false,81,pending,,47242,1774,887,,0-592;594-1181;1184-1774,,,,,,
+bodyweight-heels-up-squat,Bodyweight heels-up squat,quads,bodyweight,squat,p,false,81,approved,sheet12,45054,1774,887,,0-589;591-1184;1186-1774,,,60896,,,passes
+bodyweight-kickstand-squat,Bodyweight kickstand squat,quads,bodyweight,squat,p,false,81,approved,sheet12,46346,1774,887,,0-592;594-1181;1183-1774,,,68692,,,passes
+bodyweight-single-leg-squat,Bodyweight single-leg squat,quads,bodyweight,squat,p,false,81,approved,sheet12,47242,1774,887,,0-592;594-1181;1184-1774,,,78460,,,passes
 bodyweight-skater-squat,Bodyweight skater squat,quads,bodyweight,squat,p,false,81,pending,,49490,1774,887,,0-592;594-1181;1183-1774,,,,,,
 pop-squat,Pop squat,quads,bodyweight,squat,p,false,81,pending,,50538,1774,887,,0-589;592-1184;1186-1774,,,,,,
-cable-belt-squat,Cable belt squat,quads,cable,squat,p,false,81,pending,,63406,1774,887,,0-585;587-1171;1174-1774,,,,,,
-cable-goblet-squat,Cable goblet squat,quads,cable,squat,p,false,81,pending,,61526,1774,887,,0-590;593-1181;1183-1774,,,,,,
-dumbbell-box-squat,Dumbbell box squat,quads,dumbbell,squat,p,false,82,pending,,55600,1774,887,,0-589;592-1184;1186-1774,,,,,,
-dumbbell-cossack-squat,Dumbbell cossack squat,quads,dumbbell,squat,p,false,82,pending,,47256,1774,887,,0-591;593-1176;1179-1774,,,,,,
-dumbbell-front-rack-cossack-squat,Dumbbell front rack cossack squat,quads,dumbbell,squat,p,false,82,pending,,48058,1774,887,,0-577;579-1166;1169-1774,,,,,,
-dumbbell-front-squat,Dumbbell front rack squat,quads,dumbbell,squat,p,false,82,pending,,49902,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-goblet-cossack-squat,Dumbbell goblet cossack squat,quads,dumbbell,squat,p,false,82,pending,,52940,1774,887,,0-588;590-1181;1183-1774,,,,,,
-dumbbell-heels-up-narrow-goblet-squat,Dumbbell heels-up narrow goblet squat,quads,dumbbell,squat,p,false,82,pending,,44578,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-kickstand-squat,Dumbbell kickstand squat,quads,dumbbell,squat,p,false,82,pending,,49468,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-offset-squat,Dumbbell offset squat,quads,dumbbell,squat,p,false,82,pending,,49972,1774,887,,0-592;594-1184;1186-1774,,,,,,
-dumbbell-overhead-squat,Dumbbell overhead squat,quads,dumbbell,squat,p,false,82,pending,,52928,1774,887,,0-588;590-1180;1183-1774,,,,,,
-dumbbell-sumo-squat,Dumbbell sumo squat,quads,dumbbell,squat,p,false,82,pending,,56278,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-goblet-squat,Dumbbell goblet squat,quads,dumbbell,squat,p,false,82,pending,,48062,1774,887,1,0-587;590-1181;1184-1774,,,,,,
-heel-elevated-dumbbell-squat,Dumbbell heels-up goblet squat,quads,dumbbell,squat,p,false,82,pending,,50202,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-box-squat,Kettlebell box squat,quads,kettlebell,squat,p,false,83,pending,,53344,1774,887,,0-589;593-1181;1183-1774,,,,,,
-kettlebell-cossack-squat,Kettlebell cossack squat,adductors,kettlebell,squat,p,false,83,pending,,48226,1774,887,,0-589;592-1181;1183-1774,,,,,,
-kettlebell-front-rack-cossack-squat,Kettlebell front rack cossack squat,adductors,kettlebell,squat,p,false,83,pending,,48978,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-front-rack-squat,Kettlebell front rack squat,quads,kettlebell,squat,p,false,83,pending,,50980,1774,887,1,0-592;594-1184;1186-1774,,,,,,
-kettlebell-goblet-cossack-squat,Kettlebell goblet cossack squat,adductors,kettlebell,squat,p,false,83,pending,,45350,1774,887,,0-588;590-1183;1185-1774,,,,,,
-kettlebell-goblet-squat,Kettlebell goblet squat,quads,kettlebell,squat,p,false,83,pending,,49148,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-belt-squat,Machine belt squat,quads,machine,squat,p,false,83,pending,,84172,1774,887,1,0-592;594-1181;1184-1774,,,,,,
-hack-squat,Machine hack squat,quads,machine,squat,p,false,83,pending,,84318,1774,887,1,0-589;592-1184;1186-1774,,,,,,
-box-squat,Box squat,quads,other,squat,p,false,83,pending,,76556,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+cable-belt-squat,Cable belt squat,quads,cable,squat,p,false,81,approved,sheet12,63406,1774,887,,0-585;587-1171;1174-1774,,,99250,,,passes
+cable-goblet-squat,Cable goblet squat,quads,cable,squat,p,false,81,approved,sheet12,61526,1774,887,,0-590;593-1181;1183-1774,,,94178,,,passes
+dumbbell-box-squat,Dumbbell box squat,quads,dumbbell,squat,p,false,82,approved,sheet12,55600,1774,887,,0-589;592-1184;1186-1774,,,90262,,,passes
+dumbbell-cossack-squat,Dumbbell cossack squat,quads,dumbbell,squat,p,false,82,approved,sheet12,47256,1774,887,,0-591;593-1176;1179-1774,,,84430,,,passes
+dumbbell-front-rack-cossack-squat,Dumbbell front rack cossack squat,quads,dumbbell,squat,p,false,82,approved,sheet12,48058,1774,887,,0-577;579-1166;1169-1774,,,85664,,,passes
+dumbbell-front-squat,Dumbbell front rack squat,quads,dumbbell,squat,p,false,82,approved,sheet12,49902,1774,887,1,0-592;594-1181;1183-1774,,,86988,,,passes
+dumbbell-goblet-cossack-squat,Dumbbell goblet cossack squat,quads,dumbbell,squat,p,false,82,approved,sheet12,52940,1774,887,,0-588;590-1181;1183-1774,,,87060,,,passes
+dumbbell-heels-up-narrow-goblet-squat,Dumbbell heels-up narrow goblet squat,quads,dumbbell,squat,p,false,82,approved,sheet12,44578,1774,887,1,0-592;594-1181;1183-1774,,,70418,,,passes
+dumbbell-kickstand-squat,Dumbbell kickstand squat,quads,dumbbell,squat,p,false,82,approved,sheet12,49468,1774,887,,0-592;594-1181;1183-1774,,,76416,,,passes
+dumbbell-offset-squat,Dumbbell offset squat,quads,dumbbell,squat,p,false,82,approved,sheet12,49972,1774,887,,0-592;594-1184;1186-1774,,,85844,,,passes
+dumbbell-overhead-squat,Dumbbell overhead squat,quads,dumbbell,squat,p,false,82,approved,sheet12,52928,1774,887,,0-588;590-1180;1183-1774,,,80426,,,passes
+dumbbell-sumo-squat,Dumbbell sumo squat,quads,dumbbell,squat,p,false,82,approved,sheet12,56278,1774,887,1,0-592;594-1181;1183-1774,,,89844,,,passes
+goblet-squat,Dumbbell goblet squat,quads,dumbbell,squat,p,false,82,approved,sheet12,48062,1774,887,1,0-587;590-1181;1184-1774,,,78928,,,passes
+heel-elevated-dumbbell-squat,Dumbbell heels-up goblet squat,quads,dumbbell,squat,p,false,82,approved,sheet12,50202,1774,887,1,0-592;594-1181;1183-1774,,,83800,,,passes
+kettlebell-box-squat,Kettlebell box squat,quads,kettlebell,squat,p,false,83,approved,sheet12,53344,1774,887,,0-589;593-1181;1183-1774,,,84834,,,passes
+kettlebell-cossack-squat,Kettlebell cossack squat,adductors,kettlebell,squat,p,false,83,approved,sheet12,48226,1774,887,,0-589;592-1181;1183-1774,,,80334,,,passes
+kettlebell-front-rack-cossack-squat,Kettlebell front rack cossack squat,adductors,kettlebell,squat,p,false,83,approved,sheet12,48978,1774,887,,0-592;594-1184;1186-1774,,,89950,,,passes
+kettlebell-front-rack-squat,Kettlebell front rack squat,quads,kettlebell,squat,p,false,83,approved,sheet12,50980,1774,887,1,0-592;594-1184;1186-1774,,,78102,,,passes
+kettlebell-goblet-cossack-squat,Kettlebell goblet cossack squat,adductors,kettlebell,squat,p,false,83,approved,sheet12,45350,1774,887,,0-588;590-1183;1185-1774,,,84272,,,passes
+kettlebell-goblet-squat,Kettlebell goblet squat,quads,kettlebell,squat,p,false,83,approved,sheet12,49148,1774,887,1,0-592;594-1181;1183-1774,,,80748,,,passes
+belt-squat,Machine belt squat,quads,machine,squat,p,false,83,held,,84172,1774,887,1,0-592;594-1181;1184-1774,,,,,,weight stack passes through the platform; frame lines
+hack-squat,Machine hack squat,quads,machine,squat,p,false,83,approved,sheet12,84318,1774,887,1,0-589;592-1184;1186-1774,,,149430,,,passes
+box-squat,Box squat,quads,other,squat,p,false,83,approved,sheet12,76556,1774,887,1,0-592;594-1181;1183-1774,,,122638,,,passes
 landmine-cossack-squat,Landmine cossack squat,adductors,other,squat,p,false,83,pending,,44026,1774,887,,0-588;590-1181;1183-1774,,,,,,
 cable-pull-around,Cable pull around,back,cable,other,p,false,84,approved,sheet12,74126,1774,887,,0-589;591-1179;1183-1774,,,113448,,,passes
 dumbbell-service-exercise,Dumbbell service exercise,shoulders,dumbbell,other,p,false,84,approved,sheet12,50588,1774,887,,0-588;591-1181;1184-1774,,,72234,,,passes
@@ -1043,7 +1043,7 @@ kettlebell-single-arm-thruster,Kettlebell single-arm thruster,quads,kettlebell,c
 kettlebell-snatch-double,Kettlebell snatch double,shoulders,kettlebell,combined/complex,p,false,109,approved,sheet12,53796,1774,887,,0-592;594-1181;1183-1774,,,82980,,,passes
 kettlebell-squat-clean-and-jerk,Kettlebell squat clean and jerk,quads,kettlebell,combined/complex,p,false,109,approved,sheet12,51908,1774,887,,0-589;591-1182;1184-1774,,,79070,,,passes
 kettlebell-thruster,Kettlebell thruster,quads,kettlebell,combined/complex,p,false,110,approved,sheet12,54112,1774,887,,0-592;594-1181;1183-1774,,,74402,,,passes
-landmine-lunge-rotate-to-press,Landmine lunge rotate to press,shoulders,other,combined/complex,p,false,110,pending,,56670,1774,887,1,0-592;594-1181;1183-1774,,,,,,
+landmine-lunge-rotate-to-press,Landmine lunge rotate to press,shoulders,other,combined/complex,p,false,110,held,,56670,1774,887,1,0-592;594-1181;1183-1774,,,,,,bar bends during the movement
 landmine-rotational-lift-to-press,Landmine rotational lift to press,shoulders,other,combined/complex,p,false,110,held,,53882,1774,887,,0-588;590-1178;1180-1774,,,,,,"the bar is drawn bent, as in the source picture"
 landmine-single-arm-push-press,Landmine single-arm push press,shoulders,other,combined/complex,p,false,110,held,,57284,1774,887,,0-586;589-1184;1187-1774,,,,,,"the bar is drawn bent, as in the source picture"
 landmine-snatch,Landmine snatch,shoulders,other,combined/complex,p,false,110,held,,55768,1774,887,,0-589;591-1184;1186-1774,,,,,,"the bar is drawn bent, as in the source picture"
@@ -1057,4 +1057,4 @@ dumbbell-alternating-single-arm-thruster,Dumbbell alternating single-arm thruste
 dumbbell-plank-pull-through,Dumbbell plank pull-through,core,dumbbell,combined/complex,a,false,111,pending,,54728,1774,887,,0-592;594-1183;1185-1774,,,,,,
 dumbbell-renegade-row,Dumbbell renegade row,back,dumbbell,combined/complex,a,false,111,approved,sheet12,49704,1774,887,,0-589;592-1180;1183-1774,,,92106,,,passes
 kettlebell-alternating-single-arm-thruster,Kettlebell alternating single-arm thruster,quads,kettlebell,combined/complex,a,false,111,approved,sheet12,49708,1774,887,,0-588;590-1183;1185-1774,,,70752,,,passes
-landmine-alternating-lunge-and-twist,Landmine alternating lunge and twist,quads,other,combined/complex,a,false,111,pending,,57496,1774,887,,0-590;593-1180;1183-1774,,,,,,
+landmine-alternating-lunge-and-twist,Landmine alternating lunge and twist,quads,other,combined/complex,a,false,111,held,,57496,1774,887,,0-590;593-1180;1183-1774,,,,,,bar bends during the movement

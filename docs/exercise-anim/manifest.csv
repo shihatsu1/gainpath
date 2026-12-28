@@ -685,69 +685,69 @@ lateral-lunge-jump,Lateral lunge jump,quads,bodyweight,jump/conditioning,p,false
 plank-jack,Plank jack,core,bodyweight,jump/conditioning,p,false,72,pending,,57524,1774,887,,0-592;594-1181;1183-1774,,,,,,
 seated-box-jump,Seated box jump,quads,bodyweight,jump/conditioning,p,false,72,pending,,46864,1774,887,,0-592;594-1184;1186-1774,,,,,,
 single-leg-box-jump,Single-leg box jump,quads,bodyweight,jump/conditioning,p,false,72,pending,,53790,1774,887,,0-592;594-1184;1186-1774,,,,,,
-barbell-bulgarian-split-squat,Barbell Bulgarian split squat,quads,barbell,lunge/step-up,p,false,73,pending,,69546,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-curtsy-deficit-lunge,Barbell curtsy deficit lunge,glutes,barbell,lunge/step-up,p,false,73,pending,,57632,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-curtsy-lunge,Barbell curtsy lunge,glutes,barbell,lunge/step-up,p,false,73,pending,,56310,1774,887,,0-592;594-1184;1186-1774,,,,,,
-barbell-deficit-lunge,Barbell deficit lunge,quads,barbell,lunge/step-up,p,false,73,pending,,58612,1774,887,,0-592;594-1181;1183-1774,,,,,,
-barbell-front-rack-deficit-lunge,Barbell front rack deficit lunge,quads,barbell,lunge/step-up,p,false,73,pending,,50052,1774,887,,0-592;594-1181;1183-1774,,,,,,
+barbell-bulgarian-split-squat,Barbell Bulgarian split squat,quads,barbell,lunge/step-up,p,false,73,approved,sheet12,69546,1774,887,,0-592;594-1181;1183-1774,,,96686,,,passes
+barbell-curtsy-deficit-lunge,Barbell curtsy deficit lunge,glutes,barbell,lunge/step-up,p,false,73,approved,sheet12,57632,1774,887,,0-592;594-1181;1183-1774,,,83058,,,passes
+barbell-curtsy-lunge,Barbell curtsy lunge,glutes,barbell,lunge/step-up,p,false,73,approved,sheet12,56310,1774,887,,0-592;594-1184;1186-1774,,,69520,,,passes
+barbell-deficit-lunge,Barbell deficit lunge,quads,barbell,lunge/step-up,p,false,73,approved,sheet12,58612,1774,887,,0-592;594-1181;1183-1774,,,82676,,,passes
+barbell-front-rack-deficit-lunge,Barbell front rack deficit lunge,quads,barbell,lunge/step-up,p,false,73,approved,sheet12,50052,1774,887,,0-592;594-1181;1183-1774,,,64702,,,passes
 barbell-front-rack-step-up,Barbell front rack step-up,quads,barbell,lunge/step-up,p,false,73,pending,,53926,1774,887,,0-592;594-1183;1185-1774,,,,,,
-barbell-front-rack-step-up-knee-drive,Barbell front rack step-up knee drive,quads,barbell,lunge/step-up,p,false,73,pending,,55324,1774,887,,0-592;594-1183;1185-1774,,,,,,
-barbell-reverse-lunge,Barbell reverse lunge,quads,barbell,lunge/step-up,p,false,73,pending,,56848,1774,887,,0-589;593-1181;1183-1774,,,,,,
+barbell-front-rack-step-up-knee-drive,Barbell front rack step-up knee drive,quads,barbell,lunge/step-up,p,false,73,held,,55324,1774,887,,0-592;594-1183;1185-1774,,,,,,wrong foot leaves the box at the top
+barbell-reverse-lunge,Barbell reverse lunge,quads,barbell,lunge/step-up,p,false,73,approved,sheet12,56848,1774,887,,0-589;593-1181;1183-1774,,,68234,,,passes
 barbell-side-step-up,Barbell side step-up,quads,barbell,lunge/step-up,p,false,73,pending,,55280,1774,887,,0-592;594-1184;1186-1774,,,,,,
-barbell-split-squat,Barbell split squat,quads,barbell,lunge/step-up,p,false,73,pending,,54622,1774,887,,0-588;590-1184;1186-1774,,,,,,
+barbell-split-squat,Barbell split squat,quads,barbell,lunge/step-up,p,false,73,approved,sheet12,54622,1774,887,,0-588;590-1184;1186-1774,,,74590,,,passes
 barbell-step-up,Barbell step-up,quads,barbell,lunge/step-up,p,false,73,pending,,78292,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-barbell-step-up-knee-drive,Barbell step-up knee drive,quads,barbell,lunge/step-up,p,false,73,pending,,55724,1774,887,,0-589;591-1180;1182-1774,,,,,,
-barbell-zercher-deficit-lunge,Barbell Zercher deficit lunge,quads,barbell,lunge/step-up,p,false,74,pending,,63774,1774,887,,0-591;593-1181;1183-1774,,,,,,
-bodyweight-deficit-reverse-lunge,Bodyweight deficit reverse lunge,quads,bodyweight,lunge/step-up,p,false,74,pending,,51148,1774,887,,0-592;594-1184;1186-1774,,,,,,
-bodyweight-forward-lunge,Bodyweight forward lunge,quads,bodyweight,lunge/step-up,p,false,74,pending,,43816,1774,887,,0-590;593-1181;1183-1774,,,,,,
-bodyweight-reverse-lunge,Bodyweight reverse lunge,quads,bodyweight,lunge/step-up,p,false,74,pending,,48400,1774,887,,0-592;594-1184;1186-1774,,,,,,
-bodyweight-reverse-step-up,Bodyweight reverse step-up,quads,bodyweight,lunge/step-up,p,false,74,pending,,45490,1774,887,,0-589;593-1181;1183-1774,,,,,,
-bodyweight-split-squat,Bodyweight split squat,quads,bodyweight,lunge/step-up,p,false,74,pending,,47250,1774,887,,0-589;593-1181;1183-1774,,,,,,
-bodyweight-step-down,Bodyweight step-down,quads,bodyweight,lunge/step-up,p,false,74,pending,,48810,1774,887,,0-589;591-1183;1185-1774,,,,,,
-cable-belt-split-squat,Cable belt split squat,quads,cable,lunge/step-up,p,false,74,pending,,58086,1774,887,,0-589;591-1181;1183-1774,,,,,,
-cable-split-squat,Cable split squat,quads,cable,lunge/step-up,p,false,74,pending,,63512,1774,887,,0-591;593-1184;1186-1774,,,,,,
+barbell-step-up-knee-drive,Barbell step-up knee drive,quads,barbell,lunge/step-up,p,false,73,held,,55724,1774,887,,0-589;591-1180;1182-1774,,,,,,wrong foot leaves the box at the top
+barbell-zercher-deficit-lunge,Barbell Zercher deficit lunge,quads,barbell,lunge/step-up,p,false,74,approved,sheet12,63774,1774,887,,0-591;593-1181;1183-1774,,,88482,,,passes
+bodyweight-deficit-reverse-lunge,Bodyweight deficit reverse lunge,quads,bodyweight,lunge/step-up,p,false,74,approved,sheet12,51148,1774,887,,0-592;594-1184;1186-1774,,,73462,,,passes
+bodyweight-forward-lunge,Bodyweight forward lunge,quads,bodyweight,lunge/step-up,p,false,74,approved,sheet12,43816,1774,887,,0-590;593-1181;1183-1774,,,59716,,,passes
+bodyweight-reverse-lunge,Bodyweight reverse lunge,quads,bodyweight,lunge/step-up,p,false,74,approved,sheet12,48400,1774,887,,0-592;594-1184;1186-1774,,,70624,,,passes
+bodyweight-reverse-step-up,Bodyweight reverse step-up,quads,bodyweight,lunge/step-up,p,false,74,approved,sheet12,45490,1774,887,,0-589;593-1181;1183-1774,,,64270,,,passes
+bodyweight-split-squat,Bodyweight split squat,quads,bodyweight,lunge/step-up,p,false,74,approved,sheet12,47250,1774,887,,0-589;593-1181;1183-1774,,,68858,,,passes
+bodyweight-step-down,Bodyweight step-down,quads,bodyweight,lunge/step-up,p,false,74,approved,sheet12,48810,1774,887,,0-589;591-1183;1185-1774,,,67548,,,passes
+cable-belt-split-squat,Cable belt split squat,quads,cable,lunge/step-up,p,false,74,approved,sheet12,58086,1774,887,,0-589;591-1181;1183-1774,,,88596,,,passes
+cable-split-squat,Cable split squat,quads,cable,lunge/step-up,p,false,74,approved,sheet12,63512,1774,887,,0-591;593-1184;1186-1774,,,82484,,,passes
 curtsy-lunge,Curtsy lunge,glutes,dumbbell,lunge/step-up,p,false,75,pending,,55656,1774,887,1,0-589;593-1181;1183-1774,,,,,,
-dumbbell-assisted-bulgarian-split-squat,Dumbbell assisted Bulgarian split squat,quads,dumbbell,lunge/step-up,p,false,75,pending,,61348,1774,887,,0-589;591-1181;1183-1774,,,,,,
-dumbbell-curtsy-deficit-lunge,Dumbbell curtsy deficit lunge,glutes,dumbbell,lunge/step-up,p,false,75,pending,,57232,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-deficit-reverse-lunge,Dumbbell deficit reverse lunge,quads,dumbbell,lunge/step-up,p,false,75,pending,,51074,1774,887,,0-589;592-1180;1183-1774,,,,,,
-dumbbell-front-rack-curtsy-deficit-lunge,Dumbbell front rack curtsy deficit lunge,glutes,dumbbell,lunge/step-up,p,false,75,pending,,53746,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-front-rack-deficit-reverse-lunge,Dumbbell front rack deficit reverse lunge,quads,dumbbell,lunge/step-up,p,false,75,pending,,54510,1774,887,,0-592;594-1181;1184-1774,,,,,,
+dumbbell-assisted-bulgarian-split-squat,Dumbbell assisted Bulgarian split squat,quads,dumbbell,lunge/step-up,p,false,75,approved,sheet12,61348,1774,887,,0-589;591-1181;1183-1774,,,83688,,,passes
+dumbbell-curtsy-deficit-lunge,Dumbbell curtsy deficit lunge,glutes,dumbbell,lunge/step-up,p,false,75,approved,sheet12,57232,1774,887,,0-592;594-1183;1185-1774,,,72498,,,passes
+dumbbell-deficit-reverse-lunge,Dumbbell deficit reverse lunge,quads,dumbbell,lunge/step-up,p,false,75,approved,sheet12,51074,1774,887,,0-589;592-1180;1183-1774,,,72644,,,passes
+dumbbell-front-rack-curtsy-deficit-lunge,Dumbbell front rack curtsy deficit lunge,glutes,dumbbell,lunge/step-up,p,false,75,approved,sheet12,53746,1774,887,,0-592;594-1181;1183-1774,,,68742,,,passes
+dumbbell-front-rack-deficit-reverse-lunge,Dumbbell front rack deficit reverse lunge,quads,dumbbell,lunge/step-up,p,false,75,approved,sheet12,54510,1774,887,,0-592;594-1181;1184-1774,,,77754,,,passes
 dumbbell-front-rack-step-up,Dumbbell front rack step-up,quads,dumbbell,lunge/step-up,p,false,75,pending,,49866,1774,887,,0-589;592-1181;1183-1774,,,,,,
-dumbbell-front-rack-step-up-knee-drive,Dumbbell front rack step-up knee drive,quads,dumbbell,lunge/step-up,p,false,75,pending,,49222,1774,887,,0-590;593-1181;1183-1774,,,,,,
-dumbbell-goblet-bulgarian-split-squat,Dumbbell goblet Bulgarian split squat,quads,dumbbell,lunge/step-up,p,false,75,pending,,54130,1774,887,,0-580;582-1190;1192-1774,,,,,,
+dumbbell-front-rack-step-up-knee-drive,Dumbbell front rack step-up knee drive,quads,dumbbell,lunge/step-up,p,false,75,held,,49222,1774,887,,0-590;593-1181;1183-1774,,,,,,wrong foot leaves the box at the top
+dumbbell-goblet-bulgarian-split-squat,Dumbbell goblet Bulgarian split squat,quads,dumbbell,lunge/step-up,p,false,75,approved,sheet12,54130,1774,887,,0-580;582-1190;1192-1774,,,86638,,,passes
 dumbbell-goblet-curtsy-deficit-lunge,Dumbbell goblet curtsy deficit lunge,glutes,dumbbell,lunge/step-up,p,false,76,pending,,50664,1774,887,,0-589;591-1184;1186-1774,,,,,,
 dumbbell-goblet-curtsy-lunge,Dumbbell goblet curtsy lunge,glutes,dumbbell,lunge/step-up,p,false,76,pending,,50658,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-goblet-deficit-reverse-lunge,Dumbbell goblet deficit reverse lunge,quads,dumbbell,lunge/step-up,p,false,76,pending,,51972,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-goblet-forward-lunge,Dumbbell goblet forward lunge,quads,dumbbell,lunge/step-up,p,false,76,pending,,50010,1774,887,,0-592;594-1182;1185-1774,,,,,,
-dumbbell-goblet-lateral-lunge,Dumbbell goblet lateral lunge,quads,dumbbell,lunge/step-up,p,false,76,pending,,43918,1774,887,,0-579;581-1192;1194-1774,,,,,,
-dumbbell-goblet-reverse-lunge,Dumbbell goblet reverse lunge,quads,dumbbell,lunge/step-up,p,false,76,pending,,51178,1774,887,,0-592;594-1184;1186-1774,,,,,,
+dumbbell-goblet-deficit-reverse-lunge,Dumbbell goblet deficit reverse lunge,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,51972,1774,887,,0-592;594-1181;1183-1774,,,74580,,,passes
+dumbbell-goblet-forward-lunge,Dumbbell goblet forward lunge,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,50010,1774,887,,0-592;594-1182;1185-1774,,,67520,,,passes
+dumbbell-goblet-lateral-lunge,Dumbbell goblet lateral lunge,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,43918,1774,887,,0-579;581-1192;1194-1774,,,69088,,,passes
+dumbbell-goblet-reverse-lunge,Dumbbell goblet reverse lunge,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,51178,1774,887,,0-592;594-1184;1186-1774,,,71124,,,passes
 dumbbell-goblet-side-step-up,Dumbbell goblet side step-up,quads,dumbbell,lunge/step-up,p,false,76,pending,,51928,1774,887,,0-589;593-1181;1183-1774,,,,,,
-dumbbell-goblet-split-squat,Dumbbell goblet split squat,quads,dumbbell,lunge/step-up,p,false,76,pending,,48608,1774,887,,0-592;594-1181;1184-1774,,,,,,
-dumbbell-goblet-step-up,Dumbbell goblet step-up,quads,dumbbell,lunge/step-up,p,false,76,pending,,45458,1774,887,,0-591;593-1180;1182-1774,,,,,,
-dumbbell-lateral-lunge-reach,Dumbbell lateral lunge reach,quads,dumbbell,lunge/step-up,p,false,76,pending,,52438,1774,887,,0-589;591-1181;1184-1774,,,,,,
-dumbbell-reverse-lunge,Dumbbell reverse lunge,quads,dumbbell,lunge/step-up,p,false,77,pending,,50788,1774,887,1,0-589;591-1181;1183-1774,,,,,,
+dumbbell-goblet-split-squat,Dumbbell goblet split squat,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,48608,1774,887,,0-592;594-1181;1184-1774,,,67720,,,passes
+dumbbell-goblet-step-up,Dumbbell goblet step-up,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,45458,1774,887,,0-591;593-1180;1182-1774,,,69608,,,passes
+dumbbell-lateral-lunge-reach,Dumbbell lateral lunge reach,quads,dumbbell,lunge/step-up,p,false,76,approved,sheet12,52438,1774,887,,0-589;591-1181;1184-1774,,,62850,,,passes
+dumbbell-reverse-lunge,Dumbbell reverse lunge,quads,dumbbell,lunge/step-up,p,false,77,approved,sheet12,50788,1774,887,1,0-589;591-1181;1183-1774,,,73396,,,passes
 dumbbell-side-step-up,Dumbbell side step-up,quads,dumbbell,lunge/step-up,p,false,77,pending,,51190,1774,887,,0-589;593-1183;1185-1774,,,,,,
 dumbbell-single-arm-front-rack-step-up,Dumbbell single-arm front rack step-up,quads,dumbbell,lunge/step-up,p,false,77,pending,,44378,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-arm-front-rack-step-up-knee-drive,Dumbbell single-arm front rack step-up knee drive,quads,dumbbell,lunge/step-up,p,false,77,pending,,54230,1774,887,,0-592;594-1184;1186-1774,,,,,,
+dumbbell-single-arm-front-rack-step-up-knee-drive,Dumbbell single-arm front rack step-up knee drive,quads,dumbbell,lunge/step-up,p,false,77,held,,54230,1774,887,,0-592;594-1184;1186-1774,,,,,,wrong foot leaves the box at the top
 dumbbell-single-arm-step-up,Dumbbell single-arm step-up,quads,dumbbell,lunge/step-up,p,false,77,pending,,43494,1774,887,,0-592;594-1181;1183-1774,,,,,,
-dumbbell-single-arm-step-up-knee-drive,Dumbbell single-arm step-up knee drive,quads,dumbbell,lunge/step-up,p,false,77,pending,,45120,1774,887,,0-592;594-1183;1185-1774,,,,,,
-dumbbell-split-squat,Dumbbell split squat,quads,dumbbell,lunge/step-up,p,false,77,pending,,48806,1774,887,,0-592;594-1181;1183-1774,,,,,,
+dumbbell-single-arm-step-up-knee-drive,Dumbbell single-arm step-up knee drive,quads,dumbbell,lunge/step-up,p,false,77,held,,45120,1774,887,,0-592;594-1183;1185-1774,,,,,,wrong foot leaves the box at the top
+dumbbell-split-squat,Dumbbell split squat,quads,dumbbell,lunge/step-up,p,false,77,approved,sheet12,48806,1774,887,,0-592;594-1181;1183-1774,,,68540,,,passes
 dumbbell-step-up,Dumbbell step-up,quads,dumbbell,lunge/step-up,p,false,77,pending,,39812,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-dumbbell-step-up-knee-drive,Dumbbell step-up knee drive,quads,dumbbell,lunge/step-up,p,false,77,pending,,47470,1774,887,,0-589;591-1180;1183-1774,,,,,,
+dumbbell-step-up-knee-drive,Dumbbell step-up knee drive,quads,dumbbell,lunge/step-up,p,false,77,held,,47470,1774,887,,0-589;591-1180;1183-1774,,,,,,wrong foot leaves the box at the top
 walking-lunge,Walking lunge,quads,dumbbell,lunge/step-up,p,false,77,pending,,39496,1774,887,1,0-592;594-1181;1183-1774,,,,,,
-kettlebell-assisted-bulgarian-split-squat,Kettlebell assisted Bulgarian split squat,quads,kettlebell,lunge/step-up,p,false,78,pending,,58098,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-deficit-reverse-lunge,Kettlebell deficit reverse lunge,glutes,kettlebell,lunge/step-up,p,false,78,pending,,52982,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-forward-lunge-double,Kettlebell forward lunge double,quads,kettlebell,lunge/step-up,p,false,78,pending,,47582,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-front-rack-curtsy-lunge-double,Kettlebell front rack curtsy lunge double,glutes,kettlebell,lunge/step-up,p,false,78,pending,,49158,1774,887,,0-589;591-1183;1185-1774,,,,,,
-kettlebell-front-rack-deficit-reverse-lunge,Kettlebell front rack deficit reverse lunge,glutes,kettlebell,lunge/step-up,p,false,78,pending,,55628,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-front-rack-forward-lunge-double,Kettlebell front rack forward lunge double,quads,kettlebell,lunge/step-up,p,false,78,pending,,49000,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-front-rack-lateral-lunge-double,Kettlebell front rack lateral lunge double,adductors,kettlebell,lunge/step-up,p,false,78,pending,,48060,1774,887,,0-592;594-1180;1182-1774,,,,,,
-kettlebell-front-rack-reverse-lunge-double,Kettlebell front rack reverse lunge double,quads,kettlebell,lunge/step-up,p,false,78,pending,,50858,1774,887,,0-589;591-1181;1183-1774,,,,,,
-kettlebell-front-rack-single-arm-lateral-lunge,Kettlebell front rack single-arm lateral lunge,adductors,kettlebell,lunge/step-up,p,false,78,pending,,47972,1774,887,,0-592;594-1181;1183-1774,,,,,,
-kettlebell-front-rack-step-up,Kettlebell front rack step-up,quads,kettlebell,lunge/step-up,p,false,78,pending,,49486,1774,887,,0-588;590-1181;1183-1774,,,,,,
-kettlebell-front-rack-step-up-knee-drive,Kettlebell front rack step-up knee drive,quads,kettlebell,lunge/step-up,p,false,78,pending,,48152,1774,887,,0-592;594-1181;1184-1774,,,,,,
-kettlebell-lateral-lunge,Kettlebell lateral lunge,adductors,kettlebell,lunge/step-up,p,false,78,pending,,52576,1774,887,,0-592;594-1184;1186-1774,,,,,,
-kettlebell-single-arm-curtsy-lunge,Kettlebell single-arm curtsy lunge,glutes,kettlebell,lunge/step-up,p,false,79,pending,,55302,1774,887,,0-591;593-1181;1183-1774,,,,,,
+kettlebell-assisted-bulgarian-split-squat,Kettlebell assisted Bulgarian split squat,quads,kettlebell,lunge/step-up,p,false,78,approved,sheet12,58098,1774,887,,0-592;594-1181;1183-1774,,,86706,,,passes
+kettlebell-deficit-reverse-lunge,Kettlebell deficit reverse lunge,glutes,kettlebell,lunge/step-up,p,false,78,approved,sheet12,52982,1774,887,,0-592;594-1181;1183-1774,,,78426,,,passes
+kettlebell-forward-lunge-double,Kettlebell forward lunge double,quads,kettlebell,lunge/step-up,p,false,78,approved,sheet12,47582,1774,887,,0-592;594-1181;1183-1774,,,60712,,,passes
+kettlebell-front-rack-curtsy-lunge-double,Kettlebell front rack curtsy lunge double,glutes,kettlebell,lunge/step-up,p,false,78,approved,sheet12,49158,1774,887,,0-589;591-1183;1185-1774,,,60424,,,passes
+kettlebell-front-rack-deficit-reverse-lunge,Kettlebell front rack deficit reverse lunge,glutes,kettlebell,lunge/step-up,p,false,78,approved,sheet12,55628,1774,887,,0-592;594-1181;1183-1774,,,77744,,,passes
+kettlebell-front-rack-forward-lunge-double,Kettlebell front rack forward lunge double,quads,kettlebell,lunge/step-up,p,false,78,approved,sheet12,49000,1774,887,,0-592;594-1184;1186-1774,,,71738,,,passes
+kettlebell-front-rack-lateral-lunge-double,Kettlebell front rack lateral lunge double,adductors,kettlebell,lunge/step-up,p,false,78,approved,sheet12,48060,1774,887,,0-592;594-1180;1182-1774,,,66042,,,passes
+kettlebell-front-rack-reverse-lunge-double,Kettlebell front rack reverse lunge double,quads,kettlebell,lunge/step-up,p,false,78,approved,sheet12,50858,1774,887,,0-589;591-1181;1183-1774,,,65324,,,passes
+kettlebell-front-rack-single-arm-lateral-lunge,Kettlebell front rack single-arm lateral lunge,adductors,kettlebell,lunge/step-up,p,false,78,approved,sheet12,47972,1774,887,,0-592;594-1181;1183-1774,,,66892,,,passes
+kettlebell-front-rack-step-up,Kettlebell front rack step-up,quads,kettlebell,lunge/step-up,p,false,78,approved,sheet12,49486,1774,887,,0-588;590-1181;1183-1774,,,74944,,,passes
+kettlebell-front-rack-step-up-knee-drive,Kettlebell front rack step-up knee drive,quads,kettlebell,lunge/step-up,p,false,78,held,,48152,1774,887,,0-592;594-1181;1184-1774,,,,,,wrong foot leaves the box at the top
+kettlebell-lateral-lunge,Kettlebell lateral lunge,adductors,kettlebell,lunge/step-up,p,false,78,approved,sheet12,52576,1774,887,,0-592;594-1184;1186-1774,,,68174,,,passes
+kettlebell-single-arm-curtsy-lunge,Kettlebell single-arm curtsy lunge,glutes,kettlebell,lunge/step-up,p,false,79,approved,sheet12,55302,1774,887,,0-591;593-1181;1183-1774,,,78692,,,passes
 kettlebell-step-up,Kettlebell step-up,quads,kettlebell,lunge/step-up,p,false,79,pending,,48740,1774,887,,0-589;592-1184;1186-1774,,,,,,
 kettlebell-step-up-double,Kettlebell step-up double,quads,kettlebell,lunge/step-up,p,false,79,pending,,46016,1774,887,1,0-589;591-1181;1184-1774,,,,,,
 landmine-alternating-lunge-to-chest-press,Landmine alternating lunge to chest press,quads,other,lunge/step-up,p,false,79,pending,,48554,1774,887,,0-590;593-1181;1183-1774,,,,,,

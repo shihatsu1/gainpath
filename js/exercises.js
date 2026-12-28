@@ -253,7 +253,7 @@ const EX={
     {name:'Dumbbell goblet squat',mg:'quads',yt:'goblet+squat+dumbbell+form',wu:false,baseW:20,webp:true},
     {name:'Walking lunge',mg:'quads',note:'each hand',yt:'walking+lunge+dumbbell+form',wu:false,baseW:12.5,webp:true},
     {name:'Dumbbell step-up',mg:'quads',note:'each hand',yt:'dumbbell+step+up+form',wu:false,baseW:12.5,webp:true},
-    {name:'Barbell deadlift',mg:'hamstrings',yt:'barbell+deadlift+proper+form',wu:true,baseW:80,webp:true},
+    {name:'Barbell deadlift',mg:'back',yt:'barbell+deadlift+proper+form',wu:true,baseW:80,webp:true},
     {name:'Cable standing glute kickback',mg:'glutes',yt:'cable+glute+kickback+form',wu:false,baseW:15,webp:true},
     {name:'Landmine T-bar rows',mg:'back',yt:'t+bar+row+proper+form',wu:true,baseW:40,machine:true,webp:true},
     {name:'Machine assisted pull-up',mg:'back',note:'assist weight',yt:'assisted+pull+up+machine+form',wu:false,baseW:30,noPR:true,webp:true},

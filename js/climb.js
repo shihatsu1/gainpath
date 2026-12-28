@@ -247,7 +247,7 @@ function showPRHistory(name){
   gid('exinfo-name').textContent=name+' \u2014 PR history';
   gid('exinfo-pic').innerHTML='';
   gid('exinfo-list').innerHTML=events.length?events.slice().reverse().map(e=>'<li style="font-size:15px;color:var(--txt);line-height:1.6;margin-bottom:2px">'+esc(showDate(null,e.date))+' \u2014 '+(isBW?bwWeightLabel(e.w):isHold?fmt(e.r)+' held':e.w+CFG.unit+' \u00d7 '+e.r)+'</li>').join(''):'<li style="font-size:13px;color:var(--txt2)">'+t('cl_no_pr_hist')+'</li>';
-  gid('exinfo-overlay').style.display='block';gid('exinfo-sheet').style.display='block';gid('exinfo-sheet').scrollTop=0;document.body.style.overflow='hidden';
+  gid('exinfo-overlay').style.display='block';gid('exinfo-sheet').style.display='flex';gid('exinfo-scroll').scrollTop=0;document.body.style.overflow='hidden';
   modalOpen('exinfo-sheet',closeExInfo,{keep:['exinfo-overlay']});
 }
 function openDataSettings(){initExport();renderBackupStatus();ss('setdata');}

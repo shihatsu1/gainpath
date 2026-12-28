@@ -971,6 +971,7 @@ async function main() {
       check('split days: every day has 5-9 exercises, all in the library, and men and women get the same list', [m.every((l) => l.length >= 5 && l.length <= 9 && l.every((n) => EXPOOL[n])), JSON.stringify(m) === JSON.stringify(f)], [true, true]);
       check('split days: the lower-body days start with a barbell squat or leg press, push/legs with a barbell lift', [getDayExercises('legs')[0].name, getDayExercises('lower-a')[0].name, getDayExercises('lower-b')[0].name, getDayExercises('push')[0].name], ['Barbell squat', 'Barbell squat', 'Machine leg press', 'Barbell bench press']);
       CFG.split = 'bro';
+      check('groups: Barbell deadlift is under Back, Romanian deadlift under Hamstrings', [EXPOOL_BY_MG.back, EXPOOL_BY_MG.hamstrings].map((l) => ['Barbell deadlift', 'Barbell Romanian deadlift'].map((n) => l.some((e) => e.name === n))), [[true, false], [false, true]]);
       check('split days: the Bro legs day keeps its own list', getDayExercises('legs').map((e) => e.name).slice(0, 2), ['Barbell squat', 'Barbell Romanian deadlift']);
       [CFG.sex, CFG.split, CFG.customDays] = keepS;
     }

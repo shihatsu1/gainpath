@@ -128,6 +128,8 @@ document.addEventListener('keydown',e=>{
   const t0=e.target;
   if((e.key==='Enter'||e.key===' ')&&t0&&t0.getAttribute&&t0.getAttribute('role')==='button'&&t0.tagName!=='BUTTON'){e.preventDefault();t0.click();}
 });
+// The tab bar's height without the safe-area inset, for the space kept under each screen.
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const n=gid('bnav'),h=n.offsetHeight;if(h)document.documentElement.style.setProperty('--nav-h',Math.ceil(h-parseFloat(getComputedStyle(n).paddingBottom))+'px');}).observe(gid('bnav'));
 const NO_NAV_SCREENS=new Set(['ob','mw','plate','fsw','exfeel','feel','sum']);
 function ss(id,noPs){
   if(id==='setnotify'&&isNative())id='settings';

@@ -19,7 +19,7 @@ export default [
         alert: 'readonly', confirm: 'readonly', prompt: 'readonly',
         location: 'readonly', history: 'readonly',
         Chart: 'readonly', jspdf: 'readonly', emailjs: 'readonly',
-        performance: 'readonly', requestAnimationFrame: 'readonly',
+        performance: 'readonly', requestAnimationFrame: 'readonly', ResizeObserver: 'readonly', getComputedStyle: 'readonly',
         Notification: 'readonly', URLSearchParams: 'readonly', File: 'readonly',
         crypto: 'readonly', createImageBitmap: 'readonly', Image: 'readonly',
         MutationObserver: 'readonly', Intl: 'readonly'

@@ -98,8 +98,8 @@ html[data-theme="dark"]{
    GPU hint reduced but did not eliminate this). Disabling the bounce removes
    the trigger condition entirely. */
 html,body{overscroll-behavior-y:none}
-body{background:var(--page-bg);min-height:100vh;display:flex;justify-content:center;padding:0}
-.app{background:var(--paper);background-image:var(--topo-bg);background-repeat:repeat;width:100%;max-width:480px;min-height:100vh;padding:calc(var(--sat) + 20px) 16px calc(var(--sab) + 20px);position:relative}
+body{background:var(--page-bg);min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:0}
+.app{background:var(--paper);background-image:var(--topo-bg);background-repeat:repeat;width:100%;max-width:480px;min-height:100vh;min-height:100dvh;padding:calc(var(--sat) + 20px) 16px calc(var(--sab) + 20px);position:relative}
 .screen{display:none}.screen.active{display:block;animation:screen-in .16s ease-out}
 @keyframes screen-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pr-stamp{from{opacity:0;transform:rotate(-1.5deg) scale(1.35)}to{opacity:1;transform:rotate(-1.5deg) scale(1)}}
@@ -141,6 +141,13 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .ex-img-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;color:var(--txt3);text-align:center;padding:16px}
 .ex-imgbox{position:relative;margin-bottom:12px}
 .ex-imgbox .ex-img{margin-bottom:0}
+/* The sheet itself never scrolls: name and picture stay put, only the text moves. */
+#exinfo-sheet{flex-direction:column;overflow:hidden;max-height:88vh;max-height:88dvh}
+#exinfo-pic{flex-shrink:0}
+#exinfo-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + var(--sab))}
+#exinfo-pic .ex-loop{height:min(240px,32vh)}
+#exinfo-pic .ex-img-fallback{min-height:min(140px,32vh);padding:8px}
+#exinfo-pic .ex-img{max-height:min(240px,32vh);object-fit:contain}
 .cal-wrap{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow-sm)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-tit{font-size:15px;font-weight:600;color:var(--txt)}
@@ -231,7 +238,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .ps-play-btn:disabled{opacity:.45;cursor:not-allowed}
 .ps-close-btn{display:none}
 #ps-panel{display:none}
-#s-rest.playing{padding-top:calc(12px + var(--sat));padding-bottom:calc(36px + var(--sab))}
+#s-rest.playing{padding-top:calc(12px + var(--sat))}
 #s-rest.playing .rest-hdr,#s-rest.playing .ps-play-btn,#s-rest.playing #r-feel,#s-rest.playing .rest-tip-h,#s-rest.playing #r-fb,#s-rest.playing #r-nx-h,#s-rest.playing #r-nx{display:none!important}
 #s-rest.playing #ps-hdr{display:flex;align-items:center;gap:4px;margin-bottom:8px}
 #s-rest.playing #t-cir{width:auto;height:44px;min-width:52px;border-radius:8px;padding:2px;margin:0;box-shadow:none;flex-shrink:0}
@@ -274,12 +281,14 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .bn-item:active{opacity:.6}
 .bn-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .bn-item.on{color:var(--accent)}
-/* Must match .bottom-nav's own reserved height, safe-area inset included —
-   .bottom-nav's bottom padding already adds env(safe-area-inset-bottom), so a
-   bare 86px under-reserves by that inset on any notch/Dynamic-Island iPhone,
-   letting the nav's own safe-area padding cover the last ~34px of content
-   (e.g. the rest screen's "Next set" card) instead of sitting past it. */
-.app.has-nav .screen.active{padding-bottom:calc(72px + var(--sab))}
+/* Room for the tab bar plus 6px. --nav-h is the bar's height without the bottom
+   inset, measured in js/ui-core.js because the bar grows with iOS text size. .app
+   already pads its bottom by 20px + var(--sab), so only the rest belongs here:
+   adding the inset again, or leaving a margin after the last element, makes a page
+   that fits scroll. */
+.app.has-nav .screen.active,.app.has-nav #s-rest.playing{padding-bottom:calc(var(--nav-h,50px) - 14px)}
+.screen.active>:last-child,#s-home>div>:last-child,#dbtn-list>:last-child,#ch-start,#p-ch>div>.card:last-child{margin-bottom:0!important}
+#ex-st:empty,#fb-status:empty{margin-top:0!important}
 @keyframes penline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .streak-hero{background:var(--accent);color:var(--accent-ink);border:none;border-radius:20px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .streak-hero-l{display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -533,10 +542,10 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div id="dbtn-list"></div>
   </div>
   <div id="p-cal" style="display:none">
-    <h2 data-i18n="cal_title">Workout calendar</h2>
+    <h2 style="margin-bottom:8px" data-i18n="cal_title">Workout calendar</h2>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:8px" data-i18n="cal_hint">Tap a colored day to see and edit its sessions — browse any month with the arrows.</div>
     <div id="h-cal"></div>
-    <h2 style="margin-top:24px" data-i18n="session_history_title">Session history</h2>
+    <h2 style="margin-top:16px" data-i18n="session_history_title">Session history</h2>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:8px" data-i18n="hist_hint">Pick an exercise to see every session you have logged for it.</div>
     <select id="ch-hist-sel" aria-label="Exercise" data-i18n-aria="aria_exercise" onchange="pickExHistory(this.value)"></select>
     <div id="ch-hist"></div>
@@ -1573,13 +1582,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
 <!-- EXERCISE INSTRUCTIONS OVERLAY -->
 <div id="exinfo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeExInfo()"></div>
-<div id="exinfo-sheet" role="dialog" aria-modal="true" aria-labelledby="exinfo-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px 32px;max-height:78vh;overflow-y:auto;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
-  <div style="position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
+<div id="exinfo-sheet" role="dialog" aria-modal="true" aria-labelledby="exinfo-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
+  <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
     <div style="font-size:17px;font-weight:600;color:var(--txt)" id="exinfo-name"></div>
     <button class="bg" onclick="closeExInfo()" aria-label="Close instructions" data-i18n-aria="aria_close_instructions" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
   <div id="exinfo-pic"></div>
-  <ol id="exinfo-list" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px"></ol>
+  <div id="exinfo-scroll" tabindex="0" role="region" aria-labelledby="exinfo-name"><ol id="exinfo-list" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px"></ol></div>
 </div>
 
 <!-- WHAT'S NEW -->

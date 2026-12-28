@@ -23,7 +23,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8753;
+// A11Y_ENGINE=webkit|chromium and A11Y_ONLY=<test function name> run part of the suite;
+// give parallel runs their own A11Y_PORT.
+const PORT = Number(process.env.A11Y_PORT) || 8753;
 const MIME = { '.html': 'text/html', '.png': 'image/png', '.webp': 'image/webp', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
 const server = await new Promise((resolve) => {
   const s = createServer(async (req, res) => {
@@ -885,18 +887,163 @@ async function iosComplianceTests(engine, tag) {
   await browser.close();
 }
 
-for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
-  await sheetTests(engine, tag);
-  await chartFailTests(engine, tag);
-  for (const lang of ['en', 'ja', 'ko']) await setRowTests(engine, tag, lang);
-  await exImageTests(engine, tag);
-  await homeTests(engine, tag);
-  await tapTargetTests(engine, tag);
-  await miscTests(engine, tag);
-  await gameTests(engine, tag);
-  await iosComplianceTests(engine, tag);
-  for (const lang of ['ja', 'ko']) await langTests(engine, tag, lang);
+// A screen may only scroll when its content does not fit above the tab bar, and
+// its last element must be reachable clear of the bar. GAP is the breathing room
+// kept between the two.
+async function noScrollTests(engine, tag) {
+  const GAP = 6;
+  const wk = (n) => `CFG.startingWeights='manual';ST.day='push';ST.exi=0;ST.t0=Date.now();ST.sd=[{ex:{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell',webp:true},sets:Array.from({length:${n}},()=>({w:60,r:8,t:'x',done:false})),sugDone:true}];renderEx();`;
+  const rest = wk(3) + "ST.sd[0].sets[0].done=true;startRest(ST.sd[0].ex,0,ST.sd[0].sets[0],ST.sd[0].sets[1],null);";
+  const tab = (x) => `ss('home');stab('${x}')`;
+  const states = [
+    ['home', tab('wk')], ['days', tab('cal')], ['climb', tab('ch')], ['climb balance', tab('ch') + ";chSeg('balance')"], ['climb body', tab('ch') + ";chSeg('body')"], ['prs', tab('pr')],
+    ...['settings', 'setprofile', 'setprefs', 'setequip', 'setmachines', 'setrestplan', 'setwatch', 'setabout', 'setprivacy', 'setnotify', 'feedback', 'customex'].map((x) => [x, `ss('${x}')`]),
+    ['reports & backup', 'openDataSettings()'], ['tutorial', 'showTutorial(true)'],
+    ['day edit', "openDayEdit('push')"], ['swap', "openDayEdit('push');openSwap(0)"], ['program', "renderProgramBuilder();ss('prog')"], ['session', 'openSession(0)'],
+    ['workout 2 sets', wk(2) + "ss('wo')"], ['workout 5 sets', wk(5) + "ss('wo')"],
+    ['rest', rest], ['rest playing', rest + 'psOpen();psResize();psDraw()'], ['after rest', 'psClose()'],
+    ['exercise rating', "gid('ef-name').textContent='Barbell bench press';gid('ef-sets').textContent='60kg x 8';ss('exfeel')"], ['feel', "ss('feel')"], ['summary', "ss('sum')"],
+    ...[1, 2, 3].map((n) => [`onboarding ${n}`, `document.querySelectorAll('#s-ob .ob-step,#ob-1,#ob-2,#ob-3').forEach(e=>e.classList.remove('active'));gid('ob-${n}').classList.add('active');ss('ob')`]),
+  ];
+  const seed = `(()=>{const d=new Date();ST.history=[21,14,9,7,2,0].map((back,i)=>{const x=new Date(d);x.setDate(x.getDate()-back);return{cid:1000+i,dk:dkey(x),mk:mkey(x),date:x.toLocaleDateString('en-US'),day:'push',dayName:'Push',dur:'45:00',sets:3,feel:'good',exercises:[{name:'Barbell bench press',sets:[1,2,3].map(()=>({w:60+i,r:8,t:'x',done:true}))}]};});recomputePRs();recomputeBadges();refreshHome();})()`;
+  const one = async (w, h, sat, sab, { lang = 'en', large = false, history = true } = {}) => {
+    const { browser, page, errors } = await boot(engine, lang, { width: w, height: h });
+    const where = `${w}x${h}${lang === 'en' ? '' : ' ' + lang}${large ? ' large text' : ''}${history ? '' : ' no history'}`;
+    await page.evaluate(([a, b, big]) => {
+      const st = document.documentElement.style; st.setProperty('--sat', a + 'px'); st.setProperty('--sab', b + 'px');
+      localStorage.setItem('gp_ios_warn_dismissed', new Date().toISOString());
+      if (big) { document.documentElement.style.webkitTextSizeAdjust = '150%'; document.documentElement.classList.add('gp-large-text'); }
+    }, [sat, sab, large]);
+    if (history) await page.evaluate(seed);
+    const bad = [], covered = [], failed = [];
+    for (const [name, code] of states) {
+      try { await page.evaluate((c) => { new Function(c)(); }, code); } catch (e) { failed.push(name + ': ' + String(e).split('\n')[0]); continue; }
+      await page.waitForTimeout(220);
+      const m = await page.evaluate(() => {
+        const solid = (e, c) => ['IMG', 'INPUT', 'CANVAS', 'BUTTON', 'SELECT', 'TEXTAREA'].includes(e.tagName) || (!e.children.length && e.textContent.trim()) || (c.backgroundColor !== 'rgba(0, 0, 0, 0)') || parseFloat(c.borderBottomWidth) > 0;
+        const bottom = () => {
+          let b = 0;
+          document.querySelectorAll('.screen.active *').forEach((e) => {
+            const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.ps-sr')) return;
+            const c = getComputedStyle(e); if (c.position !== 'fixed' && solid(e, c)) b = Math.max(b, r.bottom);
+          }); return b;
+        };
+        window.scrollTo(0, 0);
+        const nav = gid('bnav'), hasNav = getComputedStyle(nav).display !== 'none';
+        const limit = hasNav ? nav.getBoundingClientRect().top : innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) - 14;
+        const over = document.documentElement.scrollHeight - innerHeight, spare = Math.round(limit - bottom());
+        window.scrollTo(0, 1e6); const endSpare = Math.round(limit - bottom()); window.scrollTo(0, 0);
+        return { over, spare, endSpare };
+      });
+      if (m.over > 1 && m.spare >= GAP) bad.push({ name, ...m });
+      if (m.endSpare < 0) covered.push({ name, ...m });
+    }
+    check(`${tag} no needless scrolling at ${where}`, bad.length === 0, bad);
+    check(`${tag} nothing left under the tab bar at ${where}`, covered.length === 0, covered);
+    check(`${tag} every screen opened at ${where}`, failed.length === 0 && errors.length === 0, { failed, errors });
+    if (w === 390 && lang === 'en' && !large) {
+      await page.evaluate(tab('cal'));
+      const over = await page.evaluate(() => { ST.histAll = false; return document.documentElement.scrollHeight - innerHeight; });
+      if (!history) check(`${tag} the empty Days tab fits 390x844 without scrolling`, over <= 1, over);
+    }
+    await browser.close();
+  };
+  // Two browsers at a time keeps this short without filling the memory.
+  await Promise.all([one(375, 667, 20, 0), one(390, 844, 47, 34)]);
+  await Promise.all([one(430, 932, 59, 34), one(390, 844, 47, 34, { history: false })]);
+  await Promise.all([one(390, 844, 47, 34, { lang: 'ja' }), one(390, 844, 47, 34, { large: true })]);
+  // The tab bar grows with the text, so its reserve must too: also in the rest game on a short screen.
+  const { browser, page } = await boot(engine, 'en', { width: 667, height: 375 });
+  // Desktop engines ignore iOS text scaling, so enlarge the bar's own text instead.
+  for (const pct of [100, 150, 200]) {
+    await page.evaluate(([p, code]) => {
+      let st = document.getElementById('t-nav'); if (!st) { st = document.createElement('style'); st.id = 't-nav'; document.head.appendChild(st); }
+      st.textContent = p === 100 ? '' : `.bottom-nav .bn-item{font-size:${p / 10}px!important}.bottom-nav .bn-item i{font-size:${24 * p / 100}px!important}`;
+      document.documentElement.classList.toggle('gp-large-text', p > 100);
+      new Function(code)();
+    }, [pct, rest + 'psOpen();psResize();psDraw()']);
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      window.scrollTo(0, 1e6);
+      const out = { nav: gid('bnav').offsetHeight, spare: Math.round(gid('bnav').getBoundingClientRect().top - gid('ps-controls').getBoundingClientRect().bottom) };
+      psClose(); return out;
+    });
+    check(`${tag} rest game controls clear the tab bar at 667x375 with ${pct}% text`, r.spare >= 0 && (pct === 100 || r.nav > 55), r);
+    if (process.env.A11Y_ONLY) console.log(tag, pct, JSON.stringify(r));
+  }
+  await page.evaluate(() => { document.getElementById('t-nav').remove(); document.documentElement.classList.remove('gp-large-text'); });
+  await page.waitForFunction(() => { ss('home'); return document.documentElement.style.getPropertyValue('--nav-h') === '50px'; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const bal = await page.evaluate(() => { document.documentElement.classList.remove('gp-large-text'); ss('home'); stab('ch'); chSeg('balance'); return Math.round(gid('mg-balance').getBoundingClientRect().bottom); });
+  await page.setViewportSize({ width: 390, height: bal + 56 });
+  const balOver = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  check(`${tag} Climb balance does not scroll when the card ends 6px above the tab bar`, balOver <= 1, { bal, balOver });
+  await browser.close();
 }
+
+// In the "How to do it" sheet only the text scrolls: the demo stays in view.
+async function howtoScrollTests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 375, height: 667 });
+  for (const [w, h, minText] of [[360, 640, 150], [375, 667, 150], [390, 844, 200], [667, 375, 60]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const view of ['demo', 'strip']) {
+      await page.evaluate(() => showExInstructions('Barbell deadlift'));
+      await page.waitForFunction(() => { const l = document.querySelector('#exinfo-pic .ex-loop[data-seq="n"]'); return l && l.getBoundingClientRect().height > 0; }, null, { timeout: 5000 });
+      if (view === 'strip') await page.click('#exinfo-pic .ex-loop-toggle');
+      const r = await page.evaluate(() => {
+        const sh = gid('exinfo-sheet'), box = gid('exinfo-scroll') || sh, pic = gid('exinfo-pic').querySelector('.ex-imgbox');
+        const top0 = pic.getBoundingClientRect().top; sh.scrollTop = 1e6; box.scrollTop = 1e6;
+        const p = pic.getBoundingClientRect(), last = gid('exinfo-list').lastElementChild.getBoundingClientRect(), b = box.getBoundingClientRect();
+        return { moved: Math.round(p.top - top0), picTop: Math.round(p.top), picBottom: Math.round(p.bottom), textTop: Math.round(b.top), textH: Math.round(b.height), lastBottom: Math.round(last.bottom), winH: innerHeight };
+      });
+      check(`${tag} How-to ${w}x${h} (${view}): the picture stays put while the text scrolls`, r.moved === 0 && r.picTop >= 0 && r.picBottom <= r.textTop + 1 && r.lastBottom <= r.winH, r);
+      check(`${tag} How-to ${w}x${h} (${view}): at least ${minText}px of text shows`, r.textH >= minText, r);
+      if (view === 'strip') await page.click('#exinfo-pic .ex-loop-toggle');
+      await page.evaluate(() => closeExInfo());
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.evaluate(() => showExInstructions('Barbell deadlift'));
+  const first = await page.evaluate(() => document.activeElement.getAttribute('data-i18n-aria'));
+  check(`${tag} How-to: Close has the first focus`, first === 'aria_close_instructions', first);
+  const again = await page.evaluate(() => { const b = gid('exinfo-scroll'); if (!b) return null; b.scrollTop = 1e6; closeExInfo(); showExInstructions('Barbell deadlift'); return { top: b.scrollTop, focusable: b.tabIndex === 0, name: b.getAttribute('aria-labelledby') }; });
+  check(`${tag} How-to: the text starts at the top again and the keyboard can reach it`, !!again && again.top === 0 && again.focusable && again.name === 'exinfo-name', again);
+  await page.evaluate(() => closeExInfo());
+  const pr = await page.evaluate(() => {
+    ST.history = Array.from({ length: 40 }, (_, i) => { const x = new Date(2026, 0, 1 + i); return { cid: i + 1, dk: dkey(x), mk: mkey(x), date: x.toLocaleDateString('en-US'), day: 'push', dayName: 'Push', dur: '1:00', sets: 1, exercises: [{ name: 'Barbell bench press', sets: [{ w: 40 + i, r: 8, t: 'x', done: true }] }] }; });
+    showPRHistory('Barbell bench press'); const b = gid('exinfo-scroll') || gid('exinfo-sheet'); b.scrollTop = 1e6;
+    return { scrolled: b.scrollTop, n: gid('exinfo-list').children.length, last: Math.round(gid('exinfo-list').lastElementChild.getBoundingClientRect().bottom), winH: innerHeight };
+  });
+  await page.evaluate(() => closeExInfo());
+  await page.route('**/images/exercises/**', (r) => r.abort());
+  await page.setViewportSize({ width: 667, height: 250 });
+  await page.evaluate(() => showExInstructions('Barbell sumo deadlift'));
+  await page.waitForSelector('#exinfo-pic .ex-img-fallback');
+  const off = await page.evaluate(() => { const b = gid('exinfo-scroll').getBoundingClientRect(); return { textH: Math.round(Math.min(b.bottom, innerHeight) - b.top) }; });
+  check(`${tag} How-to: text still shows at 667x250 when the picture cannot load`, off.textH >= 40, off);
+  check(`${tag} PR history still scrolls to its last line`, pr.n === 40 && pr.scrolled > 0 && pr.last <= pr.winH, pr);
+  check(`${tag} How-to: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
+const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
+const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
+for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
+  if (onlyEngine && onlyEngine !== tag) continue;
+  await run(sheetTests, engine, tag);
+  await run(chartFailTests, engine, tag);
+  for (const lang of ['en', 'ja', 'ko']) await run(setRowTests, engine, tag, lang);
+  await run(exImageTests, engine, tag);
+  await run(howtoScrollTests, engine, tag);
+  await run(noScrollTests, engine, tag);
+  await run(homeTests, engine, tag);
+  await run(tapTargetTests, engine, tag);
+  await run(miscTests, engine, tag);
+  await run(gameTests, engine, tag);
+  await run(iosComplianceTests, engine, tag);
+  for (const lang of ['ja', 'ko']) await run(langTests, engine, tag, lang);
+}
+if (!results.length) check(`A11Y_ONLY=${only} A11Y_ENGINE=${onlyEngine} matched a test`, false);
 server.close();
 for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.pass || r.detail === undefined ? '' : '\n      ' + JSON.stringify(r.detail).slice(0, 4000)}`);
 const failed = results.filter((r) => !r.pass).length;

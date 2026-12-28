@@ -654,9 +654,110 @@ async function run() {
         `
       });
       await lbMatch.page.waitForTimeout(350);
-      const launchSaved = await lbMatch.page.evaluate(() => window.__NATIVE_CALLS.some(c => c.name === 'gpBackup' && c.payload && c.payload.action === 'save'));
-      assert.equal(launchSaved, true, 'launch backup must write when latest native backup does not match current data');
+      const launchSaved = await lbMatch.page.evaluate(() => window.__NATIVE_CALLS.filter(c => c.name === 'gpBackup' && c.payload && c.payload.action === 'save'));
+      assert.equal(launchSaved.length >= 1, true, 'launch backup must write when latest native backup does not match current data');
+      assert.equal(launchSaved[0].payload.keepPrevious, true, 'launch backup save must pass keepPrevious: true');
+      // Normal save during use must NOT pass keepPrevious
+      const normalSave = await lbMatch.page.evaluate(async () => {
+        window.__NATIVE_CALLS.length = 0;
+        saveOK('data');
+        await new Promise(r => setTimeout(r, 1700));
+        return window.__NATIVE_CALLS.find(c => c.name === 'gpBackup' && c.payload && c.payload.action === 'save');
+      });
+      assert.ok(normalSave && !normalSave.payload.keepPrevious, 'normal saveOK backup must not set keepPrevious');
       await lbMatch.ctx.close();
+
+      // Regression: saves during a pending native erase are blocked & overlay is shown/removed properly
+      {
+        const { ctx, page } = await openApp(browser);
+        const pendingRes = await page.evaluate(async () => {
+          localStorage.setItem('gp_cfg', JSON.stringify({ name: 'EraseMe', setup: true, unit: 'kg', lang: 'en', lastSeenVersion: '2.16.0' }));
+          localStorage.setItem('gp_h', '[]');
+          window.confirm = () => true;
+          window.idbErase = async () => true;
+          window.photoClear = async () => ({ ok: true });
+          window.__NATIVE_CALLS.length = 0;
+          let mirrorCalls = 0;
+          const origMirror = window.idbMirror;
+          let resolveReset;
+          window.webkit.messageHandlers.gpReset.postMessage = () => new Promise((r) => { resolveReset = r; });
+
+          const p = resetApp();
+          await new Promise(r => setTimeout(r, 30));
+          const overlayWhilePending = document.getElementById('gp-ios-reset-overlay');
+          const role = overlayWhilePending ? overlayWhilePending.getAttribute('role') : null;
+          const cfgSaved = saveCFG();
+          const dataSaved = saveData();
+          if (typeof idbMirror === 'function') idbMirror('gp_cfg', '{}');
+          const backupCallsDuringReset = window.__NATIVE_CALLS.filter(c => c.name === 'gpBackup' && c.payload && c.payload.action === 'save').length;
+          const cfgAfterBlockedSave = localStorage.getItem('gp_cfg');
+          resolveReset({ ok: false });
+          await p;
+          const overlayAfterFail = !!document.getElementById('gp-ios-reset-overlay');
+          const cfgReenabled = saveCFG();
+          return {
+            hasOverlay: !!overlayWhilePending,
+            role,
+            cfgSaved,
+            dataSaved,
+            backupCallsDuringReset,
+            overlayAfterFail,
+            cfgReenabled,
+            hadCfg: !!cfgAfterBlockedSave,
+            hadOrigMirror: typeof origMirror === 'function',
+            mirrorCalls
+          };
+        });
+        assert.equal(pendingRes.hasOverlay, true, 'reset must show full-screen overlay while pending');
+        assert.equal(pendingRes.role, 'status', 'reset overlay must have role=status');
+        assert.equal(pendingRes.cfgSaved, false, 'saveCFG must do nothing during pending reset');
+        assert.equal(pendingRes.dataSaved, false, 'saveData must do nothing during pending reset');
+        assert.equal(pendingRes.backupCallsDuringReset, 0, 'no backup save may run during pending reset');
+        assert.equal(pendingRes.overlayAfterFail, false, 'reset overlay must be removed on failure');
+        assert.equal(pendingRes.cfgReenabled, true, 'saving must be re-enabled after failed reset');
+        await ctx.close();
+      }
+
+      // Regression: gp_h missing at start while gp_cfg (and gp_p) survive, startup saves gp_h as []
+      {
+        const backupJson = sampleBackupJSON(4, '2026-12-18T10:00:00.000Z');
+        const mhBoot = await openApp(browser, {
+          seedScript: `
+            localStorage.setItem('gp_cfg', JSON.stringify({ name:'Real', firstName:'Real', setup:true, unit:'kg', lang:'en', lastSeenVersion:'2.16.0' }));
+            localStorage.setItem('gp_p', JSON.stringify({ 'Bench press': { w: 80, r: 5, date: '2026-12-18' } }));
+            // Deliberately do NOT set gp_h before bridge-start.js runs.
+            window.__PROMPTS = [];
+            window.confirm = (m) => { window.__PROMPTS.push(m); return false; };
+          `,
+          recoveryBackup: { json: backupJson, workouts: 4, date: '2026-12-18', fileName: 'gainpath-latest.json' }
+        });
+        await mhBoot.page.waitForTimeout(300);
+        const resBoot = await mhBoot.page.evaluate(() => ({
+          prompts: window.__PROMPTS.length,
+          savedBeforeRecovery: window.__NATIVE_CALLS.some(c => c.name === 'gpBackup' && c.payload && c.payload.action === 'save'),
+          askedRecovery: window.__NATIVE_CALLS.some(c => c.name === 'gpBackup' && c.payload && c.payload.action === 'getRecovery')
+        }));
+        assert.equal(resBoot.askedRecovery, true, 'must check recovery when gp_h was missing at start while gp_cfg existed');
+        assert.equal(resBoot.prompts, 1, 'must offer recovery even if startup wrote gp_h=[]');
+        assert.equal(resBoot.savedBeforeRecovery, false, 'must not run launch backup before recovery check');
+        await mhBoot.ctx.close();
+
+        // User who really has no workouts and no backup with workouts sees nothing
+        const emptyBackupJson = sampleBackupJSON(0, '2026-12-18T10:00:00.000Z');
+        const noWo = await openApp(browser, {
+          seedScript: `
+            localStorage.setItem('gp_cfg', JSON.stringify({ name:'New', firstName:'New', setup:true, unit:'kg', lang:'en', lastSeenVersion:'2.16.0' }));
+            localStorage.setItem('gp_p', '{}');
+            window.__PROMPTS = [];
+            window.confirm = (m) => { window.__PROMPTS.push(m); return false; };
+          `,
+          recoveryBackup: { json: emptyBackupJson, workouts: 0, date: '2026-12-18', fileName: 'gainpath-latest.json' }
+        });
+        await noWo.page.waitForTimeout(300);
+        const noWoPrompts = await noWo.page.evaluate(() => window.__PROMPTS.length);
+        assert.equal(noWoPrompts, 0, 'user with no workouts and empty backup must see no recovery prompt');
+        await noWo.ctx.close();
+      }
 
       // Item 5: Granting notification permission schedules CURRENT ST.restEnd, nothing if rest ended
       const np = await openApp(browser);
@@ -686,6 +787,27 @@ async function run() {
       });
       assert.equal(notifRes.schedules[notifRes.schedules.length - 1], notifRes.t2, 'permission grant must never re-send obsolete deadline t1');
       await np.ctx.close();
+
+      // A save before the launch check has answered must keep the previous backup as a copy.
+      const early = await openApp(browser, {
+        seedScript: `
+          localStorage.setItem('gp_cfg', JSON.stringify({ setup:true, lang:'en', name:'Alex', firstName:'Alex', split:'pplul', freq:5, lastSeenVersion:'2.16.0' }));
+          localStorage.setItem('gp_h', '[]');
+          const mh = window.webkit.messageHandlers.gpBackup, orig = mh.postMessage;
+          mh.postMessage = function (p) {
+            if (p && p.action === 'getLatest') return new Promise(() => {});
+            return orig.call(mh, p);
+          };
+        `
+      });
+      const earlySaves = await early.page.evaluate(async () => {
+        saveCFG();
+        await new Promise(r => setTimeout(r, 3500));
+        return window.__NATIVE_CALLS.filter(c => c.name === 'gpBackup' && c.payload.action === 'save').map(c => !!c.payload.keepPrevious);
+      });
+      assert.ok(earlySaves.length > 0, 'the early save must reach the native side');
+      assert.equal(earlySaves[0], true, 'a save before the launch check must pass keepPrevious');
+      await early.ctx.close();
 
       // Item 6: Privacy sheet hides app/home link inside embedded privacy.html
       const ps = await openApp(browser);

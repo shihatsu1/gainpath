@@ -236,6 +236,104 @@ struct Runner {
             print("PASS: B7 exact names, regular files only")
         }
 
+        // B8. keepPrevious: preserves differing latest & daily even with equal workout counts;
+        // ignores "exported" timestamp; prevents filename collisions; normal save keeps count rule;
+        // pruning keeps copies made in the same save AND max workouts; failed protected copy aborts save.
+        do {
+            let dir = root.appendingPathComponent("b8", isDirectory: true)
+            let (t0, s0) = iso(2026, 12, 25, 10, 0, 0)
+            let (_, s1) = iso(2026, 12, 25, 10, 5, 0)
+            let (_, s2) = iso(2026, 12, 25, 10, 10, 0)
+            let store = BackupStoreCore(baseDirectory: dir, now: { t0 })
+            try! fm.createDirectory(at: dir, withIntermediateDirectories: true)
+
+            // Seed latest with label "LatestOld" (3 workouts) and today's daily with "DailyOld" (3 workouts)
+            let latestOld = makeBackupJSON(workouts: 3, exported: s0, label: "LatestOld")
+            let dailyOld = makeBackupJSON(workouts: 3, exported: s0, label: "DailyOld")
+            let dayName = { () -> String in
+                let f = DateFormatter()
+                f.calendar = Calendar(identifier: .gregorian)
+                f.locale = Locale(identifier: "en_US_POSIX")
+                f.timeZone = TimeZone.current
+                f.dateFormat = "yyyy-MM-dd"
+                return "gainpath-\(f.string(from: t0)).json"
+            }()
+            try! latestOld.data(using: .utf8)!.write(to: dir.appendingPathComponent("gainpath-latest.json"))
+            try! dailyOld.data(using: .utf8)!.write(to: dir.appendingPathComponent(dayName))
+
+            // 1) Normal save (keepPrevious: false) with equal workout count creates NO kept copy
+            let newSameCount = makeBackupJSON(workouts: 3, exported: s1, label: "NewNormal")
+            expect(await store.save(json: newSameCount, keepPrevious: false), "normal equal-count save")
+            let afterNormal = (try! fm.contentsOfDirectory(atPath: dir.path)).filter { BackupStoreCore.isKeptFileName($0) }
+            expect(afterNormal.isEmpty, "normal equal-count save must not create kept copies, got \(afterNormal)")
+
+            // Re-seed distinct latest & daily for keepPrevious test
+            try! latestOld.data(using: .utf8)!.write(to: dir.appendingPathComponent("gainpath-latest.json"))
+            try! dailyOld.data(using: .utf8)!.write(to: dir.appendingPathComponent(dayName))
+
+            // 2) keepPrevious: true with equal workout count keeps BOTH distinct latest & daily without collision
+            let newLaunch = makeBackupJSON(workouts: 3, exported: s1, label: "NewLaunch")
+            expect(await store.save(json: newLaunch, keepPrevious: true), "launch keepPrevious save")
+            let keptAfterLaunch = (try! fm.contentsOfDirectory(atPath: dir.path)).filter { BackupStoreCore.isKeptFileName($0) }
+            expect(keptAfterLaunch.count == 2, "expected 2 kept copies (distinct latest & daily), got \(keptAfterLaunch.count): \(keptAfterLaunch)")
+            let keptLabels = Set(keptAfterLaunch.compactMap { name -> String? in
+                guard let d = try? Data(contentsOf: dir.appendingPathComponent(name)),
+                      let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                      let cfg = obj["cfg"] as? [String: Any] else { return nil }
+                return cfg["name"] as? String
+            })
+            expect(keptLabels == Set(["LatestOld", "DailyOld"]), "both distinct files must be preserved without overwrite, got \(keptLabels)")
+
+            // 3) keepPrevious: true with identical content differing ONLY in "exported" creates NO new kept copy
+            let sameContentNewTime = makeBackupJSON(workouts: 3, exported: s2, label: "NewLaunch")
+            expect(await store.save(json: sameContentNewTime, keepPrevious: true), "identical-content launch save")
+            let keptAfterSame = (try! fm.contentsOfDirectory(atPath: dir.path)).filter { BackupStoreCore.isKeptFileName($0) }
+            expect(keptAfterSame.count == 2, "identical content ignoring exported must not create copies, got \(keptAfterSame.count)")
+
+            // 4) Pruning must NOT delete a kept copy made in the same save even when 5 newer-timestamped kept files exist,
+            //    NOR the kept copy with the most workouts.
+            let maxKeptName = "gainpath-kept-20261101T000000Z-20.json"
+            try! makeBackupJSON(workouts: 20, exported: s0, label: "Max20").data(using: .utf8)!
+                .write(to: dir.appendingPathComponent(maxKeptName))
+            for i in 1...5 {
+                let futureName = "gainpath-kept-2027010\(i)T000000Z-2.json"
+                try! makeBackupJSON(workouts: 2, exported: s0, label: "Future\(i)").data(using: .utf8)!
+                    .write(to: dir.appendingPathComponent(futureName))
+            }
+            let olderLabel = makeBackupJSON(workouts: 3, exported: s2, label: "JustBeforePrune")
+            expect(await store.save(json: olderLabel, keepPrevious: true), "save with future kept copies present")
+            let keptAfterPrune = (try! fm.contentsOfDirectory(atPath: dir.path)).filter { BackupStoreCore.isKeptFileName($0) }
+            expect(keptAfterPrune.contains(maxKeptName), "pruning must preserve max-workouts kept copy")
+            let savedCurrentKept = keptAfterPrune.contains { name in
+                guard let d = try? Data(contentsOf: dir.appendingPathComponent(name)),
+                      let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                      let cfg = obj["cfg"] as? [String: Any] else { return false }
+                return (cfg["name"] as? String) == "NewLaunch"
+            }
+            expect(savedCurrentKept, "pruning must not delete the kept copy created in the same save")
+
+            // 5) Failed protected copy write must NOT replace latest/daily and must return false
+            if geteuid() != 0 {
+                let roDir = root.appendingPathComponent("b8-ro", isDirectory: true)
+                try! fm.createDirectory(at: roDir, withIntermediateDirectories: true)
+                let orig = makeBackupJSON(workouts: 5, exported: s0, label: "Original")
+                let roLatest = roDir.appendingPathComponent("gainpath-latest.json")
+                let roDaily = roDir.appendingPathComponent(dayName)
+                try! orig.data(using: .utf8)!.write(to: roLatest)
+                try! orig.data(using: .utf8)!.write(to: roDaily)
+                try! fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: roDir.path)
+                defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: roDir.path) }
+                let roStore = BackupStoreCore(baseDirectory: roDir, now: { t0 })
+                let replacement = makeBackupJSON(workouts: 5, exported: s1, label: "Replacement")
+                expect(!(await roStore.save(json: replacement, keepPrevious: true)), "save must return false when protected copy cannot be written")
+                let stillLatest = String(data: try! Data(contentsOf: roLatest), encoding: .utf8)!
+                let stillDaily = String(data: try! Data(contentsOf: roDaily), encoding: .utf8)!
+                expect(stillLatest == orig && stillDaily == orig, "original latest and daily must remain untouched on protected-copy failure")
+            }
+
+            print("PASS: B8 keepPrevious, ignore exported, collision-free, prune protection, failed-copy abort")
+        }
+
         print("ALL STORE TESTS PASSED")
     }
 }

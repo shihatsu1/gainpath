@@ -2221,7 +2221,13 @@ async function main() {
     ctx.CFG = { name: 'Alex Smith', firstName: '', lastName: '' };
     ctx.migrateName({ name: 'Alex Smith' });
     const migratedLegacy = ctx.CFG.firstName === 'Alex' && ctx.CFG.lastName === 'Smith';
-    results.push({ name: 'migrateName: preserves cleared firstName with surname and migrates legacy profiles', pass: keptBlankModern && keptBlankNoArg && migratedLegacy, actual: { keptBlankModern, keptBlankNoArg, migratedLegacy }, expected: { keptBlankModern: true, keptBlankNoArg: true, migratedLegacy: true } });
+    ctx.CFG = { name: 'Alex Smith', firstName: '', lastName: '' };
+    ctx.migrateName({ name: 'Alex Smith', firstName: '', lastName: '' });
+    const migratedRestoredLegacy = ctx.CFG.firstName === 'Alex' && ctx.CFG.lastName === 'Smith';
+    ctx.CFG = { name: '   ', firstName: '', lastName: '' };
+    ctx.migrateName({ name: '   ', firstName: '', lastName: '' });
+    const ignoredWhitespace = ctx.CFG.firstName === '' && ctx.CFG.lastName === '';
+    results.push({ name: 'migrateName: preserves cleared firstName with surname and migrates legacy profiles', pass: keptBlankModern && keptBlankNoArg && migratedLegacy && migratedRestoredLegacy && ignoredWhitespace, actual: { keptBlankModern, keptBlankNoArg, migratedLegacy, migratedRestoredLegacy, ignoredWhitespace }, expected: { keptBlankModern: true, keptBlankNoArg: true, migratedLegacy: true, migratedRestoredLegacy: true, ignoredWhitespace: true } });
   }
 
   // Known bugs (see the [Bn] ids) are reported but don't fail the run; one

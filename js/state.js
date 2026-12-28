@@ -86,12 +86,12 @@ function load(){
 // One-time migration: CFG.name used to be a single field; split it into
 // firstName/lastName on first load so the greeting can address just the first name.
 function migrateName(raw){
-  if(raw){
-    if(raw.name&&!Object.prototype.hasOwnProperty.call(raw,'firstName')&&!Object.prototype.hasOwnProperty.call(raw,'lastName')){
-      const parts=raw.name.trim().split(/\s+/);CFG.firstName=parts[0]||'';CFG.lastName=parts.slice(1).join(' ');
-    }
-    return;
+  const src=raw||CFG;
+  const name=typeof src.name==='string'?src.name.trim():'';
+  const first=typeof src.firstName==='string'?src.firstName.trim():'';
+  const last=typeof src.lastName==='string'?src.lastName.trim():'';
+  if(name&&!first&&!last){
+    const parts=name.split(/\s+/);CFG.firstName=parts[0]||'';CFG.lastName=parts.slice(1).join(' ');
   }
-  if(!CFG.firstName&&!CFG.lastName&&CFG.name){const parts=CFG.name.trim().split(/\s+/);CFG.firstName=parts[0]||'';CFG.lastName=parts.slice(1).join(' ');}
 }
 function updateFullName(){CFG.name=(CFG.firstName+' '+CFG.lastName).trim();}

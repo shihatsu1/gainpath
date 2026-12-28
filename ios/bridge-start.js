@@ -490,6 +490,23 @@
     });
   } catch (e) {}
 
+  // Record initial presence of gp_cfg and gp_h before any app script runs
+  // (startup code can save gp_h as [] before bridge-end.js inspects storage).
+  let bootStorageState = null;
+  try {
+    bootStorageState = Object.freeze({
+      hadCfg: localStorage.getItem('gp_cfg') !== null,
+      hadH: localStorage.getItem('gp_h') !== null
+    });
+  } catch (e) {}
+  try {
+    Object.defineProperty(window, '__gpBootStorage', {
+      value: bootStorageState,
+      configurable: true,
+      enumerable: false
+    });
+  } catch (e) {}
+
   // Expose helper for part 2 (kept non-enumerable)
   try {
     Object.defineProperty(window, '__gpBridgePost', {

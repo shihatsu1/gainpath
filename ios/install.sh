@@ -241,19 +241,76 @@ is_gainpath_bundle_id() {
   return 1
 }
 
+sha256_stdin() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{print $1}'
+  else
+    return 1
+  fi
+}
+
+read_xtool_auth_hash() {
+  local raw trimmed hash
+  if ! raw="$(xtool auth status 2>&1)"; then
+    return 1
+  fi
+  trimmed="$(printf '%s' "$raw" | tr -d '[:space:]')"
+  if [ -z "$trimmed" ]; then
+    return 1
+  fi
+  if printf '%s\n' "$raw" | grep -qiE 'not logged in|logged out|not signed in|signed out|not authenticated|unauthenticated|no account'; then
+    return 1
+  fi
+  if ! hash="$(printf '%s' "$raw" | sha256_stdin)" || [ -z "$hash" ]; then
+    return 1
+  fi
+  printf '%s' "$hash"
+}
+
+check_signing_account() {
+  local installed_count="$1"
+  local current_hash=""
+  if ! current_hash="$(read_xtool_auth_hash)"; then
+    echo "STOP: Could not confirm xtool signing account (xtool is logged out or 'xtool auth status' failed)." >&2
+    return 1
+  fi
+  if [ "$installed_count" -eq 1 ]; then
+    if [ -z "${RECORDED_AUTH_SHA256:-}" ]; then
+      echo "STOP: Install record is missing AUTH_SHA256; cannot confirm the signing account matches the installed app." >&2
+      echo "Refusing to install over an existing app without a recorded signing account hash." >&2
+      return 1
+    fi
+    if [ "$current_hash" != "$RECORDED_AUTH_SHA256" ]; then
+      echo "STOP: Current xtool signing account hash differs from the recorded signing account hash." >&2
+      echo "Refusing to install because a different Apple account would create a second app without your data." >&2
+      return 1
+    fi
+  elif [ -n "${RECORDED_AUTH_SHA256:-}" ] && [ "$current_hash" != "$RECORDED_AUTH_SHA256" ]; then
+    echo "STOP: Current xtool signing account hash differs from the recorded signing account hash." >&2
+    return 1
+  fi
+  CURRENT_AUTH_SHA256="$current_hash"
+  return 0
+}
+
 read_install_record() {
   RECORDED_DEVICE_ID=""
   RECORDED_BUNDLE_ID=""
+  RECORDED_AUTH_SHA256=""
   if [ -f "$RECORD_FILE" ]; then
     RECORDED_DEVICE_ID="$(awk -F= '$1=="DEVICE_ID"{sub(/^[^=]*=/,""); print; exit}' "$RECORD_FILE")"
     RECORDED_BUNDLE_ID="$(awk -F= '$1=="BUNDLE_ID"{sub(/^[^=]*=/,""); print; exit}' "$RECORD_FILE")"
+    RECORDED_AUTH_SHA256="$(awk -F= '$1=="AUTH_SHA256"{sub(/^[^=]*=/,""); print; exit}' "$RECORD_FILE")"
   fi
 }
 
 write_install_record() {
   local dev_id="$1"
   local bundle_id="$2"
-  printf 'DEVICE_ID=%s\nBUNDLE_ID=%s\n' "$dev_id" "$bundle_id" > "$RECORD_FILE"
+  local auth_hash="${3:-}"
+  printf 'DEVICE_ID=%s\nBUNDLE_ID=%s\nAUTH_SHA256=%s\n' "$dev_id" "$bundle_id" "$auth_hash" > "$RECORD_FILE"
 }
 
 pick_single_device() {
@@ -379,6 +436,11 @@ if [ "$MODE" = "install" ]; then
     exit 1
   fi
 
+  CURRENT_AUTH_SHA256=""
+  if ! check_signing_account "$INSTALLED_COUNT"; then
+    exit 1
+  fi
+
   echo "Installing over existing GainPath app on device $DEVICE_ID (never uninstall)..."
   xtool install --udid "$DEVICE_ID" "$APP_PATH"
 
@@ -391,7 +453,7 @@ if [ "$MODE" = "install" ]; then
       exit 1
     fi
     AFTER_BUNDLE_ID="$INSTALLED_AFTER"
-    write_install_record "$DEVICE_ID" "$AFTER_BUNDLE_ID"
+    write_install_record "$DEVICE_ID" "$AFTER_BUNDLE_ID" "$CURRENT_AUTH_SHA256"
     echo "Verified: exactly 1 GainPath app is installed ($AFTER_BUNDLE_ID) on $DEVICE_ID."
     echo "Recorded install state in $RECORD_FILE."
   else

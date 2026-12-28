@@ -24,7 +24,7 @@ final class BackupStore: Sendable {
         await core.advanceGeneration()
     }
 
-    func save(json: String, expectedGeneration: UInt64) async -> Bool {
+    func save(json: String, expectedGeneration: UInt64, keepPrevious: Bool = false) async -> Bool {
         let bgTask = await MainActor.run {
             UIApplication.shared.beginBackgroundTask(withName: "GainPathBackupSave")
         }
@@ -35,7 +35,7 @@ final class BackupStore: Sendable {
                 }
             }
         }
-        return await core.save(json: json, expectedGeneration: expectedGeneration)
+        return await core.save(json: json, expectedGeneration: expectedGeneration, keepPrevious: keepPrevious)
     }
 
     func readLatest() async -> String? {

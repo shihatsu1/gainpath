@@ -154,13 +154,108 @@ EOF
 }
 run_case "list_gainpath_apps finds the ID in devicectl output" case_list_devicectl
 
-# Case 6: write_install_record & read_install_record round trip
+# Case 6: write_install_record & read_install_record round trip (including AUTH_SHA256)
 case_record() {
-  write_install_record "00008110-001A2B3C4D5E001E" "XTL-12345.io.github.shihatsu1.gainpath"
+  write_install_record "00008110-001A2B3C4D5E001E" "XTL-12345.io.github.shihatsu1.gainpath" "abc123def456"
   read_install_record
   [ "$RECORDED_DEVICE_ID" = "00008110-001A2B3C4D5E001E" ]
   [ "$RECORDED_BUNDLE_ID" = "XTL-12345.io.github.shihatsu1.gainpath" ]
+  [ "$RECORDED_AUTH_SHA256" = "abc123def456" ]
 }
 run_case "install record round trip" case_record
+
+# Case 7: xtool auth status hash never prints plain text, rejects logged out / empty / error
+case_auth_hash() {
+  cat > "$FAKE_BIN/xtool" <<'EOF'
+#!/usr/bin/env bash
+if [ "$1" = "auth" ] && [ "$2" = "status" ]; then
+  echo "Signed in as secret-user@example.com (Team ABCDE12345)"
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/xtool"
+  local h
+  h="$(read_xtool_auth_hash)"
+  [[ "$h" =~ ^[0-9a-f]{64}$ ]]
+  if printf '%s' "$h" | grep -qi "secret-user"; then
+    echo "plain text leaked into hash" >&2; return 1
+  fi
+
+  cat > "$FAKE_BIN/xtool" <<'EOF'
+#!/usr/bin/env bash
+echo "Not logged in"
+exit 0
+EOF
+  chmod +x "$FAKE_BIN/xtool"
+  if read_xtool_auth_hash >/dev/null 2>&1; then
+    echo "expected failure when logged out" >&2; return 1
+  fi
+
+  cat > "$FAKE_BIN/xtool" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/xtool"
+  if read_xtool_auth_hash >/dev/null 2>&1; then
+    echo "expected failure when xtool auth status exits non-zero" >&2; return 1
+  fi
+}
+run_case "read_xtool_auth_hash hashes account and rejects logged out/error" case_auth_hash
+
+# Case 8: check_signing_account blocks missing hash, mismatched hash, and logged-out state on existing install
+case_signing_account_guard() {
+  cat > "$FAKE_BIN/xtool" <<'EOF'
+#!/usr/bin/env bash
+if [ "$1" = "auth" ] && [ "$2" = "status" ]; then
+  echo "Signed in as account-a@example.com"
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/xtool"
+  local expected_hash out
+  expected_hash="$(read_xtool_auth_hash)"
+
+  # First install (installed_count=0): allowed when logged in, records CURRENT_AUTH_SHA256
+  RECORDED_AUTH_SHA256=""
+  CURRENT_AUTH_SHA256=""
+  check_signing_account 0
+  [ "$CURRENT_AUTH_SHA256" = "$expected_hash" ]
+
+  # Existing install with missing AUTH_SHA256 -> STOP
+  RECORDED_AUTH_SHA256=""
+  if out="$(check_signing_account 1 2>&1)"; then
+    echo "expected failure when AUTH_SHA256 is missing" >&2; return 1
+  fi
+  if printf '%s' "$out" | grep -qi "account-a"; then
+    echo "plain text leaked in error output" >&2; return 1
+  fi
+
+  # Existing install with mismatched AUTH_SHA256 -> STOP
+  RECORDED_AUTH_SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+  if out="$(check_signing_account 1 2>&1)"; then
+    echo "expected failure when AUTH_SHA256 differs" >&2; return 1
+  fi
+  if printf '%s' "$out" | grep -qi "account-a"; then
+    echo "plain text leaked in mismatch error" >&2; return 1
+  fi
+
+  # Existing install with matching AUTH_SHA256 -> PASS
+  RECORDED_AUTH_SHA256="$expected_hash"
+  check_signing_account 1
+
+  # Existing install when xtool is logged out -> STOP
+  cat > "$FAKE_BIN/xtool" <<'EOF'
+#!/usr/bin/env bash
+echo "Not logged in"
+exit 0
+EOF
+  chmod +x "$FAKE_BIN/xtool"
+  if check_signing_account 1 >/dev/null 2>&1; then
+    echo "expected failure when logged out on existing install" >&2; return 1
+  fi
+}
+run_case "check_signing_account guards missing, mismatched, and logged-out states" case_signing_account_guard
 
 echo "ALL INSTALL SCRIPT CHECKS PASSED"

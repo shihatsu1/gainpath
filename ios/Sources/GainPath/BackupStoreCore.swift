@@ -69,9 +69,13 @@ actor BackupStoreCore {
     }
 
     /// Saves a validated backup JSON payload if `expectedGeneration` still matches the store generation.
-    /// Before overwriting `gainpath-latest.json` or today's daily snapshot, if the existing file
-    /// contains more workouts than the new payload, preserves it as a protected `gainpath-kept-...` copy.
-    func save(json: String, expectedGeneration: UInt64? = nil) -> Bool {
+    /// Before overwriting `gainpath-latest.json` or today's daily snapshot:
+    /// - During normal saves (`keepPrevious == false`), preserves an existing file as a protected
+    ///   `gainpath-kept-...` copy when it contains strictly more workouts than the new payload.
+    /// - During launch mismatch saves (`keepPrevious == true`), preserves an existing file whenever
+    ///   its content differs from the new payload (ignoring `"exported"`), regardless of workout count.
+    /// If writing a protected copy fails, nothing is replaced and `false` is returned.
+    func save(json: String, expectedGeneration: UInt64? = nil, keepPrevious: Bool = false) -> Bool {
         if let expectedGeneration, expectedGeneration != generation {
             return false
         }
@@ -88,20 +92,43 @@ actor BackupStoreCore {
             let latestURL = baseDirectory.appendingPathComponent(Self.latestName)
             let dayName = "gainpath-\(Self.dayString(from: currentDate)).json"
             let dayURL = baseDirectory.appendingPathComponent(dayName)
+            let newCanon = Self.canonicalContentData(data)
 
             var preservedData: [Data] = []
+            var preservedCanon: Set<Data> = []
+            var protectedNames: Set<String> = []
             for targetURL in [latestURL, dayURL] {
                 guard Self.isManagedRegularFile(targetURL, fm: fm),
                       let existingData = try? Data(contentsOf: targetURL),
-                      let existingCount = Self.validateBackupData(existingData),
-                      existingCount > newCount else {
+                      let existingCount = Self.validateBackupData(existingData) else {
+                    continue
+                }
+                let existingCanon = Self.canonicalContentData(existingData)
+                let shouldKeep: Bool
+                if keepPrevious {
+                    if let newCanon, let existingCanon {
+                        shouldKeep = existingCanon != newCanon
+                    } else {
+                        shouldKeep = existingData != data
+                    }
+                } else {
+                    shouldKeep = existingCount > newCount
+                }
+                guard shouldKeep else {
+                    continue
+                }
+                if let existingCanon, preservedCanon.contains(existingCanon) {
                     continue
                 }
                 if preservedData.contains(existingData) {
                     continue
                 }
-                try writeProtectedCopy(existingData, workoutCount: existingCount, date: currentDate, fm: fm)
+                let keptURL = try writeProtectedCopy(existingData, workoutCount: existingCount, date: currentDate, fm: fm)
+                protectedNames.insert(keptURL.lastPathComponent)
                 preservedData.append(existingData)
+                if let existingCanon {
+                    preservedCanon.insert(existingCanon)
+                }
             }
 
             // Re-check generation right before replacing managed files.
@@ -113,7 +140,7 @@ actor BackupStoreCore {
             try writeProtectedFile(data, to: dayURL)
 
             pruneDailyBackups(fm: fm)
-            pruneKeptBackups(fm: fm)
+            pruneKeptBackups(fm: fm, protectedNames: protectedNames)
             return true
         } catch {
             return false
@@ -375,18 +402,25 @@ actor BackupStoreCore {
         #endif
     }
 
-    private func writeProtectedCopy(_ data: Data, workoutCount: Int, date: Date, fm: FileManager) throws {
+    private func writeProtectedCopy(_ data: Data, workoutCount: Int, date: Date, fm: FileManager) throws -> URL {
         let stamp = Self.utcTimestampString(from: date)
+        let dataCanon = Self.canonicalContentData(data)
         var target = baseDirectory.appendingPathComponent("gainpath-kept-\(stamp)-\(workoutCount).json")
         var seq = 1
         while fm.fileExists(atPath: target.path) {
-            if let existing = try? Data(contentsOf: target), existing == data {
-                return
+            if let existing = try? Data(contentsOf: target) {
+                if existing == data {
+                    return target
+                }
+                if let dataCanon, let existingCanon = Self.canonicalContentData(existing), existingCanon == dataCanon {
+                    return target
+                }
             }
             target = baseDirectory.appendingPathComponent("gainpath-kept-\(stamp)-\(workoutCount)-\(seq).json")
             seq += 1
         }
         try writeProtectedFile(data, to: target)
+        return target
     }
 
     // MARK: - Pruning
@@ -404,8 +438,9 @@ actor BackupStoreCore {
         }
     }
 
-    /// Keeps the newest 5 protected copies AND always keeps the one with the most workouts.
-    private func pruneKeptBackups(fm: FileManager) {
+    /// Keeps the newest 5 protected copies, any copy protected in the current save,
+    /// AND always keeps the one with the most workouts.
+    private func pruneKeptBackups(fm: FileManager, protectedNames: Set<String> = []) {
         guard let items = listManagedFiles(fm: fm) else { return }
         struct KeptEntry {
             let url: URL
@@ -430,6 +465,7 @@ actor BackupStoreCore {
         }
 
         var keep = Set(byNewest.prefix(Self.maxKeptBackups).map { $0.url.lastPathComponent })
+        keep.formUnion(protectedNames)
 
         if let maxEntry = entries.max(by: { a, b in
             if a.workouts != b.workouts { return a.workouts < b.workouts }
@@ -464,6 +500,14 @@ actor BackupStoreCore {
     }
 
     // MARK: - Parsing helpers
+
+    static func canonicalContentData(_ data: Data) -> Data? {
+        guard var obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        obj.removeValue(forKey: "exported")
+        return try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])
+    }
 
     static func validateBackupData(_ data: Data) -> Int? {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

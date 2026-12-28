@@ -256,13 +256,14 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         let action = body["action"] as? String ?? ""
         if action == "save", let json = body["json"] as? String {
             let gen = saveGeneration
+            let keepPrevious = body["keepPrevious"] as? Bool ?? false
             let store = backupStore
             Task { @MainActor [weak self] in
                 guard let self, gen == self.saveGeneration else {
                     replyHandler(["ok": false], nil)
                     return
                 }
-                let ok = await store.save(json: json, expectedGeneration: gen)
+                let ok = await store.save(json: json, expectedGeneration: gen, keepPrevious: keepPrevious)
                 replyHandler(["ok": ok], nil)
             }
         } else if action == "getLatest" {

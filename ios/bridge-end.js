@@ -182,11 +182,15 @@
   let backupTimer = null;
   let retryTimer = null;
   let backupDirty = false;
+  // True until the launch check has compared the data with the last native backup: a save in the
+  // first moments may hold older data, so it must keep the previous backup as a copy.
+  let backupKeepPrevious = true;
   let backupInFlight = false;
   let backupVersion = 0;
   let backupFailures = 0;
   let backupNoticeShown = false;
   let resetSucceeded = false;
+  let inResetApp = false;
 
   function showBackupFailNoticeOnce() {
     if (backupNoticeShown) return;
@@ -228,23 +232,24 @@
       retryTimer = null;
     }
     backupDirty = false;
+    backupKeepPrevious = false;
   }
 
   function scheduleRetry() {
-    if (resetSucceeded) return;
+    if (resetSucceeded || inResetApp) return;
     if (retryTimer) clearTimeout(retryTimer);
     const idx = Math.min(Math.max(0, backupFailures - 1), RETRY_DELAYS_MS.length - 1);
     const delay = RETRY_DELAYS_MS[idx];
     retryTimer = setTimeout(function () {
       retryTimer = null;
-      if (backupDirty && !resetSucceeded) {
+      if (backupDirty && !resetSucceeded && !inResetApp) {
         flushAutoBackup();
       }
     }, delay);
   }
 
-  function flushAutoBackup() {
-    if (resetSucceeded) return;
+  function flushAutoBackup(opts) {
+    if (resetSucceeded || inResetApp) return;
     if (backupTimer) {
       clearTimeout(backupTimer);
       backupTimer = null;
@@ -266,19 +271,25 @@
       return;
     }
 
+    if (opts && opts.keepPrevious) backupKeepPrevious = true;
+    const useKeepPrevious = backupKeepPrevious;
     const myVersion = backupVersion;
     backupDirty = true;
     backupInFlight = true;
 
-    post('gpBackup', { action: 'save', json: json, workouts: workouts })
+    const msg = { action: 'save', json: json, workouts: workouts };
+    if (useKeepPrevious) msg.keepPrevious = true;
+
+    post('gpBackup', msg)
       .then(function (reply) {
         backupInFlight = false;
         if (reply && reply.ok === true) {
           backupFailures = 0;
+          backupKeepPrevious = false;
           clearBackupFailNotice();
           if (myVersion === backupVersion) {
             backupDirty = false;
-          } else if (!resetSucceeded) {
+          } else if (!resetSucceeded && !inResetApp) {
             scheduleAutoBackup();
           }
         } else {
@@ -298,7 +309,7 @@
   }
 
   function scheduleAutoBackup() {
-    if (resetSucceeded) return;
+    if (resetSucceeded || inResetApp) return;
     const isSetup = safeGet(function () { return typeof CFG !== 'undefined' && CFG && CFG.setup === true; }, false);
     if (!isSetup) return;
     backupVersion++;
@@ -326,19 +337,63 @@
 
   try {
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden' && backupDirty && !resetSucceeded) {
+      if (document.visibilityState === 'hidden' && backupDirty && !resetSucceeded && !inResetApp) {
         flushAutoBackup();
       }
     });
   } catch (e) {}
 
+  // Block app user-data saves and IndexedDB mirror writes while a reset is in flight or has succeeded.
+  ['saveCFG', 'saveData', 'saveInProgress', 'idbMirror', 'idbMirrorDelete'].forEach(function (fnName) {
+    try {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          if (inResetApp || resetSucceeded) {
+            return (fnName === 'saveCFG' || fnName === 'saveData') ? false : undefined;
+          }
+          return orig.apply(this, arguments);
+        };
+      }
+    } catch (e) {}
+  });
+
   // 8. Reset hook: await confirmed native erase BEFORE clearing localStorage or reloading.
+  const RESETTING_MSG = {
+    en: 'Resetting GainPath…',
+    ja: 'GainPathをリセット中…',
+    ko: 'GainPath 초기화 중…'
+  };
   const RESET_INCOMPLETE_MSG = {
     en: 'The reset did not finish. Progress photos may already be gone. Your training data is still on this device — try Reset again.',
     ja: 'リセットが完了しませんでした。プログレス写真はすでに削除されている可能性があります。トレーニングデータはこの端末に残っています。もう一度リセットをお試しください。',
     ko: '초기화가 완료되지 않았습니다. 진행 사진은 이미 삭제되었을 수 있습니다. 운동 데이터는 이 기기에 남아 있습니다. 다시 초기화를 시도해 주세요.'
   };
-  let inResetApp = false;
+
+  function showResetOverlay() {
+    try {
+      let ov = document.getElementById('gp-ios-reset-overlay');
+      if (ov) return ov;
+      ov = document.createElement('div');
+      ov.id = 'gp-ios-reset-overlay';
+      ov.setAttribute('role', 'status');
+      ov.setAttribute('aria-live', 'polite');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(12,21,18,.92);color:#F0EFE8;display:flex;align-items:center;justify-content:center;padding:24px;font-size:15px;font-weight:600;text-align:center;touch-action:none';
+      ov.textContent = RESETTING_MSG[detectLang()];
+      (document.body || document.documentElement).appendChild(ov);
+      return ov;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hideResetOverlay() {
+    try {
+      const ov = document.getElementById('gp-ios-reset-overlay');
+      if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    } catch (e) {}
+  }
+
   try {
     const origResetApp = window.resetApp;
     if (typeof origResetApp === 'function') {
@@ -351,6 +406,8 @@
         };
         say('');
         inResetApp = true;
+        cancelPendingBackup();
+        showResetOverlay();
         try {
           if (window.UPGRADE216) await window.UPGRADE216.catch(function () {});
           if (typeof idbErase === 'function' && !(await idbErase())) {
@@ -387,9 +444,15 @@
           resetSucceeded = true;
           cancelPendingBackup();
           localStorage.clear();
-          location.reload();
+          try {
+            location.reload();
+          } catch (e) {
+            hideResetOverlay();
+            throw e;
+          }
         } finally {
           inResetApp = false;
+          if (!resetSucceeded) hideResetOverlay();
         }
       };
     }
@@ -511,14 +574,15 @@
         const parsedLatest = JSON.parse(latest.json);
         if (canonicalBackupString(parsedLatest) === currentCanon) {
           needsWrite = false;
+          backupKeepPrevious = false;
         }
       }
     } catch (e) {
       needsWrite = true;
     }
 
-    if (needsWrite && !recoveryNeededMode() && !isRecoveryBlocked() && !resetSucceeded) {
-      flushAutoBackup();
+    if (needsWrite && !recoveryNeededMode() && !isRecoveryBlocked() && !resetSucceeded && !inResetApp) {
+      flushAutoBackup({ keepPrevious: true });
     }
   }
 
@@ -605,10 +669,25 @@
     try { return localStorage.getItem(key) !== null; } catch (e) { return true; }
   }
 
+  function isHistoryEmptyNow() {
+    try {
+      const raw = localStorage.getItem('gp_h');
+      if (raw === null || raw === '') return true;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length === 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function recoveryNeededMode() {
-    // Do not offer when gp_h already exists (even if it is "[]").
+    // Do not offer when gp_h already exists (even if it is "[]"),
+    // unless gp_h was missing at document start while gp_cfg existed
+    // and history is still empty after startup.
     if (!hasStoredKey('gp_cfg')) return 'missing_cfg';
     if (!hasStoredKey('gp_h')) return 'missing_h';
+    const boot = window.__gpBootStorage;
+    if (boot && boot.hadCfg && !boot.hadH && isHistoryEmptyNow()) return 'missing_h';
     return null;
   }
 

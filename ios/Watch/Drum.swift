@@ -115,7 +115,7 @@ struct Drum: View {
                     .allowsHitTesting(false)
                 }
             }
-            .frame(minHeight: 58, maxHeight: 96)
+            .frame(minHeight: 48, maxHeight: 96)
             .background {
                 GeometryReader { geo in
                     Color.clear

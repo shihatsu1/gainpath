@@ -644,13 +644,6 @@ private struct HoldEntryView: View {
         return max(0, set.w - item.base)
     }
 
-    private var bestLine: String? {
-        guard let best = item.best, best > 0 else { return nil }
-        let fmt = watchFormatDuration(best)
-        return store.formatLabel("hold_best", fallback: "hold_best", args: ["t": fmt])
-            .replacingOccurrences(of: "%@", with: fmt)
-    }
-
     private var targetSecs: Int {
         WatchFlow.clampHoldTarget(activeTimer?.target ?? targetValue)
     }
@@ -747,15 +740,6 @@ private struct HoldEntryView: View {
                     supersetPosition: watchGroupPosition(item: item, items: store.viewState.items)
                 )
                 .padding(.horizontal, 10)
-
-                if let bestLine {
-                    Text(bestLine)
-                        .font(.system(size: 11, weight: .medium).monospacedDigit())
-                        .foregroundStyle(GPTheme.quiet)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.45)
-                        .allowsTightening(true)
-                }
 
                 HStack(spacing: 4) {
                     if hasOpts {

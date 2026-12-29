@@ -38,7 +38,6 @@
 "hold_start" = "開始";
 "hold_stop" = "停止";
 "hold_again" = "もう一度";
-"hold_best" = "ベスト %@";
 "hold_timer_a11y" = "ホールドタイマー";
 "decrease_seconds" = "秒数を減らす";
 "increase_seconds" = "秒数を増やす";

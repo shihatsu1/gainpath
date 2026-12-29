@@ -242,7 +242,6 @@ function watchStrings(){
     hold_start:t('watch_hold_start'),
     hold_stop:t('watch_hold_stop'),
     hold_again:t('watch_hold_again'),
-    hold_best:t('watch_hold_best'),
     hold_timer_a11y:t('watch_hold_timer_a11y'),
     dec_s:t('watch_dec_s'),
     inc_s:t('watch_inc_s'),

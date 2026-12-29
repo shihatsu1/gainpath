@@ -38,7 +38,6 @@
 "hold_start" = "Start";
 "hold_stop" = "Stop";
 "hold_again" = "Again";
-"hold_best" = "Best %@";
 "hold_timer_a11y" = "Hold timer";
 "decrease_seconds" = "Decrease seconds";
 "increase_seconds" = "Increase seconds";

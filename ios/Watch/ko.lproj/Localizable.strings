@@ -38,7 +38,6 @@
 "hold_start" = "시작";
 "hold_stop" = "중지";
 "hold_again" = "다시";
-"hold_best" = "최고 %@";
 "hold_timer_a11y" = "홀드 타이머";
 "decrease_seconds" = "초 줄이기";
 "increase_seconds" = "초 늘리기";

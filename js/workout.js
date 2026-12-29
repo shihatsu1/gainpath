@@ -116,7 +116,11 @@ function applyMachineWeight(key,val){
   return true;
 }
 function saveMW(skip){
-  const val=skip?0:(parseFloat(gid('mw-inp').value)||0);
+  if(!skip){
+    const raw=parseFloat(gid('mw-inp').value);
+    if(isFinite(raw)&&raw>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));return;}
+  }
+  const val=skip?0:Math.max(0,parseFloat(gid('mw-inp').value)||0);
   if(ST.mwCurrent){
     const mk=mwKey(ST.mwCurrent);ST.mwCurrent=mk;
     if(ST.mw[mk]===undefined){
@@ -182,12 +186,79 @@ function exImgFallback(img,yt,custom){
   if(box&&!box.classList.contains('ex-anim'))box.classList.remove('ex-hasloop');
   img.replaceWith(d);
 }
+let WO_DEFER_RENDER=false,WO_RENDER_DEFERRED=false,WO_DEFER_RELEASE_TIMER=null,EX_NOTE_TIMER=null,FEEL_NOTE_TIMER=null;
+function woFieldFocused(area,ae){return !!(area&&ae&&area.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName));}
+function syncUnloggedRowInputs(){
+  const item=ST.sd&&ST.sd[ST.exi],area=gid('ex-area');
+  if(!item||!area)return;
+  const rows=area.querySelectorAll('.sr'),ex=item.ex,ae=document.activeElement;
+  const isBW=ex.note==='bodyweight',mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  item.sets.forEach((s,i)=>{
+    if(s.done)return;
+    const row=rows[i];if(!row)return;
+    const wi=row.querySelector('input.wi');
+    if(wi&&wi!==ae){
+      const val=isBW?String(Math.abs(s.w)):String(Math.max(0,ex.machine&&mwBase>0?+(s.w-mwBase).toFixed(1):s.w));
+      if(wi.value!==val)wi.value=val;
+    }
+    const ri=row.querySelector('input.ri');
+    if(ri&&ri!==ae){
+      const val=String(s.r);
+      if(ri.value!==val)ri.value=val;
+    }
+  });
+}
+function armWoDefer(e){
+  const ae=document.activeElement,area=gid('ex-area');
+  if(!woFieldFocused(area,ae))return;
+  const target=e.target&&e.target.closest?e.target.closest('button,input,textarea,select,a'):null;
+  if(!target||!area.contains(target)||target===ae)return;
+  clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
+  WO_DEFER_RENDER=true;
+}
+function finishWoDefer(){
+  clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
+  WO_DEFER_RENDER=false;
+  if(!WO_RENDER_DEFERRED)return;
+  const area=gid('ex-area'),ae=document.activeElement;
+  const woActive=ST.day&&gid('s-wo')&&gid('s-wo').classList.contains('active');
+  if(!woActive){WO_RENDER_DEFERRED=false;return;}
+  if(woFieldFocused(area,ae)){syncUnloggedRowInputs();return;}
+  WO_RENDER_DEFERRED=false;
+  renderEx();
+}
+function scheduleFinishWoDefer(){
+  if(!WO_DEFER_RENDER&&!WO_RENDER_DEFERRED)return;
+  clearTimeout(WO_DEFER_RELEASE_TIMER);
+  WO_DEFER_RELEASE_TIMER=setTimeout(finishWoDefer,0);
+}
+document.addEventListener('pointerdown',armWoDefer,true);
+document.addEventListener('touchstart',armWoDefer,true);
+document.addEventListener('pointerup',scheduleFinishWoDefer,true);
+document.addEventListener('pointercancel',finishWoDefer,true);
+document.addEventListener('touchcancel',finishWoDefer,true);
+document.addEventListener('click',scheduleFinishWoDefer,false);
+document.addEventListener('focusout',()=>{
+  if(!WO_RENDER_DEFERRED)return;
+  setTimeout(()=>{
+    if(WO_DEFER_RENDER||!WO_RENDER_DEFERRED)return;
+    const area=gid('ex-area'),ae=document.activeElement;
+    if(ST.day&&gid('s-wo')&&gid('s-wo').classList.contains('active')&&!woFieldFocused(area,ae)){
+      WO_RENDER_DEFERRED=false;renderEx();
+    }
+  },0);
+},false);
+function deferOrRenderEx(){
+  if(WO_DEFER_RENDER){WO_RENDER_DEFERRED=true;syncUnloggedRowInputs();saveInProgress();return;}
+  renderEx();
+}
 function renderEx(){
+  WO_RENDER_DEFERRED=false;clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   gid('wo-pb').style.width=Math.round((ST.exi/ST.sd.length)*100)+'%';
   gid('wo-pl').textContent=t('exercise_progress_prefix')+(ST.exi+1)+t('exercise_progress_of')+ST.sd.length;
   const ssGrp=woGroup(ST.exi);
-  const ssBanner=ssGrp?'<div style="background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:6px"><i class="ti ti-link" aria-hidden="true"></i>'+(ssGrp.size>2?'Circuit':'Superset')+' '+String.fromCharCode(64+woGroupLetter(ST.exi))+' — exercise '+ssGrp.pos+' of '+ssGrp.size+' · minimal rest, alternate each set</div>':'';
+  const ssBanner=ssGrp?'<div style="background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:6px"><i class="ti ti-link" aria-hidden="true"></i>'+esc(t(ssGrp.size>2?'wk_circuit_banner':'wk_superset_banner').replace('{g}',String.fromCharCode(64+woGroupLetter(ST.exi))).replace('{p}',ssGrp.pos).replace('{n}',ssGrp.size))+'</div>':'';
   const isBW=ex.note==='bodyweight';const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
   // Plate calculator only makes sense when you load plates on a bar/frame:
   // barbell lifts and plate-loaded machines (base weight set). Dumbbells,
@@ -232,7 +303,7 @@ function renderEx(){
   }).join('');
   const addSetHtml='<button type="button" class="addset" onclick="addWorkSet()"><i class="ti ti-plus" aria-hidden="true"></i> '+t('btn_add_set')+'</button>';
   const dropTarget=(!isBW&&!ex.holdSecs)?sets.findIndex(x=>!x.done&&x.t==='x'):-1;
-  const dropBtnBottom=dropTarget>=0?'<button class="bs" style="flex-shrink:0" onclick="addDropSet('+dropTarget+')" aria-label="'+t('aria_add_drop_set')+'"><i class="ti ti-arrow-bar-down" aria-hidden="true"></i> '+t('btn_drop_set')+'</button>':'' ;
+  const dropBtnBottom=dropTarget>=0?'<button class="bs wo-drop" style="flex-shrink:0" onclick="addDropSet('+dropTarget+')" aria-label="'+t('aria_add_drop_set')+'"><i class="ti ti-arrow-bar-down" aria-hidden="true"></i> '+t('btn_drop_set')+'</button>':'' ;
   const mwNote=ex.machine&&mwBase>0?'<span class="mw-inp"><i class="ti ti-settings-2" aria-hidden="true"></i> '+t('wk_machine_base').replace('{w}',mwBase+CFG.unit)+'</span>':'';
   if(!item.tipText)item.tipText=tipFor(ex.name);
   const tipHtml='<div style="font-size:13px;color:var(--txt2);margin-bottom:12px;display:flex;gap:6px;align-items:flex-start"><i class="ti ti-bulb" aria-hidden="true" style="flex-shrink:0;margin-top:1px;color:var(--accent)"></i><span>'+item.tipText+'</span></div>';
@@ -254,11 +325,31 @@ function renderEx(){
     const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
     if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
   }
-  gid('ex-area').innerHTML=ssBanner+'<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);margin-bottom:8px">'+esc(exDisplayName(ex.name))+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+howtoBtn+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(ex.note)+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div style="display:flex;gap:8px;margin-top:6px">'+(ST.exi>0?'<button class="bs" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp" style="flex:1;justify-content:center" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
+  gid('ex-area').innerHTML=ssBanner+'<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);margin-bottom:8px">'+esc(exDisplayName(ex.name))+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+howtoBtn+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(exNoteLabel(ex.note))+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div class="wo-actions">'+(ST.exi>0?'<button class="bs wo-prev" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp wo-next" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
   // Never over entered sets: accepting the prompt rebuilds them.
   if(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined)showFSW(ex);
   saveInProgress();
 }
+function updExNote(v,flush){
+  const item=ST.sd[ST.exi];if(item)item.userNote=v;
+  clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;
+  if(flush){saveInProgress();return;}
+  EX_NOTE_TIMER=setTimeout(()=>{EX_NOTE_TIMER=null;saveInProgress();},250);
+}
+function updFeelNote(v,flush){
+  if(ST.pendingRec)ST.pendingRec.note=v||null;
+  clearTimeout(FEEL_NOTE_TIMER);FEEL_NOTE_TIMER=null;
+  if(flush){saveInProgress();return;}
+  FEEL_NOTE_TIMER=setTimeout(()=>{FEEL_NOTE_TIMER=null;saveInProgress();},250);
+}
+function flushPendingNotes(){
+  let dirty=false;
+  if(EX_NOTE_TIMER){clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;dirty=true;}
+  if(FEEL_NOTE_TIMER){clearTimeout(FEEL_NOTE_TIMER);FEEL_NOTE_TIMER=null;dirty=true;}
+  if(dirty&&ST.day)saveInProgress();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingNotes();});
+window.addEventListener('pagehide',flushPendingNotes);
 function exNoteHtml(item,ex){
   const noteVal=item.userNote||'';
   const noteOpen=ST.noteEditIdx===ST.exi;
@@ -266,7 +357,7 @@ function exNoteHtml(item,ex){
   let html='';
   if(lastNote)html+='<div style="font-size:11px;color:var(--txt3);margin-bottom:6px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-notes" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i><span>'+t('wk_last_note').replace('{note}',esc(lastNote))+'</span></div>';
   if(noteOpen){
-    html+='<textarea class="inp" id="ex-note-inp" style="min-height:56px;margin-bottom:6px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="ST.sd['+ST.exi+'].userNote=this.value">'+esc(noteVal)+'</textarea>'+
+    html+='<textarea class="inp" id="ex-note-inp" style="min-height:56px;margin-bottom:6px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
       '<button class="bg" style="padding:4px 8px;font-size:13px;margin-bottom:12px" onclick="closeExNote()">'+t('btn_done')+'</button>';
   }else{
     html+='<button type="button" class="bg" style="padding:4px 8px;font-size:13px;margin-bottom:'+(noteVal?'2px':'12px')+'" onclick="openExNote()"><i class="ti ti-notes" aria-hidden="true"></i> '+(noteVal?t('btn_edit_note'):t('btn_add_note'))+'</button>';
@@ -275,7 +366,7 @@ function exNoteHtml(item,ex){
   return html;
 }
 function openExNote(){ST.noteEditIdx=ST.exi;renderEx();gid('ex-note-inp').focus();}
-function closeExNote(){ST.noteEditIdx=null;renderEx();}
+function closeExNote(){clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;ST.noteEditIdx=null;renderEx();}
 function showFSW(ex){
   if(ex.note==='bodyweight'){ST.sd[ST.exi].wSet=true;return;}
   const deload=ST.sd[ST.exi].deload,normal=defaultW(ex);
@@ -292,43 +383,66 @@ function applyFirstWeight(idx,w){
   item.wSet=true;delete item.prefill;
   return true;
 }
-function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(w>=0)applyFirstWeight(ST.exi,w);ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
+function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(isFinite(w)&&w>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));return;}if(w>=0)applyFirstWeight(ST.exi,w);ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
-  const w=mwBase>0?(parseFloat(v)||0)+mwBase:(parseFloat(v)||0);
-  const t=sets[i].t;sets[i].w=w;sets[i].m=true;
-  if(isPyramidEx(ex)&&t==='x'){
+  const raw=parseFloat(v);
+  if(isFinite(raw)&&(raw>maxWeight()||(mwBase>0?raw+mwBase:raw)>maxWeight())){
+    alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));
+    const prevDisp=ex.machine&&mwBase>0?+(sets[i].w-mwBase).toFixed(1):sets[i].w;
+    const area=gid('ex-area'),rows=area?area.querySelectorAll('.sr'):null,wi=rows&&rows[i]?rows[i].querySelector('input.wi'):null;
+    if(wi)wi.value=Math.max(0,prevDisp);
+    return;
+  }
+  const w=mwBase>0?Math.max(0,raw||0)+mwBase:Math.max(0,raw||0);
+  const setType=sets[i].t;sets[i].w=w;sets[i].m=true;
+  if(isPyramidEx(ex)&&setType==='x'){
     const workIdxs=sets.map((s,j)=>j).filter(j=>sets[j].t==='x');
     if(i===workIdxs[0]){
       workIdxs.forEach((j,pos)=>{if(j!==i&&!sets[j].done){sets[j].w=pyramidWeight(ex,w,pos);sets[j].m=true;}});
     }
   }else{
-    sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done){s.w=w;s.m=true;}});
+    sets.forEach((s,j)=>{if(j!==i&&s.t===setType&&!s.done){s.w=w;s.m=true;}});
   }
-  renderEx();
+  deferOrRenderEx();
 }
 function updRep(i,v){
-  const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;const r=parseInt(v)||1;const t=sets[i].t;
+  const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;const r=Math.max(1,parseInt(v)||1);const setType=sets[i].t;
   sets[i].r=r;sets[i].m=true;
-  if(!ex.holdSecs&&!(isPyramidEx(ex)&&t==='x')){
-    sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done){s.r=r;s.m=true;}});
+  if(!ex.holdSecs&&!(isPyramidEx(ex)&&setType==='x')){
+    sets.forEach((s,j)=>{if(j!==i&&s.t===setType&&!s.done){s.r=r;s.m=true;}});
   }
-  renderEx();
+  deferOrRenderEx();
 }
 function cycleBWMode(i){
-  const sets=ST.sd[ST.exi].sets;const s=sets[i];const t=s.t;
+  const sets=ST.sd[ST.exi].sets;const s=sets[i];const setType=s.t;
   const cur=s.w>0?'add':s.w<0?'asst':'bw';const mag=Math.abs(s.w)||2.5;
   const next=cur==='bw'?'add':cur==='add'?'asst':'bw';
   const w=next==='add'?mag:next==='asst'?-mag:0;
-  s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===t&&!s2.done){s2.w=w;s2.m=true;}});
+  s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===setType&&!s2.done){s2.w=w;s2.m=true;}});
   renderEx();
 }
 function updBWMag(i,v){
-  const sets=ST.sd[ST.exi].sets;const s=sets[i];const t=s.t;
-  const mag=Math.abs(parseFloat(v)||0);const sign=s.w<0?-1:1;const w=sign*mag;
-  s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===t&&!s2.done){s2.w=w;s2.m=true;}});
-  renderEx();
+  const sets=ST.sd[ST.exi].sets;const s=sets[i];const setType=s.t;
+  const raw=parseFloat(v);
+  if(isFinite(raw)&&Math.abs(raw)>maxWeight()){
+    alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));
+    const area=gid('ex-area'),rows=area?area.querySelectorAll('.sr'):null,wi=rows&&rows[i]?rows[i].querySelector('input.wi'):null;
+    if(wi)wi.value=Math.abs(s.w);
+    return;
+  }
+  const mag=Math.abs(raw||0);const sign=s.w<0?-1:1;const w=sign*mag;
+  s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===setType&&!s2.done){s2.w=w;s2.m=true;}});
+  deferOrRenderEx();
+}
+function finishRunningHold(){
+  if(HOLD_IDX===null)return false;
+  const item=ST.sd&&ST.sd[ST.exi];
+  const s=item&&item.sets&&item.sets[HOLD_IDX];
+  if(s){s.r=Math.round((Date.now()-HOLD_START)/1000);s.m=true;}
+  clearHoldTimer();
+  return true;
 }
 function toggleHold(i){
   if(HOLD_IDX===i){
@@ -433,19 +547,33 @@ function delSet(i){
 }
 // Labels are read through t() each time (getters), so a language change applies.
 const FEEL_OPTS=[
-  {k:'easy',icon:'<i class="feel-dot" style="background:#3C8464" aria-hidden="true"></i>',get label(){return t('rir_5plus');},color:'#3C8464',get sub(){return t('rir_5plus_sub');}},
-  {k:'good',icon:'<i class="feel-dot" style="background:#4A6FA5" aria-hidden="true"></i>',get label(){return t('rir_3_4');},color:'#4A6FA5',get sub(){return t('rir_3_4_sub');}},
-  {k:'hard',icon:'<i class="feel-dot" style="background:#A5822B" aria-hidden="true"></i>',get label(){return t('rir_1_2');},color:'#A5822B',get sub(){return t('rir_1_2_sub');}},
-  {k:'max',icon:'<i class="feel-dot" style="background:#C05A3E" aria-hidden="true"></i>',get label(){return t('rir_0');},color:'#C05A3E',get sub(){return t('rir_0_sub');}}
+  {k:'easy',icon:'<i class="feel-dot" style="background:#3C8464" aria-hidden="true"></i>',get label(){return t('rir_5plus');},color:'#6ED4A0',get sub(){return t('rir_5plus_sub');}},
+  {k:'good',icon:'<i class="feel-dot" style="background:#4A6FA5" aria-hidden="true"></i>',get label(){return t('rir_3_4');},color:'#8CB4F0',get sub(){return t('rir_3_4_sub');}},
+  {k:'hard',icon:'<i class="feel-dot" style="background:#A5822B" aria-hidden="true"></i>',get label(){return t('rir_1_2');},color:'#E8C15A',get sub(){return t('rir_1_2_sub');}},
+  {k:'max',icon:'<i class="feel-dot" style="background:#C05A3E" aria-hidden="true"></i>',get label(){return t('rir_0');},color:'#FFD0C2',get sub(){return t('rir_0_sub');}}
 ];
 function plateLabel(w,base){return t('wk_plates_machine').replace('{w}',w+CFG.unit).replace('{b}',base+CFG.unit);}
 function repsLabel(ex,r){return ex.holdSecs?t('hold_start_btn'):t('wk_reps').replace('{n}',r);}
 // The rest screen's status line and "next" heading. Shared with the restore path
 // in storage.js, which redraws the same screen after a relaunch.
-function restStatusLine(si,done,next,isLastSet,ssRound){
+function restWorkNum(sets,idx){
+  if(!Array.isArray(sets))return idx+1;
+  let n=0;for(let k=0;k<=idx&&k<sets.length;k++)if(sets[k]&&sets[k].t!=='w'&&sets[k].t!=='d')n++;
+  return n||1;
+}
+function restStatusLine(si,done,next,isLastSet,ssRound,sets,hasNext){
   if(ssRound)return t('wk_ss_round_done');
-  const n=done.t==='w'?'W':si+1;
-  return isLastSet?t('wk_rest_before_ex').replace('{n}',n):t('wk_rest_before_set').replace('{n}',n).replace('{m}',next.t==='w'?'W':si+2);
+  const arr=Array.isArray(sets)?sets:(ST.sd&&ST.sd[ST.exi]?ST.sd[ST.exi].sets:null);
+  const moreEx=hasNext!==undefined?hasNext:(ST.sd?ST.exi<ST.sd.length-1:true);
+  if(done.t==='w'){
+    if(isLastSet)return t(moreEx?'wk_rest_wu_before_ex':'wk_rest_wu_last_done');
+    if(next&&next.t==='w')return t('wk_rest_wu_before_wu');
+    return t('wk_rest_wu_before_set').replace('{m}',restWorkNum(arr,si+1));
+  }
+  const n=restWorkNum(arr,si);
+  if(isLastSet)return t(moreEx?'wk_rest_before_ex':'wk_rest_last_done').replace('{n}',n);
+  if(next&&next.t==='w')return t('wk_rest_before_set').replace('{n}',n).replace('{m}',t('wk_warmup_set'));
+  return t('wk_rest_before_set').replace('{n}',n).replace('{m}',restWorkNum(arr,si+1));
 }
 function restNextHeading(isLastSet,hasNext){return isLastSet?t(hasNext?'wk_up_next':'wk_almost_there'):t('next_set_label');}
 function setPrepLabel(ex,s){
@@ -486,7 +614,7 @@ function renderRestNext(ex,info){
     gid('r-nx-h').textContent=t('next_set_label');
     const dispW=isBW?bwWeightLabel(next.w):mwBase>0?(+(next.w-mwBase).toFixed(1))+CFG.unit+' plates (+'+mwBase+CFG.unit+' machine)':next.w+CFG.unit;
     const repLbl=repsLabel(ex,next.r);
-    gid('r-nx').innerHTML='<span style="color:var(--txt2)">'+t('wk_next')+'</span> '+repLbl+' @ <strong>'+dispW+'</strong>'+(ex.note&&!isBW?' ('+esc(ex.note)+')':'');
+    gid('r-nx').innerHTML='<span style="color:var(--txt2)">'+t('wk_next')+'</span> '+repLbl+' @ <strong>'+dispW+'</strong>'+(ex.note&&!isBW?' ('+esc(exNoteLabel(ex.note))+')':'');
     gid('r-fb').innerHTML=tipFor(ex.name);
   }
 }
@@ -494,7 +622,7 @@ function startRest(ex,si,done,next,ssReturn){
   const isLastSet=!next;const ssRound=ssReturn!=null;
   ST.restRated=false;ST.restExpired=null;gid('r-feel').style.display='none';
   gid('r-en').textContent=exLabel(ex.name);
-  gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,ssRound);
+  gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,ssRound,ST.sd[ST.exi]?ST.sd[ST.exi].sets:null,ST.exi<ST.sd.length-1);
   ST.rs=done.t==='w'?Math.round(CFG.prefRest*0.67):CFG.prefRest;ST.restTotal=ST.rs;updT();
   ST.restEnd=Date.now()+ST.rs*1000;ST.restInfo={si,done,next,isLastSet,ssReturn:ssReturn!=null?ssReturn:null,setU:done&&done.u||null};
   renderRestNext(ex,ST.restInfo);
@@ -544,7 +672,9 @@ function finishWo(atTime){
 }
 function finishWoCore(atTime){
   if(typeof clearHoldTimer==='function')clearHoldTimer();
-  clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec(atTime);releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();
+  clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec(atTime);
+  const ni=gid('feel-note-inp');if(ni)ni.value=(ST.pendingRec&&ST.pendingRec.note)||'';
+  releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();
 }
 function buildRec(atTime){
   const dayName=getDayName(ST.day);const done=ST.sd.reduce((a,item)=>a+item.sets.filter(s=>s.done).length,0);
@@ -556,6 +686,7 @@ function buildRec(atTime){
 function submitFeel(feel,opts){
   const fromWatch=!!(opts&&opts.fromWatch);
   const rec=ST.pendingRec;if(!rec)return false;
+  clearTimeout(FEEL_NOTE_TIMER);FEEL_NOTE_TIMER=null;
   const noteEl=gid('feel-note-inp'),typed=noteEl?(noteEl.value||'').trim():'';
   rec.feel=feel;
   if(fromWatch){rec.note=typed||rec.note||null;}
@@ -584,10 +715,11 @@ function submitFeel(feel,opts){
   // session earned. Backfill can't leak in here: that happens once, in load().
   const newBadges=BADGES.filter(b=>ST.badges[b.id]&&hadBadges.indexOf(b.id)===-1);
   const names=new Set(rec.exercises.map(e=>e.name));const newPRs=Object.keys(ST.prs).filter(name=>names.has(name)&&prBeats(name,{...ST.prs[name],done:true,t:'x'},beforePRs[name])).map(name=>({name,w:ST.prs[name].w,r:ST.prs[name].r}));
-  gid('su-lb').textContent=rec.dayName+' \u00b7 '+showDate(rec.dk,rec.date);gid('su-du').textContent=rec.dur;gid('su-vol').textContent=fmtVol(sessionVolume(rec),CFG.unit);gid('su-ex').textContent=ST.sd.length;gid('su-se').textContent=rec.sets;
+  const doneExCount=rec.exercises.filter(e=>(e.sets||[]).some(s=>s&&s.done)).length;
+  gid('su-lb').textContent=rec.dayName+' \u00b7 '+showDate(rec.dk,rec.date);gid('su-du').textContent=rec.dur;gid('su-vol').textContent=fmtVol(sessionVolume(rec),CFG.unit);gid('su-ex').textContent=doneExCount;gid('su-se').textContent=rec.sets;
   gid('su-pr').innerHTML=newPRs.length?newPRs.map(p=>'<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="color:var(--brand-gold)"></i> '+t('wk_new_pr_c')+' '+esc(p.name)+' \u2014 '+prSetText(p)+'</div>').join(''):'';
   gid('su-badges').innerHTML=newBadges.map(b=>'<div class="bdg-unlock"><span class="bdg-wrap">'+badgeSvg(b.id,false)+'</span><span><span class="u-l" data-i18n="badge_unlocked">'+esc(t('badge_unlocked'))+'</span><span class="u-n" style="display:block">'+esc(t('bdg_'+b.id+'_name'))+'</span></span></div>').join('');
-  const feelColors={easy:'#3C8464',good:'#4A6FA5',hard:'#A5822B',max:'#C05A3E'};const feelLabel=FEEL_META[feel].l+' '+FEEL_META[feel].e;
+  const feelColors={easy:'#6ED4A0',good:'#8CB4F0',hard:'#E8C15A',max:'#FFD0C2'};const feelLabel=FEEL_META[feel].l+' '+FEEL_META[feel].e;
   gid('su-feel-tag').innerHTML='<div style="background:var(--bg2);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:'+feelColors[feel]+'"><i class="ti ti-mood-smile" aria-hidden="true"></i> '+t('wk_session_feel').replace('{l}',feelLabel)+'</div>';
   ST.lastSummary={rec,newPRs,newBadges:newBadges.map(b=>t('bdg_'+b.id+'_name'))};
   track('workout_complete');
@@ -630,7 +762,8 @@ async function shareSessionCard(){
   ctx.fillRect(48,96,64,4);
   ctx.fillStyle='#F0EFE8';ctx.font='800 44px '+DISP;ctx.fillText(rec.dayName,48,180);
   ctx.font='500 20px '+SANS;ctx.fillStyle='#8FA39A';ctx.fillText(showDate(rec.dk,rec.date),48,214);
-  const stats=[[t('duration_label'),rec.dur],[t('sum_volume'),fmtVol(sessionVolume(rec),CFG.unit)],[t('sum_exercises'),String(rec.exercises.length)],[t('sum_sets'),String(rec.sets)]];
+  const doneExCount=rec.exercises.filter(e=>(e.sets||[]).some(s=>s&&s.done)).length;
+  const stats=[[t('duration_label'),rec.dur],[t('sum_volume'),fmtVol(sessionVolume(rec),CFG.unit)],[t('sum_exercises'),String(doneExCount)],[t('sum_sets'),String(rec.sets)]];
   const colW=(W-96)/2;
   stats.forEach((s,i)=>{
     const x=48+(i%2)*colW,y=280+Math.floor(i/2)*130;

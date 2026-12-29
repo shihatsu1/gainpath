@@ -2502,6 +2502,250 @@ async function main() {
   });
   results.push(...psRes);
 
+  const f1Res = await page.evaluate(() => {
+    const out = [];
+    const check = (name, actual, expected) => out.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const origLang = CFG.lang, origUnit = CFG.unit;
+    const origAlert = window.alert; let lastAlert = '';
+    window.alert = (m) => { lastAlert = String(m); };
+    try {
+      // #4 & #13: restStatusLine numbers work sets ignoring warm-ups, names warm-ups, and drops "next exercise" on last set of last exercise
+      CFG.lang = 'en';
+      const wuSets = [{ t: 'w', w: 20, r: 10 }, { t: 'x', w: 60, r: 8 }, { t: 'x', w: 60, r: 8 }];
+      check('restStatusLine: warm-up done names warm-up and next work set 1', restStatusLine(0, wuSets[0], wuSets[1], false, false, wuSets, true), 'Warm-up done — rest before set 1');
+      check('restStatusLine: work set after warm-up is Set 1, not Set 2', restStatusLine(1, wuSets[1], wuSets[2], false, false, wuSets, true), 'Set 1 done — rest before set 2');
+      check('restStatusLine: last set of last exercise omits next exercise', /next exercise/i.test(restStatusLine(2, wuSets[2], null, true, false, wuSets, false)), false);
+      check('restStatusLine: last set before another exercise mentions next exercise', /next exercise/i.test(restStatusLine(2, wuSets[2], null, true, false, wuSets, true)), true);
+
+      // #5: singular 1 set in Balance
+      check('i18n: cl_balance_set_1 uses singular in English', t('cl_balance_set_1').replace('{n}', 1), '1 set');
+
+      // #12 & F2 #8: every distinct exercise note has a display translation in en/ja/ko (including assist weight)
+      const allNotes = [...new Set(Object.values(EXPOOL).map(e => e && e.note).filter(Boolean))].sort();
+      const missingNotes = [];
+      for (const note of allNotes) {
+        CFG.lang = 'en';
+        const enL = exNoteLabel(note);
+        CFG.lang = 'ja';
+        const jaL = exNoteLabel(note);
+        CFG.lang = 'ko';
+        const koL = exNoteLabel(note);
+        if (!enL || !jaL || jaL === note || !koL || koL === note) missingNotes.push({ note, enL, jaL, koL });
+      }
+      CFG.lang = 'en';
+      check('exNoteLabel: every distinct note in exercises.js translates in ja and ko', allNotes.includes('assist weight') && missingNotes.length === 0, true);
+
+      // #14, #15, #23, #29: copy fixes
+      check('i18n: ja wk_back_to does not read as Back button', STRINGS.ja.wk_back_to !== '戻る：', true);
+      check('i18n: ko wk_back_to does not read as Back button', STRINGS.ko.wk_back_to !== '돌아가기:', true);
+      check('i18n: ja split_ul_desc does not say lower body twice', (STRINGS.ja.split_ul_desc.match(/下半身/g) || []).length === 2 && !STRINGS.ja.split_ul_desc.includes('下半身B(下半身)'), true);
+      const koEulReul = Object.keys(STRINGS.ko).filter(k => String(STRINGS.ko[k]).includes('을(를)'));
+      check('i18n: no Korean 을(를) placeholders remain', koEulReul, []);
+      check('i18n: a2hs non-iPhone banner does not mention Safari', ['en', 'ja', 'ko'].every(l => !/Safari/i.test(STRINGS[l].a2hs_body) && !/Safari/i.test(STRINGS[l].a2hs_steps)), true);
+      check('i18n: rest choices localized in ja and ko', STRINGS.ja.rest_120s === '2分' && STRINGS.ko.rest_120s === '2분', true);
+
+      // #11: superset & circuit strings in ja/ko
+      check('i18n: superset & circuit headers/banners translated in ja/ko', ['de_superset_hdr', 'de_circuit_hdr', 'wk_superset_banner', 'wk_circuit_banner'].every(k => STRINGS.ja[k] !== STRINGS.en[k] && STRINGS.ko[k] !== STRINGS.en[k]), true);
+
+      // #3: summary counts only exercises with a done set; session editor labels skipped sets
+      ST.day = 'fullbody'; ST.t0 = Date.now() - 10000; ST.es = 10;
+      ST.sd = [
+        { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: true }] },
+        { ex: { name: 'Forearm plank', mg: 'core', baseW: 0, equip: 'bodyweight', holdSecs: true }, sets: [{ w: 0, r: 45, t: 'x', done: false }] }
+      ];
+      ST.pendingRec = buildRec();
+      submitFeel('good');
+      check('summary: counts only exercises with a done set', gid('su-ex').textContent, '1');
+      const idx = ST.history.length - 1;
+      openSession(idx);
+      const hasNotDone = !!document.querySelector('#se-list .sr.not-done .sr-skip-lbl');
+      const srAria = document.querySelector('#se-list .sr.not-done input')?.getAttribute('aria-label') || '';
+      check('session edit: undone set has visual and screen-reader not-done label', hasNotDone && srAria.includes('Not done'), true);
+      ST.history.pop(); recomputePRs(); recomputeBadges();
+
+      // #8 & #9: notes saved to gp_wip before rating / first set
+      ST.day = 'fullbody'; ST.exi = 0; ST.t0 = Date.now();
+      ST.sd = [{ ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: false }] }];
+      updExNote('seat 4', true);
+      const wipExNote = JSON.parse(localStorage.getItem('gp_wip') || '{}').sd?.[0]?.userNote;
+      check('exercise note: saved to gp_wip before first logged set', wipExNote, 'seat 4');
+      ST.pendingRec = buildRec();
+      updFeelNote('left knee sore', true);
+      const wipFeelNote = JSON.parse(localStorage.getItem('gp_wip') || '{}').pendingRec?.note;
+      check('session note: saved to gp_wip before rating is chosen', wipFeelNote, 'left knee sore');
+      ST.pendingRec = null;
+
+      // #20 & F2 #4: doExNow jumps immediately, keeps supersets intact, preserves Watch IDs/notes, remaps indexes
+      ST.day = 'fullbody'; ST.exi = 0; ST.restEnd = Date.now() + 60000;
+      ST.sd = [
+        { ex: { name: 'Machine leg press', mg: 'quads', baseW: 0, equip: 'machine', sessionId: 0 }, sets: [{ w: 100, r: 10, t: 'x', done: true }, { w: 100, r: 10, t: 'x', done: false }] },
+        { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', sessionId: 1 }, sets: [{ w: 60, r: 8, t: 'x', done: false }] },
+        { ex: { name: 'Forearm plank', mg: 'core', baseW: 0, equip: 'bodyweight', holdSecs: true, sessionId: 2 }, sets: [{ w: 0, r: 45, t: 'x', done: false }] }
+      ];
+      openMidWorkoutEdit();
+      ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Forearm plank');
+      doExNow();
+      check('doExNow: jumps immediately with logged sets & sets left and ends rest', ST.sd[ST.exi].ex.name === 'Forearm plank' && ST.restEnd === null, true);
+      const lp = ST.sd.find(it => it.ex.name === 'Machine leg press');
+      check('doExNow: keeps unfinished exercise reachable with logged set intact', !!lp && ST.sd.indexOf(lp) === ST.exi + 1 && lp.sets[0].done === true && lp.sets[1].done === false, true);
+
+      // F2 #4: A-B superset case from review (choosing B leaves A-B intact and does not link A to C)
+      ST.day = 'fullbody'; ST.exi = 0; ST.feelQueue = [2]; ST.feelTarget = 1; ST.ssGroupEnd = 1;
+      ST.sd = [
+        { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ w: 60, r: 8, t: 'x', done: true }, { w: 60, r: 8, t: 'x', done: false }] },
+        { ex: { name: 'Barbell row', mg: 'back', baseW: 20, equip: 'barbell', linkNext: false }, sets: [{ w: 50, r: 8, t: 'x', done: false }] },
+        { ex: { name: 'Forearm plank', mg: 'core', baseW: 0, equip: 'bodyweight', holdSecs: true, linkNext: false }, sets: [{ w: 0, r: 45, t: 'x', done: false }] }
+      ];
+      openMidWorkoutEdit();
+      ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Barbell row');
+      doExNow();
+      check('doExNow superset A-B: keeps order and links intact, only moves exi to B', ST.sd.map(it => it.ex.name).join(',') === 'Barbell bench press,Barbell row,Forearm plank' && ST.exi === 1 && ST.sd[0].ex.linkNext === true && ST.sd[1].ex.linkNext === false, true);
+
+      // F2 #4: moving a different superset [D, E] ahead of unfinished [A, B] keeps groups & remaps indexes
+      ST.day = 'fullbody'; ST.exi = 0; ST.feelQueue = [2, 3]; ST.feelTarget = 2; ST.ssGroupEnd = 1;
+      ST.sd = [
+        { u: 'a', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true, doWU: true }, sets: [{ u: 'as1', w: 60, r: 8, t: 'x', done: true }, { u: 'as2', w: 60, r: 8, t: 'x', done: false }] },
+        { u: 'b', ex: { name: 'Barbell row', mg: 'back', baseW: 20, equip: 'barbell', linkNext: false, doWU: true }, sets: [{ u: 'bs1', w: 50, r: 8, t: 'x', done: false }] },
+        { u: 'c', ex: { name: 'Forearm plank', mg: 'core', baseW: 0, equip: 'bodyweight', holdSecs: true, linkNext: false, doWU: false }, sets: [{ u: 'cs1', w: 0, r: 45, t: 'x', done: false }] },
+        { u: 'd', ex: { name: 'Overhead press', mg: 'shoulders', baseW: 20, equip: 'barbell', linkNext: true, doWU: true }, sets: [{ u: 'ds1', w: 40, r: 8, t: 'x', done: false }] },
+        { u: 'e', ex: { name: 'Lateral raise', mg: 'shoulders', baseW: 0, equip: 'dumbbell', linkNext: false, doWU: false }, sets: [{ u: 'es1', w: 10, r: 12, t: 'x', done: false }] }
+      ];
+      ST.sd.forEach(it => { it.ex.doWU = undefined; });
+      const withWU = addWarmupFlags(ST.sd.map(it => it.ex));
+      ST.sd.forEach((it, idx) => { it.ex = withWU[idx]; });
+      openMidWorkoutEdit();
+      ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Lateral raise');
+      doExNow();
+      check('doExNow superset D-E: moves group together, sets exi to E, remaps feel indexes', ST.sd.map(it => it.u).join(',') === 'd,e,a,b,c' && ST.exi === 1 && ST.sd[0].ex.linkNext === true && ST.sd[1].ex.linkNext === false && ST.sd[2].ex.linkNext === true && ST.sd[3].ex.linkNext === false && ST.feelQueue.join(',') === '4,0' && ST.feelTarget === 4 && ST.ssGroupEnd === 3, true);
+
+      // F2 #4: same muscle group jump preserves item object, Watch IDs and userNote
+      ST.day = 'fullbody'; ST.exi = 0;
+      const chest2 = { u: 'watch-chest-2', userNote: 'keep elbows in', ex: { name: 'Dumbbell bench press', mg: 'chest', baseW: 0, equip: 'dumbbell', doWU: false }, sets: [{ u: 'set-c2-1', w: 20, r: 10, t: 'x', done: false }] };
+      ST.sd = [
+        { u: 'watch-chest-1', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', doWU: true }, sets: [{ u: 'set-c1-1', w: 60, r: 8, t: 'x', done: true }, { u: 'set-c1-2', w: 60, r: 8, t: 'x', done: false }] },
+        chest2
+      ];
+      openMidWorkoutEdit();
+      ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Dumbbell bench press');
+      doExNow();
+      check('doExNow same muscle group: preserves item u, set u and userNote', ST.sd[ST.exi] === chest2 && ST.sd[ST.exi].u === 'watch-chest-2' && ST.sd[ST.exi].sets[0].u === 'set-c2-1' && ST.sd[ST.exi].userNote === 'keep elbows in', true);
+
+      // F2 #5: running hold stopped and elapsed seconds stored in original set (not logged) on jump and Done
+      ST.day = 'fullbody'; ST.exi = 0;
+      const plankItem = { ex: { name: 'Forearm plank', mg: 'core', baseW: 0, equip: 'bodyweight', holdSecs: true }, sets: [{ w: 0, r: 0, t: 'x', done: false }] };
+      ST.sd = [
+        plankItem,
+        { ex: { name: 'Machine leg press', mg: 'quads', baseW: 0, equip: 'machine' }, sets: [{ w: 100, r: 10, t: 'x', done: false }] }
+      ];
+      HOLD_IDX = 0; HOLD_START = Date.now() - 12000;
+      openMidWorkoutEdit();
+      ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Machine leg press');
+      doExNow();
+      check('doExNow running hold: stops timer, saves elapsed seconds, leaves set unlogged', HOLD_IDX === null && plankItem.sets[0].r >= 11 && plankItem.sets[0].r <= 15 && plankItem.sets[0].done === false, true);
+      ST.exi = 0; plankItem.sets[0].r = 0;
+      ST.sd = [plankItem, { ex: { name: 'Machine leg press', mg: 'quads', baseW: 0, equip: 'machine' }, sets: [{ w: 100, r: 10, t: 'x', done: false }] }];
+      HOLD_IDX = 0; HOLD_START = Date.now() - 9000;
+      openMidWorkoutEdit();
+      ST.editList.reverse();
+      closeDayEdit();
+      check('closeDayEdit running hold with changed order: stops timer, saves elapsed seconds, leaves set unlogged', HOLD_IDX === null && plankItem.sets[0].r >= 8 && plankItem.sets[0].r <= 12 && plankItem.sets[0].done === false, true);
+
+      // #26 & #27: day editor clamping and weight upper limit (1000 kg / 2200 lbs)
+      CFG.unit = 'kg';
+      ST.editDay = 'fullbody'; ST.editMid = false;
+      ST.editList = [{ name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', plannedSets: 3, plannedR: 10, plannedW: 60, plannedWAt: 1 }];
+      updPlannedEx(0, 'sets', '999');
+      updPlannedEx(0, 'w', '-50');
+      check('day editor: clamps 999 sets to 8 and -50 kg to 0', ST.editList[0].plannedSets === 8 && ST.editList[0].plannedW === 0, true);
+      ST.editList[0].plannedSets = 5;
+      updPlannedEx(0, 'sets', '');
+      check('day editor: empty sets restores previous value', ST.editList[0].plannedSets, 5);
+      ST.editList[0].plannedW = 60; lastAlert = '';
+      updPlannedEx(0, 'w', '1500');
+      check('day editor: refuses weight > 1000 kg and keeps previous value', ST.editList[0].plannedW === 60 && lastAlert.includes('1000kg'), true);
+      ST.day = 'fullbody'; ST.exi = 0;
+      ST.sd = [{ ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: false }] }];
+      lastAlert = '';
+      updSet(0, '999999');
+      check('workout: refuses weight > 1000 kg and keeps previous value', ST.sd[0].sets[0].w === 60 && lastAlert.includes('1000kg'), true);
+      CFG.unit = 'lbs'; lastAlert = '';
+      updSet(0, '2500');
+      check('workout: refuses weight > 2200 lbs in lbs mode', ST.sd[0].sets[0].w === 60 && lastAlert.includes('2200lbs'), true);
+      CFG.unit = 'kg';
+      // F2 #3: updBWMag refuses weight > 1000 kg without throwing
+      ST.sd = [{ ex: { name: 'Pull-ups', mg: 'back', baseW: 0, equip: 'bodyweight', note: 'bodyweight' }, sets: [{ w: -10, r: 8, t: 'x', done: false }] }];
+      lastAlert = '';
+      updBWMag(0, '1500');
+      check('workout: updBWMag refuses weight > 1000 kg and keeps previous value', ST.sd[0].sets[0].w === -10 && lastAlert.includes('1000kg'), true);
+
+      // F2 #6: session edit preserves negative (assisted) weights for bodyweight exercises
+      ST.editSessionData = { exercises: [{ name: 'Pull-ups', sets: [{ w: -20, r: 8, done: true }] }] };
+      updSessionSet(0, 0, 'w', '-15');
+      const bwKeptNeg = ST.editSessionData.exercises[0].sets[0].w;
+      lastAlert = '';
+      updSessionSet(0, 0, 'w', '-1500');
+      const bwRefusedNeg = ST.editSessionData.exercises[0].sets[0].w;
+      check('session edit: bodyweight keeps -20 to -15 and refuses -1500', bwKeptNeg === -15 && bwRefusedNeg === -15 && lastAlert.includes('1000kg'), true);
+      ST.editSessionData = { exercises: [{ name: 'Barbell bench press', sets: [{ w: 80, r: 8, done: true }] }] };
+      lastAlert = '';
+      updSessionSet(0, 0, 'w', '5000');
+      check('session edit: refuses weight > 1000 kg and keeps previous value', ST.editSessionData.exercises[0].sets[0].w === 80 && lastAlert.length > 0, true);
+      updSessionSet(0, 0, 'w', '-10');
+      check('session edit: non-bodyweight clamps negative weight to 0', ST.editSessionData.exercises[0].sets[0].w, 0);
+      ST.editSessionData = null;
+
+      // F2 #7: pending notes flushed on visibilitychange to hidden
+      ST.day = 'fullbody'; ST.exi = 0; ST.t0 = Date.now();
+      ST.sd = [{ ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: false }] }];
+      updExNote('flush on hide');
+      ST.pendingRec = buildRec();
+      updFeelNote('session flush on hide');
+      const origVis = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      try {
+        document.dispatchEvent(new Event('visibilitychange'));
+      } finally {
+        if (origVis) Object.defineProperty(document, 'visibilityState', origVis);
+        else delete document.visibilityState;
+      }
+      const flushedWip = JSON.parse(localStorage.getItem('gp_wip') || '{}');
+      check('notes: visibilitychange to hidden flushes pending exercise and session notes', flushedWip.sd?.[0]?.userNote === 'flush on hide' && flushedWip.pendingRec?.note === 'session flush on hide', true);
+      ST.pendingRec = null;
+
+      // #28: onboarding body weight bounds
+      OB.unit = 'kg'; OB.exp = 'beginner'; OB.step = 2;
+      gid('ob-bw').value = '725';
+      obNext(2);
+      check('onboarding: refuses 725 kg body weight with inline message', OB.step === 2 && gid('ob-bw-err').style.display === 'block', true);
+
+      // #31: exercise search (multi-word any order, full-width, hyphens, old name, ja/ko)
+      CFG.lang = 'en';
+      ST.swapSearch = 'press bench';
+      renderSwapParts();
+      const sOrder = gid('sw-parts').innerHTML.includes('Barbell bench press');
+      ST.swapSearch = 'ＢＥＮＣＨ';
+      renderSwapParts();
+      const sFull = gid('sw-parts').innerHTML.includes('Barbell bench press');
+      ST.swapSearch = 'push up';
+      renderSwapParts();
+      const sHyphen = gid('sw-parts').innerHTML.includes('Push-up');
+      ST.swapSearch = 'Flat barbell bench press';
+      renderSwapParts();
+      const sOld = gid('sw-parts').innerHTML.includes('Barbell bench press');
+      CFG.lang = 'ja';
+      const jaTarget = Object.keys(EX_NAMES_JA).find(n => EXPOOL[n] && EX_NAMES_JA[n]);
+      ST.swapSearch = jaTarget ? EX_NAMES_JA[jaTarget] : '';
+      renderSwapParts();
+      const sJa = !jaTarget || gid('sw-parts').innerHTML.includes(jaTarget);
+      check('exercise search: word order, full-width, hyphens, old name, and ja name', sOrder && sFull && sHyphen && sOld && sJa, true);
+      ST.day = null; ST.editDay = null; ST.editList = []; clearInProgress();
+    } finally {
+      CFG.lang = origLang; CFG.unit = origUnit; window.alert = origAlert;
+    }
+    return out;
+  });
+  results.push(...f1Res);
+
   // ── Translations. Every language has every key, placeholders ({n}, {w}…) match,
   // nothing is blank, and every key the code or markup names exists. t() falls back
   // to English silently, so a gap would otherwise only show up as English text
@@ -2540,6 +2784,30 @@ async function main() {
     results.push({ name: 'i18n: every t(\'key\') and data-i18n key in the code exists', pass: !unknown.length, actual: unknown.slice(0, 30), expected: 'none unknown' });
   }
 
+  // Mid-workout list rebuild: nothing logged, noted or linked is lost.
+  {
+    const mp = await browser.newPage();
+    mp.on('dialog', (d) => d.accept());
+    await mp.goto(page.url()); await mp.waitForTimeout(400);
+    const r = await mp.evaluate(() => { CFG={...CFG,name:'S',sex:'male',unit:'kg',bw:75,setup:true,warmup:true,wuSteps:1,prefSets:3,startingWeights:'ai'};
+const keepCFG=JSON.stringify(CFG);const P=n=>EXPOOL[n],go=l=>startDay('push',l.map(x=>({...P(x[0]),...(x[1]?{linkNext:true}:{})}))),names=()=>ST.sd.map(i=>i.ex.name+(i.ex.linkNext?'+':'')),out={};
+// 1 logged sets survive deleting the exercise after a jump
+go([['Barbell bench press'],['Dumbbell curl'],['Barbell squat']]);ST.sd[0].sets.slice(0,2).forEach(x=>x.done=true);openMidWorkoutEdit();ST.exNowIdx=0;doExNow();out.jump=[names(),ST.exi];
+openMidWorkoutEdit();const k=ST.editList.findIndex(e=>e.name==='Barbell bench press');deleteExFromEdit(k);commitDayEdit();out.del=[names(),ST.exi,ST.sd.find(i=>i.ex.name==='Barbell bench press').sets.map(x=>x.done)];
+// 2 note + ids kept through Done
+go([['Barbell bench press'],['Dumbbell curl'],['Barbell incline bench press']]);ST.sd[0].sets[0].done=true;const u=ST.sd[2].u,su=ST.sd[2].sets.find(x=>x.t==='x').u;openMidWorkoutEdit();ST.exNowIdx=1;doExNow();ST.sd[ST.exi].userNote='hi';openMidWorkoutEdit();commitDayEdit();const it=ST.sd.find(i=>i.ex.name==='Barbell incline bench press');out.note=[it.userNote,it.u===u,it.sets.some(x=>x.u===su),names(),ST.exi];
+// 3 superset partner removed
+go([['Barbell bench press'],['Dumbbell curl',1],['Barbell squat']]);ST.sd[0].sets[0].done=true;openMidWorkoutEdit();deleteExFromEdit(1);ST.exNowIdx=0;doExNow();out.link=[names(),ST.exi];
+// 3b partner of the current one removed
+go([['Barbell bench press',1],['Dumbbell curl'],['Barbell squat']]);ST.sd[0].sets[0].done=true;openMidWorkoutEdit();deleteExFromEdit(0);commitDayEdit();out.link2=[names(),ST.exi];
+return out; });
+    const push = (name, actual, expected) => results.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+    const B = 'Barbell bench press', C = 'Dumbbell curl', S = 'Barbell squat', I = 'Barbell incline bench press';
+    push('mid-edit: deleting an exercise with logged sets keeps those sets', r.del, [[B, C, S], 1, [true, true]]);
+    push('mid-edit: a note and the watch ids survive Done after a jump', r.note, ['hi', true, true, [I, B, C], 0]);
+    push('mid-edit: removing a superset partner never pairs the other with a new lift', [r.link, r.link2], [[[C, B], 0], [[B, S], 0]]);
+    await mp.close();
+  }
   await browser.close();
   server.close();
 

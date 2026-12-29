@@ -28,6 +28,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- **Tapping LOG or another row control right after typing weight or reps now works on the first tap:** the redraw from `onchange` is deferred until after the tap completes, saving the typed value and logging exactly once (while still saving immediately when tapping outside or closing the keyboard).
+- **Workout screen at 320 px no longer overflows from exercise 2 on:** `.wo-actions` wraps and tightens on sub-340 px screens so Previous, Drop and Next exercise fit without changing the set-row budget at 360 px+.
+- **Skipped sets in saved sessions and summary:** undone sets are now visibly dashed with a translated "Not done" label (for screen readers too), and the session summary and share card count only exercises with at least one done set. Stored records are unchanged.
+- **Rest screen set numbering and final set text:** warm-ups are named as warm-ups, work sets are numbered like the set rows, and the last set of the last exercise no longer says "rest before next exercise".
+- **Balance tab singular phrasing:** "1 set" instead of "1 sets" in English.
+- **Resuming after a restart on Remaining exercises:** tapping Train now renders the workout screen instead of showing an empty screen.
+- **Session and exercise notes now persist before rating or first set:** typing `#feel-note-inp` or `#ex-note-inp` saves (debounced, and immediately on blur/change) into `gp_wip`.
+- **Translated superset/circuit banners, exercise notes, rest choices and Apple Watch Shortcut guide:** added en/ja/ko strings for day-editor headers, workout banners, displayed `ex.note` values (like "each hand", without altering stored data), "60s / 90s / 2 min" rest buttons, and the website-only Apple Watch Shortcut guide (which no longer assumes the fields are visible while the switch is off).
+- **Japanese and Korean copy fixes:** reworded `wk_back_to` in ja/ko so it does not read as a Back button, removed the repeated "下半身" from ja `split_ul_desc`, reworded Korean `을(를)` placeholders, and added `word-break:keep-all` for Korean text with `overflow-wrap:break-word`.
+- **Deleting an exercise in Remaining exercises keeps the sets already logged for it,** and removing one half of a superset no longer pairs the other half with an unrelated exercise.
+- **"Do it now" in Remaining exercises:** jumps immediately to the chosen exercise even when the current exercise has logged sets and sets left, keeps logged sets intact and the unfinished exercise reachable right after, and ends any running rest timer.
+- **Day editor bounds and weight typing-error guards:** clamps sets to 1–8 and reps to ≥1 (empty/invalid restores the previous value; existing saved plans outside limits still open), and refuses typed weights above 1000 kg / 2200 lbs in the workout, first weight, machine base, day editor and history edit with a translated message.
+- **Body weight validation:** enforces unit-aware bounds (30–400 kg / 66–880 lbs) with an inline message in setup, weigh-in and Profile settings.
+- **Non-iPhone "Add to Home Screen" banner:** shows generic browser menu steps instead of Safari-specific steps.
+- **Exercise search:** matches every typed word in any order across English, displayed Japanese/Korean, and old `EX_RENAMES` names, ignoring case, full/half width and hyphens, cached per language for speed.
+- **Scroll reset on screen change:** `ss()` scrolls to the top when showing a different screen (including `rest` → `wo`) without moving scroll on same-screen re-renders.
+- **Rating label contrast:** lightened the green/blue/amber/coral text colours on rating buttons and chips so all four meet WCAG 4.5:1 contrast on dark surfaces.
 - **Two finished workouts could not both wait for a failed save:** `gp_done` now keeps every parked workout, not only the last one.
 - **An unreadable workout in progress is copied aside** (`gp_corrupt_gp_wip`) before a new workout replaces it.
 - The Climb chart no longer fails when a lift has nothing to plot for the chosen measure (for example, only sets above 12 reps with Estimated 1RM). It now says so.

@@ -103,7 +103,7 @@ function renderMGBalance(){
   const sorted=mgs.sort((a,b)=>counts[b]-counts[a]);
   let html=sorted.map(mg=>{
     const pct=Math.round(counts[mg]/max*100);
-    return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--txt);margin-bottom:4px"><span>'+humanizeMG(mg)+'</span><span style="color:var(--txt2)">'+esc(t('cl_balance_sets').replace('{n}',counts[mg]))+'</span></div><div style="height:7px;background:var(--bg2);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:8px"></div></div></div>';
+    return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--txt);margin-bottom:4px"><span>'+humanizeMG(mg)+'</span><span style="color:var(--txt2)">'+esc(t(counts[mg]===1?'cl_balance_set_1':'cl_balance_sets').replace('{n}',counts[mg]))+'</span></div><div style="height:7px;background:var(--bg2);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent);border-radius:8px"></div></div></div>';
   }).join('');
   const flags=MIRROR_PAIRS.filter(([a,b])=>(counts[a]||0)>0||(counts[b]||0)>0).filter(([a,b])=>{
     const ca=counts[a]||0,cb=counts[b]||0;const lo=Math.min(ca,cb),hi=Math.max(ca,cb);
@@ -113,8 +113,11 @@ function renderMGBalance(){
   el.innerHTML=html;
 }
 function openLogBW(){
+  const b=bwBounds(CFG.unit),inp=gid('bw-w-inp'),errEl=gid('bw-w-err');
   gid('bw-date').value=dkey(new Date());
-  gid('bw-w-inp').value=curBW()||'';
+  inp.min=String(b.min);inp.max=String(b.max);
+  inp.value=curBW()||'';
+  if(errEl){errEl.textContent='';errEl.style.display='none';}
   gid('bw-waist-inp').value='';gid('bw-arms-inp').value='';
   gid('bw-unit').textContent=CFG.unit;
   gid('bw-log-form').style.display='block';
@@ -137,8 +140,15 @@ function setWeighIn(dk,w){
 function closeLogBW(){gid('bw-log-form').style.display='none';}
 function saveBWLog(){
   const dk=gid('bw-date').value||dkey(new Date());
-  const w=parseFloat(gid('bw-w-inp').value);
-  if(!w||w<=0){alert(t('cl_enter_weight'));return;}
+  const inp=gid('bw-w-inp'),errEl=gid('bw-w-err'),b=bwBounds(CFG.unit);
+  const w=parseFloat(inp.value);
+  if(!isFinite(w)||w<b.min||w>b.max){
+    const msg=t('err_bw_range').replace('{min}',b.min).replace('{max}',b.max).replace('{u}',CFG.unit);
+    if(errEl){errEl.textContent=msg;errEl.style.display='block';}
+    inp.focus();
+    return;
+  }
+  if(errEl){errEl.textContent='';errEl.style.display='none';}
   const waist=parseFloat(gid('bw-waist-inp').value)||null;
   const arms=parseFloat(gid('bw-arms-inp').value)||null;
   const date=new Date(dk+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});

@@ -1171,11 +1171,153 @@ async function viewer3dTests(engine, tag) {
   await browser.close();
 }
 
+async function f1Tests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 320, height: 568 });
+  // #2: nothing overflows at 320px from exercise 2 on
+  await page.evaluate(() => {
+    CFG.startingWeights = 'ai';
+    startDay('fullbody', ['Barbell bench press', 'Forearm plank'].map(n => ({ ...exerciseMeta(n) })));
+    ST.exi = 1; ss('wo'); renderEx();
+  });
+  await page.waitForTimeout(150);
+  const ov = await page.evaluate(() => ({
+    sw: document.documentElement.scrollWidth,
+    iw: window.innerWidth,
+    nextRight: document.querySelector('#s-wo .wo-next')?.getBoundingClientRect().right || 0
+  }));
+  check(`${tag} F1 #2: workout exercise 2 fits at 320px with Next button visible`, ov.sw <= ov.iw + 1 && ov.nextRight <= ov.iw + 1, ov);
+
+  // #1 & #32: typing reps then one click on LOG saves typed value and logs once
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.evaluate(() => {
+    startDay('fullbody', ['Barbell bench press', 'Forearm plank'].map(n => ({ ...exerciseMeta(n) })));
+  });
+  await page.waitForSelector('#s-wo.active');
+  await page.waitForTimeout(150);
+  const repInp = page.locator('#s-wo .sr .ri').first();
+  await repInp.click();
+  await repInp.fill('7');
+  await page.locator('#s-wo .sr .log').first().click();
+  await page.waitForTimeout(300);
+  const logState = await page.evaluate(() => ({
+    doneCount: ST.sd[0].sets.filter(s => s.done).length,
+    reps: ST.sd[0].sets[0].r,
+    scr: document.querySelector('.screen.active')?.id
+  }));
+  check(`${tag} F1 #1: single tap on LOG after typing reps saves value and logs once`, logState.doneCount === 1 && logState.reps === 7 && logState.scr === 's-rest', logState);
+
+  // F2 #1: long press (1.2s) on LOG after typing weight saves value and logs once
+  await page.evaluate(() => {
+    startDay('fullbody', ['Barbell bench press', 'Forearm plank'].map(n => ({ ...exerciseMeta(n) })));
+  });
+  await page.waitForTimeout(150);
+  const wiLong = page.locator('#s-wo .sr .wi').first();
+  await wiLong.click();
+  await wiLong.fill('75');
+  const logBox = await page.locator('#s-wo .sr .log').first().boundingBox();
+  await page.mouse.move(logBox.x + logBox.width / 2, logBox.y + logBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1200);
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const longState = await page.evaluate(() => ({
+    doneCount: ST.sd[0].sets.filter(s => s.done).length,
+    w: ST.sd[0].sets[0].w,
+    scr: document.querySelector('.screen.active')?.id
+  }));
+  check(`${tag} F2 #1: long press (1.2s) on LOG after typing weight logs exactly once`, longState.doneCount === 1 && longState.w === 75 && longState.scr === 's-rest', longState);
+
+  // F2 #2: changing set 1 weight then tapping into reps keeps other unlogged rows in sync with Log
+  await page.evaluate(() => {
+    startDay('fullbody', ['Barbell bench press', 'Forearm plank'].map(n => ({ ...exerciseMeta(n) })));
+    ST.sd[0].sets.forEach(s => { s.t = 'x'; s.w = 60; s.done = false; });
+    renderEx();
+  });
+  await page.waitForTimeout(100);
+  const w0 = page.locator('#s-wo .sr .wi').nth(0);
+  const r0 = page.locator('#s-wo .sr .ri').nth(0);
+  await w0.click();
+  await w0.fill('72.5');
+  await r0.click();
+  await page.waitForTimeout(150);
+  const syncedWhileFocused = await page.evaluate(() => ({
+    activeIsInput: document.activeElement?.tagName === 'INPUT',
+    shown: Array.from(document.querySelectorAll('#s-wo .sr .wi')).map(el => el.value),
+    model: ST.sd[0].sets.map(s => String(s.w))
+  }));
+  check(`${tag} F2 #2: other unlogged rows show propagated weight while reps has focus`, syncedWhileFocused.activeIsInput && syncedWhileFocused.shown.every(v => v === '72.5') && syncedWhileFocused.model.every(v => v === '72.5'), syncedWhileFocused);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForTimeout(150);
+  await page.locator('#s-wo .sr .log').nth(0).click();
+  await page.waitForTimeout(150);
+  const savedAfterBlur = await page.evaluate(() => ({ w: ST.sd[0].sets[0].w, done: ST.sd[0].sets[0].done }));
+  check(`${tag} F2 #2: Log saves the same weight shown after blur`, savedAfterBlur.done === true && savedAfterBlur.w === 72.5, savedAfterBlur);
+
+  // F2 #3: refused weight restores displayed input value immediately and Log saves previous value
+  const refusedState = await page.evaluate(() => {
+    const origAlert = window.alert; let msg = '';
+    window.alert = m => { msg = String(m); };
+    try {
+      CFG.unit = 'kg';
+      startDay('fullbody', ['Barbell bench press'].map(n => ({ ...exerciseMeta(n) })));
+      ST.sd[0].sets.forEach(s => { s.w = 60; s.done = false; });
+      renderEx();
+      const wi = document.querySelector('#s-wo .sr .wi');
+      wi.value = '1500';
+      wi.onchange({ target: wi });
+      const shown = wi.value;
+      const model = ST.sd[0].sets[0].w;
+      return { msg, shown, model };
+    } finally {
+      window.alert = origAlert;
+    }
+  });
+  check(`${tag} F2 #3: refused weight warns and immediately restores previous shown value`, refusedState.msg.includes('1000kg') && refusedState.shown === '60' && refusedState.model === 60, refusedState);
+
+  // #34: ss() scrolls to top on screen change (rest -> wo) and keeps scroll on same screen
+  const scrTest = await page.evaluate(() => {
+    ss('dayedit'); window.scrollTo(0, 999);
+    ss('wo'); const afterWo = window.scrollY;
+    window.scrollTo(0, 50); const beforeSame = window.scrollY;
+    ss('wo'); const afterSame = window.scrollY;
+    ss('rest'); const afterRest = window.scrollY;
+    return { afterWo, beforeSame, afterSame, afterRest };
+  });
+  check(`${tag} F1 #34: ss() scrolls to top on change and keeps scroll on re-render`, scrTest.afterWo === 0 && scrTest.afterRest === 0 && scrTest.afterSame === scrTest.beforeSame, scrTest);
+
+  // #36: rating label colours have >= 4.5:1 contrast on --bg, --bg2 and --tint-green-1
+  const contrast = await page.evaluate(() => {
+    const lum = (hex) => {
+      const m = hex.replace('#', '').match(/.{2}/g).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+    };
+    const cr = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+    const bgs = ['#141F1A', '#18251F', '#1D3326'];
+    const bad = [];
+    for (const o of FEEL_OPTS) {
+      for (const bg of bgs) {
+        const r = cr(o.color, bg);
+        if (r < 4.5) bad.push({ k: o.k, color: o.color, bg, ratio: +r.toFixed(2) });
+      }
+    }
+    return bad;
+  });
+  check(`${tag} F1 #36: all rating label colours meet 4.5:1 contrast`, contrast.length === 0, contrast);
+
+  // #24: Korean sets word-break: keep-all
+  const koWB = await page.evaluate(() => { document.documentElement.lang = 'ko'; const wb = getComputedStyle(document.body).wordBreak; document.documentElement.lang = 'en'; return wb; });
+  check(`${tag} F1 #24: Korean body uses word-break: keep-all`, koWB === 'keep-all', koWB);
+
+  check(`${tag} F1: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
 const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
   await run(sheetTests, engine, tag);
+  await run(f1Tests, engine, tag);
   await run(viewer3dTests, engine, tag);
   await run(chartFailTests, engine, tag);
   for (const lang of ['en', 'ja', 'ko']) await run(setRowTests, engine, tag, lang);

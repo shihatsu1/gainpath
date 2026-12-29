@@ -7,8 +7,8 @@ function dismissSync(w){CFG.syncDismiss=CFG.syncDismiss||{};CFG.syncDismiss[ST.s
 // stored keys (easy/good/hard/max) and colors, different labels — kept as two
 // maps so relabeling the per-exercise rating never touches the session one.
 // Labels are getters over t(), so they follow the language without the stored keys changing.
-const FEEL_META={easy:{get l(){return t('feel_too_easy');},c:'#3C8464',e:'<i class="feel-dot sm" style="background:#3C8464" aria-hidden="true"></i>'},good:{get l(){return t('feel_just_right');},c:'#4A6FA5',e:'<i class="feel-dot sm" style="background:#4A6FA5" aria-hidden="true"></i>'},hard:{get l(){return t('feel_hard');},c:'#A5822B',e:'<i class="feel-dot sm" style="background:#A5822B" aria-hidden="true"></i>'},max:{get l(){return t('feel_too_much');},c:'#C05A3E',e:'<i class="feel-dot sm" style="background:#C05A3E" aria-hidden="true"></i>'}};
-const RIR_META={easy:{get l(){return t('rir_5plus');},c:'#3C8464',e:'<i class="feel-dot sm" style="background:#3C8464" aria-hidden="true"></i>'},good:{get l(){return t('rir_3_4');},c:'#4A6FA5',e:'<i class="feel-dot sm" style="background:#4A6FA5" aria-hidden="true"></i>'},hard:{get l(){return t('rir_1_2');},c:'#A5822B',e:'<i class="feel-dot sm" style="background:#A5822B" aria-hidden="true"></i>'},max:{get l(){return t('rir_0');},c:'#C05A3E',e:'<i class="feel-dot sm" style="background:#C05A3E" aria-hidden="true"></i>'}};
+const FEEL_META={easy:{get l(){return t('feel_too_easy');},c:'#6ED4A0',e:'<i class="feel-dot sm" style="background:#3C8464" aria-hidden="true"></i>'},good:{get l(){return t('feel_just_right');},c:'#8CB4F0',e:'<i class="feel-dot sm" style="background:#4A6FA5" aria-hidden="true"></i>'},hard:{get l(){return t('feel_hard');},c:'#E8C15A',e:'<i class="feel-dot sm" style="background:#A5822B" aria-hidden="true"></i>'},max:{get l(){return t('feel_too_much');},c:'#FFD0C2',e:'<i class="feel-dot sm" style="background:#C05A3E" aria-hidden="true"></i>'}};
+const RIR_META={easy:{get l(){return t('rir_5plus');},c:'#6ED4A0',e:'<i class="feel-dot sm" style="background:#3C8464" aria-hidden="true"></i>'},good:{get l(){return t('rir_3_4');},c:'#8CB4F0',e:'<i class="feel-dot sm" style="background:#4A6FA5" aria-hidden="true"></i>'},hard:{get l(){return t('rir_1_2');},c:'#E8C15A',e:'<i class="feel-dot sm" style="background:#A5822B" aria-hidden="true"></i>'},max:{get l(){return t('rir_0');},c:'#FFD0C2',e:'<i class="feel-dot sm" style="background:#C05A3E" aria-hidden="true"></i>'}};
 function feelChip(feel){const m=RIR_META[feel];return m?'<span class="bdg" style="background:var(--bg2);color:'+m.c+'">'+m.e+' '+m.l+'</span>':'';}
 function stepTarget(ex,dispW,delta){
   // Dumbbells are a fixed rack, not a continuously-loadable bar/plate stack —
@@ -101,19 +101,28 @@ function renderSessionEdit(){
   const rec=ST.editSessionData;
   gid('se-list').innerHTML='<div class="card"><label style="margin-bottom:4px">'+t('hs_session_note')+'</label><textarea class="inp" style="min-height:50px;margin-bottom:0" oninput="ST.editSessionData.note=this.value" placeholder="'+esc(t('hs_optional'))+'">'+esc(rec.note||'')+'</textarea></div>'+
     rec.exercises.map((ex,ei)=>{
-    const meta=exerciseMeta(ex.name);const isHold=!!(meta&&meta.holdSecs);let wc=0;
+    const meta=exerciseMeta(ex.name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);let wc=0;
     const rows=ex.sets.map((s,si)=>{
       const isW=s.t==='w';const lbl=isW?'W':String(++wc);const repUnit=isHold?'s':t('hs_unit_reps');
-      const nm=ex.name+', '+t(isW?'aria_setname_w':'aria_setname_n').replace('{n}',isW?si+1:wc)+', ',L=k=>'aria-label="'+esc(nm+t(k).replace('{u}',CFG.unit))+'" ';
-      return '<div class="sr"><div class="sn'+(s.done?' d':(isW?' w':''))+'">'+lbl+'</div>'+
-        '<input class="wi" '+L('aria_weight')+'type="number" min="0" step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>'+
-        '<input class="ri" '+(isHold?'aria-label="'+esc(nm+t('aria_secs'))+'" ':L('aria_reps'))+'type="number" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span></div>';
+      const nm=ex.name+', '+t(isW?'aria_setname_w':'aria_setname_n').replace('{n}',isW?si+1:wc)+(s.done?'':', '+t('hs_set_skipped'))+', ',L=k=>'aria-label="'+esc(nm+t(k).replace('{u}',CFG.unit))+'" ';
+      return '<div class="sr'+(s.done?'':' not-done')+'"><div class="sn'+(s.done?' d':(isW?' w':''))+'">'+lbl+'</div>'+
+        '<input class="wi" '+L('aria_weight')+'type="number" '+(isBW?'':'min="0" ')+'step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>'+
+        '<input class="ri" '+(isHold?'aria-label="'+esc(nm+t('aria_secs'))+'" ':L('aria_reps'))+'type="number" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span>'+
+        (s.done?'':'<span class="sr-skip-lbl" style="font-size:11px;color:var(--txt2);margin-left:auto;white-space:nowrap">'+esc(t('hs_set_skipped'))+'</span>')+'</div>';
     }).join('');
     return '<div class="card"><div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:6px">'+esc(ex.name)+'</div>'+rows+
       '<label style="margin:8px 0 4px">'+t('hs_note')+'</label><textarea class="inp" style="min-height:44px;margin-bottom:0;font-size:13px" oninput="ST.editSessionData.exercises['+ei+'].note=this.value" placeholder="'+esc(t('hs_optional'))+'">'+esc(ex.note||'')+'</textarea></div>';
   }).join('');
 }
-function updSessionSet(ei,si,field,val){const s=ST.editSessionData.exercises[ei].sets[si];if(field==='w')s.w=parseFloat(val)||0;else s.r=parseInt(val)||0;}
+function updSessionSet(ei,si,field,val){
+  const ex=ST.editSessionData.exercises[ei],s=ex.sets[si];
+  const meta=exerciseMeta(ex.name),isBW=!!(meta&&meta.note==='bodyweight');
+  if(field==='w'){
+    const raw=parseFloat(val);
+    if(isFinite(raw)&&Math.abs(raw)>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));renderSessionEdit();return;}
+    s.w=isBW?(isFinite(raw)?raw:0):Math.max(0,isFinite(raw)?raw:0);
+  }else s.r=Math.max(0,parseInt(val)||0);
+}
 function saveSessionEdit(){const d=ST.editSessionData;d.sets=d.exercises.reduce((a,ex)=>a+ex.sets.filter(s=>s.done).length,0);ST.history[ST.editSession]=d;recomputePRs();recomputeBadges();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function deleteSession(){
   if(!confirm(t('hs_delete_confirm')))return;
@@ -284,7 +293,14 @@ function stab(t){
   ['wk','cal','ch','pr'].forEach(x=>{gid('p-'+x).style.display=x===t?'block':'none';{const b=gid('bn-'+x);b.classList.toggle('on',x===t);if(x===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}});
   if(t==='cal')renderCalSeg();if(t==='ch')initChart();if(t==='pr')renderPrSeg();
 }
-function bnav(t){if(t==='wk'&&ST.day){ss(ST.restEnd?'rest':'wo');return;}ss('home');stab(t);}
+function bnav(t){
+  if(t==='wk'&&ST.day){
+    if(ST.restEnd)ss('rest');
+    else{ss('wo');renderEx();}
+    return;
+  }
+  ss('home');stab(t);
+}
 function goHome(){
   try{if(typeof clearSumMetricsTimers==='function')clearSumMetricsTimers();}catch(e){}
   clearInterval(ST.rt);clearInterval(ST.et);ST.rt=null;ST.et=null;ST.paused=false;refreshHome();ss('home');

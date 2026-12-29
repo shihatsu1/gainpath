@@ -6,6 +6,8 @@ function setUnit(v){
   OB.unit=v;
   gid('unit-kg').classList.toggle('on',v==='kg');gid('unit-lbs').classList.toggle('on',v==='lbs');
   ['unit-lbl1','unit-lbl2','unit-lbl3','unit-lbl4','unit-lbl5'].forEach(id=>{const el=gid(id);if(el)el.textContent=v;});
+  const bwInp=gid('ob-bw'),b=bwBounds(v);if(bwInp){bwInp.min=String(b.min);bwInp.max=String(b.max);}
+  const errEl=gid('ob-bw-err');if(errEl){errEl.textContent='';errEl.style.display='none';}
 }
 function setExp(v){OB.exp=v;['beginner','intermediate','advanced'].forEach(x=>gid('exp-'+x).classList.toggle('on',x===v));}
 function setFreq(v){
@@ -82,7 +84,19 @@ function obDots(){
 
 function obNext(step){
   if(step===1){const fname=gid('ob-fname').value.trim();if(!OB.sex){alert(t('os_sex'));return;}OB.firstName=fname;}
-  if(step===2){const bw=parseFloat(gid('ob-bw').value);if(!bw||bw<30){alert(t('os_bw'));return;}if(!OB.exp){alert(t('os_exp'));return;}OB.bw=bw;OB.keyLifts={squat:{w:parseFloat(gid('ob-sq-w').value)||0,r:parseInt(gid('ob-sq-r').value)||0},chest:{w:parseFloat(gid('ob-cp-w').value)||0,r:parseInt(gid('ob-cp-r').value)||0},lat:{w:parseFloat(gid('ob-lp-w').value)||0,r:parseInt(gid('ob-lp-r').value)||0},ohp:{w:parseFloat(gid('ob-op-w').value)||0,r:parseInt(gid('ob-op-r').value)||0}};}
+  if(step===2){
+    const bwInp=gid('ob-bw'),errEl=gid('ob-bw-err'),b=bwBounds(OB.unit);
+    const bw=parseFloat(bwInp.value);
+    if(!isFinite(bw)||bw<b.min||bw>b.max){
+      const msg=t('err_bw_range').replace('{min}',b.min).replace('{max}',b.max).replace('{u}',OB.unit);
+      if(errEl){errEl.textContent=msg;errEl.style.display='block';}
+      bwInp.focus();
+      return;
+    }
+    if(errEl){errEl.textContent='';errEl.style.display='none';}
+    if(!OB.exp){alert(t('os_exp'));return;}
+    OB.bw=bw;OB.keyLifts={squat:{w:parseFloat(gid('ob-sq-w').value)||0,r:parseInt(gid('ob-sq-r').value)||0},chest:{w:parseFloat(gid('ob-cp-w').value)||0,r:parseInt(gid('ob-cp-r').value)||0},lat:{w:parseFloat(gid('ob-lp-w').value)||0,r:parseInt(gid('ob-lp-r').value)||0},ohp:{w:parseFloat(gid('ob-op-w').value)||0,r:parseInt(gid('ob-op-r').value)||0}};
+  }
   gid('ob-'+step).classList.remove('active');
   OB.step=step+1;
   gid('ob-'+OB.step).classList.add('active');

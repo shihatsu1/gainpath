@@ -72,11 +72,61 @@ function closeExNowSheet(){
   document.body.style.overflow='';
   modalClose('exnow-sheet');
 }
+function midEditOrderChanged(){
+  const keptLen=ST.editIncludeCurrent?ST.exi:ST.exi+1;
+  const orig=ST.sd.slice(keptLen);
+  if(orig.length!==ST.editList.length)return true;
+  return orig.some((it,i)=>{const e=ST.editList[i];return !e||it.ex.name!==e.name||(it.ex.sessionId!==undefined&&it.ex.sessionId!==e.sessionId);});
+}
 function doExNow(){
   const i=ST.exNowIdx;closeExNowSheet();
   if(i==null||!ST.editList[i])return;
-  const item=ST.editList.splice(i,1)[0];ST.editList.unshift(item);
-  commitDayEdit();
+  finishRunningHold();
+  if(ST.restEnd||ST.rt){
+    clearInterval(ST.rt);ST.rt=null;
+    ST.restEnd=null;ST.restInfo=null;ST.restExpired=null;ST.restRated=false;
+    disarmRestAudioKick();
+    try{if(typeof psBeforeEndRest==='function')psBeforeEndRest();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
+  }else if(ST.restInfo){
+    ST.restInfo=null;ST.restExpired=null;ST.restRated=false;
+  }
+  if(!ST.editMid){
+    const item=ST.editList.splice(i,1)[0];
+    ST.editList.unshift(item);
+    commitDayEdit();return;
+  }
+  const listLen=ST.editList.length;
+  rebuildMidWorkout();
+  const targetIdx=ST.sd.length-listLen+i;
+  if(targetIdx>=0&&targetIdx<ST.sd.length){
+    const curIdx=ST.exi;
+    const curGrp=woGroup(curIdx)||{start:curIdx,end:curIdx};
+    const tgtGrp=woGroup(targetIdx)||{start:targetIdx,end:targetIdx};
+    if(curGrp.start===tgtGrp.start&&curGrp.end===tgtGrp.end){
+      ST.exi=targetIdx;
+    }else{
+      const oldSd=ST.sd.slice();
+      const targetItem=oldSd[targetIdx];
+      const block=oldSd.slice(tgtGrp.start,tgtGrp.end+1);
+      const curHasLeft=oldSd.slice(curGrp.start,curGrp.end+1).some(it=>it.sets.some(s=>!s.done));
+      const insertBefore=curHasLeft?curGrp.start:curGrp.end+1;
+      const without=oldSd.slice(0,tgtGrp.start).concat(oldSd.slice(tgtGrp.end+1));
+      const adjInsert=tgtGrp.start<insertBefore?insertBefore-block.length:insertBefore;
+      ST.sd=without.slice(0,adjInsert).concat(block,without.slice(adjInsert));
+      const idxMap=new Map();
+      ST.sd.forEach((it,ni)=>{const oi=oldSd.indexOf(it);if(oi>=0)idxMap.set(oi,ni);});
+      const remapIdx=k=>(k!=null&&idxMap.has(k))?idxMap.get(k):null;
+      ST.exi=ST.sd.indexOf(targetItem);
+      if(Array.isArray(ST.feelQueue))ST.feelQueue=ST.feelQueue.map(remapIdx).filter(k=>k!=null);
+      ST.feelTarget=remapIdx(ST.feelTarget);
+      ST.ssGroupEnd=remapIdx(ST.ssGroupEnd);
+      if(ST.restInfo&&ST.restInfo.ssReturn!=null)ST.restInfo.ssReturn=remapIdx(ST.restInfo.ssReturn);
+      if(ST.restExpired&&ST.restExpired.exi!=null)ST.restExpired.exi=remapIdx(ST.restExpired.exi);
+      if(ST.restExpired&&ST.restExpired.ssReturn!=null)ST.restExpired.ssReturn=remapIdx(ST.restExpired.ssReturn);
+    }
+  }
+  ST.noteEditIdx=null;clearEditState();ss('wo');renderEx();
+  try{if(typeof watchWake==='function')watchWake();}catch(e){}
 }
 function clearEditState(){ST.editDay=null;ST.editList=[];ST.editMid=false;ST.editIncludeCurrent=false;ST.swapIdx=null;ST.swapPart=null;ST.swapSearch='';ST.exNowIdx=null;DE_EXPANDED=null;}
 function rebuildMidWorkout(){
@@ -92,14 +142,30 @@ function rebuildMidWorkout(){
   const remaining=fullWithWU.slice(kept.length).map(ex=>{
     const item=ex.sessionId!==undefined?old.find(it=>it.ex.sessionId===ex.sessionId&&it.ex.name===ex.name):null;
     if(item&&(enteredWorkoutItem(item)||(plannedWeight(ex)!==undefined||ex.plannedW===undefined)&&['plannedW','plannedWAt','plannedR','plannedSets','doWU'].every(k=>item.ex[k]===ex[k]))){item.ex=ex;return item;}
-    return newWorkoutItem(ex);
+    const fresh=newWorkoutItem(ex);
+    // Same exercise with new warm-ups: keep its note and ids, so a set logged on the watch still finds it.
+    if(item){if(item.userNote)fresh.userNote=item.userNote;if(item.u){fresh.u=item.u;assignStableSetIds(fresh);}}
+    return fresh;
   });
-  ST.sd=kept.concat(remaining);
+  // The partner of the last kept exercise was removed or moved: don't pair it with whatever comes next.
+  const last=kept[kept.length-1],first=ST.editList[0];
+  if(last&&last.ex.linkNext&&(!first||first.sessionId!==undefined&&first.sessionId!==kept.length))last.ex={...last.ex,linkNext:false};
+  // Logged sets are never deleted with their exercise: it stays, finished, in front.
+  const lost=old.slice(kept.length).filter(it=>it.sets.some(s=>s.done)&&!remaining.includes(it));
+  lost.forEach(it=>{it.sets=it.sets.filter(s=>s.done);it.ex={...it.ex,linkNext:false};});
+  ST.sd=lost.concat(kept,remaining);
+  if(lost.length){
+    const n=lost.length,up=k=>k!=null?k+n:k;
+    ST.exi+=n;ST.feelQueue=(ST.feelQueue||[]).map(up);ST.feelTarget=up(ST.feelTarget);ST.ssGroupEnd=up(ST.ssGroupEnd);
+    if(ST.restInfo)ST.restInfo.ssReturn=up(ST.restInfo.ssReturn);
+    if(ST.restExpired){ST.restExpired.exi=up(ST.restExpired.exi);ST.restExpired.ssReturn=up(ST.restExpired.ssReturn);}
+  }
 }
 function closeDayEdit(){
   if(ST.editProg){ST.editProg=false;ST.editDay=null;ST.editList=[];DE_EXPANDED=null;gid('de-reset-btn').style.display='';renderProgramBuilder();ss('prog');return;}
   const wasMid=ST.editMid;
   if(wasMid&&ST.editDay&&ST.editList.length){
+    if(midEditOrderChanged())finishRunningHold();
     rebuildMidWorkout();
     // Session-only: a mid-workout reorder/swap/delete must not touch the day the
     // user organized before Start (customDays/dayLinks/dayPlan stay as they were).
@@ -149,7 +215,7 @@ function renderDayEdit(){
   gid('de-list').innerHTML=ST.editList.map((ex,i)=>{
     const p=plannedFor(ex);const expanded=DE_EXPANDED===i;
     const grp=editGroupInfo(i);
-    const grpLabel=grp&&grp.isFirst?'<div style="font-size:11px;font-weight:600;color:var(--accent);margin:6px 0 -2px 4px">'+(grp.size>2?'Circuit':'Superset')+' — '+grp.size+' exercises, no rest between them</div>':'';
+    const grpLabel=grp&&grp.isFirst?'<div style="font-size:11px;font-weight:600;color:var(--accent);margin:6px 0 -2px 4px">'+esc(t(grp.size>2?'de_circuit_hdr':'de_superset_hdr').replace('{n}',grp.size))+'</div>':'';
     const linksNext=!!ex.linkNext;
     const linkBtn=i<ST.editList.length-1?'<button class="bg" style="'+(linksNext?'background:var(--accent);color:var(--accent-ink)':'')+'" onclick="toggleLinkNext('+i+')" aria-label="'+esc(t('aria_link_next'))+'" title="'+esc(t('aria_link_next_t'))+'"><i class="ti ti-link" aria-hidden="true"></i></button>':'';
     const bwMode=p.w>0?'add':p.w<0?'asst':'bw';const bwLabel=bwMode==='add'?'+':bwMode==='asst'?'−':'BW';
@@ -187,11 +253,28 @@ function refreshDERow(i){
   const pyr=gid('de-pyr-'+i);if(pyr)pyr.textContent=pyramidReps(p.sets).join(' → ');
 }
 function updPlannedEx(i,field,value){
-  const cur={...ST.editList[i]};
-  if(field==='w'){const w=parseFloat(value)||0;if(w!==plannedFor(cur).w){cur.plannedW=w;cur.plannedWAt=Date.now();}}
-  if(field==='r')cur.plannedR=Math.max(1,parseInt(value)||CFG.prefReps);
-  if(field==='sets')cur.plannedSets=Math.max(1,parseInt(value)||CFG.prefSets);
-  ST.editList[i]=cur;refreshDERow(i);saveInProgress();
+  const cur={...ST.editList[i]},prev=plannedFor(cur);
+  let clamped=null;
+  if(field==='w'){
+    const raw=parseFloat(value);
+    if(value===''||!isFinite(raw)){clamped=prev.w;}
+    else if(raw>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));clamped=prev.w;}
+    else{const w=Math.max(0,raw);clamped=w;if(w!==prev.w){cur.plannedW=w;cur.plannedWAt=Date.now();}}
+  }
+  if(field==='r'){
+    const raw=parseInt(value,10);
+    if(value===''||!isFinite(raw))clamped=prev.r;
+    else{clamped=Math.max(1,raw);cur.plannedR=clamped;}
+  }
+  if(field==='sets'){
+    const raw=parseInt(value,10);
+    if(value===''||!isFinite(raw))clamped=prev.sets;
+    else{clamped=Math.max(1,Math.min(8,raw));cur.plannedSets=clamped;}
+  }
+  ST.editList[i]=cur;
+  const inp=gid('de-list')&&gid('de-list').querySelector('input[onchange*="updPlannedEx('+i+',\''+field+'\'"]');
+  if(inp&&clamped!==null)inp.value=clamped;
+  refreshDERow(i);saveInProgress();
 }
 function cycleDEBWMode(i){
   const ex=ST.editList[i];const curW=plannedFor(ex).w;
@@ -202,7 +285,10 @@ function cycleDEBWMode(i){
 }
 function updDEBWMag(i,v){
   const ex=ST.editList[i];const curW=plannedFor(ex).w;
-  const mag=Math.abs(parseFloat(v)||0);const sign=curW<0?-1:1;
+  const raw=parseFloat(v);
+  if(v===''||!isFinite(raw)){const inp=gid('de-list')&&gid('de-list').querySelector('input[onchange*="updDEBWMag('+i+',"]');if(inp)inp.value=Math.abs(curW);return;}
+  if(Math.abs(raw)>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));const inp=gid('de-list')&&gid('de-list').querySelector('input[onchange*="updDEBWMag('+i+',"]');if(inp)inp.value=Math.abs(curW);return;}
+  const mag=Math.abs(raw);const sign=curW<0?-1:1;
   if(sign*mag!==curW)ST.editList[i]={...ex,plannedW:sign*mag,plannedWAt:Date.now()};
   // Same blur race as updPlannedEx — only a drop to 0 changes the row's shape
   // (mode flips to BW and the input goes away), so only that redraws.
@@ -210,6 +296,8 @@ function updDEBWMag(i,v){
 }
 function deleteExFromEdit(i){
   if(ST.editList.length<=1){alert(t('de_need_one'));return;}
+  const prev=ST.editList[i-1];
+  if(prev&&prev.linkNext&&!ST.editList[i].linkNext)ST.editList[i-1]={...prev,linkNext:false};
   ST.editList.splice(i,1);DE_EXPANDED=null;renderDayEdit();
 }
 function resetDayEdit(){
@@ -250,6 +338,7 @@ function commitDayEdit(){
     renderProgramBuilder();ss('prog');return;
   }
   if(ST.editMid){
+    if(midEditOrderChanged())finishRunningHold();
     rebuildMidWorkout();
     // Session-only — see closeDayEdit(); renderEx() persists the session via saveInProgress().
     clearEditState();ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}return;
@@ -346,12 +435,28 @@ function renderSwapMatches(target,list){
     return swapExBtn(match,logged.has(match.name));
   }).join('');
 }
+const _SW_SEARCH_IDX={};
+function normExSearch(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[-‐‑‒–—―−]/g,' ');}
+function exSearchKey(ex,lang){
+  const canCache=typeof exTextReady==='function'?exTextReady(lang):true;
+  if(canCache){const map=_SW_SEARCH_IDX[lang]||(_SW_SEARCH_IDX[lang]=new Map());const cached=map.get(ex.name);if(cached!==undefined)return cached;}
+  const parts=[ex.name];
+  const disp=typeof exDisplayName==='function'?exDisplayName(ex.name):ex.name;
+  if(disp&&disp!==ex.name)parts.push(disp);
+  const old=typeof EX_OLD_NAME==='object'&&EX_OLD_NAME[ex.name];
+  if(old)parts.push(old);
+  const norm=parts.map(normExSearch).join(' ');
+  const k=norm+' '+norm.replace(/\s+/g,'');
+  if(canCache&&!ex.custom)_SW_SEARCH_IDX[lang].set(ex.name,k);
+  return k;
+}
 function renderSwapParts(){
   const sEl=gid('sw-search');if(sEl&&sEl.value!==(ST.swapSearch||''))sEl.value=ST.swapSearch||'';
-  const q=(ST.swapSearch||'').trim().toLowerCase();
+  const q=(ST.swapSearch||'').trim();
   const addCexBtn='<button class="bg" style="width:100%;justify-content:center;border:1px dashed var(--bdr);border-radius:var(--radius);padding:11px" onclick="openCustomEx()"><i class="ti ti-plus" aria-hidden="true"></i> '+esc(t('de_add_custom'))+'</button>';
   if(q){
-    const matches=Object.values(EXPOOL).filter(ex=>ex.name.toLowerCase().includes(q)).sort(equipSort);
+    const tokens=normExSearch(q).split(/\s+/).filter(Boolean),lang=CFG.lang||'en';
+    const matches=Object.values(EXPOOL).filter(ex=>{const hay=exSearchKey(ex,lang);return tokens.every(tok=>hay.includes(tok));}).sort(equipSort);
     gid('sw-parts').innerHTML=(matches.length?matches.map(ex=>swapExBtn(ex)).join(''):'<div style="font-size:13px;color:var(--txt2);text-align:center;padding:16px 0">'+t('de_no_match')+'</div>')+addCexBtn;
     return;
   }

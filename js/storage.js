@@ -413,12 +413,12 @@ function restoreInProgress(){
   else if(scr==='rest'&&ST.restInfo&&ST.sd[ST.exi]){
     const ex=ST.sd[ST.exi].ex;const{si,done,next,isLastSet}=ST.restInfo;
     gid('r-en').textContent=exLabel(ex.name);
-    gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,false);
+    gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,false,ST.sd[ST.exi].sets,ST.exi<ST.sd.length-1);
     ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();
     gid('r-feel').style.display='none';renderRestNext(ex,ST.restInfo);
     ss('rest',true);startRestCountdown();try{if(typeof psOnRestStart==='function')psOnRestStart();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
   }
-  else if(scr==='feel'){ss('feel');}
+  else if(scr==='feel'){const ni=gid('feel-note-inp');if(ni)ni.value=(ST.pendingRec&&ST.pendingRec.note)||'';ss('feel');}
   else if(scr==='dayedit'&&ST.editDay){ss('dayedit');renderDayEdit();}
   else if(scr==='swap'&&ST.editDay&&(ST.swapIdx===null||ST.editList[ST.swapIdx])){
     gid('sw-tit').textContent=ST.swapIdx===null?t('btn_add_exercise'):t('de_swap_title').replace('{name}',ST.editList[ST.swapIdx].name);

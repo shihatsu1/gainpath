@@ -2,7 +2,8 @@
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
 function openSettings(){
-  gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;gid('set-bw').value=curBW();gid('set-ht').value=CFG.ht;gid('set-bf').value=CFG.bf||'';
+  const bwb=bwBounds(CFG.unit),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');
+  gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}gid('set-ht').value=CFG.ht;gid('set-bf').value=CFG.bf||'';
   gid('set-unit-lbl').textContent=CFG.unit;
   ['kg','lbs'].forEach(v=>gid('sunit-'+v).classList.toggle('on',CFG.unit===v));
   REPS_CUSTOM_OPEN.sreps=false;renderRepOpts('sreps');
@@ -76,7 +77,11 @@ function renderMWSettings(){
   if(!keys.length){el.innerHTML='<div style="font-size:13px;color:var(--txt2);text-align:center;padding:8px 0">'+t('st_no_machines')+'</div>';return;}
   el.innerHTML=keys.map(name=>'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;font-size:13px;color:var(--txt)">'+esc(name)+'</div><input class="inp" style="margin:0;width:70px" type="number" min="0" step="0.5" value="'+ST.mw[name]+'" onfocus="this.select()" onchange="updMWSetting('+jsArg(name)+',this.value)"><span style="font-size:13px;color:var(--txt2)">'+CFG.unit+'</span><button class="bg" onclick="removeMWSetting('+jsArg(name)+')" aria-label="'+esc(t('aria_forget_mw'))+'"><i class="ti ti-trash" aria-hidden="true"></i></button></div>').join('');
 }
-function updMWSetting(name,val){ST.mw[name]=Math.max(0,parseFloat(val)||0);saveData();}
+function updMWSetting(name,val){
+  const raw=parseFloat(val);
+  if(isFinite(raw)&&raw>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));renderMWSettings();return;}
+  ST.mw[name]=Math.max(0,isFinite(raw)?raw:0);saveData();
+}
 function removeMWSetting(name){delete ST.mw[name];saveData();renderMWSettings();}
 // Every setSetting* handler below saves immediately (not just on the settings
 // screen's back-arrow via collectSettingsFields) because a Settings change is
@@ -89,7 +94,7 @@ function removeMWSetting(name){delete ST.mw[name];saveData();renderMWSettings();
 // just re-labeled), so switching units without it left "My gym" showing the
 // old unit's chips — found by scripts/simulate.mjs toggling unit and My-gym
 // in the same run, which crashed on a plate id that no longer existed.
-function setSettingUnit(v){convertUnits(CFG.unit,v);gid('set-bw').value=curBW();['kg','lbs'].forEach(x=>gid('sunit-'+x).classList.toggle('on',x===v));gid('set-unit-lbl').textContent=v;renderGymSettings();saveCFG();}
+function setSettingUnit(v){convertUnits(CFG.unit,v);const bwb=bwBounds(v),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}['kg','lbs'].forEach(x=>gid('sunit-'+x).classList.toggle('on',x===v));gid('set-unit-lbl').textContent=v;renderGymSettings();saveCFG();}
 function setSettingReps(v){setRepsPreset('sreps',v);CFG.prefRepsChangedAt=dkey(new Date());saveCFG();}
 function setSettingRest(v){CFG.prefRest=v;[60,90,120].forEach(x=>gid('srest-'+x).classList.toggle('on',x===v));saveCFG();}
 function setSettingSets(v){CFG.prefSets=v;[2,3,4].forEach(x=>gid('ssets-'+x).classList.toggle('on',x===v));saveCFG();}
@@ -247,8 +252,21 @@ function undoLeadEmail(){CFG.leadSubmitted=false;saveCFG();gid('notify-form').st
 // active, so one pass reading them all is enough — called whenever any
 // settings sub-screen's back button is tapped (autosave-on-exit, no
 // separate global "Save" button).
+function validateProfileBW(el){
+  const raw=(el||gid('set-bw')).value,n=parseFloat(raw),b=bwBounds(CFG.unit),errEl=gid('set-bw-err');
+  if(raw!==''&&(!isFinite(n)||n<b.min||n>b.max)){
+    if(errEl){errEl.textContent=t('err_bw_range').replace('{min}',b.min).replace('{max}',b.max).replace('{u}',CFG.unit);errEl.style.display='block';}
+    return false;
+  }
+  if(errEl){errEl.textContent='';errEl.style.display='none';}
+  return true;
+}
 function collectSettingsFields(){
-  CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();const nbw=parseFloat(gid('set-bw').value);if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);CFG.ht=parseFloat(gid('set-ht').value)||CFG.ht;CFG.bf=parseFloat(gid('set-bf').value)||null;
+  CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();
+  const bwInp=gid('set-bw'),nbw=parseFloat(bwInp.value);
+  if(validateProfileBW(bwInp)){if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);}
+  else{bwInp.value=curBW();}
+  CFG.ht=parseFloat(gid('set-ht').value)||CFG.ht;CFG.bf=parseFloat(gid('set-bf').value)||null;
   const denoms=PLATES[CFG.unit]||PLATES.kg;const gymPlates={};
   denoms.forEach(d=>{if(gid('set-plate-'+d).classList.contains('on'))gymPlates[d]=1;});
   CFG.gymPlates=gymPlates;

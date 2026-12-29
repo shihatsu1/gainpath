@@ -12,6 +12,9 @@
 // equipRank, mwKey, dkey, dkDay. Covered by npm run test:units, which also
 // fails if this section ever calls gid/document/innerHTML/save*/localStorage.
 const WU_RAMPS={1:[0.5],2:[0.4,0.65],3:[0.4,0.6,0.8]};
+// Typing-error guards (not training rules), in the given or active unit.
+function maxWeight(unit){return(unit||CFG.unit)==='lbs'?2200:1000;}
+function bwBounds(unit){return(unit||CFG.unit)==='lbs'?{min:66,max:880}:{min:30,max:400};}
 // Shared comparison for derived PRs, badge events and live announcements.
 function prBeats(name,s,cur){
   const meta=exerciseMeta(name);

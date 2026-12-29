@@ -136,7 +136,9 @@ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const n=gid('bnav'
 const NO_NAV_SCREENS=new Set(['ob','mw','plate','fsw','exfeel','feel','sum']);
 function ss(id,noPs){
   if(id==='setnotify'&&isNative())id='settings';
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));gid('s-'+id).classList.add('active');
+  const cur=document.querySelector('.screen.active'),next=gid('s-'+id),changing=!cur||cur!==next;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));next.classList.add('active');
+  if(changing)window.scrollTo(0,0);
   const showNav=!NO_NAV_SCREENS.has(id);
   gid('bnav').style.display=showNav?'flex':'none';
   document.querySelector('.app').classList.toggle('has-nav',showNav);

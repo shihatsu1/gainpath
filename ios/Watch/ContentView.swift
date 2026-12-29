@@ -78,6 +78,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private var screenBody: some View {
+        let viewID = WatchFlow.screenIdentity(for: store.screen, wid: store.viewState.wid)
         switch store.screen {
         case .waiting:
             StatusMessageView(
@@ -85,30 +86,33 @@ struct ContentView: View {
                 title: store.label("waiting", fallback: "waiting_message"),
                 subtitle: nil
             )
+            .id(viewID)
         case .waitingPhone:
             StatusMessageView(
                 icon: "iphone",
                 title: store.label("waiting_phone", fallback: "waiting_phone"),
                 subtitle: nil
             )
+            .id(viewID)
         case .onPhone(let item):
             StatusMessageView(
                 icon: "iphone.and.arrow.forward",
                 title: store.label("on_phone", fallback: "continue_on_phone"),
                 subtitle: item?.name
             )
+            .id(viewID)
         case .ask(let machine):
             MachineBaseView(store: store, machine: machine)
-                .id("ask-\(machine.k)")
+                .id(viewID)
         case .first(let item, let first):
             FirstWeightView(store: store, item: item, first: first)
-                .id("first-\(item.u)")
+                .id(viewID)
         case .set(let item, let set):
             SetEntryView(store: store, item: item, set: set)
-                .id(set.u)
+                .id(viewID)
         case .hold(let item, let set):
             HoldEntryView(store: store, item: item, set: set)
-                .id("hold-\(set.u)")
+                .id(viewID)
         case .rest(let until, let ref, let rateItem, let next):
             RestTimerView(
                 store: store,
@@ -117,6 +121,7 @@ struct ContentView: View {
                 rateItem: rateItem,
                 next: next
             )
+            .id(viewID)
         case .rate(let item):
             RateView(
                 store: store,
@@ -126,7 +131,7 @@ struct ContentView: View {
                 onSelect: { feel in store.rateItem(item, feel: feel) },
                 onSkip: { store.rateItem(item, feel: nil) }
             )
-            .id("rate-\(item.u)")
+            .id(viewID)
         case .overall:
             RateView(
                 store: store,
@@ -135,7 +140,7 @@ struct ContentView: View {
                 options: overallOptions,
                 onSelect: { feel in store.finishWorkout(feel: feel) }
             )
-            .id("overall")
+            .id(viewID)
         case .finished:
             StatusMessageView(
                 icon: "checkmark.circle.fill",
@@ -144,6 +149,7 @@ struct ContentView: View {
                     : store.label("saved_on_watch", fallback: "saved_on_watch"),
                 subtitle: nil
             )
+            .id(viewID)
         }
     }
 }
@@ -176,6 +182,35 @@ private struct StatusMessageView: View {
     }
 }
 
+@MainActor
+private func watchStepperButton(
+    systemName: String,
+    label: String,
+    tall: Bool = false,
+    action: @escaping () -> Void
+) -> some View {
+    Button(action: action) {
+        Image(systemName: systemName)
+            .font(.caption.weight(.bold))
+            .frame(width: 44, height: tall ? 44 : 38)
+            .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
+            .frame(width: 44, height: tall ? 44 : 41)
+            .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .frame(width: 44, height: tall ? 44 : 38)
+    .accessibilityLabel(label)
+}
+
+private func watchSpokenDuration(_ seconds: Int) -> String {
+    let clamped = max(0, seconds)
+    let formatter = DateComponentsFormatter()
+    formatter.allowedUnits = clamped >= 60 ? [.minute, .second] : [.second]
+    formatter.unitsStyle = .full
+    formatter.zeroFormattingBehavior = .dropLeading
+    return formatter.string(from: TimeInterval(clamped)) ?? watchFormatDuration(clamped)
+}
+
 private struct SetEntryView: View {
     @ObservedObject var store: WatchStore
     let item: WatchItem
@@ -186,12 +221,17 @@ private struct SetEntryView: View {
         case reps
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focused: Field?
     @State private var draft = WatchFlow.SetDraft(shownWeight: 0, opts: [], reps: 0, unit: "kg")
     @State private var crownWeight: Double = 0
     @State private var crownReps: Double = 0
     @State private var syncingDraft: Bool = false
     @State private var logLocked: Bool = true
+
+    private var useLargeLayout: Bool {
+        dynamicTypeSize >= .xxLarge
+    }
 
     private var shownWeight: Double {
         if !item.opts.isEmpty {
@@ -230,100 +270,37 @@ private struct SetEntryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 3) {
-            Text(item.name)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-
-            Text(setNumberText)
-                .font(.caption2)
-                .foregroundStyle(gpMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-            if item.opts.isEmpty {
-                HStack(spacing: 6) {
-                    Text(weightDisplay)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(gpMuted)
-                        .accessibilityLabel(
-                            store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-                                .replacingOccurrences(of: "%@", with: weightDisplay)
-                        )
-                }
-                .frame(minHeight: 38)
-            } else {
-                valueStepperRow(
-                    value: weightDisplay,
-                    isFocused: focused == .weight,
-                    minusLabel: store.label("dec_w", fallback: "decrease_weight"),
-                    plusLabel: store.label("inc_w", fallback: "increase_weight"),
-                    onFocus: { focused = .weight },
-                    onMinus: { stepWeight(-1) },
-                    onPlus: { stepWeight(1) }
-                )
-                .focusable()
-                .focused($focused, equals: .weight)
-                .digitalCrownRotation(
-                    $crownWeight,
-                    from: 0,
-                    through: Double(max(0, item.opts.count - 1)),
-                    by: 1,
-                    sensitivity: .medium,
-                    isContinuous: false,
-                    isHapticFeedbackEnabled: true
-                )
-                .onChange(of: crownWeight) { _, newValue in
-                    guard !syncingDraft else { return }
-                    draft.touchWeight(index: Int(newValue.rounded()))
-                }
+        let scrollLayout = ScrollView {
+            VStack(spacing: 6) {
+                headerContent
+                controlsContent
             }
-
-            valueStepperRow(
-                value: "\(draft.reps) \(store.label("reps", fallback: "reps_short"))",
-                isFocused: focused == .reps,
-                minusLabel: store.label("dec_r", fallback: "decrease_reps"),
-                plusLabel: store.label("inc_r", fallback: "increase_reps"),
-                onFocus: { focused = .reps },
-                onMinus: { stepReps(-1) },
-                onPlus: { stepReps(1) }
-            )
-            .focusable()
-            .focused($focused, equals: .reps)
-            .digitalCrownRotation(
-                $crownReps,
-                from: 0,
-                through: 100,
-                by: 1,
-                sensitivity: .medium,
-                isContinuous: false,
-                isHapticFeedbackEnabled: true
-            )
-            .onChange(of: crownReps) { _, newValue in
-                guard !syncingDraft else { return }
-                draft.touchReps(Int(newValue.rounded()))
-            }
-
-            Button {
-                guard !logLocked else { return }
-                logLocked = true
-                let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-                store.logSet(item: item, set: set, weight: storedWeight, reps: draft.reps)
-            } label: {
-                Text(store.label("log", fallback: "log_button"))
-                    .font(.headline)
-                    .foregroundStyle(gpInk)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 38)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(gpLime)
-            .disabled(logLocked)
-            .accessibilityLabel(store.label("log", fallback: "log_button"))
+            .padding(.horizontal, 4)
+            .padding(.bottom, 6)
         }
-        .padding(.horizontal, 4)
+        .safeAreaInset(edge: .bottom) {
+            logButton
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
+                .background(gpBackground.opacity(0.95))
+        }
+
+        Group {
+            if useLargeLayout {
+                scrollLayout
+            } else {
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 3) {
+                        headerContent
+                        controlsContent
+                        logButton
+                    }
+                    .padding(.horizontal, 4)
+
+                    scrollLayout
+                }
+            }
+        }
         .onAppear {
             initializeValues()
             logLocked = true
@@ -341,6 +318,110 @@ private struct SetEntryView: View {
         }
     }
 
+    @ViewBuilder
+    private var headerContent: some View {
+        Text(item.name)
+            .font(.caption.weight(.semibold))
+            .lineLimit(useLargeLayout ? 2 : 1)
+            .minimumScaleFactor(0.8)
+            .truncationMode(.middle)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(item.name)
+
+        Text(setNumberText)
+            .font(.caption2)
+            .foregroundStyle(gpMuted)
+            .lineLimit(useLargeLayout ? nil : 1)
+            .minimumScaleFactor(useLargeLayout ? 1.0 : 0.8)
+            .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder
+    private var controlsContent: some View {
+        if item.opts.isEmpty {
+            HStack(spacing: 6) {
+                Text(weightDisplay)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(gpMuted)
+                    .accessibilityLabel(
+                        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
+                            .replacingOccurrences(of: "%@", with: weightDisplay)
+                    )
+            }
+            .frame(minHeight: useLargeLayout ? 44 : 38)
+        } else {
+            valueStepperRow(
+                value: weightDisplay,
+                isFocused: focused == .weight,
+                minusLabel: store.label("dec_w", fallback: "decrease_weight"),
+                plusLabel: store.label("inc_w", fallback: "increase_weight"),
+                onFocus: { focused = .weight },
+                onMinus: { stepWeight(-1) },
+                onPlus: { stepWeight(1) }
+            )
+            .focusable()
+            .focused($focused, equals: .weight)
+            .digitalCrownRotation(
+                $crownWeight,
+                from: 0,
+                through: Double(max(0, item.opts.count - 1)),
+                by: 1,
+                sensitivity: .medium,
+                isContinuous: false,
+                isHapticFeedbackEnabled: true
+            )
+            .onChange(of: crownWeight) { _, newValue in
+                guard !syncingDraft else { return }
+                draft.touchWeight(index: Int(newValue.rounded()))
+            }
+        }
+
+        valueStepperRow(
+            value: "\(draft.reps) \(store.label("reps", fallback: "reps_short"))",
+            isFocused: focused == .reps,
+            minusLabel: store.label("dec_r", fallback: "decrease_reps"),
+            plusLabel: store.label("inc_r", fallback: "increase_reps"),
+            onFocus: { focused = .reps },
+            onMinus: { stepReps(-1) },
+            onPlus: { stepReps(1) }
+        )
+        .focusable()
+        .focused($focused, equals: .reps)
+        .digitalCrownRotation(
+            $crownReps,
+            from: 0,
+            through: 100,
+            by: 1,
+            sensitivity: .medium,
+            isContinuous: false,
+            isHapticFeedbackEnabled: true
+        )
+        .onChange(of: crownReps) { _, newValue in
+            guard !syncingDraft else { return }
+            draft.touchReps(Int(newValue.rounded()))
+        }
+    }
+
+    private var logButton: some View {
+        Button {
+            guard !logLocked else { return }
+            logLocked = true
+            let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
+            store.logSet(item: item, set: set, weight: storedWeight, reps: draft.reps)
+        } label: {
+            Text(store.label("log", fallback: "log_button"))
+                .font(.headline)
+                .foregroundStyle(gpInk)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: useLargeLayout ? 44 : 38)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(gpLime)
+        .disabled(logLocked)
+        .accessibilityLabel(store.label("log", fallback: "log_button"))
+    }
+
     private func valueStepperRow(
         value: String,
         isFocused: Bool,
@@ -351,40 +432,27 @@ private struct SetEntryView: View {
         onPlus: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 4) {
-            Button(action: onMinus) {
-                Image(systemName: "minus")
-                    .font(.caption.weight(.bold))
-                    .frame(width: 38, height: 38)
-            }
-            .buttonStyle(.plain)
-            .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-            .accessibilityLabel(minusLabel)
+            watchStepperButton(systemName: "minus", label: minusLabel, tall: useLargeLayout, action: onMinus)
 
             Button(action: onFocus) {
                 Text(value)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .lineLimit(useLargeLayout ? nil : 1)
+                    .minimumScaleFactor(useLargeLayout ? 1.0 : 0.72)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: useLargeLayout ? 44 : 38)
             }
             .buttonStyle(.plain)
-            .background(
+            .background {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(gpSurface)
-                    .overlay(
+                    .overlay {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(isFocused ? gpLime : Color.clear, lineWidth: 1.5)
-                    )
-            )
-
-            Button(action: onPlus) {
-                Image(systemName: "plus")
-                    .font(.caption.weight(.bold))
-                    .frame(width: 38, height: 38)
+                    }
             }
-            .buttonStyle(.plain)
-            .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-            .accessibilityLabel(plusLabel)
+
+            watchStepperButton(systemName: "plus", label: plusLabel, tall: useLargeLayout, action: onPlus)
         }
     }
 
@@ -462,6 +530,7 @@ private struct HoldEntryView: View {
         case secs
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focused: Field?
     @State private var displayOpts: [Double] = []
     @State private var weightIndex: Int = 0
@@ -469,8 +538,13 @@ private struct HoldEntryView: View {
     @State private var selectedWeightUnit: String?
     @State private var crownWeight: Double = 0
     @State private var crownSecs: Double = 1
+    @State private var lastSentCrownSecs: Int?
     @State private var syncing: Bool = false
     @State private var actionLocked: Bool = true
+
+    private var useLargeLayout: Bool {
+        dynamicTypeSize >= .xxLarge
+    }
 
     private var shownOpts: [Double] {
         item.opts.isEmpty ? [] : (displayOpts.isEmpty ? item.opts : displayOpts)
@@ -526,151 +600,133 @@ private struct HoldEntryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text(item.name)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-
-            Text(setNumberText)
-                .font(.caption2)
-                .foregroundStyle(gpMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-
-            if !item.opts.isEmpty && !isRunning {
-                HStack(spacing: 4) {
-                    Button { stepWeight(-1) } label: {
-                        Image(systemName: "minus")
-                            .font(.caption.weight(.bold))
-                            .frame(width: 38, height: 38)
-                    }
-                    .buttonStyle(.plain)
-                    .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel(store.label("dec_w", fallback: "decrease_weight"))
-
-                    Button { focused = .weight } label: {
-                        Text(weightDisplay)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .frame(maxWidth: .infinity, minHeight: 38)
-                    }
-                    .buttonStyle(.plain)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(gpSurface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(focused == .weight ? gpLime : Color.clear, lineWidth: 1.5)
-                            )
-                    )
-                    .accessibilityLabel(
-                        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-                            .replacingOccurrences(of: "%@", with: weightDisplay)
-                    )
-
-                    Button { stepWeight(1) } label: {
-                        Image(systemName: "plus")
-                            .font(.caption.weight(.bold))
-                            .frame(width: 38, height: 38)
-                    }
-                    .buttonStyle(.plain)
-                    .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel(store.label("inc_w", fallback: "increase_weight"))
-                }
-                .focusable()
-                .focused($focused, equals: .weight)
-                .digitalCrownRotation(
-                    $crownWeight,
-                    from: 0,
-                    through: Double(max(0, shownOpts.count - 1)),
-                    by: 1,
-                    sensitivity: .medium,
-                    isContinuous: false,
-                    isHapticFeedbackEnabled: true
-                )
-                .onChange(of: crownWeight) { _, newValue in
-                    guard !syncing else { return }
-                    let opts = shownOpts
-                    setWeightIndex(min(max(0, Int(newValue.rounded())), max(0, opts.count - 1)))
-                }
-            }
-
+        Group {
             if let startedAt = activeTimer?.startedAt {
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in
                     let elapsed = max(0, Int(floor(context.date.timeIntervalSince1970 - startedAt / 1000.0)))
-                    VStack(spacing: 6) {
-                        Text(watchFormatDuration(elapsed))
-                            .font(.system(.title, design: .monospaced).weight(.bold))
-                            .foregroundStyle(gpLime)
-                            .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
-                            .onChange(of: elapsed) { _, secs in
-                                if let best = item.best, best > 0, secs > best, activeTimer?.bestAlerted != true {
-                                    store.markHoldBestAlerted(item: item, set: set)
-                                }
-                            }
-
-                        Button {
-                            guard !actionLocked else { return }
-                            let nowSecs = WatchFlow.clampHoldSeconds(Int(round(Date().timeIntervalSince1970 - startedAt / 1000.0)))
-                            store.stopHold(item: item, set: set, secs: nowSecs, weight: item.opts.isEmpty ? nil : shownWeight) {
-                                syncing = true
-                                crownSecs = Double(nowSecs)
-                                focused = .secs
-                                Task { @MainActor in syncing = false }
-                            }
-                        } label: {
-                            Text(store.label("hold_stop", fallback: "hold_stop"))
-                                .font(.headline)
-                                .foregroundStyle(gpInk)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 44)
+                    let stopButton = Button {
+                        guard !actionLocked else { return }
+                        let nowSecs = WatchFlow.clampHoldSeconds(Int(round(Date().timeIntervalSince1970 - startedAt / 1000.0)))
+                        store.stopHold(item: item, set: set, secs: nowSecs, weight: item.opts.isEmpty ? nil : shownWeight) {
+                            syncing = true
+                            crownSecs = Double(nowSecs)
+                            lastSentCrownSecs = nowSecs
+                            focused = .secs
+                            Task { @MainActor in syncing = false }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(gpLime)
-                        .disabled(actionLocked)
+                    } label: {
+                        Text(store.label("hold_stop", fallback: "hold_stop"))
+                            .font(.headline)
+                            .foregroundStyle(gpInk)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(gpLime)
+                    .disabled(actionLocked)
+
+                    let timerText = Text(watchFormatDuration(elapsed))
+                        .font(.system(.title, design: .monospaced).weight(.bold))
+                        .foregroundStyle(gpLime)
+                        .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
+                        .accessibilityValue(watchSpokenDuration(elapsed))
+                        .onChange(of: elapsed) { _, secs in
+                            if let best = item.best, best > 0, secs > best, activeTimer?.bestAlerted != true {
+                                store.markHoldBestAlerted(item: item, set: set)
+                            }
+                        }
+
+                    let runningScroll = ScrollView {
+                        VStack(spacing: 6) {
+                            holdHeader
+                            timerText
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.bottom, 6)
+                    }
+                    .safeAreaInset(edge: .bottom) {
+                        stopButton
+                            .padding(.horizontal, 4)
+                            .padding(.top, 4)
+                            .background(gpBackground.opacity(0.95))
+                    }
+
+                    if useLargeLayout {
+                        runningScroll
+                    } else {
+                        ViewThatFits(in: .vertical) {
+                            VStack(spacing: 4) {
+                                holdHeader
+                                timerText
+                                stopButton
+                            }
+                            .padding(.horizontal, 4)
+
+                            runningScroll
+                        }
                     }
                 }
             } else if let secs = stoppedSecs {
-                HStack(spacing: 4) {
-                    Button { stepSecs(-1, current: secs) } label: {
-                        Image(systemName: "minus")
-                            .font(.caption.weight(.bold))
-                            .frame(width: 38, height: 38)
-                    }
-                    .buttonStyle(.plain)
-                    .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel(store.label("dec_s", fallback: "decrease_seconds"))
+                let logBtn = Button {
+                    guard !actionLocked, secs >= 1 else { return }
+                    actionLocked = true
+                    let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
+                    store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: secs)
+                } label: {
+                    Text(store.label("log", fallback: "log_button"))
+                        .font(.headline)
+                        .foregroundStyle(gpInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: useLargeLayout ? 44 : 38)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(gpLime)
+                .disabled(actionLocked || secs < 1)
+
+                let againBtn = Button {
+                    guard !actionLocked else { return }
+                    store.resetHold(item: item, set: set)
+                } label: {
+                    Text(store.label("hold_again", fallback: "hold_again"))
+                        .font(.footnote.weight(.semibold))
+                        .frame(maxWidth: useLargeLayout ? .infinity : nil, minHeight: useLargeLayout ? 44 : 38)
+                }
+                .buttonStyle(.bordered)
+                .tint(gpSurface)
+                .disabled(actionLocked)
+
+                let secsRow = HStack(spacing: 4) {
+                    watchStepperButton(
+                        systemName: "minus",
+                        label: store.label("dec_s", fallback: "decrease_seconds"),
+                        tall: useLargeLayout
+                    ) { stepSecs(-1) }
 
                     Button { focused = .secs } label: {
                         Text(watchFormatDuration(secs))
                             .font(.system(.title3, design: .monospaced).weight(.bold))
                             .foregroundStyle(gpLime)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .minimumScaleFactor(useLargeLayout ? 1.0 : 0.72)
+                            .frame(maxWidth: .infinity, minHeight: useLargeLayout ? 44 : 38)
                     }
                     .buttonStyle(.plain)
-                    .background(
+                    .background {
                         RoundedRectangle(cornerRadius: 8)
                             .fill(gpSurface)
-                            .overlay(
+                            .overlay {
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(focused == .secs ? gpLime : Color.clear, lineWidth: 1.5)
-                            )
-                    )
-                    .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
-
-                    Button { stepSecs(1, current: secs) } label: {
-                        Image(systemName: "plus")
-                            .font(.caption.weight(.bold))
-                            .frame(width: 38, height: 38)
+                            }
                     }
-                    .buttonStyle(.plain)
-                    .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel(store.label("inc_s", fallback: "increase_seconds"))
+                    .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
+                    .accessibilityValue(watchSpokenDuration(secs))
+
+                    watchStepperButton(
+                        systemName: "plus",
+                        label: store.label("inc_s", fallback: "increase_seconds"),
+                        tall: useLargeLayout
+                    ) { stepSecs(1) }
                 }
                 .focusable()
                 .focused($focused, equals: .secs)
@@ -685,45 +741,50 @@ private struct HoldEntryView: View {
                 )
                 .onChange(of: crownSecs) { _, newValue in
                     guard !syncing else { return }
-                    let clamped = WatchFlow.clampHoldSeconds(Int(newValue.rounded()))
-                    if clamped != secs {
+                    if let clamped = WatchFlow.crownHoldEdit(newValue: newValue, lastSent: lastSentCrownSecs) {
+                        lastSentCrownSecs = clamped
                         store.adjustHold(item: item, set: set, secs: clamped, weight: item.opts.isEmpty ? nil : shownWeight)
                     }
                 }
 
-                HStack(spacing: 6) {
-                    Button {
-                        guard !actionLocked else { return }
-                        store.resetHold(item: item, set: set)
-                    } label: {
-                        Text(store.label("hold_again", fallback: "hold_again"))
-                            .font(.footnote.weight(.semibold))
-                            .frame(minHeight: 38)
+                let stoppedScroll = ScrollView {
+                    VStack(spacing: 6) {
+                        holdHeader
+                        holdWeightRow
+                        secsRow
+                        againBtn
                     }
-                    .buttonStyle(.bordered)
-                    .tint(gpSurface)
-                    .disabled(actionLocked)
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 6)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    logBtn
+                        .padding(.horizontal, 4)
+                        .padding(.top, 4)
+                        .background(gpBackground.opacity(0.95))
+                }
 
-                    Button {
-                        guard !actionLocked, secs >= 1 else { return }
-                        actionLocked = true
-                        let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-                        store.logSet(item: item, set: set, weight: storedWeight, reps: secs)
-                    } label: {
-                        Text(store.label("log", fallback: "log_button"))
-                            .font(.headline)
-                            .foregroundStyle(gpInk)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 38)
+                if useLargeLayout {
+                    stoppedScroll
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        VStack(spacing: 4) {
+                            holdHeader
+                            holdWeightRow
+                            secsRow
+                            HStack(spacing: 6) {
+                                againBtn
+                                logBtn
+                            }
+                        }
+                        .padding(.horizontal, 4)
+
+                        stoppedScroll
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(gpLime)
-                    .disabled(actionLocked || secs < 1)
                 }
             } else {
-                Spacer(minLength: 2)
-                Button {
-                    guard !actionLocked else { return }
+                let startBtn = Button {
+                    guard !actionLocked, !store.isSavingHold, !isRunning else { return }
                     store.startHold(item: item, set: set, weight: item.opts.isEmpty ? nil : shownWeight)
                 } label: {
                     Text(store.label("hold_start", fallback: "hold_start"))
@@ -734,17 +795,50 @@ private struct HoldEntryView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(gpLime)
-                .disabled(actionLocked)
+                .disabled(actionLocked || store.isSavingHold || isRunning)
+
+                let readyScroll = ScrollView {
+                    VStack(spacing: 6) {
+                        holdHeader
+                        holdWeightRow
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 6)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    startBtn
+                        .padding(.horizontal, 4)
+                        .padding(.top, 4)
+                        .background(gpBackground.opacity(0.95))
+                }
+
+                if useLargeLayout {
+                    readyScroll
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        VStack(spacing: 4) {
+                            holdHeader
+                            holdWeightRow
+                            Spacer(minLength: 2)
+                            startBtn
+                        }
+                        .padding(.horizontal, 4)
+
+                        readyScroll
+                    }
+                }
             }
         }
-        .padding(.horizontal, 4)
         .onAppear {
             syncing = true
             reconcileWeight(savedWeight: activeTimer?.weight, savedUnit: activeTimer?.unit)
             if let s = stoppedSecs {
-                crownSecs = Double(WatchFlow.clampHoldSeconds(s))
+                let clamped = WatchFlow.clampHoldSeconds(s)
+                crownSecs = Double(clamped)
+                lastSentCrownSecs = clamped
                 focused = .secs
             } else {
+                lastSentCrownSecs = nil
                 focused = item.opts.isEmpty ? nil : .weight
             }
             Task { @MainActor in syncing = false }
@@ -780,9 +874,89 @@ private struct HoldEntryView: View {
             syncing = true
             reconcileWeight(savedWeight: activeTimer?.weight, savedUnit: activeTimer?.unit)
             if let s = stoppedSecs {
-                crownSecs = Double(WatchFlow.clampHoldSeconds(s))
+                let clamped = WatchFlow.clampHoldSeconds(s)
+                crownSecs = Double(clamped)
+                lastSentCrownSecs = clamped
+            } else {
+                lastSentCrownSecs = nil
             }
             Task { @MainActor in syncing = false }
+        }
+    }
+
+    @ViewBuilder
+    private var holdHeader: some View {
+        Text(item.name)
+            .font(.caption.weight(.semibold))
+            .lineLimit(useLargeLayout ? 2 : 1)
+            .minimumScaleFactor(0.8)
+            .truncationMode(.middle)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(item.name)
+
+        Text(setNumberText)
+            .font(.caption2)
+            .foregroundStyle(gpMuted)
+            .lineLimit(useLargeLayout ? nil : 1)
+            .minimumScaleFactor(useLargeLayout ? 1.0 : 0.78)
+            .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder
+    private var holdWeightRow: some View {
+        if !item.opts.isEmpty && !isRunning {
+            HStack(spacing: 4) {
+                watchStepperButton(
+                    systemName: "minus",
+                    label: store.label("dec_w", fallback: "decrease_weight"),
+                    tall: useLargeLayout
+                ) { stepWeight(-1) }
+
+                Button { focused = .weight } label: {
+                    Text(weightDisplay)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(useLargeLayout ? nil : 1)
+                        .minimumScaleFactor(useLargeLayout ? 1.0 : 0.72)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: useLargeLayout ? 44 : 38)
+                }
+                .buttonStyle(.plain)
+                .background {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(gpSurface)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(focused == .weight ? gpLime : Color.clear, lineWidth: 1.5)
+                        }
+                }
+                .accessibilityLabel(
+                    store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
+                        .replacingOccurrences(of: "%@", with: weightDisplay)
+                )
+
+                watchStepperButton(
+                    systemName: "plus",
+                    label: store.label("inc_w", fallback: "increase_weight"),
+                    tall: useLargeLayout
+                ) { stepWeight(1) }
+            }
+            .focusable()
+            .focused($focused, equals: .weight)
+            .digitalCrownRotation(
+                $crownWeight,
+                from: 0,
+                through: Double(max(0, shownOpts.count - 1)),
+                by: 1,
+                sensitivity: .medium,
+                isContinuous: false,
+                isHapticFeedbackEnabled: true
+            )
+            .onChange(of: crownWeight) { _, newValue in
+                guard !syncing else { return }
+                let opts = shownOpts
+                setWeightIndex(min(max(0, Int(newValue.rounded())), max(0, opts.count - 1)))
+            }
         }
     }
 
@@ -830,10 +1004,10 @@ private struct HoldEntryView: View {
         Task { @MainActor in syncing = false }
     }
 
-    private func stepSecs(_ delta: Int, current: Int) {
+    private func stepSecs(_ delta: Int) {
         focused = .secs
-        let next = WatchFlow.clampHoldSeconds(current + delta)
-        store.adjustHold(item: item, set: set, secs: next, weight: item.opts.isEmpty ? nil : shownWeight)
+        lastSentCrownSecs = nil
+        store.stepHold(item: item, set: set, delta: delta, weight: item.opts.isEmpty ? nil : shownWeight)
     }
 }
 
@@ -842,17 +1016,23 @@ private struct FirstWeightView: View {
     let item: WatchItem
     let first: WatchFirstSetup
 
-    @State private var index: Int = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var draft = WatchFlow.FirstWeightDraft(def: 0, opts: [], unit: "kg")
     @State private var crownIndex: Double = 0
+    @State private var syncing: Bool = false
     @State private var locked: Bool = true
     @FocusState private var focused: Bool
 
+    private var useLargeLayout: Bool {
+        dynamicTypeSize >= .xxLarge
+    }
+
     private var options: [Double] {
-        first.opts.isEmpty ? [first.def] : first.opts
+        draft.options.isEmpty ? [first.def] : draft.options
     }
 
     private var currentWeight: Double {
-        options[min(max(0, index), options.count - 1)]
+        draft.weight
     }
 
     private var weightDisplay: String {
@@ -860,104 +1040,154 @@ private struct FirstWeightView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        let header = VStack(spacing: 4) {
             Text(store.label("first_title", fallback: "first_title"))
                 .font(.caption2)
                 .foregroundStyle(gpMuted)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(useLargeLayout ? nil : 2)
 
             Text(item.name)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(useLargeLayout ? 2 : 1)
+                .minimumScaleFactor(0.8)
+                .truncationMode(.middle)
                 .multilineTextAlignment(.center)
-
-            HStack(spacing: 4) {
-                Button { step(-1) } label: {
-                    Image(systemName: "minus")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 38, height: 38)
-                }
-                .buttonStyle(.plain)
-                .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel(store.label("dec_w", fallback: "decrease_weight"))
-
-                Text(weightDisplay)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(gpSurface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
-                            )
-                    )
-                    .accessibilityLabel(
-                        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-                            .replacingOccurrences(of: "%@", with: weightDisplay)
-                    )
-
-                Button { step(1) } label: {
-                    Image(systemName: "plus")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 38, height: 38)
-                }
-                .buttonStyle(.plain)
-                .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel(store.label("inc_w", fallback: "increase_weight"))
-            }
-            .focusable()
-            .focused($focused)
-            .digitalCrownRotation(
-                $crownIndex,
-                from: 0,
-                through: Double(max(0, options.count - 1)),
-                by: 1,
-                sensitivity: .medium,
-                isContinuous: false,
-                isHapticFeedbackEnabled: true
-            )
-            .onChange(of: crownIndex) { _, newValue in
-                index = min(max(0, Int(newValue.rounded())), options.count - 1)
-            }
-
-            Button {
-                guard !locked else { return }
-                locked = true
-                store.saveFirstWeight(item: item, weight: currentWeight)
-            } label: {
-                Text(store.label("save", fallback: "save_button"))
-                    .font(.headline)
-                    .foregroundStyle(gpInk)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 38)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(gpLime)
-            .disabled(locked)
+                .accessibilityLabel(item.name)
         }
-        .padding(.horizontal, 4)
+
+        let picker = HStack(spacing: 4) {
+            watchStepperButton(
+                systemName: "minus",
+                label: store.label("dec_w", fallback: "decrease_weight"),
+                tall: true
+            ) { step(-1) }
+
+            Text(weightDisplay)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(useLargeLayout ? nil : 1)
+                .minimumScaleFactor(useLargeLayout ? 1.0 : 0.72)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(gpSurface)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
+                        }
+                }
+                .accessibilityLabel(
+                    store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
+                        .replacingOccurrences(of: "%@", with: weightDisplay)
+                )
+
+            watchStepperButton(
+                systemName: "plus",
+                label: store.label("inc_w", fallback: "increase_weight"),
+                tall: true
+            ) { step(1) }
+        }
+        .focusable()
+        .focused($focused)
+        .digitalCrownRotation(
+            $crownIndex,
+            from: 0,
+            through: Double(max(0, options.count - 1)),
+            by: 1,
+            sensitivity: .medium,
+            isContinuous: false,
+            isHapticFeedbackEnabled: true
+        )
+        .onChange(of: crownIndex) { _, newValue in
+            guard !syncing else { return }
+            draft.select(index: Int(newValue.rounded()))
+        }
+
+        let saveBtn = Button {
+            guard !locked else { return }
+            locked = true
+            store.saveFirstWeight(item: item, weight: currentWeight)
+        } label: {
+            Text(store.label("save", fallback: "save_button"))
+                .font(.headline)
+                .foregroundStyle(gpInk)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: useLargeLayout ? 44 : 38)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(gpLime)
+        .disabled(locked)
+
+        let scrollLayout = ScrollView {
+            VStack(spacing: 6) {
+                header
+                picker
+            }
+            .padding(.horizontal, 4)
+            .padding(.bottom, 6)
+        }
+        .safeAreaInset(edge: .bottom) {
+            saveBtn
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
+                .background(gpBackground.opacity(0.95))
+        }
+
+        Group {
+            if useLargeLayout {
+                scrollLayout
+            } else {
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 6) {
+                        header
+                        picker
+                        saveBtn
+                    }
+                    .padding(.horizontal, 4)
+
+                    scrollLayout
+                }
+            }
+        }
         .onAppear {
-            index = WatchFlow.SetDraft.nearestIndex(for: first.def, in: options)
-            crownIndex = Double(index)
+            syncing = true
+            draft = WatchFlow.FirstWeightDraft(def: first.def, opts: first.opts, unit: store.viewState.unit)
+            crownIndex = Double(draft.index)
             focused = true
+            Task { @MainActor in syncing = false }
             locked = true
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 locked = false
             }
         }
+        .onChange(of: first.def) { _, _ in syncFromSource() }
+        .onChange(of: first.opts) { _, _ in syncFromSource() }
+        .onChange(of: first.sets.keys.sorted()) { _, _ in syncFromSource() }
+        .onChange(of: store.viewState.unit) { _, _ in syncFromSource() }
         .onChange(of: store.saveErrorCount) { _, _ in
             locked = false
         }
     }
 
+    private func syncFromSource() {
+        syncing = true
+        draft.sync(
+            def: first.def,
+            opts: first.opts,
+            unit: store.viewState.unit,
+            availableSetKeys: Array(first.sets.keys)
+        )
+        crownIndex = Double(draft.index)
+        Task { @MainActor in syncing = false }
+    }
+
     private func step(_ delta: Int) {
-        index = min(max(0, index + delta), options.count - 1)
-        crownIndex = Double(index)
+        syncing = true
+        draft.select(index: draft.index + delta)
+        crownIndex = Double(draft.index)
+        Task { @MainActor in syncing = false }
     }
 }
 
@@ -965,119 +1195,165 @@ private struct MachineBaseView: View {
     @ObservedObject var store: WatchStore
     let machine: WatchMachineAsk
 
-    @State private var value: Int = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var draft = WatchFlow.MachineBaseDraft(initial: 0, unit: "kg")
     @State private var crownValue: Double = 0
+    @State private var syncing: Bool = false
     @State private var locked: Bool = true
     @FocusState private var focused: Bool
 
+    private var useLargeLayout: Bool {
+        dynamicTypeSize >= .xxLarge
+    }
+
     private var weightDisplay: String {
-        "\(value) \(store.viewState.unit)"
+        "\(draft.value) \(store.viewState.unit)"
     }
 
     var body: some View {
-        VStack(spacing: 5) {
+        let header = VStack(spacing: 4) {
             Text(store.label("base_title", fallback: "base_title"))
                 .font(.caption2)
                 .foregroundStyle(gpMuted)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(useLargeLayout ? nil : 2)
 
             Text(machine.name)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(useLargeLayout ? 2 : 1)
+                .minimumScaleFactor(0.8)
+                .truncationMode(.middle)
                 .multilineTextAlignment(.center)
+                .accessibilityLabel(machine.name)
+        }
 
-            HStack(spacing: 4) {
-                Button { step(-1) } label: {
-                    Image(systemName: "minus")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 38, height: 38)
+        let picker = HStack(spacing: 4) {
+            watchStepperButton(
+                systemName: "minus",
+                label: store.label("dec_base", fallback: "decrease_base"),
+                tall: true
+            ) { step(-1) }
+
+            Text(weightDisplay)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(useLargeLayout ? nil : 1)
+                .minimumScaleFactor(useLargeLayout ? 1.0 : 0.72)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(gpSurface)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
+                        }
                 }
-                .buttonStyle(.plain)
-                .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel(store.label("dec_base", fallback: "decrease_base"))
+                .accessibilityLabel(
+                    store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
+                        .replacingOccurrences(of: "%@", with: weightDisplay)
+                )
 
-                Text(weightDisplay)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                    .frame(maxWidth: .infinity, minHeight: 38)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(gpSurface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
-                            )
-                    )
-                    .accessibilityLabel(
-                        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-                            .replacingOccurrences(of: "%@", with: weightDisplay)
-                    )
+            watchStepperButton(
+                systemName: "plus",
+                label: store.label("inc_base", fallback: "increase_base"),
+                tall: true
+            ) { step(1) }
+        }
+        .focusable()
+        .focused($focused)
+        .digitalCrownRotation(
+            $crownValue,
+            from: 0,
+            through: Double(WatchFlow.maxMachineBaseWeight),
+            by: 1,
+            sensitivity: .medium,
+            isContinuous: false,
+            isHapticFeedbackEnabled: true
+        )
+        .onChange(of: crownValue) { _, newValue in
+            guard !syncing else { return }
+            draft.set(Int(newValue.rounded()))
+        }
 
-                Button { step(1) } label: {
-                    Image(systemName: "plus")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 38, height: 38)
-                }
-                .buttonStyle(.plain)
-                .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel(store.label("inc_base", fallback: "increase_base"))
+        let skipBtn = Button {
+            guard !locked else { return }
+            locked = true
+            store.saveBaseWeight(machine: machine, weight: 0)
+        } label: {
+            Text(store.label("skip_btn", fallback: "skip_button"))
+                .font(.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: useLargeLayout ? 44 : 38)
+        }
+        .buttonStyle(.bordered)
+        .tint(gpSurface)
+        .disabled(locked)
+
+        let saveBtn = Button {
+            guard !locked else { return }
+            locked = true
+            store.saveBaseWeight(machine: machine, weight: Double(draft.value))
+        } label: {
+            Text(store.label("save", fallback: "save_button"))
+                .font(.headline)
+                .foregroundStyle(gpInk)
+                .frame(maxWidth: .infinity, minHeight: useLargeLayout ? 44 : 38)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(gpLime)
+        .disabled(locked)
+
+        let scrollLayout = ScrollView {
+            VStack(spacing: 6) {
+                header
+                picker
+                skipBtn
             }
-            .focusable()
-            .focused($focused)
-            .digitalCrownRotation(
-                $crownValue,
-                from: 0,
-                through: Double(WatchFlow.maxMachineBaseWeight),
-                by: 1,
-                sensitivity: .medium,
-                isContinuous: false,
-                isHapticFeedbackEnabled: true
-            )
-            .onChange(of: crownValue) { _, newValue in
-                value = WatchFlow.clampMachineBase(Int(newValue.rounded()))
-            }
+            .padding(.horizontal, 4)
+            .padding(.bottom, 6)
+        }
+        .safeAreaInset(edge: .bottom) {
+            saveBtn
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
+                .background(gpBackground.opacity(0.95))
+        }
 
-            HStack(spacing: 6) {
-                Button {
-                    guard !locked else { return }
-                    locked = true
-                    store.saveBaseWeight(machine: machine, weight: 0)
-                } label: {
-                    Text(store.label("skip_btn", fallback: "skip_button"))
-                        .font(.footnote.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                }
-                .buttonStyle(.bordered)
-                .tint(gpSurface)
-                .disabled(locked)
+        Group {
+            if useLargeLayout {
+                scrollLayout
+            } else {
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 5) {
+                        header
+                        picker
+                        HStack(spacing: 6) {
+                            skipBtn
+                            saveBtn
+                        }
+                    }
+                    .padding(.horizontal, 4)
 
-                Button {
-                    guard !locked else { return }
-                    locked = true
-                    store.saveBaseWeight(machine: machine, weight: Double(value))
-                } label: {
-                    Text(store.label("save", fallback: "save_button"))
-                        .font(.headline)
-                        .foregroundStyle(gpInk)
-                        .frame(maxWidth: .infinity, minHeight: 38)
+                    scrollLayout
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(gpLime)
-                .disabled(locked)
             }
         }
-        .padding(.horizontal, 4)
         .onAppear {
-            value = 0
+            syncing = true
+            draft = WatchFlow.MachineBaseDraft(initial: 0, unit: store.viewState.unit)
             crownValue = 0
             focused = true
+            Task { @MainActor in syncing = false }
             locked = true
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 locked = false
             }
+        }
+        .onChange(of: store.viewState.unit) { _, newUnit in
+            syncing = true
+            draft.sync(unit: newUnit)
+            crownValue = Double(draft.value)
+            Task { @MainActor in syncing = false }
         }
         .onChange(of: store.saveErrorCount) { _, _ in
             locked = false
@@ -1085,8 +1361,10 @@ private struct MachineBaseView: View {
     }
 
     private func step(_ delta: Int) {
-        value = WatchFlow.clampMachineBase(value + delta)
-        crownValue = Double(value)
+        syncing = true
+        draft.set(draft.value + delta)
+        crownValue = Double(draft.value)
+        Task { @MainActor in syncing = false }
     }
 }
 
@@ -1130,10 +1408,49 @@ private struct RestTimerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 6) {
+                Text(store.label("rest", fallback: "rest_title"))
+                    .font(.caption2)
+                    .foregroundStyle(gpMuted)
+
+                TimelineView(.periodic(from: .now, by: 1.0)) { context in
+                    let remainingSecs = max(0, Int(ceil(endDate.timeIntervalSince(context.date))))
+                    Text(timerInterval: context.date...max(context.date, endDate), countsDown: true)
+                        .font(.system(.title, design: .monospaced).weight(.bold))
+                        .foregroundStyle(gpLime)
+                        .multilineTextAlignment(.center)
+                        .accessibilityLabel(store.label("rest_timer_a11y", fallback: "rest_timer_a11y"))
+                        .accessibilityValue(watchSpokenDuration(remainingSecs))
+                }
+
+                HStack(spacing: 6) {
+                    Button {
+                        store.addRest(ref: ref, secs: 15)
+                    } label: {
+                        Text(store.label("plus15", fallback: "add_15s"))
+                            .font(.footnote.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(gpSurface)
+                    .accessibilityLabel(store.label("add15_a11y", fallback: "add_15s_a11y"))
+
+                    Button {
+                        store.skipRest(ref: ref)
+                    } label: {
+                        Text(store.label("skip", fallback: "skip_button"))
+                            .font(.footnote.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(gpLime)
+                    .foregroundStyle(gpInk)
+                    .accessibilityLabel(store.label("skip", fallback: "skip_button"))
+                }
+
                 if let rateItem {
                     Text(rateItem.name)
                         .font(.footnote.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .multilineTextAlignment(.center)
 
                     Text(store.label("rate_q", fallback: "rate_prompt"))
@@ -1168,41 +1485,6 @@ private struct RestTimerView: View {
                     .disabled(ratingLocked)
                 }
 
-                Text(store.label("rest", fallback: "rest_title"))
-                    .font(.caption2)
-                    .foregroundStyle(gpMuted)
-
-                Text(timerInterval: Date()...max(Date(), endDate), countsDown: true)
-                    .font(.system(.title, design: .monospaced).weight(.bold))
-                    .foregroundStyle(gpLime)
-                    .multilineTextAlignment(.center)
-                    .accessibilityLabel(store.label("rest_timer_a11y", fallback: "rest_timer_a11y"))
-
-                HStack(spacing: 6) {
-                    Button {
-                        store.addRest(ref: ref, secs: 15)
-                    } label: {
-                        Text(store.label("plus15", fallback: "add_15s"))
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(gpSurface)
-                    .accessibilityLabel(store.label("add15_a11y", fallback: "add_15s_a11y"))
-
-                    Button {
-                        store.skipRest(ref: ref)
-                    } label: {
-                        Text(store.label("skip", fallback: "skip_button"))
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(gpLime)
-                    .foregroundStyle(gpInk)
-                    .accessibilityLabel(store.label("skip", fallback: "skip_button"))
-                }
-
                 if let nextLine {
                     Text(nextLine)
                         .font(.caption2)
@@ -1212,6 +1494,14 @@ private struct RestTimerView: View {
                 }
             }
             .padding(.horizontal, 6)
+        }
+        .task(id: until) {
+            let delay = endDate.timeIntervalSinceNow
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            }
+            guard !Task.isCancelled else { return }
+            store.reconcileRestNow()
         }
         .onChange(of: rateItem?.u) { _, _ in
             ratingLocked = false

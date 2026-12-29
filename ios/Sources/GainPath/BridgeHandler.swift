@@ -14,6 +14,18 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
     private let watchLink: WatchLink
     private let notifications: NotificationManager
     private var saveGeneration: UInt64 = 0
+    private var preparingShare = false
+
+    private struct ShareFileInput: Sendable {
+        let base64: String
+        let name: String
+    }
+
+    private struct PreparedShare: Sendable {
+        let urls: [URL]
+        let tempDir: URL?
+        let error: String?
+    }
 
     init(
         presenter: UIViewController,
@@ -101,8 +113,8 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         body: [String: Any],
         replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
     ) {
-        // Duplicate share requests while one is open or queued answer "cancelled".
-        if presentationCoordinator.hasActiveOrQueuedShare {
+        // Duplicate share requests while one is preparing, open, or queued answer "cancelled".
+        if preparingShare || presentationCoordinator.hasActiveOrQueuedShare {
             replyHandler(["cancelled": true], nil)
             return
         }
@@ -112,96 +124,122 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
             return
         }
 
-        var items: [Any] = []
-        var tempDir: URL?
+        let fileInputs: [ShareFileInput] = (body["files"] as? [[String: Any]] ?? []).compactMap { file in
+            guard let b64 = file["data"] as? String else { return nil }
+            let rawName = file["name"] as? String ?? "gainpath-export.bin"
+            return ShareFileInput(base64: b64, name: rawName)
+        }
+        let text = body["text"] as? String
+        let title = body["title"] as? String
+        let urlStr = body["url"] as? String
 
-        if let files = body["files"] as? [[String: Any]], !files.isEmpty {
+        preparingShare = true
+        Task { @MainActor [weak self] in
+            guard let self else {
+                replyHandler(["cancelled": true], nil)
+                return
+            }
+            let prepared = await Self.prepareShareFilesOffMain(fileInputs)
+            self.preparingShare = false
+
+            if let err = prepared.error {
+                if let dir = prepared.tempDir { try? FileManager.default.removeItem(at: dir) }
+                replyHandler(["error": err], nil)
+                return
+            }
+
+            var items: [Any] = prepared.urls
+            if let text, !text.isEmpty {
+                items.append(text)
+            } else if let title, !title.isEmpty, items.isEmpty {
+                items.append(title)
+            }
+            if let urlStr, let url = URL(string: urlStr) {
+                items.append(url)
+            }
+
+            guard !items.isEmpty else {
+                if let dir = prepared.tempDir { try? FileManager.default.removeItem(at: dir) }
+                replyHandler(["error": "Nothing to share"], nil)
+                return
+            }
+
+            let capturedTempDir = prepared.tempDir
+            let cleanup: @Sendable () -> Void = {
+                if let dir = capturedTempDir {
+                    try? FileManager.default.removeItem(at: dir)
+                }
+            }
+
+            let replyState = ShareReplyState(cleanup: cleanup, replyHandler: replyHandler)
+
+            self.presentationCoordinator.enqueue(
+                isShare: true,
+                present: { target, finishQueue in
+                    let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
+                    if let popover = activity.popoverPresentationController {
+                        popover.sourceView = target.view
+                        popover.sourceRect = CGRect(
+                            x: target.view.bounds.midX,
+                            y: target.view.bounds.midY,
+                            width: 0,
+                            height: 0
+                        )
+                        popover.permittedArrowDirections = []
+                    }
+
+                    activity.completionWithItemsHandler = { _, completed, _, error in
+                        let errorMessage = error?.localizedDescription
+                        Task { @MainActor in
+                            if let errorMessage {
+                                replyState.send(["error": errorMessage])
+                            } else if completed {
+                                replyState.send(["ok": true])
+                            } else {
+                                replyState.send(["cancelled": true])
+                            }
+                            finishQueue()
+                        }
+                    }
+
+                    target.present(activity, animated: true)
+                    return activity
+                },
+                cancel: {
+                    replyState.send(["cancelled": true])
+                }
+            )
+        }
+    }
+
+    private nonisolated static func prepareShareFilesOffMain(_ inputs: [ShareFileInput]) async -> PreparedShare {
+        guard !inputs.isEmpty else {
+            return PreparedShare(urls: [], tempDir: nil, error: nil)
+        }
+        return await Task.detached(priority: .userInitiated) {
             let dir = FileManager.default.temporaryDirectory
                 .appendingPathComponent("gainpath-share-\(UUID().uuidString)", isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                tempDir = dir
-                for file in files {
-                    guard let b64 = file["data"] as? String,
-                          let data = Data(base64Encoded: b64) else {
+                var urls: [URL] = []
+                for file in inputs {
+                    guard let data = Data(base64Encoded: file.base64) else {
                         continue
                     }
-                    let rawName = file["name"] as? String ?? "gainpath-export.bin"
-                    let safeName = sanitizeFilename(rawName)
+                    let safeName = sanitizeFilename(file.name)
                     let fileURL = dir.appendingPathComponent(safeName)
                     try data.write(to: fileURL, options: [.atomic])
-                    items.append(fileURL)
+                    urls.append(fileURL)
                 }
+                return PreparedShare(urls: urls, tempDir: dir, error: nil)
             } catch {
-                if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
-                replyHandler(["error": "Could not prepare file for sharing"], nil)
-                return
-            }
-        }
-
-        if let text = body["text"] as? String, !text.isEmpty {
-            items.append(text)
-        } else if let title = body["title"] as? String, !title.isEmpty, items.isEmpty {
-            items.append(title)
-        }
-        if let urlStr = body["url"] as? String, let url = URL(string: urlStr) {
-            items.append(url)
-        }
-
-        guard !items.isEmpty else {
-            if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
-            replyHandler(["error": "Nothing to share"], nil)
-            return
-        }
-
-        let capturedTempDir = tempDir
-        let cleanup: @Sendable () -> Void = {
-            if let dir = capturedTempDir {
                 try? FileManager.default.removeItem(at: dir)
+                return PreparedShare(urls: [], tempDir: nil, error: "Could not prepare file for sharing")
             }
-        }
-
-        let replyState = ShareReplyState(cleanup: cleanup, replyHandler: replyHandler)
-
-        presentationCoordinator.enqueue(
-            isShare: true,
-            present: { target, finishQueue in
-                let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
-                if let popover = activity.popoverPresentationController {
-                    popover.sourceView = target.view
-                    popover.sourceRect = CGRect(
-                        x: target.view.bounds.midX,
-                        y: target.view.bounds.midY,
-                        width: 0,
-                        height: 0
-                    )
-                    popover.permittedArrowDirections = []
-                }
-
-                activity.completionWithItemsHandler = { _, completed, _, error in
-                    let errorMessage = error?.localizedDescription
-                    Task { @MainActor in
-                        if let errorMessage {
-                            replyState.send(["error": errorMessage])
-                        } else if completed {
-                            replyState.send(["ok": true])
-                        } else {
-                            replyState.send(["cancelled": true])
-                        }
-                        finishQueue()
-                    }
-                }
-
-                target.present(activity, animated: true)
-                return activity
-            },
-            cancel: {
-                replyState.send(["cancelled": true])
-            }
-        )
+        }.value
     }
 
-    private func sanitizeFilename(_ name: String) -> String {
+    private nonisolated static func sanitizeFilename(_ name: String) -> String {
         let base = URL(fileURLWithPath: name).lastPathComponent
         let cleaned = base
             .components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|\n\r\t"))
@@ -380,12 +418,12 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
             }
         } else if action == "disable" {
             Task { @MainActor in
-                let st = await store.disable()
+                let res = await store.disable()
                 let reply: [String: Any] = [
-                    "ok": true,
-                    "status": st.status,
-                    "pending": st.pending,
-                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                    "ok": res.ok,
+                    "status": res.status.status,
+                    "pending": res.status.pending,
+                    "lastError": res.status.lastError.map { $0 as Any } ?? NSNull()
                 ]
                 replyHandler(reply, nil)
             }
@@ -409,15 +447,15 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
                 return
             }
             Task { @MainActor in
-                let ok = await watch.pushState(state)
-                replyHandler(["ok": ok], nil)
+                let result = await watch.pushState(state)
+                replyHandler(["ok": result != .failed], nil)
             }
         case "ended":
             let wid = body["wid"] as? String ?? ""
             let how = body["how"] as? String ?? "saved"
             Task { @MainActor in
-                await watch.pushEnded(wid: wid, how: how)
-                replyHandler(["ok": true], nil)
+                let result = await watch.pushEnded(wid: wid, how: how)
+                replyHandler(["ok": result != .failed], nil)
             }
         case "pull":
             Task { @MainActor in

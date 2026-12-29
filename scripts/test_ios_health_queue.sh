@@ -159,6 +159,40 @@ struct Runner {
             print("PASS: 7 retry keeps entry")
         }
 
+        // 8. Opt-in gate: native UserDefaults switch (missing = off) gates flush even with surviving enabled queue file
+        do {
+            let suiteName = "gainpath.test.health.\(UUID().uuidString)"
+            defer { UserDefaults().removePersistentDomain(forName: suiteName) }
+            let sw = HealthEnabledSwitch(suiteName: suiteName)
+
+            let dir = root.appendingPathComponent("opt-in-gate", isDirectory: true)
+            try! fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            let survivingEnabledJSON = """
+            {"pending":[{"cid":2000,"start":2000,"end":3000}],"savedCids":[],"lastError":null,"enabled":true}
+            """.data(using: .utf8)!
+            try! survivingEnabledJSON.write(to: dir.appendingPathComponent(HealthQueueCore.fileName))
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: sw)
+            expect(!(await q.isEnabledForFlush()), "missing UserDefaults switch must not flush even if queue file says enabled:true")
+            expect(await q.nextPendingIfEnabled() == nil, "nextPendingIfEnabled must return nil when UserDefaults switch is missing")
+
+            // Enqueue opts in and enables switch
+            let start = nowMs - 3_600_000
+            let end = nowMs - 10_000
+            expect(await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs) == .queued, "enqueue opts in")
+            expect(await q.isEnabledForFlush(), "isEnabledForFlush true after enqueue")
+            expect(await q.nextPendingIfEnabled() != nil, "nextPendingIfEnabled returns entry when switch is on")
+
+            // disable() turns switch off even if an enabled queue file survives on disk
+            expect(await q.disable(), "disable ok")
+            expect(!(await q.isEnabledForFlush()), "disable turns switch off")
+            expect(await q.nextPendingIfEnabled() == nil, "disable leaves nothing to flush")
+            try! survivingEnabledJSON.write(to: dir.appendingPathComponent(HealthQueueCore.fileName))
+            let qReloaded = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: sw)
+            expect(!(await qReloaded.isEnabledForFlush()), "surviving enabled:true file must never flush while UserDefaults switch is off")
+            expect(await qReloaded.nextPendingIfEnabled() == nil, "nextPendingIfEnabled must stay nil with surviving file when switch is off")
+            print("PASS: 8 native UserDefaults switch gates flush over surviving queue files")
+        }
+
         print("ALL HEALTH QUEUE TESTS PASSED")
     }
 }

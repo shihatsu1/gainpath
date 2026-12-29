@@ -34,6 +34,7 @@ actor HealthStore {
     private var flushAgain = false
     /// Bumped by disable and Reset: a save already under way stops before anything reaches Health.
     private var stopCount = 0
+    private var disabledInMemory = false
     private struct Stopped: Error {}
 
     init() {
@@ -82,6 +83,8 @@ actor HealthStore {
         }
         let current = await status()
         if current.status == "authorized" {
+            disabledInMemory = false
+            await core.setEnabled(true)
             Task { await self.flush() }
         }
         return current
@@ -157,9 +160,11 @@ actor HealthStore {
         let result = await core.enqueue(cid: cid, start: start, end: end, kcal: kcal)
         switch result {
         case .queued:
+            disabledInMemory = false
             Task { await self.flush() }
             return EnqueuePayload(ok: true, reason: nil)
         case .duplicate:
+            disabledInMemory = false
             return EnqueuePayload(ok: true, reason: "duplicate")
         case .rejected(let reason):
             return EnqueuePayload(ok: false, reason: reason)
@@ -168,13 +173,18 @@ actor HealthStore {
         }
     }
 
-    func disable() async -> StatusPayload {
+    func disable() async -> (ok: Bool, status: StatusPayload) {
+        disabledInMemory = true
+        await core.setEnabled(false)
         await stopSaving()
-        _ = await core.disable()
-        return await status()
+        let cleared = await core.disable()
+        let st = await status()
+        return (ok: cleared, status: st)
     }
 
     func eraseAll() async -> HealthQueueCore.EraseResult {
+        disabledInMemory = true
+        await core.setEnabled(false)
         await stopSaving()
         return await core.eraseAll()
     }
@@ -204,11 +214,14 @@ actor HealthStore {
 
     private func flushOnce() async {
         let run = stopCount
-        guard let store = hkStore, authorizationStatus() == "authorized" else {
+        guard !disabledInMemory,
+              await core.isEnabledForFlush(),
+              let store = hkStore,
+              authorizationStatus() == "authorized" else {
             return
         }
 
-        while run == stopCount, let entry = await core.nextPending() {
+        while run == stopCount, !disabledInMemory, let entry = await core.nextPendingIfEnabled() {
             guard authorizationStatus() == "authorized" else {
                 _ = await core.setLastError("denied")
                 return

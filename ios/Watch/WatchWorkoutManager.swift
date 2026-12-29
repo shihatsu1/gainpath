@@ -52,9 +52,8 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
                 // Re-check after await in case a session was started or the workout ended/changed while recovering.
                 guard self.session == nil, shouldKeep() else {
                     let rb = recovered.associatedWorkoutBuilder()
-                    rb.endCollection(withEnd: Date()) { _, _ in
-                        rb.discardWorkout()
-                    }
+                    try? await rb.endCollection(at: Date())
+                    rb.discardWorkout()
                     recovered.end()
                     return
                 }

@@ -30,6 +30,34 @@ public enum WatchFlow {
         min(max(0, value), maxMachineBaseWeight)
     }
 
+    public enum LoadState: Sendable, Equatable {
+        case unknown
+        case loaded
+    }
+
+    /// Decides whether a recovered HealthKit workout session should be kept.
+    /// When the watch store has not loaded cleanly yet (`unknown`), keep the session
+    /// and decide later after a successful load.
+    public static func shouldKeepRecoveredSession(
+        loadState: LoadState,
+        wid: String?,
+        endedWid: String?,
+        finished: Bool
+    ) -> Bool {
+        guard loadState == .loaded else { return true }
+        guard let wid, !wid.isEmpty else { return false }
+        if wid == endedWid || finished { return false }
+        return true
+    }
+
+    /// Returns the clamped seconds to send for a Crown edit, or nil only when it matches
+    /// the last SENT value (never comparing against the possibly stale rendered value).
+    public static func crownHoldEdit(newValue: Double, lastSent: Int?) -> Int? {
+        let clamped = clampHoldSeconds(Int(newValue.rounded()))
+        if clamped == lastSent { return nil }
+        return clamped
+    }
+
     public static let maxHoldSeconds = 10800
 
     public static func clampHoldSeconds(_ value: Int) -> Int {
@@ -91,6 +119,7 @@ public enum WatchFlow {
         case start(wid: String, set: String, startedAt: Double, weight: Double?, unit: String?)
         case stop(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
         case adjustSecs(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
+        case deltaSecs(wid: String, set: String, delta: Int, weight: Double?, unit: String?)
         case setWeight(wid: String, set: String, weight: Double, unit: String)
         case markBestAlerted(wid: String, set: String)
         case clear
@@ -102,6 +131,9 @@ public enum WatchFlow {
         case .clear:
             return nil
         case .start(let wid, let set, let startedAt, let weight, let unit):
+            if let prev = current, prev.wid == wid, prev.set == set, prev.startedAt != nil {
+                return current
+            }
             return WatchHoldTimer(
                 wid: wid,
                 set: set,
@@ -130,6 +162,22 @@ public enum WatchFlow {
                 return current
             }
             let clamped = clampHoldSeconds(secs)
+            let keepW = weight ?? prev.weight
+            let keepU = weight != nil ? unit : prev.unit
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                startedAt: nil,
+                secs: clamped,
+                bestAlerted: prev.bestAlerted,
+                weight: keepW,
+                unit: keepU
+            )
+        case .deltaSecs(let wid, let set, let delta, let weight, let unit):
+            guard let prev = current, prev.wid == wid, prev.set == set, prev.startedAt == nil, let baseSecs = prev.secs else {
+                return current
+            }
+            let clamped = clampHoldSeconds(baseSecs + delta)
             let keepW = weight ?? prev.weight
             let keepU = weight != nil ? unit : prev.unit
             return WatchHoldTimer(
@@ -194,6 +242,405 @@ public enum WatchFlow {
     /// Returns true only when the watch should send a `{kind:"nudge"}` message.
     public static func shouldNudge(overlayEmpty: Bool, sessionRunning: Bool, reachable: Bool) -> Bool {
         !overlayEmpty && sessionRunning && reachable
+    }
+
+    /// Outbox removal write-failure backoff delays (seconds): 2, 5, 15, 60.
+    public static let outboxBackoffSec: [Double] = [2, 5, 15, 60]
+
+    public static func nextOutboxBackoff(attempt index: Int) -> Double {
+        if index <= 0 { return outboxBackoffSec[0] }
+        if index < outboxBackoffSec.count { return outboxBackoffSec[index] }
+        return outboxBackoffSec[outboxBackoffSec.count - 1]
+    }
+
+    /// Key uniquely identifying a rest instance (workout, rest reference, deadline).
+    public struct RestKey: Sendable, Equatable {
+        public var wid: String
+        public var ref: String
+        public var until: Double
+
+        public init(wid: String, ref: String, until: Double) {
+            self.wid = wid
+            self.ref = ref
+            self.until = until
+        }
+    }
+
+    public struct RestReconcileResult: Sendable, Equatable {
+        public var active: RestKey?
+        public var alertKey: RestKey?
+        public var scheduleDelayMs: Double?
+        public var lastAlerted: RestKey?
+        public var expired: Bool
+
+        public init(
+            active: RestKey? = nil,
+            alertKey: RestKey? = nil,
+            scheduleDelayMs: Double? = nil,
+            lastAlerted: RestKey? = nil,
+            expired: Bool = false
+        ) {
+            self.active = active
+            self.alertKey = alertKey
+            self.scheduleDelayMs = scheduleDelayMs
+            self.lastAlerted = lastAlerted
+            self.expired = expired
+        }
+    }
+
+    public static let restLateAlertWindowMs: Double = 60_000
+    public static let restEarlyGraceMs: Double = 1_500
+
+    /// Tracks the running rest on the watch independently of incoming snapshots.
+    public struct TrackedRest: Sendable, Equatable {
+        public var wid: String
+        public var ref: String
+        public var until: Double
+        public var alerted: Bool
+        public var skippedByWatch: Bool
+
+        public init(
+            wid: String,
+            ref: String,
+            until: Double,
+            alerted: Bool = false,
+            skippedByWatch: Bool = false
+        ) {
+            self.wid = wid
+            self.ref = ref
+            self.until = until
+            self.alerted = alerted
+            self.skippedByWatch = skippedByWatch
+        }
+
+        public var key: RestKey {
+            RestKey(wid: wid, ref: ref, until: until)
+        }
+    }
+
+    public struct TrackedRestResult: Sendable, Equatable {
+        public var tracked: TrackedRest?
+        public var alertKey: RestKey?
+        public var scheduleDelayMs: Double?
+        public var lastAlerted: RestKey?
+        public var expired: Bool
+
+        public init(
+            tracked: TrackedRest? = nil,
+            alertKey: RestKey? = nil,
+            scheduleDelayMs: Double? = nil,
+            lastAlerted: RestKey? = nil,
+            expired: Bool = false
+        ) {
+            self.tracked = tracked
+            self.alertKey = alertKey
+            self.scheduleDelayMs = scheduleDelayMs
+            self.lastAlerted = lastAlerted
+            self.expired = expired
+        }
+    }
+
+    /// Reconciles rest completion using the watch's own record of the running rest.
+    /// When an incoming state arrives without that rest:
+    /// - if the deadline has passed (or passes within 1.5 s) and it wasn't alerted or skipped on the watch, alert once;
+    /// - if it ended earlier than its deadline (skipped on the phone), stay silent.
+    public static func reconcileTrackedRest(
+        state: WatchState,
+        now: Double,
+        tracked: TrackedRest?,
+        lastAlerted: RestKey?
+    ) -> TrackedRestResult {
+        let hasIncomingRest = !state.wid.isEmpty
+            && !state.finished
+            && state.block != "phone"
+            && state.ask.isEmpty
+            && !state.waitingBase
+            && !state.pending
+            && (state.restRef?.isEmpty == false)
+            && state.restEnd != nil
+
+        guard hasIncomingRest, let ref = state.restRef, let until = state.restEnd else {
+            guard let prev = tracked else {
+                return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
+            }
+            if !state.wid.isEmpty && prev.wid != state.wid {
+                return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
+            }
+            if state.finished || prev.skippedByWatch || prev.alerted || lastAlerted == prev.key {
+                return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: prev.until <= now)
+            }
+            let remainingMs = prev.until - now
+            let overdueMs = now - prev.until
+            if remainingMs <= restEarlyGraceMs && overdueMs < restLateAlertWindowMs {
+                return TrackedRestResult(
+                    tracked: nil,
+                    alertKey: prev.key,
+                    scheduleDelayMs: nil,
+                    lastAlerted: prev.key,
+                    expired: true
+                )
+            }
+            return TrackedRestResult(
+                tracked: nil,
+                alertKey: nil,
+                scheduleDelayMs: nil,
+                lastAlerted: lastAlerted,
+                expired: remainingMs <= 0
+            )
+        }
+
+        let incomingKey = RestKey(wid: state.wid, ref: ref, until: until)
+        var nextTracked: TrackedRest
+        if let prev = tracked, prev.wid == state.wid, prev.ref == ref {
+            if prev.skippedByWatch {
+                return TrackedRestResult(
+                    tracked: prev,
+                    alertKey: nil,
+                    scheduleDelayMs: nil,
+                    lastAlerted: lastAlerted,
+                    expired: false
+                )
+            }
+            if prev.until == until {
+                nextTracked = prev
+                if lastAlerted == incomingKey {
+                    nextTracked.alerted = true
+                }
+            } else {
+                nextTracked = TrackedRest(
+                    wid: state.wid,
+                    ref: ref,
+                    until: until,
+                    alerted: (lastAlerted == incomingKey),
+                    skippedByWatch: false
+                )
+            }
+        } else {
+            nextTracked = TrackedRest(
+                wid: state.wid,
+                ref: ref,
+                until: until,
+                alerted: (lastAlerted == incomingKey),
+                skippedByWatch: false
+            )
+        }
+
+        let remainingMs = nextTracked.until - now
+        if remainingMs > 0 {
+            let delay = (nextTracked.alerted || lastAlerted == nextTracked.key) ? nil : remainingMs
+            return TrackedRestResult(
+                tracked: nextTracked,
+                alertKey: nil,
+                scheduleDelayMs: delay,
+                lastAlerted: lastAlerted,
+                expired: false
+            )
+        }
+
+        let overdueMs = now - nextTracked.until
+        let shouldAlert = !nextTracked.alerted && lastAlerted != nextTracked.key && overdueMs < restLateAlertWindowMs
+        if shouldAlert {
+            nextTracked.alerted = true
+        }
+        return TrackedRestResult(
+            tracked: nextTracked,
+            alertKey: shouldAlert ? nextTracked.key : nil,
+            scheduleDelayMs: nil,
+            lastAlerted: shouldAlert ? nextTracked.key : lastAlerted,
+            expired: true
+        )
+    }
+
+    /// Reconciles rest completion keyed by `(wid, restRef, restEnd)`.
+    /// Fires the haptic once per rest, including on wake-up when less than 60 s overdue.
+    /// Skipped, extended, or replaced rests never play the old deadline's alert.
+    public static func reconcileRest(
+        state: WatchState,
+        now: Double,
+        lastAlerted: RestKey?
+    ) -> RestReconcileResult {
+        guard !state.wid.isEmpty,
+              !state.finished,
+              state.block != "phone",
+              state.ask.isEmpty,
+              !state.waitingBase,
+              !state.pending,
+              let ref = state.restRef, !ref.isEmpty,
+              let until = state.restEnd else {
+            return RestReconcileResult(active: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
+        }
+
+        let key = RestKey(wid: state.wid, ref: ref, until: until)
+        let remainingMs = until - now
+
+        if remainingMs > 0 {
+            let delay = (lastAlerted == key) ? nil : remainingMs
+            return RestReconcileResult(active: key, alertKey: nil, scheduleDelayMs: delay, lastAlerted: lastAlerted, expired: false)
+        }
+
+        let overdueMs = now - until
+        let shouldAlert = (lastAlerted != key) && (overdueMs < restLateAlertWindowMs)
+        let nextAlerted = shouldAlert ? key : lastAlerted
+        return RestReconcileResult(
+            active: nil,
+            alertKey: shouldAlert ? key : nil,
+            scheduleDelayMs: nil,
+            lastAlerted: nextAlerted,
+            expired: true
+        )
+    }
+
+    /// Stable SwiftUI view identity scoped to `wid`.
+    /// Rest is keyed by `ref` (not deadline) so `+15s` preserves scroll and rating state.
+    public static func screenIdentity(for screen: Screen, wid: String) -> String {
+        switch screen {
+        case .waiting:
+            return "waiting"
+        case .waitingPhone:
+            return "waitingPhone-\(wid)"
+        case .onPhone(let item):
+            return "onPhone-\(wid)-\(item?.u ?? "")"
+        case .ask(let machine):
+            return "ask-\(wid)-\(machine.k)"
+        case .first(let item, _):
+            return "first-\(wid)-\(item.u)"
+        case .set(_, let set):
+            return "set-\(wid)-\(set.u)"
+        case .hold(_, let set):
+            return "hold-\(wid)-\(set.u)"
+        case .rest(_, let ref, _, _):
+            return "rest-\(wid)-\(ref)"
+        case .rate(let item):
+            return "rate-\(wid)-\(item.u)"
+        case .overall:
+            return "overall-\(wid)"
+        case .finished:
+            return "finished-\(wid)"
+        }
+    }
+
+    public static func hasExactFirstSetKey(in keys: [String], weight: Double) -> Bool {
+        let intKey = weight.rounded() == weight ? String(Int(weight)) : nil
+        if let k = intKey, keys.contains(k) { return true }
+        if keys.contains(String(weight)) { return true }
+        return keys.contains { k in
+            guard let parsed = Double(k) else { return false }
+            return abs(parsed - weight) < 1e-6
+        }
+    }
+
+    /// Value-and-unit-based picker draft for first-time weight setup.
+    /// Untouched pickers follow a new default; touched pickers track their originally chosen
+    /// value and unit across option/unit changes. When a weight falls outside the refreshed
+    /// options and the payload has no exact set list for it, the picker moves visibly to the
+    /// nearest option so what is shown is what is saved.
+    public struct FirstWeightDraft: Sendable, Equatable {
+        public var options: [Double]
+        public var index: Int
+        public var weight: Double
+        public var unit: String
+        public var touched: Bool
+        public var originWeight: Double
+        public var originUnit: String
+
+        public init(def: Double, opts: [Double], unit: String) {
+            let resolvedOpts = opts.isEmpty ? [def] : opts
+            let idx = SetDraft.nearestIndex(for: def, in: resolvedOpts)
+            self.options = resolvedOpts
+            self.index = idx
+            self.weight = resolvedOpts[idx]
+            self.unit = unit
+            self.touched = false
+            self.originWeight = resolvedOpts[idx]
+            self.originUnit = unit
+        }
+
+        public mutating func select(index newIndex: Int) {
+            guard !options.isEmpty else { return }
+            let clamped = min(max(0, newIndex), options.count - 1)
+            index = clamped
+            weight = options[clamped]
+            originWeight = weight
+            originUnit = unit
+            touched = true
+        }
+
+        public mutating func sync(
+            def: Double,
+            opts: [Double],
+            unit newUnit: String,
+            availableSetKeys: [String]? = nil
+        ) {
+            let resolvedOpts = opts.isEmpty ? [def] : opts
+            if !touched {
+                let idx = SetDraft.nearestIndex(for: def, in: resolvedOpts)
+                options = resolvedOpts
+                index = idx
+                weight = resolvedOpts[idx]
+                unit = newUnit
+                originWeight = resolvedOpts[idx]
+                originUnit = newUnit
+                return
+            }
+            let target = convertWeight(originWeight, from: originUnit, to: newUnit)
+            if let exactIdx = resolvedOpts.firstIndex(where: { abs($0 - target) < 1e-6 }) {
+                options = resolvedOpts
+                index = exactIdx
+                weight = resolvedOpts[exactIdx]
+                unit = newUnit
+            } else if let keys = availableSetKeys, !keys.isEmpty, !hasExactFirstSetKey(in: keys, weight: target) {
+                let nearest = SetDraft.nearestIndex(for: target, in: resolvedOpts)
+                options = resolvedOpts
+                index = nearest
+                weight = resolvedOpts[nearest]
+                unit = newUnit
+            } else {
+                var merged = resolvedOpts
+                merged.append(target)
+                merged.sort()
+                let idx = merged.firstIndex(where: { abs($0 - target) < 1e-6 }) ?? 0
+                options = merged
+                index = idx
+                weight = target
+                unit = newUnit
+            }
+        }
+    }
+
+    /// Value-and-unit-based draft for machine empty weight entry.
+    /// Converts from the originally chosen value and unit to avoid rounding drift.
+    public struct MachineBaseDraft: Sendable, Equatable {
+        public var value: Int
+        public var unit: String
+        public var touched: Bool
+        public var originValue: Int
+        public var originUnit: String
+
+        public init(initial: Int = 0, unit: String) {
+            let clamped = clampMachineBase(initial)
+            self.value = clamped
+            self.unit = unit
+            self.touched = false
+            self.originValue = clamped
+            self.originUnit = unit
+        }
+
+        public mutating func set(_ newValue: Int) {
+            let clamped = clampMachineBase(newValue)
+            value = clamped
+            originValue = clamped
+            originUnit = unit
+            touched = true
+        }
+
+        public mutating func sync(unit newUnit: String) {
+            guard unit != newUnit else { return }
+            if touched {
+                let converted = convertWeight(Double(originValue), from: originUnit, to: newUnit)
+                value = clampMachineBase(Int(converted.rounded()))
+            }
+            unit = newUnit
+        }
     }
 
     /// Result of applying an ordered `WatchEnvelope` to watch persistent state.
@@ -309,6 +756,7 @@ public enum WatchFlow {
             next.meta.confirmedWid = nil
             next.meta.endedWid = nil
             next.meta.endedHow = nil
+            next.meta.unsupportedVersion = false
             next.state = nil
             next.outbox = []
             next.overlay = []
@@ -336,6 +784,7 @@ public enum WatchFlow {
         if let stateData = envelope.stateData {
             switch WatchState.decode(from: stateData) {
             case .ok(let incoming):
+                next.meta.unsupportedVersion = false
                 let alreadyEnded = !incoming.wid.isEmpty && incoming.wid == next.meta.endedWid
                 if !alreadyEnded {
                     if let existing = next.state, !existing.wid.isEmpty, existing.wid != incoming.wid {
@@ -346,6 +795,7 @@ public enum WatchFlow {
                 }
             case .unsupportedVersion:
                 unsupportedVersion = true
+                next.meta.unsupportedVersion = true
             case .invalid:
                 break
             }
@@ -370,7 +820,7 @@ public enum WatchFlow {
             didResetSession: didResetSession,
             didEndCurrent: didEndCurrent,
             didChangeWorkoutWid: didChangeWorkoutWid,
-            unsupportedVersion: unsupportedVersion
+            unsupportedVersion: unsupportedVersion || next.meta.unsupportedVersion
         )
     }
 

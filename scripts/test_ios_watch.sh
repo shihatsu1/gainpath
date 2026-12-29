@@ -750,6 +750,228 @@ struct Runner {
             print("SKIP: scripts/fixtures/watch-flow.json not present")
         }
 
+        // MARK: - SwiftUI Pro fixes: 3, 4, 6, 9, 10, 11, 12
+        do {
+            // (3) Corrupt watch-store.json quarantined to watch-store.corrupt-<time>.json, new src, loadError raised
+            let corruptStoreDir = root.appendingPathComponent("watch-store-corrupt", isDirectory: true)
+            try! fm.createDirectory(at: corruptStoreDir, withIntermediateDirectories: true)
+            let corruptFile = corruptStoreDir.appendingPathComponent("watch-store.json")
+            try! "{corrupt".data(using: .utf8)!.write(to: corruptFile)
+            let corruptOutbox = WatchOutbox(baseDirectory: corruptStoreDir, now: { nowDate })
+            let corruptSnap = await corruptOutbox.load()
+            expect(corruptSnap.loadError, "corrupt watch-store.json must raise loadError")
+            expect(!corruptSnap.meta.src.isEmpty, "corrupt watch-store.json must generate a fresh src")
+            let corruptDirEntries = try! fm.contentsOfDirectory(atPath: corruptStoreDir.path)
+            expect(corruptDirEntries.contains(where: { $0.hasPrefix("watch-store.corrupt-") }), "corrupt watch-store.json must be quarantined: \(corruptDirEntries)")
+
+            // (3) Unreadable watch-store.json (directory at file path) is retried without overwriting
+            let readErrDir = root.appendingPathComponent("watch-store-read-err", isDirectory: true)
+            let readErrPath = readErrDir.appendingPathComponent("watch-store.json")
+            try! fm.createDirectory(at: readErrPath, withIntermediateDirectories: true)
+            let readErrOutbox = WatchOutbox(baseDirectory: readErrDir, now: { nowDate })
+            let readErrSnap = await readErrOutbox.load()
+            expect(readErrSnap.loadError, "read error must raise loadError")
+            var isDir: ObjCBool = false
+            expect(fm.fileExists(atPath: readErrPath.path, isDirectory: &isDir) && isDir.boolValue, "read error must not overwrite existing path")
+            let enqueueDuringErr = await readErrOutbox.enqueueCommand { @Sendable src, n, gen in
+                WatchCommand.log(src: src, n: n, wid: "w", at: nowMs, unit: "kg", gen: gen, item: "i", set: "s", w: 10, r: 5)
+            }
+            if case .writeFailed = enqueueDuringErr {
+                // expected
+            } else {
+                fail("enqueueCommand during read error must return .writeFailed")
+            }
+
+            // (4) Rest end reconciliation keyed by (wid, ref, until), <60s late alert once, skipped/extended/replaced never fire old
+            let restState = WatchState(wid: "rw", exi: 0, restRef: "s1", restEnd: nowMs + 10_000, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true)])
+            ])
+            let rRunning = WatchFlow.reconcileRest(state: restState, now: nowMs + 5_000, lastAlerted: nil)
+            expect(rRunning.active == WatchFlow.RestKey(wid: "rw", ref: "s1", until: nowMs + 10_000), "active rest key")
+            expect(rRunning.alertKey == nil && rRunning.scheduleDelayMs == 5_000, "running rest schedules remaining delay")
+            let rJustOver = WatchFlow.reconcileRest(state: restState, now: nowMs + 12_000, lastAlerted: nil)
+            expect(rJustOver.alertKey == WatchFlow.RestKey(wid: "rw", ref: "s1", until: nowMs + 10_000) && rJustOver.expired, "expired <60s alerts once")
+            let rRepeat = WatchFlow.reconcileRest(state: restState, now: nowMs + 15_000, lastAlerted: rJustOver.lastAlerted)
+            expect(rRepeat.alertKey == nil && rRepeat.expired, "same rest key never alerts twice")
+            let rTooLate = WatchFlow.reconcileRest(state: restState, now: nowMs + 75_000, lastAlerted: nil)
+            expect(rTooLate.alertKey == nil && rTooLate.expired, "expired >=60s does not alert")
+            var extendedRest = restState; extendedRest.restEnd = nowMs + 25_000
+            let rExt = WatchFlow.reconcileRest(state: extendedRest, now: nowMs + 12_000, lastAlerted: rJustOver.lastAlerted)
+            expect(rExt.active?.until == nowMs + 25_000 && rExt.alertKey == nil && rExt.scheduleDelayMs == 13_000, "extended rest reschedules new deadline")
+            var skippedRest = restState; skippedRest.restEnd = nil; skippedRest.restRef = nil
+            let rSkip = WatchFlow.reconcileRest(state: skippedRest, now: nowMs + 12_000, lastAlerted: nil)
+            expect(rSkip.active == nil && rSkip.alertKey == nil && rSkip.scheduleDelayMs == nil, "skipped rest never alerts")
+
+            // (6) Quick hold delta taps apply to latest persisted value; duplicate start while running is a no-op
+            let quickDir = root.appendingPathComponent("watch-hold-delta", isDirectory: true)
+            let quickOutbox = WatchOutbox(baseDirectory: quickDir, now: { nowDate })
+            let startT = WatchFlow.applyHoldMutation(.start(wid: "hw", set: "h1", startedAt: nowMs, weight: nil, unit: nil), to: nil)
+            let dupStart = WatchFlow.applyHoldMutation(.start(wid: "hw", set: "h1", startedAt: nowMs + 5000, weight: nil, unit: nil), to: startT)
+            expect(dupStart?.startedAt == nowMs, "repeat start while running must keep original startedAt")
+            _ = await quickOutbox.setHold(WatchHoldTimer(wid: "hw", set: "h1", startedAt: nil, secs: 30, bestAlerted: false))
+            _ = await quickOutbox.updateHold { WatchFlow.applyHoldMutation(.deltaSecs(wid: "hw", set: "h1", delta: 1, weight: nil, unit: nil), to: $0) }
+            guard case .saved(let afterTwoTaps) = await quickOutbox.updateHold({ WatchFlow.applyHoldMutation(.deltaSecs(wid: "hw", set: "h1", delta: 1, weight: nil, unit: nil), to: $0) }) else {
+                fail("expected second deltaSecs to save")
+            }
+            expect(afterTwoTaps.hold?.secs == 32, "two +1 delta taps on 30s must yield 32s, got \(afterTwoTaps.hold?.secs ?? -1)")
+
+            // (9) View identity includes wid; rest keyed by ref not deadline
+            let dummyItem = WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8)])
+            let setId1 = WatchFlow.screenIdentity(for: .set(item: dummyItem, set: dummyItem.sets[0]), wid: "w1")
+            let setId2 = WatchFlow.screenIdentity(for: .set(item: dummyItem, set: dummyItem.sets[0]), wid: "w2")
+            expect(setId1 != setId2, "set view identity must differ across workouts")
+            let restId1 = WatchFlow.screenIdentity(for: .rest(until: 1000, ref: "s1", rate: nil, next: nil), wid: "w1")
+            let restId2 = WatchFlow.screenIdentity(for: .rest(until: 16000, ref: "s1", rate: nil, next: nil), wid: "w1")
+            let restIdOtherRef = WatchFlow.screenIdentity(for: .rest(until: 16000, ref: "s2", rate: nil, next: nil), wid: "w1")
+            expect(restId1 == restId2, "rest identity must stay stable when deadline extends")
+            expect(restId1 != restIdOtherRef, "rest identity must change when ref changes")
+            expect(WatchFlow.screenIdentity(for: .overall, wid: "w1") != WatchFlow.screenIdentity(for: .overall, wid: "w2"), "overall identity must include wid")
+
+            // (10) FirstWeightDraft & MachineBaseDraft track value & unit, untouched follows default
+            var fwd = WatchFlow.FirstWeightDraft(def: 60, opts: [55, 60, 65], unit: "kg")
+            fwd.sync(def: 65, opts: [55, 60, 65, 70], unit: "kg")
+            expect(fwd.weight == 65 && fwd.index == 2, "untouched FirstWeightDraft must follow new default")
+            fwd.select(index: 1) // 60 kg
+            fwd.sync(def: 70, opts: [50, 55, 60, 65, 70], unit: "kg")
+            expect(fwd.weight == 60 && fwd.index == 2, "touched FirstWeightDraft must stay on 60 kg by value, not index")
+            fwd.sync(def: 155, opts: [125, 132.3, 145], unit: "lbs")
+            expect(abs(fwd.weight - 132.3) < 0.1 && fwd.unit == "lbs", "touched FirstWeightDraft must convert weight across unit change")
+            var mbd = WatchFlow.MachineBaseDraft(initial: 0, unit: "kg")
+            mbd.set(20)
+            mbd.sync(unit: "lbs")
+            expect(mbd.value == 44 && mbd.unit == "lbs", "touched MachineBaseDraft must convert across unit change")
+
+            // (11) unsupportedVersion persisted with lastSeq and cleared on supported state or reset
+            let verDir = root.appendingPathComponent("watch-unsupported-persist", isDirectory: true)
+            let verOutbox = WatchOutbox(baseDirectory: verDir, now: { nowDate })
+            let badVerData = #"{"v":99,"wid":"wv","items":[]}"#.data(using: .utf8)!
+            let badEnvRes = await verOutbox.applyEnvelope(WatchEnvelope(seq: 100, gen: 0, stateData: badVerData, ended: nil))
+            expect(badEnvRes.accepted && badEnvRes.unsupportedVersion, "unsupported envelope accepted with warning")
+            let verReloaded = await WatchOutbox(baseDirectory: verDir, now: { nowDate }).load()
+            expect(verReloaded.meta.lastSeq == 100 && verReloaded.meta.unsupportedVersion, "unsupportedVersion must persist across relaunch with lastSeq")
+            let goodStateData = try! JSONEncoder().encode(WatchState(wid: "wv", unit: "kg", items: [dummyItem]))
+            let goodEnvRes = await verOutbox.applyEnvelope(WatchEnvelope(seq: 101, gen: 0, stateData: goodStateData, ended: nil))
+            expect(goodEnvRes.accepted && !goodEnvRes.unsupportedVersion && !goodEnvRes.snapshot.meta.unsupportedVersion, "supported state clears unsupportedVersion")
+
+            // (12) markDelivered returns .writeFailed on persistence error; backoff schedule 2, 5, 15, 60
+            let backoffSeq = (0..<5).map { WatchFlow.nextOutboxBackoff(attempt: $0) }
+            expect(backoffSeq == [2, 5, 15, 60, 60], "outbox backoff schedule mismatch: \(backoffSeq)")
+            let rmDir = root.appendingPathComponent("watch-rm-fail", isDirectory: true)
+            let rmOutbox = WatchOutbox(baseDirectory: rmDir, now: { nowDate })
+            guard case .saved(let rmCmd, _) = await rmOutbox.enqueueCommand(make: { @Sendable src, n, gen in
+                WatchCommand.log(src: src, n: n, wid: "wr", at: nowMs, unit: "kg", gen: gen, item: "i1", set: "s1", w: 60, r: 8)
+            }) else { fail("expected rmCmd to save") }
+            try! fm.removeItem(at: rmDir)
+            try! Data("block".utf8).write(to: rmDir)
+            if case .writeFailed(let rem) = await rmOutbox.markDelivered(id: rmCmd.id) {
+                expect(rem == 1, "failed markDelivered must report unchanged remaining count")
+            } else {
+                fail("expected .writeFailed when markDelivered cannot persist")
+            }
+            print("PASS: SwiftUI Pro fixes (3, 4, 6, 9, 10, 11, 12)")
+        }
+
+        // MARK: - S2 fixes (3, 4, 5, 6, 7)
+        do {
+            // (S2-3) Missing file creates fresh store with loaded == true and no loadError
+            let missingDir = root.appendingPathComponent("s2-missing-store", isDirectory: true)
+            try! fm.createDirectory(at: missingDir, withIntermediateDirectories: true)
+            let missingOutbox = WatchOutbox(baseDirectory: missingDir, now: { nowDate })
+            let missingSnap = await missingOutbox.load()
+            expect(missingSnap.loaded && !missingSnap.loadError && !missingSnap.meta.src.isEmpty, "confirmed missing file starts fresh store")
+
+            // (S2-3) Corrupt file that cannot be moved aside writes nothing, keeps loaded == false, raises loadError
+            let lockedDir = root.appendingPathComponent("s2-corrupt-locked", isDirectory: true)
+            try! fm.createDirectory(at: lockedDir, withIntermediateDirectories: true)
+            let lockedFile = lockedDir.appendingPathComponent("watch-store.json")
+            let rawCorrupt = "{not-json".data(using: .utf8)!
+            try! rawCorrupt.write(to: lockedFile)
+            try! fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: lockedDir.path)
+            defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: lockedDir.path) }
+            let lockedOutbox = WatchOutbox(baseDirectory: lockedDir, now: { nowDate })
+            let lockedSnap = await lockedOutbox.load()
+            expect(!lockedSnap.loaded && lockedSnap.loadError, "unmovable corrupt file must stay unloaded and raise loadError")
+            let stillCorrupt = try! Data(contentsOf: lockedFile)
+            expect(stillCorrupt == rawCorrupt, "unmovable corrupt file must not be overwritten")
+
+            // (S2-4) TrackedRest alerts once when phone clears a naturally ended rest (or within 1.5s), stays silent when skipped
+            let activeState = WatchState(wid: "rw", exi: 0, restRef: "s1", restEnd: nowMs + 10_000, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true)])
+            ])
+            let clearedState = WatchState(wid: "rw", exi: 0, restRef: nil, restEnd: nil, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true)])
+            ])
+            let tStart = WatchFlow.reconcileTrackedRest(state: activeState, now: nowMs, tracked: nil, lastAlerted: nil)
+            expect(tStart.tracked == WatchFlow.TrackedRest(wid: "rw", ref: "s1", until: nowMs + 10_000), "starts tracking active rest")
+            // Cleared after deadline passed -> alerts once
+            let tAfterPass = WatchFlow.reconcileTrackedRest(state: clearedState, now: nowMs + 10_500, tracked: tStart.tracked, lastAlerted: nil)
+            expect(tAfterPass.alertKey == tStart.tracked?.key && tAfterPass.tracked == nil, "cleared rest after deadline must alert once")
+            // Cleared within 1.5 s before deadline -> alerts once
+            let tGrace = WatchFlow.reconcileTrackedRest(state: clearedState, now: nowMs + 9_000, tracked: tStart.tracked, lastAlerted: nil)
+            expect(tGrace.alertKey == tStart.tracked?.key, "cleared rest within 1.5 s grace must alert once")
+            // Cleared >1.5 s before deadline (skipped on phone) -> silent
+            let tPhoneSkip = WatchFlow.reconcileTrackedRest(state: clearedState, now: nowMs + 5_000, tracked: tStart.tracked, lastAlerted: nil)
+            expect(tPhoneSkip.alertKey == nil && tPhoneSkip.tracked == nil, "rest skipped early on phone must stay silent")
+            // Skipped on watch -> silent even after deadline
+            var watchSkipped = tStart.tracked!
+            watchSkipped.skippedByWatch = true
+            let tWatchSkip = WatchFlow.reconcileTrackedRest(state: clearedState, now: nowMs + 10_500, tracked: watchSkipped, lastAlerted: nil)
+            expect(tWatchSkip.alertKey == nil && tWatchSkip.tracked == nil, "rest skipped on watch must stay silent")
+            // Already alerted -> silent
+            var alreadyAlerted = tStart.tracked!
+            alreadyAlerted.alerted = true
+            let tDupAlert = WatchFlow.reconcileTrackedRest(state: clearedState, now: nowMs + 10_500, tracked: alreadyAlerted, lastAlerted: alreadyAlerted.key)
+            expect(tDupAlert.alertKey == nil && tDupAlert.tracked == nil, "already alerted rest must stay silent")
+
+            // (S2-5) Unknown load state keeps recovered HealthKit session; loaded empty discards
+            let readErrDir2 = root.appendingPathComponent("s2-read-err-loaded", isDirectory: true)
+            let readErrPath2 = readErrDir2.appendingPathComponent("watch-store.json")
+            try! fm.createDirectory(at: readErrPath2, withIntermediateDirectories: true)
+            let readErrSnap2 = await WatchOutbox(baseDirectory: readErrDir2, now: { nowDate }).load()
+            expect(!readErrSnap2.loaded && readErrSnap2.loadError, "read error snapshot must report loaded == false")
+            expect(WatchFlow.shouldKeepRecoveredSession(loadState: .unknown, wid: nil, endedWid: nil, finished: false), "unknown load state must keep recovered session")
+            expect(!WatchFlow.shouldKeepRecoveredSession(loadState: .loaded, wid: nil, endedWid: nil, finished: false), "loaded empty state discards recovered session")
+            expect(!WatchFlow.shouldKeepRecoveredSession(loadState: .loaded, wid: "w1", endedWid: "w1", finished: false), "loaded ended workout discards recovered session")
+            expect(!WatchFlow.shouldKeepRecoveredSession(loadState: .loaded, wid: "w1", endedWid: nil, finished: true), "loaded finished workout discards recovered session")
+            expect(WatchFlow.shouldKeepRecoveredSession(loadState: .loaded, wid: "w1", endedWid: nil, finished: false), "loaded active workout keeps recovered session")
+
+            // (S2-6) Crown edits compare against last SENT value, not rendered value
+            var lastSent: Int? = 30
+            let edit1 = WatchFlow.crownHoldEdit(newValue: 31, lastSent: lastSent)
+            expect(edit1 == 31, "first crown edit to 31 must send 31")
+            lastSent = edit1
+            let editBack = WatchFlow.crownHoldEdit(newValue: 30, lastSent: lastSent)
+            expect(editBack == 30, "crown edit back to 30 while rendered is still 30 must send 30")
+            lastSent = editBack
+            expect(WatchFlow.crownHoldEdit(newValue: 30, lastSent: lastSent) == nil, "duplicate crown edit matching lastSent is skipped")
+
+            // (S2-7) FirstWeightDraft keeps chosen weight when payload has exact key, moves to nearest otherwise
+            var fwExact = WatchFlow.FirstWeightDraft(def: 60, opts: [50, 55, 60, 65], unit: "kg")
+            fwExact.select(index: 2) // 60 kg
+            fwExact.sync(def: 55, opts: [50, 55, 65], unit: "kg", availableSetKeys: ["50", "55", "60", "65"])
+            expect(fwExact.weight == 60 && fwExact.options == [50, 55, 60, 65], "first weight with exact key stays selected")
+            var fwNearest = WatchFlow.FirstWeightDraft(def: 60, opts: [50, 55, 60, 65], unit: "kg")
+            fwNearest.select(index: 2) // 60 kg
+            fwNearest.sync(def: 55, opts: [50, 55, 62, 70], unit: "kg", availableSetKeys: ["50", "55", "62", "70"])
+            expect(fwNearest.weight == 62 && fwNearest.options == [50, 55, 62, 70], "first weight missing from payload moves visibly to nearest option")
+
+            // (S2-7) Unit round-trips convert from original chosen value and unit
+            var fwRound = WatchFlow.FirstWeightDraft(def: 62.5, opts: [60, 62.5, 65], unit: "kg")
+            fwRound.select(index: 1) // 62.5 kg
+            fwRound.sync(def: 135, opts: [130, 137.8, 145], unit: "lbs", availableSetKeys: ["130", "137.8", "145"])
+            expect(fwRound.weight == 137.8, "62.5 kg converts to 137.8 lbs")
+            fwRound.sync(def: 60, opts: [60, 62.5, 65], unit: "kg", availableSetKeys: ["60", "62.5", "65"])
+            expect(fwRound.weight == 62.5, "round-trip kg->lbs->kg returns exact original 62.5 kg")
+
+            var mbRound = WatchFlow.MachineBaseDraft(initial: 0, unit: "lbs")
+            mbRound.set(45)
+            mbRound.sync(unit: "kg")
+            expect(mbRound.value == 20, "45 lbs converts to 20 kg")
+            mbRound.sync(unit: "lbs")
+            expect(mbRound.value == 45, "round-trip lbs->kg->lbs returns exact original 45 lbs (not 44)")
+            print("PASS: S2 fixes (3, 4, 5, 6, 7)")
+        }
+
         print("ALL WATCH TESTS PASSED")
     }
 }

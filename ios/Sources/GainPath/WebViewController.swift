@@ -205,6 +205,7 @@ final class GainPathWebViewController: UIViewController {
         label.text = "GainPath could not load. Please try again."
         label.textColor = .white
         label.font = .preferredFont(forTextStyle: .body)
+        label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
         label.numberOfLines = 0
 
@@ -257,6 +258,7 @@ private final class WatchBackgroundTaskGuard: @unchecked Sendable {
     private var taskID: UIBackgroundTaskIdentifier = .invalid
     private var ended = false
 
+    @MainActor
     func begin(name: String, onExpire: @escaping @Sendable () -> Void) {
         lock.lock()
         guard !ended, taskID == .invalid else {
@@ -274,9 +276,7 @@ private final class WatchBackgroundTaskGuard: @unchecked Sendable {
         if ended {
             lock.unlock()
             if newID != .invalid {
-                DispatchQueue.main.async {
-                    UIApplication.shared.endBackgroundTask(newID)
-                }
+                UIApplication.shared.endBackgroundTask(newID)
             }
             return
         }
@@ -296,9 +296,11 @@ private final class WatchBackgroundTaskGuard: @unchecked Sendable {
         lock.unlock()
         if id != .invalid {
             if Thread.isMainThread {
-                UIApplication.shared.endBackgroundTask(id)
+                MainActor.assumeIsolated {
+                    UIApplication.shared.endBackgroundTask(id)
+                }
             } else {
-                DispatchQueue.main.async {
+                Task { @MainActor in
                     UIApplication.shared.endBackgroundTask(id)
                 }
             }

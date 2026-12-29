@@ -9,6 +9,12 @@ import WatchConnectivity
 final class WatchLink: NSObject {
     static let shared = WatchLink()
 
+    enum PublishResult: String, Sendable {
+        case queued
+        case deferred
+        case failed
+    }
+
     private let inbox: WatchInboxCore
     private var wakeHandler: (@MainActor () -> Void)?
     private var activated = false
@@ -16,6 +22,10 @@ final class WatchLink: NSObject {
     private var latestStateWid: String?
     private var lastEnded: [String: String]?
     private var latestEnvelope: [String: Any]?
+    private var needsPublish = false
+    private var publishRetryTask: Task<Void, Never>?
+    private var publishRetryAttempt = 0
+    private static let publishBackoffSec: [Double] = [5, 15, 30]
 
     private override init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -51,10 +61,10 @@ final class WatchLink: NSObject {
 
     /// Sends current workout state wrapped in the ordered envelope
     /// `{seq, gen, state: Data?, ended: {wid, how}?}`.
-    func pushState(_ state: [String: Any]) async -> Bool {
+    func pushState(_ state: [String: Any]) async -> PublishResult {
         guard WCSession.isSupported(),
               let data = try? JSONSerialization.data(withJSONObject: state, options: []) else {
-            return false
+            return .failed
         }
         latestStateData = data
         latestStateWid = state["wid"] as? String
@@ -68,12 +78,12 @@ final class WatchLink: NSObject {
             payload["ended"] = lastEnded
         }
         latestEnvelope = payload
-        publishLatestEnvelope()
-        return true
+        return publishLatestEnvelope()
     }
 
-    func pushEnded(wid: String, how: String) async {
-        guard WCSession.isSupported() else { return }
+    @discardableResult
+    func pushEnded(wid: String, how: String) async -> PublishResult {
+        guard WCSession.isSupported() else { return .failed }
         let ended = ["wid": wid, "how": how]
         lastEnded = ended
         if !wid.isEmpty && latestStateWid == wid {
@@ -90,7 +100,7 @@ final class WatchLink: NSObject {
             payload["state"] = latestStateData
         }
         latestEnvelope = payload
-        publishLatestEnvelope()
+        return publishLatestEnvelope()
     }
 
     func pushReset() async -> Bool {
@@ -104,18 +114,61 @@ final class WatchLink: NSObject {
                 "gen": NSNumber(value: gen)
             ]
             latestEnvelope = payload
-            publishLatestEnvelope()
+            _ = publishLatestEnvelope()
         }
         return ok
     }
 
-    fileprivate func publishLatestEnvelope() {
-        guard WCSession.isSupported(), let payload = latestEnvelope else { return }
+    @discardableResult
+    fileprivate func publishLatestEnvelope() -> PublishResult {
+        guard WCSession.isSupported(), let payload = latestEnvelope else {
+            needsPublish = false
+            return .failed
+        }
         let session = WCSession.default
-        guard session.activationState == .activated else { return }
-        try? session.updateApplicationContext(payload)
+        guard session.activationState == .activated else {
+            needsPublish = true
+            return .deferred
+        }
+        var contextOk = false
+        do {
+            try session.updateApplicationContext(payload)
+            contextOk = true
+            needsPublish = false
+            publishRetryAttempt = 0
+            publishRetryTask?.cancel()
+            publishRetryTask = nil
+        } catch {
+            needsPublish = true
+            schedulePublishRetry()
+        }
         if session.isReachable {
-            session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+            session.sendMessage(
+                payload,
+                replyHandler: nil,
+                errorHandler: { [weak self] _ in
+                    Task { @MainActor in
+                        guard let self else { return }
+                        self.needsPublish = true
+                        self.schedulePublishRetry()
+                    }
+                }
+            )
+        }
+        return contextOk ? .queued : .failed
+    }
+
+    private func schedulePublishRetry() {
+        guard needsPublish, publishRetryTask == nil else { return }
+        let idx = min(publishRetryAttempt, Self.publishBackoffSec.count - 1)
+        let delay = Self.publishBackoffSec[idx]
+        publishRetryAttempt += 1
+        publishRetryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled, let self else { return }
+            self.publishRetryTask = nil
+            guard self.needsPublish else { return }
+            _ = self.publishLatestEnvelope()
         }
     }
 

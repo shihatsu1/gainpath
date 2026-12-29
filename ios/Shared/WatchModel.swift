@@ -783,6 +783,7 @@ public struct WatchMeta: Codable, Sendable, Equatable {
     public var confirmedWid: String?
     public var endedWid: String?
     public var endedHow: String?
+    public var unsupportedVersion: Bool
 
     public init(
         src: String,
@@ -791,7 +792,8 @@ public struct WatchMeta: Codable, Sendable, Equatable {
         gen: Int64 = 0,
         confirmedWid: String? = nil,
         endedWid: String? = nil,
-        endedHow: String? = nil
+        endedHow: String? = nil,
+        unsupportedVersion: Bool = false
     ) {
         self.src = src
         self.lastN = lastN
@@ -800,10 +802,11 @@ public struct WatchMeta: Codable, Sendable, Equatable {
         self.confirmedWid = confirmedWid
         self.endedWid = endedWid
         self.endedHow = endedHow
+        self.unsupportedVersion = unsupportedVersion
     }
 
     private enum CodingKeys: String, CodingKey {
-        case src, lastN, lastSeq, gen, confirmedWid, endedWid, endedHow
+        case src, lastN, lastSeq, gen, confirmedWid, endedWid, endedHow, unsupportedVersion
     }
 
     public init(from decoder: Decoder) throws {
@@ -815,6 +818,7 @@ public struct WatchMeta: Codable, Sendable, Equatable {
         self.confirmedWid = try? c.decodeIfPresent(String.self, forKey: .confirmedWid)
         self.endedWid = try? c.decodeIfPresent(String.self, forKey: .endedWid)
         self.endedHow = try? c.decodeIfPresent(String.self, forKey: .endedHow)
+        self.unsupportedVersion = (try? c.decode(Bool.self, forKey: .unsupportedVersion)) ?? false
     }
 
     public static func fresh() -> WatchMeta {

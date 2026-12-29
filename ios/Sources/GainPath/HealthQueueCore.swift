@@ -1,5 +1,32 @@
 import Foundation
 
+/// Thread-safe wrapper over a UserDefaults boolean switch (missing = false).
+/// Written first when the page turns Apple Health saving on or off so a surviving queue never flushes.
+struct HealthEnabledSwitch: Sendable {
+    let suiteName: String?
+    let key: String
+
+    init(suiteName: String? = nil, key: String = "gp_health_save_enabled") {
+        self.suiteName = suiteName
+        self.key = key
+    }
+
+    private var defaults: UserDefaults {
+        if let suiteName, let suite = UserDefaults(suiteName: suiteName) {
+            return suite
+        }
+        return .standard
+    }
+
+    func isEnabled() -> Bool {
+        defaults.bool(forKey: key)
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        defaults.set(enabled, forKey: key)
+    }
+}
+
 /// Pure-Foundation queue for Apple Health workout saves (no HealthKit/UIKit).
 /// Persists pending entries and the last 500 saved cids atomically to
 /// `Application Support/GainPath/health-queue.json`.
@@ -23,8 +50,9 @@ actor HealthQueueCore {
         var pending: [Entry]
         var savedCids: [Double]
         var lastError: String?
+        var enabled: Bool?
 
-        static let empty = State(pending: [], savedCids: [], lastError: nil)
+        static let empty = State(pending: [], savedCids: [], lastError: nil, enabled: false)
     }
 
     enum EnqueueResult: Sendable, Equatable {
@@ -52,16 +80,19 @@ actor HealthQueueCore {
     private let baseDirectory: URL
     private let fileURL: URL
     private let now: @Sendable () -> Date
+    private let enabledSwitch: HealthEnabledSwitch
     private var state: State
     private var loaded = false
 
     init(
         baseDirectory: URL,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        enabledSwitch: HealthEnabledSwitch = HealthEnabledSwitch()
     ) {
         self.baseDirectory = baseDirectory
         self.fileURL = baseDirectory.appendingPathComponent(Self.fileName, isDirectory: false)
         self.now = now
+        self.enabledSwitch = enabledSwitch
         self.state = .empty
     }
 
@@ -98,6 +129,24 @@ actor HealthQueueCore {
         return state.pending.first
     }
 
+    /// Returns true only when the native UserDefaults switch is on (missing = off).
+    /// Launch and flush check only this switch so a surviving queue can never be written.
+    func isEnabledForFlush() -> Bool {
+        enabledSwitch.isEnabled()
+    }
+
+    /// Sets the native UserDefaults switch immediately.
+    func setEnabled(_ enabled: Bool) {
+        enabledSwitch.setEnabled(enabled)
+    }
+
+    /// Returns the next pending entry only when the native UserDefaults switch is on.
+    func nextPendingIfEnabled() -> Entry? {
+        guard enabledSwitch.isEnabled() else { return nil }
+        loadIfNeeded()
+        return state.pending.first
+    }
+
     func savedCids() -> [Double] {
         loadIfNeeded()
         return state.savedCids
@@ -120,6 +169,7 @@ actor HealthQueueCore {
             return .duplicate
         }
         let prev = state
+        state.enabled = true
         state.pending.append(Entry(cid: cid, start: start, end: end, kcal: Self.sanitizeKcal(kcal)))
         if state.lastError == "tooLong" {
             state.lastError = nil
@@ -128,6 +178,7 @@ actor HealthQueueCore {
             state = prev
             return .writeFailed
         }
+        enabledSwitch.setEnabled(true)
         return .queued
     }
 
@@ -164,11 +215,14 @@ actor HealthQueueCore {
     }
 
     /// Drops pending entries when the user turns Health saving off.
+    /// Writes the native UserDefaults switch to off FIRST, before clearing the queue file.
     /// Already saved cids are kept so workouts already in Health are never resent.
     func disable() -> Bool {
+        enabledSwitch.setEnabled(false)
         loadIfNeeded()
         state.pending.removeAll()
         state.lastError = nil
+        state.enabled = false
         if persist(state) { return true }
         // Off must mean off, even when the file can't be rewritten (full disk): delete it instead.
         // That forgets the saved cids, but Health's sync identifier still prevents duplicates.
@@ -178,6 +232,7 @@ actor HealthQueueCore {
 
     /// Clears pending entries and saved cids and removes the queue file on Reset.
     func eraseAll() -> EraseResult {
+        enabledSwitch.setEnabled(false)
         loaded = true
         let fm = FileManager.default
         // Set-aside corrupt files hold workout times too.

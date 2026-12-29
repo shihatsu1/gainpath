@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Plate Stack:** an optional falling-block game on the rest screen, built with round weight plates and eight piece shapes. It never changes the rest timer, keeps its board and daily best across rests (in `ps_game`, outside backups and the mirror), freezes for the last 3 seconds with "Get ready", waits for an unanswered last-set rating, and blocks stray taps for 700 ms when rest ends or is skipped.
 
 ### Changed
+- **Workout summary:** the Facebook box is now one line of text below the buttons.
 - **Accessibility & mobile usability (D1):**
   - **Day editor keyboard & VoiceOver controls (A1):** made each exercise title a native `<button>` (`aria-expanded`, 44 px minimum height) and added named **Move up** / **Move down** buttons inside the opened row (disabled at the ends, keeping superset links the same as dragging, retaining focus on the moved row, and announcing the new position politely via `#de-live`). Pointer dragging and swipe stay.
   - **Climb chart summaries & data tables (A2):** added a visible one-line summary (measure, first/latest values with dates, change) and a 44 px **Show data** button below both Strength and Body charts opening `#chdata-sheet` with a semantic `<table>` of dates and values (updating with exercise, measure and range).
@@ -46,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- **Screen readers announce the right tab** after a workout pulls you back from Days, Climb or PRs, and none while Settings is open. Before, the old tab was still announced as the current one.
 - **iPhone: tapping a number field no longer zooms the page in and leaves it there**, and weight and reps fields open the number pad.
 - **Emptying a weight, added weight or reps field keeps the old number**, also when editing a past workout. Before, every unlogged set dropped to 0 kg or 1 rep.
 - **Log looks inactive on a timed hold until there is a time to log.**

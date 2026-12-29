@@ -393,7 +393,7 @@ function stab(t){
   if(t!=='pr')ST.bdgIntroMsg=null;
   const hs=gid('hm-streak');if(hs)hs.style.display=home?'flex':'none';
   const bn=gid('prt-h');if(bn)bn.style.display=home?'':'none';
-  ['wk','cal','ch','pr'].forEach(x=>{gid('p-'+x).style.display=x===t?'block':'none';{const b=gid('bn-'+x);b.classList.toggle('on',x===t);if(x===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}});
+  ['wk','cal','ch','pr'].forEach(x=>{gid('p-'+x).style.display=x===t?'block':'none';});navMark(t);
   if(t==='cal')renderCalSeg();if(t==='ch')initChart();if(t==='pr')renderPrSeg();
   if(typeof gpSyncBackGuard==='function')gpSyncBackGuard();
 }

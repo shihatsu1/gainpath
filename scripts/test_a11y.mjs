@@ -2003,6 +2003,73 @@ async function d2Tests(engine, tag) {
   check(`${tag} D2: no page errors`, errors.length === 0, errors);
   await browser.close();
 }
+
+// A rest that ends pulls the user back to the workout from every tab and from
+// Settings (the user's decision, 2026-12-29), but never out of a history edit.
+async function restEndTests(engine, tag) {
+  const { browser, page, errors } = await boot(engine);
+  await page.evaluate(() => {
+    window.navState = () => {
+      const tabs = (f) => ['wk', 'cal', 'ch', 'pr'].filter((x) => f(gid('bn-' + x))).join();
+      return { scr: document.querySelector('.screen.active')?.id, on: tabs((b) => b.classList.contains('on')), current: tabs((b) => b.getAttribute('aria-current') === 'page'), rows: document.querySelectorAll('#s-wo.active .log').length };
+    };
+  });
+  // Starts a real rest, goes elsewhere, then lets the running countdown reach zero.
+  const restEndsOn = async (go) => {
+    const before = await page.evaluate((go) => {
+      clearInterval(ST.rt); ST.restEnd = null; ST.restInfo = null;
+      CFG.startingWeights = 'manual';
+      startDay('push', [{ name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }]);
+      ST.sd[0].sets[0].done = true;
+      startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1], null);
+      new Function(go)();
+      ST.restEnd = Date.now() + 300;
+      return navState();
+    }, go);
+    await page.waitForFunction(() => !ST.restEnd, null, { timeout: 5000 });
+    return { before, after: await page.evaluate(() => navState()) };
+  };
+  for (const [name, go, from, tab] of [['Days', "bnav('cal')", 's-home', 'cal'], ['Climb', "bnav('ch')", 's-home', 'ch'], ['PRs', "bnav('pr')", 's-home', 'pr'], ['Settings', "ss('settings')", 's-settings', '']]) {
+    const r = await restEndsOn(go);
+    check(`${tag} rest end: pulls back to the workout from ${name}`, r.before.scr === from && r.before.on === tab && r.before.current === tab && r.after.scr === 's-wo' && r.after.on === 'wk' && r.after.current === 'wk' && r.after.rows > 0, r);
+  }
+  const sh = await restEndsOn("bnav('pr');ST.prs['Barbell bench press']={w:100,r:5,date:'Jan 1, 2026'};showPRGroup('chest')");
+  const open = await page.evaluate(() => MODAL_STACK.length);
+  await page.keyboard.press('Escape');
+  const closed = await page.evaluate(() => ({ stack: MODAL_STACK.length, inert: !!gid('s-wo').closest('[inert]'), scr: document.querySelector('.screen.active')?.id, lock: getComputedStyle(document.body).overflow }));
+  await page.locator('#s-wo .log').first().click({ timeout: 3000, trial: true }).catch((e) => { closed.click = String(e).slice(0, 200); });
+  check(`${tag} rest end: with a sheet open, closing it leaves a usable workout screen`, sh.after.scr === 's-wo' && open === 1 && closed.stack === 0 && !closed.inert && closed.scr === 's-wo' && closed.lock !== 'hidden' && !closed.click, { sh, open, closed });
+  const ed = await restEndsOn("ST.history=[{cid:1,day:'push',dayName:'Push',dk:'2026-12-01',mk:'2026-12',date:'Dec 1, 2026',dur:'30m',sets:1,exercises:[{name:'Barbell bench press',mg:'chest',sets:[{w:60,r:5,done:true}]}]}];openSession(0);ST.editSessionData.exercises[0].sets[0].w=77.5");
+  const draft = await page.evaluate(() => ({ draft: ST.editSessionData?.exercises[0].sets[0].w, saved: ST.history[0].exercises[0].sets[0].w, rows: gid('s-session').querySelectorAll('input').length }));
+  check(`${tag} rest end: a history edit is not interrupted and keeps its unsaved change`, ed.after.scr === 's-session' && draft.draft === 77.5 && draft.saved === 60 && draft.rows > 0, { ed, draft });
+  check(`${tag} rest end: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
+// The Facebook line under the summary buttons: one line, tappable, no overflow.
+async function summaryLineTests(engine, tag) {
+  const TEXT = { en: 'Tips and updates on Facebook', ja: 'トレーニングのコツと最新情報はFacebookで', ko: '운동 팁과 앱 소식은 Facebook에서' };
+  for (const lang of ['en', 'ja', 'ko']) {
+    const { browser, page, errors } = await boot(engine, lang, { width: 320, height: 640 });
+    await page.evaluate(() => {
+      CFG.startingWeights = 'manual';
+      startDay('push', [{ name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }]);
+      ST.sd[0].sets[0].done = true; ST.pendingRec = buildRec(); submitFeel('good');
+    });
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const m = await page.evaluate(() => {
+        const a = gid('su-fb'), b = a.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(a);
+        const tr = r.getBoundingClientRect();
+        return { active: gid('s-sum').classList.contains('active'), text: a.textContent, href: a.href, h: b.height, lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, left: tr.left, right: tr.right, sw: document.documentElement.scrollWidth, w: innerWidth, below: b.top >= document.querySelector('#s-sum .bp').getBoundingClientRect().bottom };
+      });
+      check(`${tag} ${lang} summary at ${width}px: Facebook is one 44px line below the buttons`, m.active && m.text === TEXT[lang] && m.href === 'https://www.facebook.com/profile.php?id=61594331834438' && m.h >= 44 && m.lines === 1 && m.left >= 0 && m.right <= m.w && m.sw <= m.w && m.below, m);
+      if (process.env.A11Y_SHOTS) await page.screenshot({ path: path.join(process.env.A11Y_SHOTS, `sum-${tag}-${lang}-${width}.png`) });
+    }
+    check(`${tag} ${lang} summary: no page errors`, errors.length === 0, errors);
+    await browser.close();
+  }
+}
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
@@ -2011,6 +2078,8 @@ for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await run(d2Tests, engine, tag);
   await run(f1Tests, engine, tag);
   await run(backButtonTests, engine, tag);
+  await run(restEndTests, engine, tag);
+  await run(summaryLineTests, engine, tag);
   await run(viewer3dTests, engine, tag);
   await run(chartFailTests, engine, tag);
   for (const lang of ['en', 'ja', 'ko']) await run(setRowTests, engine, tag, lang);

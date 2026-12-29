@@ -244,6 +244,8 @@ document.addEventListener('keydown',e=>{
 // The tab bar's height without the safe-area inset, for the space kept under each screen.
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const n=gid('bnav'),h=n.offsetHeight;if(h)document.documentElement.style.setProperty('--nav-h',Math.ceil(h-parseFloat(getComputedStyle(n).paddingBottom))+'px');}).observe(gid('bnav'));
 const NO_NAV_SCREENS=new Set(['ob','mw','plate','fsw','exfeel','feel','sum']);
+// Marks tab t as the current one, for the eye and for screen readers; null marks none.
+function navMark(t){['wk','cal','ch','pr'].forEach(x=>{const b=gid('bn-'+x);b.classList.toggle('on',x===t);if(x===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 function ss(id,noPs){
   if(id==='setnotify'&&isNative())id='settings';
   const cur=document.querySelector('.screen.active'),next=gid('s-'+id),changing=!cur||cur!==next;
@@ -256,11 +258,11 @@ function ss(id,noPs){
   // mid-workout via bnav('wk'), or pulled back into automatically when a rest
   // timer ends), so the nav highlight must track them the same way stab('wk')
   // would — every other tab is its own home panel and goes through stab().
-  if(id==='wo'||id==='rest')['wk','cal','ch','pr'].forEach(x=>gid('bn-'+x).classList.toggle('on',x==='wk'));
+  if(id==='wo'||id==='rest')navMark('wk');
   // Settings (and its pages) isn't a tab: none looks selected there, and Home
   // brings back the tab whose panel is showing.
-  if(id==='settings'||id==='feedback'||/^set[a-z]/.test(id))['wk','cal','ch','pr'].forEach(x=>gid('bn-'+x).classList.remove('on'));
-  else if(id==='home'){const cur=['cal','ch','pr'].find(x=>gid('p-'+x).style.display==='block')||'wk';['wk','cal','ch','pr'].forEach(x=>gid('bn-'+x).classList.toggle('on',x===cur));}
+  if(id==='settings'||id==='feedback'||/^set[a-z]/.test(id))navMark(null);
+  else if(id==='home'){const cur=['cal','ch','pr'].find(x=>gid('p-'+x).style.display==='block')||'wk';navMark(cur);}
   // Showing home IS rendering it — the invariant lives here rather than in each
   // caller. Boot only calls refreshHome() when restoreInProgress() returns
   // false, so a user who relaunched into a restored workout or day-edit had a

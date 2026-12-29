@@ -102,16 +102,149 @@ public struct WatchSet: Codable, Sendable, Equatable {
     }
 }
 
+public struct WatchMachineAsk: Codable, Sendable, Equatable {
+    public var k: String
+    public var name: String
+
+    public init(k: String, name: String) {
+        self.k = k
+        self.name = name
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case k, name
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.k = (try? c.decode(String.self, forKey: .k)) ?? ""
+        self.name = (try? c.decode(String.self, forKey: .name)) ?? self.k
+    }
+}
+
+public struct WatchFirstSetTuple: Codable, Sendable, Equatable {
+    public var t: String
+    public var w: Double
+    public var r: Int
+
+    public init(t: String = "x", w: Double = 0, r: Int = 0) {
+        self.t = t
+        self.w = w
+        self.r = r
+    }
+
+    public init(from decoder: Decoder) throws {
+        var c = try decoder.unkeyedContainer()
+        self.t = (try? c.decode(String.self)) ?? "x"
+        if let dw = try? c.decode(Double.self) {
+            self.w = dw
+        } else if let iw = try? c.decode(Int.self) {
+            self.w = Double(iw)
+        } else {
+            self.w = 0
+        }
+        if let ir = try? c.decode(Int.self) {
+            self.r = ir
+        } else if let dr = try? c.decode(Double.self), dr.isFinite {
+            self.r = Int(dr)
+        } else {
+            self.r = 0
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.unkeyedContainer()
+        try c.encode(t)
+        try c.encode(w)
+        try c.encode(r)
+    }
+}
+
+public struct WatchFirstSetup: Codable, Sendable, Equatable {
+    public var def: Double
+    public var opts: [Double]
+    public var sets: [String: [WatchFirstSetTuple]]
+
+    public init(def: Double = 0, opts: [Double] = [], sets: [String: [WatchFirstSetTuple]] = [:]) {
+        self.def = def
+        self.opts = opts
+        self.sets = sets
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case def, opts, sets
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.def = (try? c.decode(Double.self, forKey: .def)) ?? 0
+        self.opts = (try? c.decode([Double].self, forKey: .opts)) ?? []
+        self.sets = (try? c.decode([String: [WatchFirstSetTuple]].self, forKey: .sets)) ?? [:]
+    }
+}
+
+public struct WatchHoldTimer: Codable, Sendable, Equatable {
+    public var wid: String
+    public var set: String
+    /// Epoch ms when started (running), nil when stopped.
+    public var startedAt: Double?
+    /// Whole seconds (>= 1) when stopped, nil when running.
+    public var secs: Int?
+    /// True once the best-time haptic fired for this hold attempt.
+    public var bestAlerted: Bool
+    /// Selected display weight for weighted holds (nil for bodyweight).
+    public var weight: Double?
+    /// Unit of `weight` ("kg" or "lbs").
+    public var unit: String?
+
+    public init(
+        wid: String,
+        set: String,
+        startedAt: Double? = nil,
+        secs: Int? = nil,
+        bestAlerted: Bool = false,
+        weight: Double? = nil,
+        unit: String? = nil
+    ) {
+        self.wid = wid
+        self.set = set
+        self.startedAt = startedAt
+        self.secs = secs
+        self.bestAlerted = bestAlerted
+        self.weight = weight
+        self.unit = unit
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case wid, set, startedAt, secs, bestAlerted, weight, unit
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.wid = (try? c.decode(String.self, forKey: .wid)) ?? ""
+        self.set = (try? c.decode(String.self, forKey: .set)) ?? ""
+        self.startedAt = try? c.decodeIfPresent(Double.self, forKey: .startedAt)
+        self.secs = WatchDone.decodeInt(c, forKey: .secs)
+        self.bestAlerted = (try? c.decode(Bool.self, forKey: .bestAlerted)) ?? false
+        self.weight = try? c.decodeIfPresent(Double.self, forKey: .weight)
+        self.unit = try? c.decodeIfPresent(String.self, forKey: .unit)
+    }
+}
+
 public struct WatchItem: Codable, Sendable, Equatable {
     public var u: String
     public var name: String
     public var note: String?
     public var phoneOnly: Bool
+    public var hold: Bool
+    /// Personal best hold time in seconds (holds only), nil if unknown.
+    public var best: Int?
     public var bw: Bool
     public var pyr: Bool
     /// Map of "<first shown weight>" -> [shown weights of later work sets].
     public var ramp: [String: [Double]]?
     public var setup: Bool
+    public var first: WatchFirstSetup?
     public var base: Double
     /// nil | "easy" | "good" | "hard" | "max"
     public var feel: String?
@@ -126,10 +259,13 @@ public struct WatchItem: Codable, Sendable, Equatable {
         name: String,
         note: String? = nil,
         phoneOnly: Bool = false,
+        hold: Bool = false,
+        best: Int? = nil,
         bw: Bool = false,
         pyr: Bool = false,
         ramp: [String: [Double]]? = nil,
         setup: Bool = false,
+        first: WatchFirstSetup? = nil,
         base: Double = 0,
         feel: String? = nil,
         g: Int? = nil,
@@ -141,10 +277,13 @@ public struct WatchItem: Codable, Sendable, Equatable {
         self.name = name
         self.note = note
         self.phoneOnly = phoneOnly
+        self.hold = hold
+        self.best = best
         self.bw = bw
         self.pyr = pyr
         self.ramp = ramp
         self.setup = setup
+        self.first = first
         self.base = base
         self.feel = feel
         self.g = g
@@ -154,7 +293,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case u, name, note, phoneOnly, bw, pyr, ramp, setup, base, feel, g, ge, opts, sets
+        case u, name, note, phoneOnly, hold, best, bw, pyr, ramp, setup, first, base, feel, g, ge, opts, sets
     }
 
     public init(from decoder: Decoder) throws {
@@ -163,10 +302,13 @@ public struct WatchItem: Codable, Sendable, Equatable {
         self.name = (try? c.decode(String.self, forKey: .name)) ?? ""
         self.note = try? c.decodeIfPresent(String.self, forKey: .note)
         self.phoneOnly = (try? c.decode(Bool.self, forKey: .phoneOnly)) ?? false
+        self.hold = (try? c.decode(Bool.self, forKey: .hold)) ?? false
+        self.best = WatchDone.decodeInt(c, forKey: .best)
         self.bw = (try? c.decode(Bool.self, forKey: .bw)) ?? false
         self.pyr = (try? c.decode(Bool.self, forKey: .pyr)) ?? false
         self.ramp = try? c.decodeIfPresent([String: [Double]].self, forKey: .ramp)
         self.setup = (try? c.decode(Bool.self, forKey: .setup)) ?? false
+        self.first = try? c.decodeIfPresent(WatchFirstSetup.self, forKey: .first)
         self.base = (try? c.decode(Double.self, forKey: .base)) ?? 0
         self.feel = try? c.decodeIfPresent(String.self, forKey: .feel)
         self.g = WatchDone.decodeInt(c, forKey: .g)
@@ -177,7 +319,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
 }
 
 public struct WatchState: Codable, Sendable, Equatable {
-    public static let supportedVersion = 1
+    public static let supportedVersion = 2
 
     public var v: Int
     public var wid: String
@@ -195,12 +337,16 @@ public struct WatchState: Codable, Sendable, Equatable {
     public var pending: Bool
     public var health: Bool
     public var done: WatchDone
+    public var ask: [WatchMachineAsk]
     public var rest: WatchRestConfig
     public var str: [String: String]
     public var items: [WatchItem]
     /// Local overlay flag set when a `finish` command has been applied on the watch.
     /// Not part of the iPhone -> watch wire format.
     public var finished: Bool
+    /// Local overlay flag set after the last `ask` machine weight is answered on the watch.
+    /// Not part of the iPhone -> watch wire format.
+    public var waitingBase: Bool
 
     public init(
         v: Int = WatchState.supportedVersion,
@@ -216,10 +362,12 @@ public struct WatchState: Codable, Sendable, Equatable {
         pending: Bool = false,
         health: Bool = false,
         done: WatchDone = WatchDone(),
+        ask: [WatchMachineAsk] = [],
         rest: WatchRestConfig = WatchRestConfig(),
         str: [String: String] = [:],
         items: [WatchItem] = [],
-        finished: Bool = false
+        finished: Bool = false,
+        waitingBase: Bool = false
     ) {
         self.v = v
         self.wid = wid
@@ -234,14 +382,16 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.pending = pending
         self.health = health
         self.done = done
+        self.ask = ask
         self.rest = rest
         self.str = str
         self.items = items
         self.finished = finished
+        self.waitingBase = waitingBase
     }
 
     private enum CodingKeys: String, CodingKey {
-        case v, wid, rev, startedAt, unit, exi, block, restRef, restEnd, restTotal, pending, health, done, rest, str, items
+        case v, wid, rev, startedAt, unit, exi, block, restRef, restEnd, restTotal, pending, health, done, ask, rest, str, items
     }
 
     public init(from decoder: Decoder) throws {
@@ -259,10 +409,12 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.pending = (try? c.decode(Bool.self, forKey: .pending)) ?? false
         self.health = (try? c.decode(Bool.self, forKey: .health)) ?? false
         self.done = (try? c.decode(WatchDone.self, forKey: .done)) ?? WatchDone()
+        self.ask = (try? c.decode([WatchMachineAsk].self, forKey: .ask)) ?? []
         self.rest = (try? c.decode(WatchRestConfig.self, forKey: .rest)) ?? WatchRestConfig()
         self.str = (try? c.decode([String: String].self, forKey: .str)) ?? [:]
         self.items = (try? c.decode([WatchItem].self, forKey: .items)) ?? []
         self.finished = false
+        self.waitingBase = false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -280,6 +432,7 @@ public struct WatchState: Codable, Sendable, Equatable {
         try c.encode(pending, forKey: .pending)
         try c.encode(health, forKey: .health)
         try c.encode(done, forKey: .done)
+        try c.encode(ask, forKey: .ask)
         try c.encode(rest, forKey: .rest)
         try c.encode(str, forKey: .str)
         try c.encode(items, forKey: .items)
@@ -310,14 +463,16 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     public var wid: String
     /// Tap time in epoch milliseconds.
     public var at: Double
-    /// "log" | "rate" | "skip" | "add" | "finish"
+    /// "log" | "rate" | "skip" | "add" | "first" | "base" | "finish"
     public var kind: String
     public var unit: String
     /// Reset generation issued by the iPhone.
     public var gen: Int64?
 
-    // log / rate
+    // log / rate / first
     public var item: String?
+    // base
+    public var k: String?
     // log
     public var set: String?
     public var w: Double?
@@ -340,6 +495,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         unit: String,
         gen: Int64? = nil,
         item: String? = nil,
+        k: String? = nil,
         set: String? = nil,
         w: Double? = nil,
         r: Int? = nil,
@@ -357,6 +513,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.unit = unit
         self.gen = gen
         self.item = item
+        self.k = k
         self.set = set
         self.w = w
         self.r = r
@@ -367,7 +524,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, src, n, wid, at, kind, unit, gen, item, set, w, r, feel, ref, secs, kcal
+        case id, src, n, wid, at, kind, unit, gen, item, k, set, w, r, feel, ref, secs, kcal
     }
 
     public init(from decoder: Decoder) throws {
@@ -381,6 +538,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.unit = (try? c.decode(String.self, forKey: .unit)) ?? "kg"
         self.gen = WatchDone.decodeInt64(c, forKey: .gen)
         self.item = try? c.decodeIfPresent(String.self, forKey: .item)
+        self.k = try? c.decodeIfPresent(String.self, forKey: .k)
         self.set = try? c.decodeIfPresent(String.self, forKey: .set)
         self.w = try? c.decodeIfPresent(Double.self, forKey: .w)
         self.r = WatchDone.decodeInt(c, forKey: .r)
@@ -401,6 +559,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         try c.encode(unit, forKey: .unit)
         try c.encodeIfPresent(gen, forKey: .gen)
         try c.encodeIfPresent(item, forKey: .item)
+        try c.encodeIfPresent(k, forKey: .k)
         try c.encodeIfPresent(set, forKey: .set)
         try c.encodeIfPresent(w, forKey: .w)
         try c.encodeIfPresent(r, forKey: .r)
@@ -422,6 +581,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         ]
         if let gen { dict["gen"] = NSNumber(value: gen) }
         if let item { dict["item"] = item }
+        if let k { dict["k"] = k }
         if let set { dict["set"] = set }
         if let w { dict["w"] = w }
         if let r { dict["r"] = r }
@@ -487,6 +647,34 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         secs: Double = 15
     ) -> WatchCommand {
         WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "add", unit: unit, gen: gen, ref: ref, secs: secs)
+    }
+
+    public static func first(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        item: String,
+        w: Double
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "first", unit: unit, gen: gen, item: item, w: w)
+    }
+
+    public static func base(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        k: String,
+        w: Double
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "base", unit: unit, gen: gen, k: k, w: w)
     }
 
     public static func finish(
@@ -623,22 +811,25 @@ public struct WatchMeta: Codable, Sendable, Equatable {
     }
 }
 
-/// Single-file atomic watch storage payload: metadata, current state, outbox, and overlay.
+/// Single-file atomic watch storage payload: metadata, current state, outbox, overlay, and hold timer.
 public struct WatchDiskStore: Codable, Sendable, Equatable {
     public var meta: WatchMeta
     public var state: WatchState?
     public var outbox: [WatchCommand]
     public var overlay: [WatchCommand]
+    public var hold: WatchHoldTimer?
 
     public init(
         meta: WatchMeta = .fresh(),
         state: WatchState? = nil,
         outbox: [WatchCommand] = [],
-        overlay: [WatchCommand] = []
+        overlay: [WatchCommand] = [],
+        hold: WatchHoldTimer? = nil
     ) {
         self.meta = meta
         self.state = state
         self.outbox = outbox
         self.overlay = overlay
+        self.hold = hold
     }
 }

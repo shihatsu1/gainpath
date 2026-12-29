@@ -15,6 +15,9 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   deloadDismissedAtLen:-99};
 let ST={day:null,wid:null,watchDone:null,exi:0,sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,plateIdx:null,bw:[],bwChart:null,feelQueue:[],feelTarget:null,ssGroupEnd:null,editProg:false,progDraft:null,restRated:false,calMonth:null};
 let HOLD_TIMER=null,HOLD_START=null,HOLD_IDX=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
+function clearHoldTimer(){
+  clearInterval(HOLD_TIMER);HOLD_TIMER=null;HOLD_IDX=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
+}
 function startHoldTimerInterval(i){
   HOLD_TIMER=setInterval(()=>{
     const secs=Math.round((Date.now()-HOLD_START)/1000);

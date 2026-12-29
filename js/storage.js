@@ -370,6 +370,20 @@ function restoreInProgress(){
     ST.deload=wip.deload!==undefined?!!wip.deload:wip.sd.some(it=>it.deload);
     ST.day=wip.day;ST.wid=wip.wid||(typeof newWatchId==='function'?newWatchId():null);ST.watchDone=wip.watchDone||null;ST.exi=wip.exi;ST.sd=wip.sd;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
     ST.mwQueue=wip.mwQueue||[];ST.mwCurrent=wip.mwCurrent||null;
+    // Finish any machine-weight prompt whose value was already saved before an interruption.
+    {
+      const pendingMW=[];
+      if(ST.mwCurrent)pendingMW.push(ST.mwCurrent);
+      (ST.mwQueue||[]).forEach(q=>{if(q)pendingMW.push(q);});
+      const knownKeys=[...new Set(pendingMW.map(mwKey).filter(mk=>mk&&ST.mw[mk]!==undefined))];
+      if(knownKeys.length){
+        knownKeys.forEach(mk=>{if(typeof rebuildMachineItems==='function')rebuildMachineItems(mk);});
+        ST.mwQueue=(ST.mwQueue||[]).filter(q=>!q||ST.mw[mwKey(q)]===undefined);
+        if(ST.mwCurrent&&ST.mw[mwKey(ST.mwCurrent)]!==undefined){
+          ST.mwCurrent=ST.mwQueue.length?ST.mwQueue.shift():null;
+        }
+      }
+    }
     ST.restEnd=wip.restEnd||null;ST.restTotal=wip.restTotal||ST.rs||90;ST.restInfo=wip.restInfo||null;
     ST.plateIdx=wip.plateIdx!==undefined?wip.plateIdx:null;
     ST.feelQueue=wip.feelQueue||[];ST.feelTarget=wip.feelTarget!==undefined?wip.feelTarget:null;ST.ssGroupEnd=wip.ssGroupEnd!==undefined?wip.ssGroupEnd:null;ST.restRated=wip.restRated||false;
@@ -411,7 +425,7 @@ function restoreInProgress(){
     renderSwapParts();
     ss('swap');
   }
-  else if(ST.day){renderEx();ss('wo');}
+  else if(ST.day){ss('wo');renderEx();}
   else{ss('home');refreshHome();}
   return true;
 }

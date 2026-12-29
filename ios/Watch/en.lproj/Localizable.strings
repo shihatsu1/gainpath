@@ -32,3 +32,16 @@
 "saved_on_watch" = "Saved on the watch. GainPath adds it when the iPhone opens.";
 "pending_sync_a11y" = "%d updates waiting for iPhone";
 "not_saved_try_again" = "Not saved. Try again.";
+"first_title" = "First time: set your weight";
+"base_title" = "Empty weight of this machine";
+"waiting_phone" = "Waiting for iPhone";
+"hold_start" = "Start";
+"hold_stop" = "Stop";
+"hold_again" = "Again";
+"hold_best" = "Best %@";
+"hold_timer_a11y" = "Hold timer";
+"decrease_seconds" = "Decrease seconds";
+"increase_seconds" = "Increase seconds";
+"save_button" = "Save";
+"decrease_base" = "Decrease empty weight";
+"increase_base" = "Increase empty weight";

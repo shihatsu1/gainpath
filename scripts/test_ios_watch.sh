@@ -34,12 +34,20 @@ struct Runner {
         // MARK: - WatchModel tolerant decode & version check
         do {
             let validJSON = """
-            {"v":1,"wid":"w1","rev":2,"startedAt":1000,"unit":"kg","exi":0,"block":null,"restRef":null,"restEnd":null,"restTotal":null,"pending":false,"health":true,"extraField":"ignored","done":{"src":"s1","n":1,"extra":true},"rest":{"work":90,"warm":60},"str":{"log":"Log"},"items":[{"u":"i1","name":"Bench","phoneOnly":false,"bw":false,"pyr":false,"setup":false,"base":0,"feel":null,"opts":[60,62.5],"sets":[{"u":"set1","t":"x","w":60,"r":8,"done":false,"unknown":42}]}]}
+            {"v":2,"wid":"w1","rev":2,"startedAt":1000,"unit":"kg","exi":0,"block":null,"restRef":null,"restEnd":null,"restTotal":null,"pending":false,"health":true,"extraField":"ignored","done":{"src":"s1","n":1,"extra":true},"ask":[{"k":"Hack squat","name":"Hack squat","extra":1}],"rest":{"work":90,"warm":60},"str":{"log":"Log"},"items":[{"u":"i1","name":"Bench","phoneOnly":false,"hold":false,"best":null,"bw":false,"pyr":false,"setup":false,"first":null,"base":0,"feel":null,"opts":[60,62.5],"sets":[{"u":"set1","t":"x","w":60,"r":8,"done":false,"unknown":42}]}]}
             """.data(using: .utf8)!
             guard case .ok(let st) = WatchState.decode(from: validJSON) else {
-                fail("expected .ok for valid v1 state with unknown fields")
+                fail("expected .ok for valid v2 state with unknown fields")
             }
-            expect(st.wid == "w1" && st.items.count == 1 && st.items[0].sets[0].r == 8, "decoded state mismatch")
+            expect(st.wid == "w1" && st.items.count == 1 && st.items[0].sets[0].r == 8 && st.ask.count == 1, "decoded state mismatch")
+
+            let oldVersionJSON = """
+            {"v":1,"wid":"w1","items":[]}
+            """.data(using: .utf8)!
+            guard case .unsupportedVersion(let oldV, _) = WatchState.decode(from: oldVersionJSON) else {
+                fail("expected .unsupportedVersion for v1")
+            }
+            expect(oldV == 1, "unexpected v1 version: \(oldV)")
 
             let badVersionJSON = """
             {"v":99,"wid":"w1","items":[]}
@@ -48,7 +56,7 @@ struct Runner {
                 fail("expected .unsupportedVersion for v99")
             }
             expect(ver == 99 && msg == "update GainPath", "unexpected version message: \(ver) \(msg)")
-            print("PASS: model tolerant decode and version check")
+            print("PASS: model tolerant decode and version check (v2)")
         }
 
         // MARK: - WatchInboxCore tests
@@ -203,11 +211,169 @@ struct Runner {
             expect(s.items[0].sets[2].w == 80, "pyr non-first set weight does not spread")
 
             // phoneOnly -> onPhone
-            let ph = WatchItem(u: "ph", name: "Plank", phoneOnly: true, sets: [WatchSet(u: "ph1", t: "x", w: 0, r: 60)])
+            let ph = WatchItem(u: "ph", name: "Phone step", phoneOnly: true, sets: [WatchSet(u: "ph1", t: "x", w: 0, r: 60)])
             let ps = WatchState(wid: "p2", exi: 0, items: [ph])
             if case .onPhone(let item) = WatchFlow.screen(for: ps, now: nowMs) {
                 expect(item?.u == "ph", "phoneOnly shows onPhone")
             } else { fail("expected .onPhone") }
+
+            // hold -> .hold screen, seconds never spread, r < 1 ignored
+            let holdItem = WatchItem(u: "h1", name: "Plank", hold: true, best: 55, bw: true, sets: [
+                WatchSet(u: "h1-x1", t: "x", w: 0, r: 0),
+                WatchSet(u: "h1-x2", t: "x", w: 0, r: 0)
+            ])
+            var hs = WatchState(wid: "hw", exi: 0, rest: WatchRestConfig(work: 90, warm: 60), items: [holdItem])
+            if case .hold(let it, let set) = WatchFlow.screen(for: hs, now: nowMs) {
+                expect(it.u == "h1" && set.u == "h1-x1", "hold shows .hold screen")
+            } else { fail("expected .hold") }
+            hs = WatchFlow.apply(hs, command: .log(src: "A", n: 1, wid: "hw", at: nowMs, unit: "kg", item: "h1", set: "h1-x1", w: 0, r: 0))
+            expect(!hs.items[0].sets[0].done, "hold log with r < 1 must be ignored")
+            hs = WatchFlow.apply(hs, command: .log(src: "A", n: 2, wid: "hw", at: nowMs, unit: "kg", item: "h1", set: "h1-x1", w: 0, r: 45))
+            expect(hs.items[0].sets[0].done && hs.items[0].sets[0].r == 45 && hs.items[0].sets[1].r == 0, "hold seconds must not spread")
+
+            // Hold timer persistence & clearing rules
+            let ht = WatchHoldTimer(wid: "hw", set: "h1-x2", startedAt: nowMs, secs: nil, bestAlerted: false)
+            expect(WatchFlow.reconcileHold(ht, state: hs, endedWid: nil) == ht, "incoming state with undone set keeps hold timer")
+            var hsDone = hs
+            hsDone.items[0].sets[1].done = true
+            expect(WatchFlow.reconcileHold(ht, state: hsDone, endedWid: nil) == nil, "state showing set done clears hold timer")
+            expect(WatchFlow.reconcileHold(ht, state: hs, endedWid: "hw") == nil, "ended workout clears hold timer")
+            expect(WatchFlow.reconcileHold(ht, state: WatchState(wid: "other", items: []), endedWid: nil) == nil, "changed workout clears hold timer")
+
+            // first weight + pyramid ramp + stable ids matching JS
+            let firstSetup = WatchFirstSetup(
+                def: 60,
+                opts: [55, 60, 65],
+                sets: [
+                    "55": [WatchFirstSetTuple(t: "x", w: 55, r: 12), WatchFirstSetTuple(t: "x", w: 57.5, r: 10), WatchFirstSetTuple(t: "x", w: 60, r: 8)],
+                    "60": [WatchFirstSetTuple(t: "x", w: 60, r: 12), WatchFirstSetTuple(t: "x", w: 62.5, r: 10), WatchFirstSetTuple(t: "x", w: 65, r: 8)],
+                    "65": [WatchFirstSetTuple(t: "x", w: 65, r: 12), WatchFirstSetTuple(t: "x", w: 67.5, r: 10), WatchFirstSetTuple(t: "x", w: 70, r: 8)]
+                ]
+            )
+            let fwItem = WatchItem(u: "fw", name: "Bench", pyr: true, setup: true, first: firstSetup, sets: [
+                WatchSet(u: "fw-x1", t: "x", w: 60, r: 12),
+                WatchSet(u: "fw-x2", t: "x", w: 62.5, r: 10),
+                WatchSet(u: "fw-x3", t: "x", w: 65, r: 8)
+            ])
+            var fs = WatchState(wid: "fww", exi: 0, items: [fwItem])
+            if case .first(let it, let f) = WatchFlow.screen(for: fs, now: nowMs) {
+                expect(it.u == "fw" && f.def == 60, "setup item with first shows .first")
+            } else { fail("expected .first") }
+            fs = WatchFlow.apply(fs, command: .first(src: "A", n: 1, wid: "fww", at: nowMs, unit: "kg", item: "fw", w: 65))
+            expect(!fs.items[0].setup && fs.items[0].first == nil, "first clears setup and first")
+            expect(fs.items[0].sets.map(\.u) == ["fw-x1", "fw-x2", "fw-x3"], "first builds stable ids equal to JS")
+            expect(fs.items[0].sets.map(\.w) == [65, 67.5, 70], "first replaces sets from first.sets")
+            expect(fs.items[0].opts == [55, 60, 65, 67.5, 70], "first opts must include first.opts plus built set weights sorted: got \(fs.items[0].opts)")
+            expect(fs.items[0].ramp == nil, "first must leave iPhone-supplied ramp unchanged (not derive from setup tuples)")
+            if case .set(let it, let s) = WatchFlow.screen(for: fs, now: nowMs) {
+                expect(it.u == "fw" && s.u == "fw-x1", "after first shows .set")
+            } else { fail("expected .set after first") }
+
+            // W3 #5: lbs 45 lb first weight adds 22.5 lb warm-up to opts; deload pyramid preserves iPhone ramp
+            let lbsSetup = WatchFirstSetup(
+                def: 45,
+                opts: [40, 45, 50],
+                sets: [
+                    "45": [WatchFirstSetTuple(t: "w", w: 22.5, r: 10), WatchFirstSetTuple(t: "x", w: 45, r: 8)]
+                ]
+            )
+            var lbsState = WatchState(wid: "lbs45", unit: "lbs", exi: 0, items: [
+                WatchItem(u: "lb", name: "Bench", setup: true, first: lbsSetup, sets: [WatchSet(u: "lb-x1", t: "x", w: 45, r: 8)])
+            ])
+            lbsState = WatchFlow.apply(lbsState, command: .first(src: "A", n: 1, wid: "lbs45", at: nowMs, unit: "lbs", item: "lb", w: 45))
+            expect(lbsState.items[0].opts == [22.5, 40, 45, 50], "lbs 45 first must include 22.5 warm-up in opts: \(lbsState.items[0].opts)")
+
+            let deloadPyrSetup = WatchFirstSetup(
+                def: 45,
+                opts: [45, 50],
+                sets: [
+                    "45": [WatchFirstSetTuple(t: "x", w: 45, r: 12), WatchFirstSetTuple(t: "x", w: 45, r: 10), WatchFirstSetTuple(t: "x", w: 45, r: 8)]
+                ]
+            )
+            var dpState = WatchState(wid: "dp", unit: "kg", exi: 0, items: [
+                WatchItem(u: "dp1", name: "Bench", pyr: true, ramp: ["45": [47.5, 50]], setup: true, first: deloadPyrSetup, sets: [
+                    WatchSet(u: "dp1-x1", t: "x", w: 45, r: 12),
+                    WatchSet(u: "dp1-x2", t: "x", w: 45, r: 10),
+                    WatchSet(u: "dp1-x3", t: "x", w: 45, r: 8)
+                ])
+            ])
+            dpState = WatchFlow.apply(dpState, command: .first(src: "A", n: 1, wid: "dp", at: nowMs, unit: "kg", item: "dp1", w: 45))
+            expect(dpState.items[0].ramp?["45"] == [47.5, 50], "deload pyramid must keep iPhone-supplied ascending ramp")
+
+            // W3 #6 + W4 #6: weighted hold persists weight & unit, restores and selects by value; removed weight stays in shown options until changed
+            let oldHoldJSON = #"{"wid":"hw","set":"h1-x1","startedAt":1000,"bestAlerted":false}"#.data(using: .utf8)!
+            let decodedOldHold = try! JSONDecoder().decode(WatchHoldTimer.self, from: oldHoldJSON)
+            expect(decodedOldHold.weight == nil && decodedOldHold.unit == nil, "old WatchHoldTimer decodes without weight/unit")
+            let weightedH = WatchHoldTimer(wid: "hw", set: "hi-x1", startedAt: nowMs, secs: nil, bestAlerted: false, weight: 15, unit: "kg")
+            let weightedData = try! JSONEncoder().encode(weightedH)
+            let weightedDecoded = try! JSONDecoder().decode(WatchHoldTimer.self, from: weightedData)
+            expect(weightedDecoded.weight == 15 && weightedDecoded.unit == "kg", "weighted hold keeps weight and unit")
+            expect(WatchFlow.reconcileHoldWeight(savedWeight: 15, savedUnit: "kg", fallbackWeight: 10, opts: [5, 10, 12.5, 15, 20], currentUnit: "kg") == 3, "reconcile selects by value when opts change")
+            let keptMissing = WatchFlow.resolveHoldWeights(savedWeight: 15, savedUnit: "kg", fallbackWeight: 10, opts: [5, 10, 20], currentUnit: "kg")
+            expect(keptMissing.options == [5, 10, 15, 20] && keptMissing.index == 2 && keptMissing.weight == 15, "removed chosen weight must stay selected and shown in sorted options")
+            let keptConverted = WatchFlow.resolveHoldWeights(savedWeight: 15, savedUnit: "kg", fallbackWeight: 20, opts: [25, 30, 35], currentUnit: "lbs")
+            expect(keptConverted.options == [25, 30, 33.1, 35] && keptConverted.index == 2 && keptConverted.weight == 33.1, "removed converted weight must stay selected and shown in new unit")
+            let afterUserChange = WatchFlow.resolveHoldWeights(savedWeight: 20, savedUnit: "kg", fallbackWeight: 10, opts: [5, 10, 20], currentUnit: "kg")
+            expect(afterUserChange.options == [5, 10, 20] && afterUserChange.index == 2, "once user picks an option, removed weight drops out")
+
+            // W3 #7 + W4 #7: failed updateHold returns .writeFailed and keeps previous timer; serialized mutations apply to latest saved timer
+            let failHoldDir = root.appendingPathComponent("watch-hold-fail", isDirectory: true)
+            let failHoldOutbox = WatchOutbox(baseDirectory: failHoldDir)
+            let initialHold = WatchHoldTimer(wid: "hf", set: "s1", startedAt: nowMs, secs: nil, bestAlerted: false, weight: 10, unit: "kg")
+            guard case .saved = await failHoldOutbox.setHold(initialHold) else { fail("expected initial setHold to save") }
+            // Stop then weight change queued against the latest saved timer must NOT restart the hold
+            guard case .saved = await failHoldOutbox.updateHold({ WatchFlow.applyHoldMutation(.stop(wid: "hf", set: "s1", secs: 42, weight: 10, unit: "kg"), to: $0) }) else {
+                fail("expected stop mutation to save")
+            }
+            guard case .saved(let afterWeightSnap) = await failHoldOutbox.updateHold({ WatchFlow.applyHoldMutation(.setWeight(wid: "hf", set: "s1", weight: 15, unit: "kg"), to: $0) }) else {
+                fail("expected weight mutation to save")
+            }
+            expect(afterWeightSnap.hold?.startedAt == nil && afterWeightSnap.hold?.secs == 42 && afterWeightSnap.hold?.weight == 15, "weight change after stop must keep timer stopped at 42s with weight 15")
+            // adjustSecs on a running timer must be a no-op
+            let running = WatchHoldTimer(wid: "hf", set: "s1", startedAt: nowMs, secs: nil, bestAlerted: false, weight: 10, unit: "kg")
+            expect(WatchFlow.applyHoldMutation(.adjustSecs(wid: "hf", set: "s1", secs: 50, weight: 10, unit: "kg"), to: running) == running, "adjustSecs must not overwrite a running timer")
+            try! fm.removeItem(at: failHoldDir)
+            try! Data("block".utf8).write(to: failHoldDir)
+            let stoppedBeforeFail = afterWeightSnap.hold
+            let failedAdjust = await failHoldOutbox.updateHold({ WatchFlow.applyHoldMutation(.adjustSecs(wid: "hf", set: "s1", secs: 99, weight: 15, unit: "kg"), to: $0) })
+            if case .writeFailed(let snap) = failedAdjust {
+                expect(snap.hold == stoppedBeforeFail, "failed updateHold must keep previous saved timer")
+            } else { fail("expected .writeFailed on failed updateHold") }
+
+            // W3 #8 + W4 #8: Crown and button bounds match; hold seconds fixed 1...10800
+            expect(WatchFlow.clampMachineBase(-5) == 0 && WatchFlow.clampMachineBase(501) == 500 && WatchFlow.clampMachineBase(250) == 250, "machine base clamped to 0...500")
+            expect(WatchFlow.maxHoldSeconds == 10800, "hold max is fixed at 10800")
+            expect(WatchFlow.clampHoldSeconds(0) == 1 && WatchFlow.clampHoldSeconds(3700) == 3700 && WatchFlow.clampHoldSeconds(12000) == 10800, "hold seconds clamped to 1...10800")
+            let clampedStop = WatchFlow.applyHoldMutation(.stop(wid: "hf", set: "s1", secs: 12000, weight: nil, unit: nil), to: running)
+            expect(clampedStop?.secs == 10800, "measured hold seconds clamped to 10800")
+
+            // base ask list -> waitingPhone -> cleared by incoming state
+            var bs = WatchState(wid: "bw", exi: 0, ask: [
+                WatchMachineAsk(k: "Hack squat", name: "Hack squat"),
+                WatchMachineAsk(k: "Smith machine", name: "Smith machine")
+            ], items: [WatchItem(u: "m1", name: "Hack squat", sets: [WatchSet(u: "m1-x1", t: "x", w: 40, r: 8)])])
+            if case .ask(let m) = WatchFlow.screen(for: bs, now: nowMs) {
+                expect(m.k == "Hack squat", "first ask is current machine")
+            } else { fail("expected .ask") }
+            bs = WatchFlow.apply(bs, command: .base(src: "A", n: 1, wid: "bw", at: nowMs, unit: "kg", k: "Hack squat", w: 30))
+            if case .ask(let m) = WatchFlow.screen(for: bs, now: nowMs) {
+                expect(m.k == "Smith machine", "next ask after first answered")
+            } else { fail("expected second .ask") }
+            bs = WatchFlow.apply(bs, command: .base(src: "A", n: 2, wid: "bw", at: nowMs, unit: "kg", k: "Smith machine", w: 0))
+            expect(WatchFlow.screen(for: bs, now: nowMs) == .waitingPhone, "after last ask shows waitingPhone")
+
+            // Superset containing a hold
+            let shA = WatchItem(u: "sha", name: "Plank", hold: true, bw: true, g: 0, ge: 1, sets: [
+                WatchSet(u: "sha-x1", t: "x", w: 0, r: 0),
+                WatchSet(u: "sha-x2", t: "x", w: 0, r: 0)
+            ])
+            let shB = WatchItem(u: "shb", name: "Curl", g: 0, ge: 1, sets: [
+                WatchSet(u: "shb-x1", t: "x", w: 12, r: 10),
+                WatchSet(u: "shb-x2", t: "x", w: 12, r: 10)
+            ])
+            var shs = WatchState(wid: "shw", exi: 0, rest: WatchRestConfig(work: 90, warm: 60), items: [shA, shB])
+            shs = WatchFlow.apply(shs, command: .log(src: "A", n: 1, wid: "shw", at: nowMs, unit: "kg", item: "sha", set: "sha-x1", w: 0, r: 40))
+            expect(shs.exi == 1 && shs.restEnd == nil && shs.items[0].sets[1].r == 0, "superset hold goes to B with no rest and no seconds spread")
 
             // Skipped set: first undone after last done, else first undone
             let sk = WatchItem(u: "sk", name: "Row", sets: [
@@ -216,7 +382,23 @@ struct Runner {
                 WatchSet(u: "r3", t: "x", w: 50, r: 10, done: false)
             ])
             expect(WatchFlow.nextUndoneSet(in: sk)?.u == "r3", "skipped set selects first undone after last done")
-            print("PASS: flow pyramid, phoneOnly, skipped set")
+            // Enqueueing a log for that set clears the persisted hold timer
+            let holdDir = root.appendingPathComponent("watch-hold-test", isDirectory: true)
+            let holdOutbox = WatchOutbox(baseDirectory: holdDir)
+            let hState = WatchState(wid: "hw", unit: "kg", exi: 0, items: [
+                WatchItem(u: "hi", name: "Plank", hold: true, bw: true, sets: [WatchSet(u: "hi-x1", t: "x", w: 0, r: 0)])
+            ])
+            _ = await holdOutbox.applyEnvelope(WatchEnvelope(seq: 1000, gen: 0, stateData: try! JSONEncoder().encode(hState), ended: nil))
+            let savedH = WatchHoldTimer(wid: "hw", set: "hi-x1", startedAt: nowMs, secs: nil, bestAlerted: false)
+            _ = await holdOutbox.setHold(savedH)
+            let holdReloaded = await WatchOutbox(baseDirectory: holdDir).load().hold
+            expect(holdReloaded == savedH, "hold timer must persist across WatchOutbox restart")
+            _ = await holdOutbox.enqueueCommand { @Sendable src, n, gen in
+                WatchCommand.log(src: src, n: n, wid: "hw", at: nowMs + 40_000, unit: "kg", gen: gen, item: "hi", set: "hi-x1", w: 0, r: 40)
+            }
+            expect(await holdOutbox.load().hold == nil, "logging hold set must clear persisted hold timer")
+
+            print("PASS: flow pyramid, phoneOnly, hold, first, ask, superset hold, skipped set")
         }
 
         // MARK: - Overlay trimming by done.n, src, and different wid
@@ -487,8 +669,13 @@ struct Runner {
                     if step.command.kind == "finish" { continue }
                     for (g, w) in zip(got.items, want.items) {
                         if g.feel != w.feel { bad.append("\(at): \(w.name) feel \(g.feel ?? "-") want \(w.feel ?? "-")") }
-                        for (si, (gs, ws)) in zip(g.sets, w.sets).enumerated() where gs.done != ws.done || abs(gs.w - ws.w) > 0.001 || gs.r != ws.r {
-                            bad.append("\(at): \(w.name) set \(si) \(gs.w)x\(gs.r) \(gs.done) want \(ws.w)x\(ws.r) \(ws.done)")
+                        for (si, (gs, ws)) in zip(g.sets, w.sets).enumerated() {
+                            if gs.done != ws.done || abs(gs.w - ws.w) > 0.001 || gs.r != ws.r {
+                                bad.append("\(at): \(w.name) set \(si) \(gs.w)x\(gs.r) \(gs.done) want \(ws.w)x\(ws.r) \(ws.done)")
+                            }
+                            if step.command.kind == "first" && gs.u != ws.u {
+                                bad.append("\(at): \(w.name) set \(si) id \(gs.u) want \(ws.u)")
+                            }
                         }
                     }
                     if got.items.count != want.items.count { bad.append("\(at): item count") }
@@ -500,6 +687,10 @@ struct Runner {
                     func key(_ s: WatchState) -> String {
                         switch WatchFlow.screen(for: s, now: later) {
                         case .set(let i, let st): return "set \(i.u) \(st.u)"
+                        case .hold(let i, let st): return "hold \(i.u) \(st.u)"
+                        case .first(let i, _): return "first \(i.u)"
+                        case .ask(let m): return "ask \(m.k)"
+                        case .waitingPhone: return "waitingPhone"
                         case .rate(let i): return "rate \(i.u)"
                         case .overall: return "overall"
                         case .onPhone(let i): return "phone \(i?.u ?? "-")"

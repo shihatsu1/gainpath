@@ -32,3 +32,16 @@
 "saved_on_watch" = "ウォッチに保存しました。iPhoneでアプリを開くと追加されます。";
 "pending_sync_a11y" = "iPhoneへの送信待ち %d件";
 "not_saved_try_again" = "保存できませんでした。もう一度お試しください。";
+"first_title" = "初回: 重量を設定";
+"base_title" = "マシンの空重量";
+"waiting_phone" = "iPhoneを待っています";
+"hold_start" = "開始";
+"hold_stop" = "停止";
+"hold_again" = "もう一度";
+"hold_best" = "ベスト %@";
+"hold_timer_a11y" = "ホールドタイマー";
+"decrease_seconds" = "秒数を減らす";
+"increase_seconds" = "秒数を増やす";
+"save_button" = "保存";
+"decrease_base" = "空重量を減らす";
+"increase_base" = "空重量を増やす";

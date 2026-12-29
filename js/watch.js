@@ -7,6 +7,7 @@ let WATCH_DRAINING=false; // inside the batch loop: the batch posts one State it
 let WATCH_RUN=null,WATCH_AGAIN=false,WATCH_SUPPRESS_SAVE=false;
 let WATCH_READY=false,WATCH_READY_WAIT=null,WATCH_READY_RESOLVE=null,WATCH_FINISH_WAIT=null;
 const WATCH_FAILS={};
+let WATCH_LAST_MEM=[];
 
 function watchOn(){return isNative()&&!!CFG.watchOn;}
 function watchBlockedByBoot(){return(typeof RESTORE_STUCK!=='undefined'&&!!RESTORE_STUCK)||(typeof WIP_BAD!=='undefined'&&!!WIP_BAD)||(typeof LOAD_BAD!=='undefined'&&Object.keys(LOAD_BAD).length>0);}
@@ -20,6 +21,16 @@ function watchMarkReady(){
   }
 }
 function newWatchId(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);}
+function assignStableSetIds(item){
+  if(!item)return;
+  if(!item.u)item.u=newWatchId();
+  const counts={};
+  (item.sets||[]).forEach(s=>{
+    const t=s.t||'x';
+    counts[t]=(counts[t]||0)+1;
+    s.u=item.u+'-'+t+counts[t];
+  });
+}
 function ensureWatchIds(){
   if(!ST.wid)ST.wid=newWatchId();
   const seen=new Set();
@@ -46,14 +57,104 @@ function watchActiveScreen(){
 }
 function watchBlock(){
   const scr=watchActiveScreen();
-  return (ST.editDay||HOLD_IDX!==null||scr==='mw'||scr==='fsw'||scr==='dayedit'||scr==='swap')?'phone':null;
+  return (ST.editDay||HOLD_IDX!==null||scr==='dayedit'||scr==='swap')?'phone':null;
+}
+function watchAsk(){
+  const out=[],seen=new Set();
+  const push=k=>{
+    if(!k)return;
+    const mk=mwKey(k);
+    if(seen.has(mk))return;
+    seen.add(mk);
+    out.push({k:mk,name:k});
+  };
+  if(ST.mwCurrent)push(ST.mwCurrent);
+  (ST.mwQueue||[]).forEach(push);
+  return out;
 }
 function watchSetup(item){
   const ex=item.ex;
   return !!(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined&&ex.note!=='bodyweight');
 }
+function watchFirstOpts(ex,def,cap){
+  const limit=cap||60;
+  const down=[],up=[];
+  let cur=def;
+  for(let k=0;k<limit;k++){
+    const next=stepTarget(ex,cur,-stepIncrement(ex,cur));
+    if(Math.abs(next-cur)<1e-6||down.includes(next))break;
+    down.push(next);cur=next;
+  }
+  cur=def;
+  for(let k=0;k<limit;k++){
+    const next=stepTarget(ex,cur,stepIncrement(ex,cur));
+    if(Math.abs(next-cur)<1e-6||up.includes(next))break;
+    up.push(next);cur=next;
+  }
+  const maxSides=Math.max(0,limit-1);
+  const half=Math.floor(maxSides/2);
+  let dTake=Math.min(down.length,half);
+  let uTake=Math.min(up.length,maxSides-dTake);
+  if(dTake+uTake<maxSides)dTake=Math.min(down.length,maxSides-uTake);
+  return[...new Set(down.slice(0,dTake).reverse().concat([def],up.slice(0,uTake)))].sort((a,b)=>a-b);
+}
+function watchFirst(item,ex){
+  const normal=defaultW(ex);
+  const def=(item.deload?deloadWeight(ex,normal):normal)||0;
+  // Step the shown weight (without the machine's own weight), as the set screen does afterwards.
+  const base=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  const opts=base>0&&def>=base?watchFirstOpts(ex,+(def-base).toFixed(1),60).map(w=>+(w+base).toFixed(1)):watchFirstOpts(ex,def,60);
+  const sets={};
+  opts.forEach(w=>{sets[String(w)]=buildSets(ex,w,item.deload,true).map(s=>[s.t,s.w,s.r]);});
+  return{def,opts,sets};
+}
+function watchShrinkFirst(first,target){
+  if(!first||first.opts.length<=target)return;
+  const def=first.def;
+  const opts=first.opts;
+  if(target<=1){
+    const keep=opts.includes(def)?def:opts[0];
+    first.opts=[keep];
+  }else{
+    const di=opts.indexOf(def);
+    const keep=new Set([di>=0?di:Math.floor(opts.length/2)]);
+    const need=target-1;
+    const left=di>0?di:0,right=di>=0?opts.length-1-di:0;
+    const half=Math.floor(need/2);
+    let lTake=Math.min(left,half);
+    let rTake=Math.min(right,need-lTake);
+    if(lTake+rTake<need)lTake=Math.min(left,need-rTake);
+    for(let k=1;k<=lTake;k++)keep.add(di-Math.max(1,Math.round(k*left/lTake)));
+    for(let k=1;k<=rTake;k++)keep.add(di+Math.max(1,Math.round(k*right/rTake)));
+    // Fill any rounding gap closest to def so the trimmed list stays compact and deterministic.
+    for(let d=1;keep.size<target&&d<opts.length;d++){
+      if(di-d>=0)keep.add(di-d);
+      if(keep.size<target&&di+d<opts.length)keep.add(di+d);
+    }
+    first.opts=[...keep].sort((a,b)=>a-b).map(i=>opts[i]);
+  }
+  const sets={};
+  first.opts.forEach(w=>{const k=String(w);if(first.sets[k])sets[k]=first.sets[k];});
+  first.sets=sets;
+}
+// Every weight the watch can show for a first weight: the choices and the work sets built from them.
+function watchFirstWeights(first){
+  const out=new Set(first.opts||[]);
+  Object.values(first.sets||{}).forEach(l=>l.forEach(s=>{if(s[0]==='x')out.add(s[1]);}));
+  return[...out];
+}
+function watchShrinkRamp(item){
+  if(!item||!item.ramp||!item.first)return;
+  const dispOf=w=>item.base>0?Math.max(0,+(w-item.base).toFixed(1)):Math.max(0,w);
+  const keep=new Set(watchFirstWeights(item.first).map(w=>String(dispOf(w))));
+  (item.opts||[]).forEach(w=>keep.add(String(w)));
+  (item.sets||[]).forEach(s=>{if(s.t==='x')keep.add(String(dispOf(s.w)));});
+  const next={};
+  Object.keys(item.ramp).forEach(k=>{if(keep.has(k))next[k]=item.ramp[k];});
+  item.ramp=next;
+}
 function watchOpts(item,ex,mwBase){
-  if(ex.holdSecs||ex.note==='bodyweight')return[];
+  if(ex.note==='bodyweight')return[];
   const out=new Set();
   const dispOf=w=>mwBase>0?Math.max(0,+(w-mwBase).toFixed(1)):Math.max(0,w);
   const seeds=[...new Set((item.sets||[]).map(s=>dispOf(s.w)))];
@@ -127,16 +228,34 @@ function watchStrings(){
     weight_a11y:t('watch_weight_a11y'),
     rest_timer_a11y:t('watch_rest_timer_a11y'),
     add15_a11y:t('watch_add15_a11y'),
-    pending_a11y:t('watch_pending_a11y')
+    pending_a11y:t('watch_pending_a11y'),
+    first_title:t('watch_first_title'),
+    base_title:t('watch_base_title'),
+    waiting_phone:t('watch_waiting_phone'),
+    hold_start:t('watch_hold_start'),
+    hold_stop:t('watch_hold_stop'),
+    hold_again:t('watch_hold_again'),
+    hold_best:t('watch_hold_best'),
+    hold_timer_a11y:t('watch_hold_timer_a11y'),
+    dec_s:t('watch_dec_s'),
+    inc_s:t('watch_inc_s'),
+    save:t('watch_save'),
+    skip_btn:t('watch_skip'),
+    dec_base:t('watch_dec_base'),
+    inc_base:t('watch_inc_base')
   };
 }
 function watchState(){
   ensureWatchIds();
   const items=(ST.sd||[]).map((item,idx)=>{
-    const ex=item.ex,isBW=ex.note==='bodyweight';
+    const ex=item.ex,isBW=ex.note==='bodyweight',isHold=!!ex.holdSecs;
     const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
     const grp=woGroup(idx),pyr=!!isPyramidEx(ex);
     const opts=watchOpts(item,ex,mwBase);
+    const setup=watchSetup(item);
+    const first=setup?watchFirst(item,ex):null;
+    const pr=isHold&&ST.prs&&ST.prs[ex.name];
+    const best=pr&&pr.r>0?pr.r:null;
     const wuCount=(item.sets||[]).filter(s=>s.t==='w').length;let wuSeen=0,wSeen=0;
     const sets=(item.sets||[]).map(s=>{
       const isW=s.t==='w',isD=s.t==='d';
@@ -147,11 +266,14 @@ function watchState(){
       u:item.u,
       name:exDisplayName(ex.name),
       note:ex.note||'',
-      phoneOnly:!!ex.holdSecs,
+      phoneOnly:false,
+      hold:isHold,
+      best,
       bw:isBW,
       pyr,
-      ramp:pyr?watchRamp(item,ex,mwBase,opts):{},
-      setup:watchSetup(item),
+      ramp:pyr?watchRamp(item,ex,mwBase,first?opts.concat(watchFirstWeights(first).map(w=>mwBase>0?Math.max(0,+(w-mwBase).toFixed(1)):Math.max(0,w))):opts):{},
+      setup,
+      first,
       base:mwBase,
       feel:item.exFeel||null,
       g:grp?grp.start:idx,
@@ -160,8 +282,8 @@ function watchState(){
       sets
     };
   });
-  return{
-    v:1,
+  const state={
+    v:2,
     wid:ST.wid,
     rev:WATCH_REV,
     startedAt:ST.t0||Date.now(),
@@ -175,10 +297,24 @@ function watchState(){
     pending:!!ST.pendingRec,
     health:!!CFG.healthSave,
     done:ST.watchDone?{src:ST.watchDone.src,n:ST.watchDone.n}:null,
+    ask:watchAsk(),
     rest:{work:CFG.prefRest,warm:Math.round(CFG.prefRest*0.67)},
     str:watchStrings(),
     items
   };
+  if(JSON.stringify(state).length>45000){
+    const caps=[40,28,20,14,10,7,5,3,1];
+    for(const cap of caps){
+      state.items.forEach(it=>{
+        if(it.first){
+          watchShrinkFirst(it.first,cap);
+          if(it.pyr&&it.ramp)watchShrinkRamp(it);
+        }
+      });
+      if(JSON.stringify(state).length<=45000)break;
+    }
+  }
+  return state;
 }
 function watchPushNow(){
   WATCH_PUSH_TIMER=null;
@@ -213,11 +349,20 @@ function watchBuildMap(){
   const map={},itemMap={};
   if(ST.sd&&ST.sd.length){
     ST.sd.forEach((it,ei)=>{
-      if(it.u)itemMap[it.u]=[ei,it.ex.name];
+      if(it.u)itemMap[it.u]=it.wSet?[ei,it.ex.name,true]:[ei,it.ex.name];
       (it.sets||[]).forEach((s,si)=>{if(s.u)map[s.u]=[ei,si,it.ex.name];});
     });
   }
   return{map,itemMap};
+}
+function watchMergeLastList(disk,mem){
+  const out=disk.slice();
+  mem.forEach(m=>{
+    if(!m||!m.wid)return;
+    const i=out.findIndex(x=>x&&x.wid===m.wid);
+    if(i>=0)out[i]=m;else out.push(m);
+  });
+  return out;
 }
 function watchReadLastList(){
   try{
@@ -227,22 +372,38 @@ function watchReadLastList(){
   }catch(e){return[];}
 }
 function watchReadLast(){
-  const list=watchReadLastList();
+  const list=watchMergeLastList(watchReadLastList(),WATCH_LAST_MEM);
   return list.length?list[list.length-1]:null;
 }
 function watchFindLast(wid){
   if(!wid)return null;
-  const list=watchReadLastList();
+  const list=watchMergeLastList(watchReadLastList(),WATCH_LAST_MEM);
   for(let i=list.length-1;i>=0;i--){
     if(list[i]&&list[i].wid===wid)return list[i];
   }
   return null;
 }
 function watchSaveLast(entry){
+  if(!entry||!entry.wid)return false;
   const list=watchReadLastList().filter(x=>x.wid!==entry.wid);
   list.push(entry);
   while(list.length>3)list.shift();
-  try{localStorage.setItem('gp_watch_last',JSON.stringify(list));}catch(e){}
+  try{
+    localStorage.setItem('gp_watch_last',JSON.stringify(list));
+    WATCH_LAST_MEM=WATCH_LAST_MEM.filter(x=>x.wid!==entry.wid);
+    return true;
+  }catch(e){
+    try{
+      localStorage.setItem('gp_watch_last',JSON.stringify([entry]));
+      WATCH_LAST_MEM=WATCH_LAST_MEM.filter(x=>x.wid!==entry.wid);
+      return true;
+    }catch(e2){
+      WATCH_LAST_MEM=WATCH_LAST_MEM.filter(x=>x.wid!==entry.wid);
+      WATCH_LAST_MEM.push(entry);
+      while(WATCH_LAST_MEM.length>3)WATCH_LAST_MEM.shift();
+      return false;
+    }
+  }
 }
 function watchIsParkedWid(wid){
   if(!wid)return false;
@@ -348,10 +509,34 @@ function watchApplySetValues(item,si,w,r){
   }
   if(typeof r==='number'&&r!==s.r){
     s.r=r;s.m=true;
-    if(!(!isBW&&isPyramidEx(ex)&&t==='x')){
+    if(!ex.holdSecs&&!(!isBW&&isPyramidEx(ex)&&t==='x')){
       sets.forEach((x,j)=>{if(j!==si&&x.t===t&&!x.done){x.r=r;x.m=true;}});
     }
   }
+}
+function watchParseWarmupOrd(itemU,setU){
+  if(!itemU||!setU)return 0;
+  const prefix=itemU+'-w';
+  if(setU.indexOf(prefix)!==0)return 0;
+  const tail=setU.slice(prefix.length);
+  const n=parseInt(tail,10);
+  return(n>=1&&String(n)===tail)?n:0;
+}
+function watchInsertWarmup(sets,itemU,setU,ord,w,r,setMap,ei){
+  const rev={};
+  if(setMap)Object.keys(setMap).forEach(u=>{const e=setMap[u];if(e&&(ei===undefined||e[0]===ei)&&sets[e[1]])rev[e[1]]=u;});
+  let ins=0,seen=0;
+  for(let j=0;j<sets.length;j++){
+    if(sets[j].t!=='w')break;
+    seen++;
+    const u=sets[j].u||rev[j];
+    const jOrd=watchParseWarmupOrd(itemU,u)||seen;
+    if(jOrd>ord)break;
+    ins=j+1;
+  }
+  const s=setMap?{w:typeof w==='number'?w:0,r:typeof r==='number'?r:1,done:true,t:'w'}:{t:'w',w:typeof w==='number'?w:0,r:typeof r==='number'?r:1,done:true,m:true,u:setU};
+  sets.splice(ins,0,s);
+  return ins;
 }
 function watchApplyLate(cmd){
   if(cmd.kind==='log'||cmd.kind==='rate'){
@@ -369,14 +554,55 @@ function watchApplyLate(cmd){
   if(ST.editSession!=null&&ST.history[ST.editSession]===rec)return'later';
   if(cmd.kind==='log'){
     const ent=last.map&&last.map[cmd.set];
-    if(!ent)return'gone';
+    if(!ent){
+      const iEnt=last.itemMap&&last.itemMap[cmd.item];
+      const wOrd=iEnt&&iEnt[2]?watchParseWarmupOrd(cmd.item,cmd.set):0;
+      if(!wOrd)return'gone';
+      const[ei,name]=iEnt;
+      const exRec=rec.exercises[ei];
+      if(!exRec||exRec.name!==name||!Array.isArray(exRec.sets))return'gone';
+      const meta=typeof exerciseMeta==='function'?exerciseMeta(name):null;
+      const isHold=!!(meta&&meta.holdSecs);
+      let logR=cmd.r;
+      if(isHold){
+        if(typeof logR!=='number'||!isFinite(logR)||Math.round(logR)<1)return'gone';
+        logR=Math.round(logR);
+      }
+      const wasSets=exRec.sets.slice(),wasN=rec.sets;
+      const w=typeof cmd.w==='number'?watchConvertWeight(cmd.w,cmd.unit):0;
+      const ins=watchInsertWarmup(exRec.sets,cmd.item,cmd.set,wOrd,w,logR,last.map,ei);
+      rec.sets=rec.exercises.reduce((a,e)=>a+(e.sets||[]).filter(s=>s.done).length,0);
+      recomputePRs();recomputeBadges();
+      if(saveData()){
+        const nextMap={};
+        Object.keys(last.map||{}).forEach(u=>{
+          const m=last.map[u];
+          nextMap[u]=(m&&m[0]===ei&&m[1]>=ins)?[m[0],m[1]+1,m[2]]:m;
+        });
+        nextMap[cmd.set]=[ei,ins,name];
+        const prevMem=WATCH_LAST_MEM.slice();
+        if(watchSaveLast({...last,map:nextMap}))return'ok';
+        WATCH_LAST_MEM=prevMem;
+        exRec.sets=wasSets;rec.sets=wasN;recomputePRs();recomputeBadges();saveData();
+        return'later';
+      }
+      exRec.sets=wasSets;rec.sets=wasN;recomputePRs();recomputeBadges();
+      return'later';
+    }
     const[ei,si,name]=ent;
     const exRec=rec.exercises[ei];
     if(!exRec||exRec.name!==name||!Array.isArray(exRec.sets)||!exRec.sets[si])return'gone';
     if(exRec.sets[si].done)return'dup';
+    const meta=typeof exerciseMeta==='function'?exerciseMeta(name):null;
+    const isHold=!!(meta&&meta.holdSecs);
+    let logR=cmd.r;
+    if(isHold){
+      if(typeof logR!=='number'||!isFinite(logR)||Math.round(logR)<1)return'gone';
+      logR=Math.round(logR);
+    }
     const was={...exRec.sets[si]},wasN=rec.sets;
     if(typeof cmd.w==='number')exRec.sets[si].w=watchConvertWeight(cmd.w,cmd.unit);
-    if(typeof cmd.r==='number')exRec.sets[si].r=cmd.r;
+    if(typeof logR==='number')exRec.sets[si].r=logR;
     exRec.sets[si].done=true;
     rec.sets=rec.exercises.reduce((a,e)=>a+(e.sets||[]).filter(s=>s.done).length,0);
     recomputePRs();recomputeBadges();
@@ -405,16 +631,37 @@ function watchApply(cmd){
   if(cmd.kind==='log'){
     const pi=ST.sd.findIndex(it=>it.u===cmd.item);
     if(pi<0){watchAdvanceRest(at,false);markDone();return'gone';}
-    const si=ST.sd[pi].sets.findIndex(s=>s.u===cmd.set);
-    if(si<0){watchAdvanceRest(at,false);markDone();return'gone';}
-    if(ST.sd[pi].sets[si].done){watchAdvanceRest(at,false);markDone();return'dup';}
+    const item=ST.sd[pi],ex=item.ex,isBW=ex.note==='bodyweight',isHold=!!ex.holdSecs;
+    const si=item.sets.findIndex(s=>s.u===cmd.set);
+    if(si<0){
+      const wOrd=item.wSet?watchParseWarmupOrd(item.u,cmd.set):0;
+      if(!wOrd){watchAdvanceRest(at,false);markDone();return'gone';}
+      let logR=cmd.r;
+      if(isHold){
+        if(typeof logR!=='number'||!isFinite(logR)||Math.round(logR)<1){watchAdvanceRest(at,false);markDone();return'gone';}
+        logR=Math.round(logR);
+      }
+      const w=typeof cmd.w==='number'?watchConvertWeight(cmd.w,cmd.unit):0;
+      watchInsertWarmup(item.sets,item.u,cmd.set,wOrd,w,logR,null);
+      if(ST.pendingRec){
+        watchRebuildPending();
+      }else if(ST.exi===pi&&watchActiveScreen()==='wo'){
+        renderEx();
+      }
+      markDone();return'ok';
+    }
+    if(item.sets[si].done){watchAdvanceRest(at,false);markDone();return'dup';}
+    let logR=cmd.r;
+    if(isHold){
+      if(typeof logR!=='number'||!isFinite(logR)||Math.round(logR)<1){watchAdvanceRest(at,false);markDone();return'gone';}
+      logR=Math.round(logR);
+    }
     // Suppress rest navigation only after confirming the target exists and is undone.
     watchAdvanceRest(at,true);
-    const ex=ST.sd[pi].ex,isBW=ex.note==='bodyweight';
     const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
     const w=typeof cmd.w==='number'?watchConvertWeight(cmd.w,cmd.unit):undefined;
     if(ST.pendingRec){
-      watchApplySetValues(ST.sd[pi],si,w,cmd.r);
+      watchApplySetValues(ST.sd[pi],si,w,logR);
       ST.sd[pi].sets[si].done=true;
       watchRebuildPending();
       markDone();return'ok';
@@ -434,8 +681,8 @@ function watchApply(cmd){
         updSet(si,dispW);
       }
     }
-    if(typeof cmd.r==='number'&&cmd.r!==ST.sd[pi].sets[si].r){
-      updRep(si,cmd.r);
+    if(typeof logR==='number'&&logR!==ST.sd[pi].sets[si].r){
+      updRep(si,logR);
     }
     if(!ST.sd[pi].sets[si].done)dset(si);
     if(ST.restEnd){
@@ -513,6 +760,43 @@ function watchApply(cmd){
         re.end=newEnd;re.total=newTotal;
       }
     }
+    markDone();return'ok';
+  }
+  if(cmd.kind==='first'){
+    const pi=ST.sd.findIndex(it=>it.u===cmd.item);
+    if(pi<0){markDone();return'gone';}
+    if(!watchSetup(ST.sd[pi])){markDone();return'dup';}
+    const w=typeof cmd.w==='number'&&isFinite(cmd.w)?Math.max(0,watchConvertWeight(cmd.w,cmd.unit)):NaN;
+    if(isNaN(w)){markDone();return'gone';}
+    applyFirstWeight(pi,w);
+    if(ST.pendingRec){watchRebuildPending();}
+    else if(pi===ST.exi&&watchActiveScreen()==='fsw'){ss('wo');renderEx();}
+    markDone();return'ok';
+  }
+  if(cmd.kind==='base'){
+    const mk=mwKey(cmd.k||'');
+    if(!mk){markDone();return'gone';}
+    const isCurrent=!!(ST.mwCurrent&&mwKey(ST.mwCurrent)===mk);
+    const isQueued=(ST.mwQueue||[]).some(q=>mwKey(q)===mk);
+    const alreadyKnown=ST.mw[mk]!==undefined;
+    if(alreadyKnown&&!isCurrent&&!isQueued){markDone();return'dup';}
+    if(alreadyKnown){
+      if(typeof rebuildMachineItems==='function')rebuildMachineItems(mk);
+    }else{
+      const val=typeof cmd.w==='number'&&isFinite(cmd.w)&&cmd.w>0?watchConvertWeight(cmd.w,cmd.unit):0;
+      if(!applyMachineWeight(mk,val))return'later';
+    }
+    ST.mwQueue=(ST.mwQueue||[]).filter(q=>mwKey(q)!==mk);
+    if(isCurrent){
+      if(ST.mwQueue.length){
+        ST.mwCurrent=ST.mwQueue.shift();
+        if(watchActiveScreen()==='mw')renderMWScreen();
+      }else{
+        ST.mwCurrent=null;
+        if(watchActiveScreen()==='mw'){ss('wo');renderEx();}
+      }
+    }
+    if(ST.pendingRec)watchRebuildPending();
     markDone();return'ok';
   }
   if(cmd.kind==='finish'){

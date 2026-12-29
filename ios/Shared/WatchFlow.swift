@@ -12,12 +12,171 @@ public enum WatchFlow {
 
     public enum Screen: Sendable, Equatable {
         case waiting
+        case waitingPhone
         case onPhone(item: WatchItem?)
+        case ask(machine: WatchMachineAsk)
+        case first(item: WatchItem, first: WatchFirstSetup)
         case set(item: WatchItem, set: WatchSet)
+        case hold(item: WatchItem, set: WatchSet)
         case rest(until: Double, ref: String, rate: WatchItem?, next: NextTarget?)
         case rate(item: WatchItem)
         case overall
         case finished
+    }
+
+    public static let maxMachineBaseWeight = 500
+
+    public static func clampMachineBase(_ value: Int) -> Int {
+        min(max(0, value), maxMachineBaseWeight)
+    }
+
+    public static let maxHoldSeconds = 10800
+
+    public static func clampHoldSeconds(_ value: Int) -> Int {
+        min(max(1, value), maxHoldSeconds)
+    }
+
+    public struct HoldWeightSelection: Sendable, Equatable {
+        public var options: [Double]
+        public var index: Int
+        public var weight: Double?
+        public var unit: String?
+    }
+
+    /// Reconciles a weighted hold's selected display weight against updated options/units by value, never by index.
+    /// If the previously chosen weight is no longer in `opts`, it is inserted so it stays selected and shown until changed.
+    public static func resolveHoldWeights(
+        savedWeight: Double?,
+        savedUnit: String?,
+        fallbackWeight: Double,
+        opts: [Double],
+        currentUnit: String
+    ) -> HoldWeightSelection {
+        guard !opts.isEmpty else {
+            return HoldWeightSelection(options: [], index: 0, weight: nil, unit: nil)
+        }
+        guard let savedWeight else {
+            let idx = SetDraft.nearestIndex(for: fallbackWeight, in: opts)
+            return HoldWeightSelection(options: opts, index: idx, weight: opts[idx], unit: currentUnit)
+        }
+        let fromUnit = (savedUnit?.isEmpty == false) ? savedUnit! : currentUnit
+        let target = convertWeight(savedWeight, from: fromUnit, to: currentUnit)
+        if let exactIdx = opts.firstIndex(where: { abs($0 - target) < 1e-6 }) {
+            return HoldWeightSelection(options: opts, index: exactIdx, weight: opts[exactIdx], unit: currentUnit)
+        }
+        var merged = opts
+        merged.append(target)
+        merged.sort()
+        let idx = merged.firstIndex(where: { abs($0 - target) < 1e-6 }) ?? 0
+        return HoldWeightSelection(options: merged, index: idx, weight: target, unit: currentUnit)
+    }
+
+    public static func reconcileHoldWeight(
+        savedWeight: Double?,
+        savedUnit: String?,
+        fallbackWeight: Double,
+        opts: [Double],
+        currentUnit: String
+    ) -> Int {
+        resolveHoldWeights(
+            savedWeight: savedWeight,
+            savedUnit: savedUnit,
+            fallbackWeight: fallbackWeight,
+            opts: opts,
+            currentUnit: currentUnit
+        ).index
+    }
+
+    public enum HoldMutation: Sendable, Equatable {
+        case start(wid: String, set: String, startedAt: Double, weight: Double?, unit: String?)
+        case stop(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
+        case adjustSecs(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
+        case setWeight(wid: String, set: String, weight: Double, unit: String)
+        case markBestAlerted(wid: String, set: String)
+        case clear
+    }
+
+    /// Applies a hold timer mutation to the latest persisted timer state inside the serialized write.
+    public static func applyHoldMutation(_ mutation: HoldMutation, to current: WatchHoldTimer?) -> WatchHoldTimer? {
+        switch mutation {
+        case .clear:
+            return nil
+        case .start(let wid, let set, let startedAt, let weight, let unit):
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                startedAt: startedAt,
+                secs: nil,
+                bestAlerted: false,
+                weight: weight,
+                unit: weight != nil ? unit : nil
+            )
+        case .stop(let wid, let set, let secs, let weight, let unit):
+            let prev = (current?.wid == wid && current?.set == set) ? current : nil
+            let clamped = clampHoldSeconds(secs)
+            let keepW = weight ?? prev?.weight
+            let keepU = weight != nil ? unit : prev?.unit
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                startedAt: nil,
+                secs: clamped,
+                bestAlerted: prev?.bestAlerted ?? false,
+                weight: keepW,
+                unit: keepU
+            )
+        case .adjustSecs(let wid, let set, let secs, let weight, let unit):
+            guard let prev = current, prev.wid == wid, prev.set == set, prev.startedAt == nil else {
+                return current
+            }
+            let clamped = clampHoldSeconds(secs)
+            let keepW = weight ?? prev.weight
+            let keepU = weight != nil ? unit : prev.unit
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                startedAt: nil,
+                secs: clamped,
+                bestAlerted: prev.bestAlerted,
+                weight: keepW,
+                unit: keepU
+            )
+        case .setWeight(let wid, let set, let weight, let unit):
+            guard var h = current, h.wid == wid, h.set == set else {
+                return current
+            }
+            if h.weight == weight && h.unit == unit {
+                return h
+            }
+            h.weight = weight
+            h.unit = unit
+            return h
+        case .markBestAlerted(let wid, let set):
+            guard var h = current, h.wid == wid, h.set == set, !h.bestAlerted else {
+                return current
+            }
+            h.bestAlerted = true
+            return h
+        }
+    }
+
+    /// Stable set identifier matching `assignStableSetIds()` in `js/watch.js`.
+    public static func stableSetId(itemU: String, type t: String, ordinal k: Int) -> String {
+        "\(itemU)-\(t)\(k)"
+    }
+
+    /// Clears the persisted hold timer when the workout ends/changes or the set is gone/done.
+    /// An incoming state for the same workout with the set still undone keeps the timer intact.
+    public static func reconcileHold(_ hold: WatchHoldTimer?, state: WatchState?, endedWid: String?) -> WatchHoldTimer? {
+        guard let hold, !hold.wid.isEmpty, !hold.set.isEmpty else { return nil }
+        guard let state, !state.wid.isEmpty, state.wid == hold.wid, state.wid != endedWid else { return nil }
+        guard !state.finished else { return nil }
+        for item in state.items {
+            if let set = item.sets.first(where: { $0.u == hold.set }) {
+                return set.done ? nil : hold
+            }
+        }
+        return nil
     }
 
     /// Pure nudge schedule (seconds after the last command while overlay is non-empty).
@@ -143,7 +302,7 @@ public enum WatchFlow {
         var didChangeWorkoutWid = false
         var unsupportedVersion = false
 
-        // Newer reset generation wipes state, outbox, overlay and ended markers.
+        // Newer reset generation wipes state, outbox, overlay, hold timer, and ended markers.
         // Keep `src` and `lastN` so command numbers are never reused.
         if envelope.gen > current.meta.gen {
             next.meta.gen = envelope.gen
@@ -153,6 +312,7 @@ public enum WatchFlow {
             next.state = nil
             next.outbox = []
             next.overlay = []
+            next.hold = nil
             didResetSession = true
         }
 
@@ -196,6 +356,12 @@ public enum WatchFlow {
                 next.state = nil
                 didEndCurrent = true
             }
+        }
+
+        if didResetSession || didEndCurrent || didChangeWorkoutWid {
+            next.hold = nil
+        } else {
+            next.hold = reconcileHold(next.hold, state: next.state, endedWid: next.meta.endedWid)
         }
 
         return EnvelopeApplyResult(
@@ -268,6 +434,10 @@ public enum WatchFlow {
                     s.restTotal = (s.restTotal ?? 0) + secs
                 }
             }
+        case "first":
+            applyFirst(&s, cmd: cmd)
+        case "base":
+            applyBase(&s, cmd: cmd)
         case "finish":
             s.finished = true
             s.pending = false
@@ -291,6 +461,12 @@ public enum WatchFlow {
         }
         if state.block == "phone" {
             return .onPhone(item: safeItem(state, at: state.exi))
+        }
+        if let machine = state.ask.first {
+            return .ask(machine: machine)
+        }
+        if state.waitingBase {
+            return .waitingPhone
         }
         if state.pending {
             return .overall
@@ -318,10 +494,14 @@ public enum WatchFlow {
         // Current item screen if it still has undone sets or needs a rating.
         if let cur = safeItem(state, at: state.exi) {
             if let set = nextUndoneSet(in: cur) {
-                if cur.phoneOnly || cur.setup {
+                if cur.setup {
+                    if let first = cur.first { return .first(item: cur, first: first) }
                     return .onPhone(item: cur)
                 }
-                return .set(item: cur, set: set)
+                if cur.phoneOnly {
+                    return .onPhone(item: cur)
+                }
+                return cur.hold ? .hold(item: cur, set: set) : .set(item: cur, set: set)
             }
             if cur.feel == nil {
                 return .rate(item: cur)
@@ -334,10 +514,14 @@ public enum WatchFlow {
             let idx = (max(0, state.exi) + offset) % count
             let item = state.items[idx]
             if let set = nextUndoneSet(in: item) {
-                if item.phoneOnly || item.setup {
+                if item.setup {
+                    if let first = item.first { return .first(item: item, first: first) }
                     return .onPhone(item: item)
                 }
-                return .set(item: item, set: set)
+                if item.phoneOnly {
+                    return .onPhone(item: item)
+                }
+                return item.hold ? .hold(item: item, set: set) : .set(item: item, set: set)
             }
             if item.feel == nil {
                 return .rate(item: item)
@@ -376,11 +560,15 @@ public enum WatchFlow {
             return
         }
 
+        let isHold = s.items[ii].hold
         let oldW = s.items[ii].sets[si].w
         let oldR = s.items[ii].sets[si].r
         let convertedW = cmd.w.map { Self.convertWeight($0, from: cmd.unit, to: s.unit) }
         let newW = convertedW ?? oldW
         let newR = cmd.r ?? oldR
+        if isHold && newR < 1 {
+            return
+        }
         let wChanged = abs(newW - oldW) > 0.0001
         let rChanged = newR != oldR
 
@@ -410,6 +598,7 @@ public enum WatchFlow {
             }
         } else {
             // Copy changed w / r to later undone sets of the same type in that item.
+            // For holds, seconds never spread to later sets.
             if wChanged {
                 for j in (si + 1)..<s.items[ii].sets.count {
                     if s.items[ii].sets[j].t == setType && !s.items[ii].sets[j].done {
@@ -417,7 +606,7 @@ public enum WatchFlow {
                     }
                 }
             }
-            if rChanged {
+            if rChanged && !isHold {
                 for j in (si + 1)..<s.items[ii].sets.count {
                     if s.items[ii].sets[j].t == setType && !s.items[ii].sets[j].done {
                         s.items[ii].sets[j].r = newR
@@ -475,6 +664,84 @@ public enum WatchFlow {
             s.restEnd = nil
             s.restRef = nil
             s.restTotal = nil
+        }
+    }
+
+    private static func applyFirst(_ s: inout WatchState, cmd: WatchCommand) {
+        guard let itemU = cmd.item,
+              let ii = s.items.firstIndex(where: { $0.u == itemU }),
+              s.items[ii].setup,
+              let first = s.items[ii].first,
+              let rawW = cmd.w, rawW.isFinite else {
+            return
+        }
+        let targetW = max(0, Self.convertWeight(rawW, from: cmd.unit, to: s.unit))
+        guard let tuples = lookupFirstSets(first.sets, weight: targetW) else {
+            return
+        }
+        let itemUVal = s.items[ii].u
+        let wuCount = tuples.filter { $0.t == "w" }.count
+        var typeCounts: [String: Int] = [:]
+        var wuSeen = 0
+        var workSeen = 0
+        let built: [WatchSet] = tuples.map { tup in
+            let ord = (typeCounts[tup.t] ?? 0) + 1
+            typeCounts[tup.t] = ord
+            let label: String
+            if tup.t == "w" {
+                wuSeen += 1
+                label = wuCount > 1 ? "W\(wuSeen)" : "W"
+            } else if tup.t == "d" {
+                label = "D"
+            } else {
+                workSeen += 1
+                label = String(workSeen)
+            }
+            return WatchSet(
+                u: stableSetId(itemU: itemUVal, type: tup.t, ordinal: ord),
+                t: tup.t,
+                w: tup.w,
+                r: tup.r,
+                done: false,
+                label: label,
+                wl: ""
+            )
+        }
+        let base = s.items[ii].base
+        s.items[ii].sets = built
+        s.items[ii].setup = false
+        if s.items[ii].bw {
+            s.items[ii].opts = []
+        } else {
+            var combined: [Double] = []
+            let dispOf: (Double) -> Double = { w in
+                base > 0 ? max(0, ((w - base) * 10.0).rounded() / 10.0) : max(0, w)
+            }
+            for w in first.opts {
+                let d = dispOf(w)
+                if !combined.contains(where: { abs($0 - d) < 1e-6 }) {
+                    combined.append(d)
+                }
+            }
+            for tup in tuples {
+                let d = dispOf(tup.w)
+                if !combined.contains(where: { abs($0 - d) < 1e-6 }) {
+                    combined.append(d)
+                }
+            }
+            s.items[ii].opts = combined.sorted()
+        }
+        // Keep the iPhone-supplied ramp unchanged (it matches updSet() on the phone,
+        // including deload pyramids where setup tuples are flat).
+        s.items[ii].first = nil
+    }
+
+    private static func applyBase(_ s: inout WatchState, cmd: WatchCommand) {
+        guard let key = cmd.k, !key.isEmpty else { return }
+        let hadEntry = s.ask.contains(where: { $0.k == key })
+        s.ask.removeAll { $0.k == key }
+        if hadEntry && s.ask.isEmpty {
+            s.waitingBase = true
         }
     }
 
@@ -576,6 +843,25 @@ public enum WatchFlow {
             }
         }
         return nil
+    }
+
+    private static func lookupFirstSets(_ sets: [String: [WatchFirstSetTuple]], weight: Double) -> [WatchFirstSetTuple]? {
+        guard !sets.isEmpty else { return nil }
+        let intKey = weight.rounded() == weight ? String(Int(weight)) : nil
+        if let k = intKey, let hit = sets[k] { return hit }
+        if let hit = sets[String(weight)] { return hit }
+        var bestKey: String?
+        var bestDiff = Double.greatestFiniteMagnitude
+        for k in sets.keys {
+            if let parsed = Double(k) {
+                let diff = abs(parsed - weight)
+                if diff < bestDiff {
+                    bestDiff = diff
+                    bestKey = k
+                }
+            }
+        }
+        return bestKey.flatMap { sets[$0] }
     }
 
     private static func lookupRamp(_ ramp: [String: [Double]]?, shownWeight: Double) -> [Double]? {

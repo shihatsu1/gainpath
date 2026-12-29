@@ -43,6 +43,8 @@ bash ios/install.sh watch-store-check
 
 `watch-install` reads the connected iPhone and installed GainPath app before building, verifies team ID, `application-identifier`, and `com.apple.developer.healthkit` in both signed apps before writing to any device, never uninstalls anything, and preserves `AUTH_SHA256` in `.gainpath-install-record`. If a paired Apple Watch is listed by `devicectl`, it also attempts to install `GainPathWatch.app` directly (a failure there is only a warning; iOS can deliver it later).
 
+The watch app supports sets, timed holds (count-up timer persisted across restarts with best-time haptic), first-time weight prompts, machine empty weights, rests, ratings, and finishing while the iPhone is locked (protocol v2).
+
 ## Weekly Reinstall
 
 With a free Apple personal signing profile, iOS stops opening the app after 7 days. GainPath refreshes a local reminder notification 24 hours before `ExpirationDate` in `embedded.mobileprovision` (when notification permission has already been granted, and immediately after permission is first granted).

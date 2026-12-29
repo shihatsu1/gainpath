@@ -53,6 +53,7 @@ function closeCancelWorkoutSheet(){
 function doCancelWorkout(){
   const wid=ST.wid;
   closeCancelWorkoutSheet();
+  if(typeof clearHoldTimer==='function')clearHoldTimer();
   ST.day=null;ST.wid=null;ST.watchDone=null;ST.pendingRec=null;ST.restInfo=null;ST.restEnd=null;ST.restExpired=null;ST.pauses=[];ST.pausedAt=null;clearEditState();clearInProgress();releaseWakeLock();healthSyncTrigger('end');
   clearInterval(ST.rt);clearInterval(ST.et);ST.rt=null;ST.et=null;ST.paused=false;
   try{if(typeof watchOnCancelled==='function')watchOnCancelled(wid);}catch(e){}

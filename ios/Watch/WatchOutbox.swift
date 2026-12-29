@@ -11,11 +11,17 @@ actor WatchOutbox {
         let state: WatchState?
         let outbox: [WatchCommand]
         let overlay: [WatchCommand]
+        let hold: WatchHoldTimer?
     }
 
     enum EnqueueResult: Sendable {
         case saved(command: WatchCommand, snapshot: Snapshot)
         case writeFailed
+    }
+
+    enum HoldResult: Sendable {
+        case saved(Snapshot)
+        case writeFailed(Snapshot)
     }
 
     struct EnvelopeResult: Sendable {
@@ -59,11 +65,37 @@ actor WatchOutbox {
         if !next.overlay.contains(where: { $0.id == cmd.id }) {
             next.overlay.append(cmd)
         }
+        if let h = next.hold, h.wid == cmd.wid {
+            if cmd.kind == "finish" || (cmd.kind == "log" && cmd.set == h.set) {
+                next.hold = nil
+            }
+        }
         guard persist(next) else {
             return .writeFailed
         }
         store = next
         return .saved(command: cmd, snapshot: makeSnapshot(store))
+    }
+
+    /// Saves or clears the active hold timer atomically in `watch-store.json`.
+    func setHold(_ hold: WatchHoldTimer?) -> HoldResult {
+        updateHold { _ in hold }
+    }
+
+    /// Atomically transforms the latest persisted hold timer in `watch-store.json`.
+    func updateHold(_ transform: @Sendable (WatchHoldTimer?) -> WatchHoldTimer?) -> HoldResult {
+        loadIfNeeded()
+        let nextHold = transform(store.hold)
+        if nextHold == store.hold {
+            return .saved(makeSnapshot(store))
+        }
+        var next = store
+        next.hold = nextHold
+        guard persist(next) else {
+            return .writeFailed(makeSnapshot(store))
+        }
+        store = next
+        return .saved(makeSnapshot(store))
     }
 
     func peekFirst() -> WatchCommand? {
@@ -126,7 +158,7 @@ actor WatchOutbox {
     // MARK: - Persistence
 
     private func makeSnapshot(_ s: WatchDiskStore) -> Snapshot {
-        Snapshot(meta: s.meta, state: s.state, outbox: s.outbox, overlay: s.overlay)
+        Snapshot(meta: s.meta, state: s.state, outbox: s.outbox, overlay: s.overlay, hold: s.hold)
     }
 
     private func loadIfNeeded() {

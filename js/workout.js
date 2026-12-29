@@ -9,14 +9,15 @@ function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
 function newWorkoutItem(ex){
   const start=sessionStartWeight(ex,ST.deload);
   const sets=buildSets(ex,start.w,start.deload);
-  if(typeof newWatchId==='function')sets.forEach(s=>{if(!s.u)s.u=newWatchId();});
   const item={sets,ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
   if(typeof newWatchId==='function')item.u=newWatchId();
+  if(typeof assignStableSetIds==='function')assignStableSetIds(item);
   if(start.prefill)item.prefill=start.prefill;
   return item;
 }
 function startDay(k,exList){
   if(typeof WIP_BAD!=='undefined')WIP_BAD=false;
+  if(typeof clearHoldTimer==='function')clearHoldTimer();
   try{if(typeof psOnStartDay==='function')psOnStartDay();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
   ST.day=k;ST.wid=typeof newWatchId==='function'?newWatchId():null;ST.watchDone=null;ST.exi=0;
@@ -95,12 +96,34 @@ function renderMWScreen(){
   gid('mw-desc').innerHTML=t('mw_desc');
   gid('mw-unit').textContent=CFG.unit;gid('mw-inp').value='';ss('mw');saveInProgress();
 }
+function rebuildMachineItems(mk){
+  // Rebuilding the sets must not throw away a weight the user planned on the
+  // day-edit screen — same precedence startDay() uses.
+  ST.sd.forEach(it=>{
+    if(mwKey(it.ex.name)!==mk||enteredWorkoutItem(it))return;
+    const start=sessionStartWeight(it.ex,ST.deload);
+    it.sets=buildSets(it.ex,start.w,start.deload);
+    if(typeof assignStableSetIds==='function')assignStableSetIds(it);
+    it.deload=start.deload;
+    if(start.prefill)it.prefill=start.prefill;else delete it.prefill;
+  });
+}
+function applyMachineWeight(key,val){
+  const mk=mwKey(key);
+  ST.mw[mk]=val;
+  if(!saveData()){delete ST.mw[mk];return false;}
+  rebuildMachineItems(mk);
+  return true;
+}
 function saveMW(skip){
   const val=skip?0:(parseFloat(gid('mw-inp').value)||0);
-  if(ST.mwCurrent){ST.mwCurrent=mwKey(ST.mwCurrent);ST.mw[ST.mwCurrent]=val;saveData();
-    // Rebuilding the sets must not throw away a weight the user planned on the
-    // day-edit screen — same precedence startDay() uses.
-    ST.sd.forEach(it=>{if(mwKey(it.ex.name)!==ST.mwCurrent||enteredWorkoutItem(it))return;const start=sessionStartWeight(it.ex,ST.deload);it.sets=buildSets(it.ex,start.w,start.deload);it.deload=start.deload;if(start.prefill)it.prefill=start.prefill;else delete it.prefill;});
+  if(ST.mwCurrent){
+    const mk=mwKey(ST.mwCurrent);ST.mwCurrent=mk;
+    if(ST.mw[mk]===undefined){
+      if(!applyMachineWeight(mk,val))return;
+    }else{
+      rebuildMachineItems(mk);
+    }
   }
   processMWQueue();
 }
@@ -262,7 +285,14 @@ function showFSW(ex){
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }
-function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(w>=0){item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true,u:typeof newWatchId==='function'?newWatchId():undefined}));item.wSet=true;delete item.prefill;}ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
+function applyFirstWeight(idx,w){
+  const item=ST.sd[idx];if(!item||!(w>=0))return false;
+  item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true}));
+  if(typeof assignStableSetIds==='function')assignStableSetIds(item);
+  item.wSet=true;delete item.prefill;
+  return true;
+}
+function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(w>=0)applyFirstWeight(ST.exi,w);ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
@@ -281,7 +311,7 @@ function updSet(i,v){
 function updRep(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;const r=parseInt(v)||1;const t=sets[i].t;
   sets[i].r=r;sets[i].m=true;
-  if(!(isPyramidEx(ex)&&t==='x')){
+  if(!ex.holdSecs&&!(isPyramidEx(ex)&&t==='x')){
     sets.forEach((s,j)=>{if(j!==i&&s.t===t&&!s.done){s.r=r;s.m=true;}});
   }
   renderEx();
@@ -303,7 +333,7 @@ function updBWMag(i,v){
 function toggleHold(i){
   if(HOLD_IDX===i){
     const secs=Math.round((Date.now()-HOLD_START)/1000);
-    clearInterval(HOLD_TIMER);HOLD_TIMER=null;HOLD_IDX=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
+    clearHoldTimer();
     ST.sd[ST.exi].sets[i].r=secs;renderEx();
     try{if(typeof watchWake==='function')watchWake();}catch(e){}
   }else{
@@ -513,6 +543,7 @@ function finishWo(atTime){
   finishWoCore(atTime);
 }
 function finishWoCore(atTime){
+  if(typeof clearHoldTimer==='function')clearHoldTimer();
   clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec(atTime);releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();
 }
 function buildRec(atTime){

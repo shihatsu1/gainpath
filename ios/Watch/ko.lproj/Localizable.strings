@@ -32,3 +32,16 @@
 "saved_on_watch" = "워치에 저장했습니다. iPhone에서 앱을 열면 추가됩니다.";
 "pending_sync_a11y" = "iPhone 전송 대기 %d건";
 "not_saved_try_again" = "저장되지 않았습니다. 다시 시도하세요.";
+"first_title" = "처음: 무게 설정";
+"base_title" = "머신 빈 무게";
+"waiting_phone" = "iPhone 대기 중";
+"hold_start" = "시작";
+"hold_stop" = "중지";
+"hold_again" = "다시";
+"hold_best" = "최고 %@";
+"hold_timer_a11y" = "홀드 타이머";
+"decrease_seconds" = "초 줄이기";
+"increase_seconds" = "초 늘리기";
+"save_button" = "저장";
+"decrease_base" = "빈 무게 줄이기";
+"increase_base" = "빈 무게 늘리기";

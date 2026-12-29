@@ -173,6 +173,44 @@ async function captureFlowFixtures(browser) {
       key: 'pyramid',
       cfg: { warmup: false, prefSets: 3, prefReps: 10, setStyle: 'pyramid' },
       ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'hold',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Forearm plank', { mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true })]
+    },
+    {
+      key: 'first_weight',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight', startingWeights: 'manual' },
+      ex: [makeFixtureEx('Barbell overhead press', { mg: 'shoulders', equip: 'barbell', baseW: 40 })]
+    },
+    {
+      key: 'first_weight_pyramid',
+      cfg: { warmup: false, prefSets: 3, prefReps: 10, setStyle: 'pyramid', startingWeights: 'manual' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'first_weight_lbs_45',
+      cfg: { unit: 'lbs', warmup: true, wuSteps: 1, prefSets: 2, prefReps: 8, setStyle: 'straight', startingWeights: 'manual' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 45, doWU: true })]
+    },
+    {
+      key: 'first_weight_deload_pyramid',
+      cfg: { unit: 'kg', warmup: false, prefSets: 3, prefReps: 10, setStyle: 'pyramid', startingWeights: 'manual', deloadActive: true, deloadDk: null },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'first_weight_machine_pyramid',
+      cfg: { unit: 'kg', warmup: false, prefSets: 3, prefReps: 10, setStyle: 'pyramid', startingWeights: 'manual' },
+      ex: [makeFixtureEx('Machine hack squat', { mg: 'quads', equip: 'machine', machine: true, baseW: 40 })]
+    },
+    {
+      key: 'superset_hold',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Forearm plank', { mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true, linkNext: true }),
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12 })
+      ]
     }
   ];
 
@@ -194,6 +232,12 @@ async function captureFlowFixtures(browser) {
         const after = ST.day ? watchState() : null;
         out.push({ state: before, command: full, stateAfter: after });
       };
+      if (spec.key === 'first_weight_machine_pyramid') {
+        ST.mw['Hack squat'] = 12.3;
+        rebuildMachineItems('Hack squat');
+        ST.mwCurrent = null; ST.mwQueue = [];
+        ss('wo'); renderEx();
+      }
       const items = ST.sd.slice();
       if (spec.key === 'pyramid') {
         const it = items[0];
@@ -213,6 +257,71 @@ async function captureFlowFixtures(browser) {
         if (ST.restEnd) await send({ kind: 'skip', ref: b.sets[0].u });
         await send({ kind: 'log', item: a.u, set: a.sets[2].u, w: a.sets[2].w, r: a.sets[2].r });
         if (ST.restEnd) await send({ kind: 'skip', ref: a.sets[2].u });
+        await send({ kind: 'log', item: b.u, set: b.sets[1].u, w: b.sets[1].w, r: b.sets[1].r });
+        await send({ kind: 'rate', item: a.u, feel: 'good' });
+        await send({ kind: 'rate', item: b.u, feel: 'good' });
+      } else if (spec.key === 'hold') {
+        const it = ST.sd[0];
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: 0, r: 45 });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: 0, r: 60 });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'first_weight') {
+        const it = ST.sd[0];
+        const firstW = it.sets[0].w + 5;
+        await send({ kind: 'first', item: it.u, w: firstW });
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: firstW, r: it.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: firstW, r: it.sets[1].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'first_weight_pyramid') {
+        const it = ST.sd[0];
+        const firstW = it.sets[0].w + 5;
+        await send({ kind: 'first', item: it.u, w: firstW });
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: ST.sd[0].sets[0].w, r: ST.sd[0].sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: ST.sd[0].sets[0].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: ST.sd[0].sets[1].w, r: ST.sd[0].sets[1].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: ST.sd[0].sets[1].u });
+        await send({ kind: 'log', item: it.u, set: ST.sd[0].sets[2].u, w: ST.sd[0].sets[2].w, r: ST.sd[0].sets[2].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'first_weight_lbs_45') {
+        const it = ST.sd[0];
+        await send({ kind: 'first', item: it.u, w: 45 });
+        for (const s of ST.sd[0].sets.slice()) {
+          await send({ kind: 'log', item: it.u, set: s.u, w: s.w, r: s.r });
+          if (ST.restEnd) await send({ kind: 'skip', ref: s.u });
+        }
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'first_weight_deload_pyramid') {
+        const it = ST.sd[0];
+        const firstW = it.sets[0].w + 5;
+        await send({ kind: 'first', item: it.u, w: firstW });
+        await send({ kind: 'log', item: it.u, set: ST.sd[0].sets[0].u, w: ST.sd[0].sets[0].w + 5, r: ST.sd[0].sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: ST.sd[0].sets[0].u });
+        for (let q = 1; q < ST.sd[0].sets.length; q++) { // a deload day has fewer sets
+          await send({ kind: 'log', item: it.u, set: ST.sd[0].sets[q].u, w: ST.sd[0].sets[q].w, r: ST.sd[0].sets[q].r });
+          if (ST.restEnd && q < ST.sd[0].sets.length - 1) await send({ kind: 'skip', ref: ST.sd[0].sets[q].u });
+        }
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'first_weight_machine_pyramid') {
+        const it = ST.sd[0];
+        const firstW = it.sets[0].w;
+        await send({ kind: 'first', item: it.u, w: firstW });
+        const wi = watchState().items[0]; // the next weight the watch offers
+        await send({ kind: 'log', item: it.u, set: ST.sd[0].sets[0].u, w: +(wi.base + wi.opts.find(o => o + wi.base > firstW + 1e-6)).toFixed(1), r: ST.sd[0].sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: ST.sd[0].sets[0].u });
+        await send({ kind: 'log', item: it.u, set: ST.sd[0].sets[1].u, w: ST.sd[0].sets[1].w, r: ST.sd[0].sets[1].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: ST.sd[0].sets[1].u });
+        await send({ kind: 'log', item: it.u, set: ST.sd[0].sets[2].u, w: ST.sd[0].sets[2].w, r: ST.sd[0].sets[2].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'superset_hold') {
+        const [a, b] = ST.sd;
+        await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: 0, r: 40 });
+        if (ST.restEnd) await send({ kind: 'skip', ref: a.sets[0].u });
+        await send({ kind: 'log', item: b.u, set: b.sets[0].u, w: b.sets[0].w, r: b.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: b.sets[0].u });
+        await send({ kind: 'log', item: a.u, set: a.sets[1].u, w: 0, r: 50 });
+        if (ST.restEnd) await send({ kind: 'skip', ref: a.sets[1].u });
         await send({ kind: 'log', item: b.u, set: b.sets[1].u, w: b.sets[1].w, r: b.sets[1].r });
         await send({ kind: 'rate', item: a.u, feel: 'good' });
         await send({ kind: 'rate', item: b.u, feel: 'good' });
@@ -1346,10 +1455,605 @@ async function runEngine(engineName, launcher) {
       passed++;
     }
 
+    // 39. W2: holds (bodyweight + weighted, no spread, r<1 gone, late hold, rest from at)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(async () => {
+        CFG.unit = 'kg'; CFG.prefSets = 2; CFG.prefRest = 90; CFG.warmup = false;
+        ST.prs['Forearm plank'] = { w: 0, r: 55, date: 'Dec 20, 2026' };
+        startDay('push', [
+          { name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true },
+          { name: 'Weighted plank', mg: 'core', equip: 'barbell', baseW: 10, holdSecs: true }
+        ]);
+        const st0 = watchState();
+        const bwItem = st0.items[0], wItem = st0.items[1];
+        const t = Date.now() - 10000;
+        // r < 1 on hold -> gone
+        const badHold = watchApply({ id: 'h-bad', src: 's', n: 1, wid: ST.wid, at: t, unit: 'kg', kind: 'log', item: bwItem.u, set: bwItem.sets[0].u, w: 0, r: 0 });
+        // Valid BW hold log sets ONLY that set and starts rest from at
+        const okHold = watchApply({ id: 'h-ok', src: 's', n: 2, wid: ST.wid, at: t, unit: 'kg', kind: 'log', item: bwItem.u, set: bwItem.sets[0].u, w: 0, r: 42 });
+        const bwSet0R = ST.sd[0].sets[0].r, bwSet1R = ST.sd[0].sets[1].r;
+        const restStartOk = ST.restEnd === t + 90000;
+        // Weighted hold log: weight spreads, seconds do NOT spread
+        watchApply({ id: 'h-w1', src: 's', n: 3, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'log', item: wItem.u, set: wItem.sets[0].u, w: 15, r: 35 });
+        const wSet0 = { w: ST.sd[1].sets[0].w, r: ST.sd[1].sets[0].r };
+        const wSet1 = { w: ST.sd[1].sets[1].w, r: ST.sd[1].sets[1].r };
+        // Late hold log after finish lands in history
+        const wid = ST.wid;
+        const s1u = bwItem.sets[1].u;
+        finishWo(Date.now());
+        submitFeel('good');
+        const lateBad = watchApply({ id: 'h-lb', src: 's', n: 4, wid, at: Date.now(), unit: 'kg', kind: 'log', item: bwItem.u, set: s1u, w: 0, r: 0 });
+        const lateOk = watchApply({ id: 'h-lo', src: 's', n: 5, wid, at: Date.now(), unit: 'kg', kind: 'log', item: bwItem.u, set: s1u, w: 0, r: 70 });
+        const rec = ST.history[ST.history.length - 1];
+        return {
+          v: st0.v,
+          bwPhoneOnly: bwItem.phoneOnly,
+          bwHold: bwItem.hold,
+          bwBest: bwItem.best,
+          bwOptsLen: bwItem.opts.length,
+          wOptsLen: wItem.opts.length,
+          badHold, okHold, bwSet0R, bwSet1R, restStartOk,
+          wSet0, wSet1,
+          lateBad, lateOk,
+          lateDone: rec.exercises[0].sets[1].done,
+          lateR: rec.exercises[0].sets[1].r
+        };
+      });
+      assert.equal(res.v, 2, `${engineName}: protocol v must be 2`);
+      assert.equal(res.bwPhoneOnly, false);
+      assert.equal(res.bwHold, true);
+      assert.equal(res.bwBest, 55);
+      assert.equal(res.bwOptsLen, 0, `${engineName}: BW hold must keep empty opts`);
+      assert.ok(res.wOptsLen > 0, `${engineName}: weighted hold must have opts`);
+      assert.equal(res.badHold, 'gone');
+      assert.equal(res.okHold, 'ok');
+      assert.equal(res.bwSet0R, 42);
+      assert.equal(res.bwSet1R, 0, `${engineName}: hold seconds must not spread to later set`);
+      assert.equal(res.restStartOk, true, `${engineName}: hold rest must start from at`);
+      assert.deepEqual(res.wSet0, { w: 15, r: 35 });
+      assert.deepEqual(res.wSet1, { w: 15, r: 0 }, `${engineName}: weighted hold spreads weight only, not seconds`);
+      assert.equal(res.lateBad, 'gone');
+      assert.equal(res.lateOk, 'ok');
+      assert.equal(res.lateDone, true);
+      assert.equal(res.lateR, 70);
+      await ctx.close();
+      passed++;
+    }
+
+    // 40. W2: first weight (matches saveFSW, stable ids, delayed first+log, already answered, pyramid, lbs, payload size)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(async () => {
+        CFG.startingWeights = 'manual'; CFG.unit = 'kg'; CFG.setStyle = 'straight'; CFG.prefSets = 2; CFG.warmup = false;
+        // Compare first command against iPhone saveFSW
+        startDay('push', [{ name: 'Barbell overhead press', mg: 'shoulders', equip: 'barbell', baseW: 40 }]);
+        const fswBlock = watchBlock();
+        const stA = watchState();
+        const itA = stA.items[0];
+        const stableId0 = itA.sets[0].u;
+        const firstRes = watchApply({ id: 'fw-1', src: 's', n: 1, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'first', item: itA.u, w: 45 });
+        const cmdSets = ST.sd[0].sets.map(s => [s.t, s.w, s.r, s.u]);
+        // Phone equivalent
+        startDay('push', [{ name: 'Barbell overhead press', mg: 'shoulders', equip: 'barbell', baseW: 40 }]);
+        gid('fsw-inp').value = '45';
+        saveFSW();
+        const phoneSets = ST.sd[0].sets.map(s => [s.t, s.w, s.r]);
+        // Already answered on iPhone with 50, then watch sends first(40) + log(40) -> first is dup, log kept
+        const itB = ST.sd[0];
+        const bDup = watchApply({ id: 'fw-dup', src: 's', n: 2, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'first', item: itB.u, w: 40 });
+        const bLog = watchApply({ id: 'fw-log', src: 's', n: 3, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'log', item: itB.u, set: itB.sets[0].u, w: 40, r: 8 });
+        const keptLog = { done: ST.sd[0].sets[0].done, w: ST.sd[0].sets[0].w, r: ST.sd[0].sets[0].r };
+        // Delayed first + log delivered together in lbs -> kg conversion
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const itC = ST.sd[0];
+        const cFirst = watchApply({ id: 'fw-c1', src: 's', n: 4, wid: ST.wid, at: Date.now() - 60000, unit: 'lbs', kind: 'first', item: itC.u, w: 135 });
+        const cLog = watchApply({ id: 'fw-c2', src: 's', n: 5, wid: ST.wid, at: Date.now() - 59000, unit: 'lbs', kind: 'log', item: itC.u, set: itC.u + '-x1', w: 135, r: 8 });
+        const convW = ST.sd[0].sets[0].w;
+        // Pyramid first weight
+        CFG.setStyle = 'pyramid'; CFG.prefSets = 3;
+        startDay('push', [{ name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }]);
+        const itD = ST.sd[0];
+        const pyrFirst = watchState().items[0].first;
+        watchApply({ id: 'fw-p', src: 's', n: 6, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'first', item: itD.u, w: 90 });
+        const pyrSets = ST.sd[0].sets.map(s => [s.t, s.w, s.r]);
+        // Payload size with 8 first-time exercises
+        CFG.setStyle = 'pyramid'; CFG.prefSets = 4; CFG.warmup = true; CFG.wuSteps = 2;
+        const eight = [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 },
+          { name: 'Barbell deadlift', mg: 'back', equip: 'barbell', baseW: 100 },
+          { name: 'Barbell overhead press', mg: 'shoulders', equip: 'barbell', baseW: 40 },
+          { name: 'Barbell bent over row', mg: 'back', equip: 'barbell', baseW: 60 },
+          { name: 'Barbell Romanian deadlift', mg: 'hamstrings', equip: 'barbell', baseW: 70 },
+          { name: 'Barbell incline bench press', mg: 'chest', equip: 'barbell', baseW: 50 },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+        ];
+        startDay('push', eight);
+        const bigState = watchState();
+        const bigLen = JSON.stringify(bigState).length;
+        const allHaveDef = bigState.items.every(it => it.first && it.first.opts.includes(it.first.def));
+        return {
+          fswBlock,
+          hasFirstObj: !!itA.first,
+          stableId0,
+          expectedId0: itA.u + '-x1',
+          firstRes,
+          cmdTuples: cmdSets.map(x => x.slice(0, 3)),
+          cmdId0: cmdSets[0][3],
+          phoneSets,
+          bDup, bLog, keptLog,
+          cFirst, cLog, convW,
+          pyrFirstHasDef: !!(pyrFirst && pyrFirst.opts.includes(pyrFirst.def)),
+          pyrSets,
+          bigLen, allHaveDef
+        };
+      });
+      assert.equal(res.fswBlock, null, `${engineName}: fsw screen must no longer block watch`);
+      assert.equal(res.hasFirstObj, true);
+      assert.equal(res.stableId0, res.expectedId0, `${engineName}: newWorkoutItem must use stable set ids`);
+      assert.equal(res.firstRes, 'ok');
+      assert.deepEqual(res.cmdTuples, res.phoneSets, `${engineName}: first command must match saveFSW`);
+      assert.equal(res.cmdId0, res.expectedId0, `${engineName}: first command must keep stable set ids`);
+      assert.equal(res.bDup, 'dup');
+      assert.equal(res.bLog, 'ok');
+      assert.deepEqual(res.keptLog, { done: true, w: 40, r: 8 });
+      assert.equal(res.cFirst, 'ok');
+      assert.equal(res.cLog, 'ok');
+      assert.ok(Math.abs(res.convW - 61.2) < 0.2, `${engineName}: lbs->kg first+log conversion mismatch: ${res.convW}`);
+      assert.equal(res.pyrFirstHasDef, true);
+      assert.ok(res.pyrSets.length === 3 && res.pyrSets[1][1] > res.pyrSets[0][1], `${engineName}: pyramid first weight must ramp`);
+      assert.ok(res.bigLen <= 45000, `${engineName}: 8-exercise first state exceeded 45000: ${res.bigLen}`);
+      assert.equal(res.allHaveDef, true, `${engineName}: trimmed first.opts must keep def`);
+      await ctx.close();
+      passed++;
+    }
+
+    // 41. W2: machine empty weight (mw not blocking, ask list, current/queued/skip/dup, saveData fail -> later, lbs)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        CFG.unit = 'kg'; CFG.startingWeights = 'ai'; ST.mw = {};
+        startDay('push', [
+          { name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 },
+          { name: 'Smith machine bench press', mg: 'chest', equip: 'machine', machine: true, baseW: 20 }
+        ]);
+        const mwBlock = watchBlock();
+        const st0 = watchState();
+        const askKeys = st0.ask.map(a => a.k);
+        // Queued (not current) answered while mw screen shows hack squat -> no navigation
+        const qRes = watchApply({ id: 'b-q', src: 's', n: 1, wid: ST.wid, at: Date.now(), unit: 'lbs', kind: 'base', k: 'Smith machine', w: 45 });
+        const scrAfterQueued = watchActiveScreen();
+        const smithKg = ST.mw['Smith machine'];
+        // Already known -> dup
+        const dupRes = watchApply({ id: 'b-dup', src: 's', n: 2, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'base', k: 'Smith machine', w: 10 });
+        // Failed saveData -> later and nothing half-applied
+        const origSave = window.saveData;
+        window.saveData = () => false;
+        const failRes = watchApply({ id: 'b-fail', src: 's', n: 3, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'base', k: 'Hack squat', w: 30 });
+        const mwAfterFail = ST.mw['Hack squat'];
+        window.saveData = origSave;
+        // Skip current (last remaining) -> w:0, goes to wo screen
+        const curRes = watchApply({ id: 'b-cur', src: 's', n: 4, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'base', k: 'Hack squat', w: 0 });
+        const scrAfterLast = watchActiveScreen();
+        const hackVal = ST.mw['Hack squat'];
+        return {
+          mwBlock, askKeys,
+          qRes, scrAfterQueued, smithKg,
+          dupRes,
+          failRes, mwAfterFail,
+          curRes, scrAfterLast, hackVal,
+          askAfter: watchState().ask
+        };
+      });
+      assert.equal(res.mwBlock, null, `${engineName}: mw screen must no longer block watch`);
+      assert.deepEqual(res.askKeys, ['Hack squat', 'Smith machine']);
+      assert.equal(res.qRes, 'ok');
+      assert.equal(res.scrAfterQueued, 'mw', `${engineName}: queued base must not navigate away`);
+      assert.ok(Math.abs(res.smithKg - 20.4) < 0.2, `${engineName}: lbs->kg base conversion mismatch: ${res.smithKg}`);
+      assert.equal(res.dupRes, 'dup');
+      assert.equal(res.failRes, 'later');
+      assert.equal(res.mwAfterFail, undefined, `${engineName}: failed saveData must not half-apply machine base`);
+      assert.equal(res.curRes, 'ok');
+      assert.equal(res.scrAfterLast, 'wo', `${engineName}: last base answer must continue to wo`);
+      assert.equal(res.hackVal, 0);
+      assert.deepEqual(res.askAfter, []);
+      await ctx.close();
+      passed++;
+    }
+
+    // 42. W2: superset with a hold
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        CFG.prefSets = 2; CFG.warmup = false;
+        startDay('push', [
+          { name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true, linkNext: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+        ]);
+        const [a, b] = ST.sd;
+        const t = Date.now();
+        watchApply({ id: 'sh-1', src: 's', n: 1, wid: ST.wid, at: t, unit: 'kg', kind: 'log', item: a.u, set: a.sets[0].u, w: 0, r: 45 });
+        const afterA0 = { exi: ST.exi, rest: !!ST.restEnd, a1R: ST.sd[0].sets[1].r };
+        watchApply({ id: 'sh-2', src: 's', n: 2, wid: ST.wid, at: t + 1000, unit: 'kg', kind: 'log', item: b.u, set: b.sets[0].u, w: 12, r: 10 });
+        const afterB0 = { exi: ST.exi, rest: !!ST.restEnd, ssReturn: ST.restInfo ? ST.restInfo.ssReturn : null };
+        return { afterA0, afterB0 };
+      });
+      assert.deepEqual(res.afterA0, { exi: 1, rest: false, a1R: 0 }, `${engineName}: superset hold goes to B with no rest and does not spread seconds`);
+      assert.deepEqual(res.afterB0, { exi: 1, rest: true, ssReturn: 0 });
+      await ctx.close();
+      passed++;
+    }
+
+    // 43. W3 #1: warm-up lost when both devices set the first weight (live + late)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        CFG.startingWeights = 'manual'; CFG.unit = 'kg'; CFG.warmup = true; CFG.wuSteps = 1; CFG.prefSets = 2; CFG.prefReps = 8; CFG.prefRest = 90; CFG.setStyle = 'straight';
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, doWU: true }]);
+        const it = ST.sd[0];
+        // iPhone enters 0 -> builds only work sets (no warm-up)
+        gid('fsw-inp').value = '0';
+        saveFSW();
+        const afterPhoneSets = it.sets.map(s => s.t);
+        const delU = it.sets[1].u;
+        delSet(1); // deleted set must stay deleted
+        const t = Date.now() - 5000;
+        const firstRes = watchApply({ id: 'w3-fw-dup', src: 's', n: 1, wid: ST.wid, at: t, unit: 'kg', kind: 'first', item: it.u, w: 60 });
+        const wuRes = watchApply({ id: 'w3-wu-1', src: 's', n: 2, wid: ST.wid, at: t, unit: 'kg', kind: 'log', item: it.u, set: it.u + '-w1', w: 30, r: 10 });
+        const liveTypes = ST.sd[0].sets.map(s => s.t);
+        const liveWu = ST.sd[0].sets[0];
+        const noRestStarted = !ST.restEnd;
+        const delStillGone = !ST.sd[0].sets.some(s => s.u === delU);
+
+        // Late path: workout saved with wSet:true and no warm-up
+        startDay('push', [{ name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80, doWU: true }]);
+        const it2 = ST.sd[0], wid2 = ST.wid;
+        gid('fsw-inp').value = '0';
+        saveFSW();
+        const x1u = it2.sets[0].u;
+        finishWo(Date.now());
+        submitFeel('good');
+        const lateWuRes = watchApply({ id: 'w3-late-wu', src: 's', n: 3, wid: wid2, at: Date.now(), unit: 'kg', kind: 'log', item: it2.u, set: it2.u + '-w1', w: 40, r: 8 });
+        const lateWuDup = watchApply({ id: 'w3-late-wu-dup', src: 's', n: 4, wid: wid2, at: Date.now(), unit: 'kg', kind: 'log', item: it2.u, set: it2.u + '-w1', w: 40, r: 8 });
+        const lateX1Res = watchApply({ id: 'w3-late-x1', src: 's', n: 5, wid: wid2, at: Date.now(), unit: 'kg', kind: 'log', item: it2.u, set: x1u, w: 80, r: 8 });
+        const rec = ST.history[ST.history.length - 1];
+        return {
+          afterPhoneSets, firstRes, wuRes, liveTypes,
+          liveWu: { t: liveWu.t, u: liveWu.u, w: liveWu.w, r: liveWu.r, done: liveWu.done },
+          noRestStarted,
+          delStillGone,
+          lateWuRes, lateWuDup, lateX1Res,
+          lateSets: rec.exercises[0].sets.map(s => ({ t: s.t, w: s.w, r: s.r, done: s.done }))
+        };
+      });
+      assert.deepEqual(res.afterPhoneSets, ['x', 'x']);
+      assert.equal(res.firstRes, 'dup');
+      assert.equal(res.wuRes, 'ok');
+      assert.deepEqual(res.liveTypes, ['w', 'x']);
+      assert.equal(res.liveWu.t, 'w');
+      assert.equal(res.liveWu.w, 30);
+      assert.equal(res.liveWu.r, 10);
+      assert.equal(res.liveWu.done, true);
+      assert.equal(res.noRestStarted, true, `${engineName}: inserted warm-up must not start a rest`);
+      assert.equal(res.delStillGone, true, `${engineName}: deleted work set must stay deleted`);
+      assert.equal(res.lateWuRes, 'ok');
+      assert.equal(res.lateWuDup, 'dup');
+      assert.equal(res.lateX1Res, 'ok');
+      assert.deepEqual(res.lateSets, [
+        { t: 'w', w: 40, r: 8, done: true },
+        { t: 'x', w: 80, r: 8, done: true },
+        { t: 'x', w: 0, r: 8, done: false }
+      ]);
+      await ctx.close();
+      passed++;
+    }
+
+    // 44. W3 #2: machine base saved before gp_wip updated (watchAsk, base, restoreInProgress, saveMW fail)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        CFG.unit = 'kg'; CFG.startingWeights = 'ai'; ST.mw = {};
+        startDay('push', [{ name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 }]);
+        // Simulate partial save: gp_mw already saved 35, but mwCurrent is still 'Hack squat'
+        ST.mw['Hack squat'] = 35;
+        saveData();
+        const askKeys = watchAsk().map(a => a.k);
+        const interruptedRes = watchApply({ id: 'w3-mw-int', src: 's', n: 1, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'base', k: 'Hack squat', w: 10 });
+        const keptVal = ST.mw['Hack squat'];
+        const clearedCurrent = ST.mwCurrent;
+        const scrAfter = watchActiveScreen();
+
+        // restoreInProgress finishes already-known mwCurrent without watch
+        ST.mw = {};
+        startDay('push', [{ name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 }]);
+        saveInProgress();
+        ST.mw['Hack squat'] = 25;
+        saveData();
+        const restored = restoreInProgress();
+        const afterRestoreCurrent = ST.mwCurrent;
+        const afterRestoreScr = watchActiveScreen();
+
+        // saveMW stays on mw screen when saveData fails
+        ST.mw = {};
+        startDay('push', [{ name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 }]);
+        gid('mw-inp').value = '30';
+        const origSave = window.saveData;
+        window.saveData = () => false;
+        saveMW(false);
+        const scrOnFail = watchActiveScreen();
+        const curOnFail = ST.mwCurrent;
+        window.saveData = origSave;
+        return {
+          askKeys, interruptedRes, keptVal, clearedCurrent, scrAfter,
+          restored, afterRestoreCurrent, afterRestoreScr,
+          scrOnFail, curOnFail
+        };
+      });
+      assert.deepEqual(res.askKeys, ['Hack squat'], `${engineName}: watchAsk must still list interrupted machine key`);
+      assert.equal(res.interruptedRes, 'ok');
+      assert.equal(res.keptVal, 35, `${engineName}: interrupted base must keep stored value`);
+      assert.equal(res.clearedCurrent, null);
+      assert.equal(res.scrAfter, 'wo');
+      assert.equal(res.restored, true);
+      assert.equal(res.afterRestoreCurrent, null, `${engineName}: restoreInProgress must clear already-known mwCurrent`);
+      assert.equal(res.afterRestoreScr, 'wo');
+      assert.equal(res.scrOnFail, 'mw', `${engineName}: saveMW must stay on prompt when save fails`);
+      assert.equal(res.curOnFail, 'Hack squat');
+      await ctx.close();
+      passed++;
+    }
+
+    // 45. W3 #3: phone hold cleared on cancel, finish, and startDay
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        // Cancel clears HOLD_IDX
+        startDay('push', [{ name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        toggleHold(0);
+        const blockedDuringHold = watchBlock();
+        openMidWorkoutEdit();
+        openCancelWorkoutSheet();
+        doCancelWorkout();
+        const afterCancel = HOLD_IDX;
+        // Start next workout without holds -> not blocked
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const blockNextWo = watchBlock();
+        // startDay also clears a leftover HOLD_IDX
+        HOLD_IDX = 0; HOLD_START = Date.now();
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const afterStart = HOLD_IDX;
+        // finishWoCore clears HOLD_IDX
+        HOLD_IDX = 0; HOLD_START = Date.now();
+        finishWoCore(Date.now());
+        const afterFinish = HOLD_IDX;
+        return { blockedDuringHold, afterCancel, blockNextWo, afterStart, afterFinish };
+      });
+      assert.equal(res.blockedDuringHold, 'phone');
+      assert.equal(res.afterCancel, null);
+      assert.equal(res.blockNextWo, null);
+      assert.equal(res.afterStart, null);
+      assert.equal(res.afterFinish, null);
+      await ctx.close();
+      passed++;
+    }
+
+    // 46. W3 #4: watchSaveLast retries newest-only then falls back to memory
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        const origSet = Storage.prototype.setItem;
+        // Case A: fail full list (multiple items), succeed single-entry retry
+        watchSaveLast({ wid: 'old-1', cid: 1, ended: 1, how: 'saved', map: {}, itemMap: {} });
+        let calls = 0;
+        Storage.prototype.setItem = function(k, v) {
+          if (k === 'gp_watch_last') {
+            calls++;
+            const parsed = JSON.parse(v);
+            if (Array.isArray(parsed) && parsed.length > 1) throw new Error('quota');
+          }
+          return origSet.call(this, k, v);
+        };
+        const retryOk = watchSaveLast({ wid: 'new-2', cid: 2, ended: 2, how: 'saved', map: {}, itemMap: {} });
+        const diskAfterRetry = JSON.parse(localStorage.getItem('gp_watch_last'));
+        // Case B: both writes fail -> kept in memory and found by watchFindLast
+        Storage.prototype.setItem = function(k, v) {
+          if (k === 'gp_watch_last') throw new Error('quota');
+          return origSet.call(this, k, v);
+        };
+        const memOk = watchSaveLast({ wid: 'mem-3', cid: 3, ended: 3, how: 'saved', map: { s1: [0, 0, 'Forearm plank'] }, itemMap: {} });
+        const foundMem = watchFindLast('mem-3');
+        Storage.prototype.setItem = origSet;
+        return { retryOk, diskLen: diskAfterRetry.length, diskWid: diskAfterRetry[0].wid, memOk, foundWid: foundMem && foundMem.wid };
+      });
+      assert.equal(res.retryOk, true);
+      assert.equal(res.diskLen, 1);
+      assert.equal(res.diskWid, 'new-2');
+      assert.equal(res.memOk, false);
+      assert.equal(res.foundWid, 'mem-3');
+      await ctx.close();
+      passed++;
+    }
+
+    // 47. W3 #5: setup ramp sent for every first.opts weight (including deload pyramid), size guard trims ramp, lbs 45 lb warm-up
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        // lbs 45 lb first weight builds 22.5 lb warm-up
+        CFG.unit = 'lbs'; CFG.warmup = true; CFG.wuSteps = 1; CFG.prefSets = 2; CFG.setStyle = 'straight'; CFG.startingWeights = 'manual';
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 45, doWU: true }]);
+        const lbsFirst = watchState().items[0].first;
+        const lbs45Sets = lbsFirst && lbsFirst.sets['45'];
+        // Deload pyramid sends ramp for every first.opts weight matching pyramidWeight()
+        CFG.unit = 'kg'; CFG.warmup = false; CFG.prefSets = 3; CFG.setStyle = 'pyramid'; CFG.deloadActive = true; CFG.deloadDk = null;
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const pyrIt = watchState().items[0];
+        const everyOptHasRamp = pyrIt.first.opts.every(w => Array.isArray(pyrIt.ramp[String(w)]));
+        const sampleW = pyrIt.first.def;
+        const ex = ST.sd[0].ex;
+        // a deload day has a third fewer sets, so the ladder is as long as the sets really built
+        const expectedLater = pyrIt.sets.filter(x => x.t === 'x').slice(1).map((x, k) => pyramidWeight(ex, sampleW, k + 1));
+        const actualLater = pyrIt.ramp[String(sampleW)];
+        // Size guard trims ramp together with first.opts
+        CFG.deloadActive = false;
+        CFG.warmup = true; CFG.wuSteps = 2; CFG.prefSets = 4;
+        const eight = [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 },
+          { name: 'Barbell deadlift', mg: 'back', equip: 'barbell', baseW: 100 },
+          { name: 'Barbell overhead press', mg: 'shoulders', equip: 'barbell', baseW: 40 },
+          { name: 'Barbell bent over row', mg: 'back', equip: 'barbell', baseW: 60 },
+          { name: 'Barbell Romanian deadlift', mg: 'hamstrings', equip: 'barbell', baseW: 70 },
+          { name: 'Barbell incline bench press', mg: 'chest', equip: 'barbell', baseW: 50 },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+        ];
+        startDay('push', eight);
+        const bigState = watchState();
+        const rampTrimmed = bigState.items.filter(it => it.pyr).every(it => Object.keys(it.ramp).length <= watchFirstWeights(it.first).length + it.opts.length + it.sets.length);
+        return {
+          lbs45Has225: !!(lbs45Sets && lbs45Sets.some(s => s[0] === 'w' && Math.abs(s[1] - 22.5) < 0.01)),
+          everyOptHasRamp,
+          actualLater,
+          expectedLater,
+          bigLen: JSON.stringify(bigState).length,
+          rampTrimmed
+        };
+      });
+      assert.equal(res.lbs45Has225, true, `${engineName}: lbs 45 lb setup must build 22.5 lb warm-up`);
+      assert.equal(res.everyOptHasRamp, true, `${engineName}: setup ramp must include every first.opts weight`);
+      assert.deepEqual(res.actualLater, res.expectedLater, `${engineName}: setup ramp must match pyramidWeight()`);
+      assert.ok(res.bigLen <= 45000, `${engineName}: big state must fit 45000 bytes`);
+      assert.equal(res.rampTrimmed, true, `${engineName}: size guard must trim ramp together with first.opts`);
+      await ctx.close();
+      passed++;
+    }
+
+    // 48. W4 #1-#5: late warm-up order, lookup-fail rollback, live warm-up preserves rest, machine 12.3 ramp, restoreInProgress shows fsw
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(() => {
+        // #1: Late warm-up order with another exercise having a set at index 0
+        CFG.startingWeights = 'manual'; CFG.unit = 'kg'; CFG.warmup = true; CFG.wuSteps = 2; CFG.prefSets = 2; CFG.prefReps = 8; CFG.prefRest = 90; CFG.setStyle = 'straight';
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, doWU: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+        ]);
+        const ex0 = ST.sd[0], ex1 = ST.sd[1], wid1 = ST.wid;
+        gid('fsw-inp').value = '0'; saveFSW();
+        const ex0W2U = ex0.u + '-w2';
+        const ex1S0U = ex1.sets[0].u;
+        finishWo(Date.now()); submitFeel('good');
+        // Insert W2 first, then W1. Exercise 1 has a work set at index 0 which must NOT poison exercise 0's reverse lookup.
+        const rW2 = watchApply({ id: 'w4-w2', src: 's', n: 1, wid: wid1, at: Date.now(), unit: 'kg', kind: 'log', item: ex0.u, set: ex0W2U, w: 40, r: 8 });
+        const rW1 = watchApply({ id: 'w4-w1', src: 's', n: 2, wid: wid1, at: Date.now(), unit: 'kg', kind: 'log', item: ex0.u, set: ex0.u + '-w1', w: 20, r: 10 });
+        const rec1 = ST.history[ST.history.length - 1];
+        const wOrder = rec1.exercises[0].sets.filter(s => s.t === 'w').map(s => [s.w, s.r]);
+        const ex1Untouched = !!(ex1S0U && rec1.exercises[1].sets[0].done === false);
+
+        // #2: Late warm-up rolls back history if gp_watch_last cannot be written
+        startDay('push', [{ name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80, doWU: true }]);
+        const sq = ST.sd[0], wid2 = ST.wid;
+        gid('fsw-inp').value = '0'; saveFSW();
+        finishWo(Date.now()); submitFeel('good');
+        const rec2 = ST.history[ST.history.length - 1];
+        const beforeLen = rec2.exercises[0].sets.length;
+        const beforeCount = rec2.sets;
+        const origSet = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(k, v) {
+          if (k === 'gp_watch_last') throw new Error('quota');
+          return origSet.call(this, k, v);
+        };
+        const rFail = watchApply({ id: 'w4-fail', src: 's', n: 3, wid: wid2, at: Date.now(), unit: 'kg', kind: 'log', item: sq.u, set: sq.u + '-w1', w: 40, r: 8 });
+        Storage.prototype.setItem = origSet;
+        const afterFailLen = rec2.exercises[0].sets.length;
+        const afterFailCount = rec2.sets;
+        const diskRec2 = JSON.parse(localStorage.getItem('gp_h')).find(h => h.cid === rec2.cid);
+        const diskLen = diskRec2.exercises[0].sets.length;
+        const memHasW1 = !!(watchFindLast(wid2).map && watchFindLast(wid2).map[sq.u + '-w1']);
+
+        // #3: Recovered warm-up while live preserves newer rest, ST.exi, and screen
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, doWU: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+        ]);
+        const live0 = ST.sd[0];
+        gid('fsw-inp').value = '0'; saveFSW();
+        // Move to exercise 1 and start a rest there
+        ST.exi = 1;
+        renderEx();
+        startRest(ST.sd[1].ex, 0, ST.sd[1].sets[0], ST.sd[1].sets[1]);
+        if (ST.restInfo) ST.restInfo.setU = ST.sd[1].sets[0].u;
+        const restEndBefore = ST.restEnd;
+        const restRefBefore = ST.restInfo && ST.restInfo.setU;
+        const rLive = watchApply({ id: 'w4-live', src: 's', n: 4, wid: ST.wid, at: Date.now() - 30000, unit: 'kg', kind: 'log', item: live0.u, set: live0.u + '-w1', w: 30, r: 10 });
+        const restPreserved = ST.restEnd === restEndBefore && (ST.restInfo && ST.restInfo.setU) === restRefBefore;
+        const exiPreserved = ST.exi === 1;
+        const scrPreserved = watchActiveScreen() === 'rest';
+        const liveWuInserted = live0.sets[0].t === 'w' && live0.sets[0].u === live0.u + '-w1' && live0.sets[0].done === true;
+
+        // #4: Machine pyramid ramp with 12.3 kg base uses display-weight keys (w - 12.3)
+        CFG.warmup = false; CFG.prefSets = 3; CFG.setStyle = 'pyramid'; CFG.startingWeights = 'manual';
+        ST.mw = { 'Hack squat': 12.3 };
+        startDay('push', [{ name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 }]);
+        const mItem = watchState().items[0];
+        const firstDisp = +(mItem.first.def - 12.3).toFixed(1);
+        const editDisp = +(mItem.first.opts.find(o => o > mItem.first.def) - 12.3).toFixed(1);
+        const hasFirstDispKey = Array.isArray(mItem.ramp[String(firstDisp)]);
+        const mEx = ST.sd[0].ex, editNext = (mItem.ramp[String(editDisp)] || [])[0], editWant = +(pyramidWeight(mEx, +(editDisp + 12.3).toFixed(1), 1) - 12.3).toFixed(1);
+        const everyShown = Object.values(mItem.first.sets).every(l => l.every(x => x[0] !== 'x' || Array.isArray(mItem.ramp[String(+(x[1] - 12.3).toFixed(1))])));
+        const hasEditDispKey = Array.isArray(mItem.ramp[String(editDisp)]);
+        // Shrink ramp keeps display-weight keys, not total-weight keys
+        const shrunkCopy = JSON.parse(JSON.stringify(mItem));
+        watchShrinkRamp(shrunkCopy);
+        const shrunkKeepsDisp = Array.isArray(shrunkCopy.ramp[String(firstDisp)]);
+
+        // #5: Recovering last machine prompt on relaunch still shows manual first-weight prompt (fsw)
+        ST.mw = {};
+        CFG.startingWeights = 'manual';
+        startDay('push', [{ name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 }]);
+        saveInProgress();
+        ST.mw['Hack squat'] = 25;
+        saveData();
+        const restored = restoreInProgress();
+        const scrAfterRestore = watchActiveScreen();
+
+        return {
+          rW2, rW1, wOrder, ex1Untouched,
+          rFail, beforeLen, afterFailLen, beforeCount, afterFailCount, diskLen, memHasW1,
+          rLive, restPreserved, exiPreserved, scrPreserved, liveWuInserted,
+          hasFirstDispKey, editNext, editWant, everyShown, hasEditDispKey, shrunkKeepsDisp,
+          restored, scrAfterRestore
+        };
+      });
+      assert.equal(res.rW2, 'ok');
+      assert.equal(res.rW1, 'ok');
+      assert.deepEqual(res.wOrder, [[20, 10], [40, 8]], `${engineName}: late W1 must go before W2`);
+      assert.equal(res.ex1Untouched, true);
+      assert.equal(res.rFail, 'later', `${engineName}: failed gp_watch_last write must return later`);
+      assert.equal(res.afterFailLen, res.beforeLen, `${engineName}: failed lookup write must roll back inserted set`);
+      assert.equal(res.afterFailCount, res.beforeCount, `${engineName}: failed lookup write must roll back rec.sets`);
+      assert.equal(res.diskLen, res.beforeLen, `${engineName}: failed lookup write must persist rollback to history`);
+      assert.equal(res.memHasW1, false, `${engineName}: failed lookup write must not keep rolled-back set in memory map`);
+      assert.equal(res.rLive, 'ok');
+      assert.equal(res.restPreserved, true, `${engineName}: live warm-up recovery must preserve active rest`);
+      assert.equal(res.exiPreserved, true, `${engineName}: live warm-up recovery must preserve ST.exi`);
+      assert.equal(res.scrPreserved, true, `${engineName}: live warm-up recovery must preserve current screen`);
+      assert.equal(res.liveWuInserted, true, `${engineName}: live warm-up recovery must insert done set with stable id`);
+      assert.equal(res.hasFirstDispKey, true, `${engineName}: machine pyramid ramp must use display-weight keys`);
+      assert.equal(res.editNext, res.editWant, `${engineName}: the set after an edited machine first set must match pyramidWeight()`);
+      assert.equal(res.everyShown, true, `${engineName}: every weight the watch can show has a ladder`);
+      assert.equal(res.hasEditDispKey, true, `${engineName}: machine pyramid ramp must include edited first-set display weight`);
+      assert.equal(res.shrunkKeepsDisp, true, `${engineName}: watchShrinkRamp must preserve display-weight keys`);
+      assert.equal(res.restored, true);
+      assert.equal(res.scrAfterRestore, 'fsw', `${engineName}: recovering last machine prompt must show manual fsw prompt`);
+      await ctx.close();
+      passed++;
+    }
+
     if (UPDATE_FIXTURES && engineName === 'chromium') {
       const fixtures = await captureFlowFixtures(browser);
       fs.mkdirSync(path.dirname(FIXTURE_PATH), { recursive: true });
-      fs.writeFileSync(FIXTURE_PATH, JSON.stringify(fixtures, null, 2) + '\n');
+      fs.writeFileSync(FIXTURE_PATH, JSON.stringify(fixtures) + '\n');
       console.log(`wrote fixtures -> ${FIXTURE_PATH}`);
     }
 

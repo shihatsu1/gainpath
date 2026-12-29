@@ -180,13 +180,32 @@ function deleteEntryFieldValue(e,field){
   if(e.at)delete e.at[field];
   if(e.uuid)delete e.uuid[field];
 }
+const BODY_TOMBSTONE_CAP=50;
 function addBodyTombstone(hkState,field,dk,uuids,nowMs){
   const key=field+':'+dk;
   const prev=hkState.tombstones[key];
-  const set=new Set(prev&&Array.isArray(prev.uuids)?prev.uuids:[]);
-  (uuids||[]).forEach(u=>{if(typeof u==='string'&&u)set.add(u);});
-  hkState.tombstones[key]={uuids:[...set],at:nowMs||Date.now()};
+  const list=prev&&Array.isArray(prev.uuids)?prev.uuids.filter(u=>typeof u==='string'&&u):[];
+  (uuids||[]).forEach(u=>{
+    if(typeof u!=='string'||!u)return;
+    const idx=list.indexOf(u);if(idx>=0)list.splice(idx,1);
+    list.push(u);
+  });
+  const capped=list.length>BODY_TOMBSTONE_CAP?list.slice(list.length-BODY_TOMBSTONE_CAP):list;
+  hkState.tombstones[key]={uuids:capped,at:nowMs||Date.now()};
   delete hkState.deletedOwn[key];
+}
+function captureBodyBase(bw,cfg,field){
+  const baseKey=field==='w'?'bwBase':(field==='fat'?'bfBase':null);
+  if(!baseKey)return false;
+  if(latestBWField(bw,field)!==null)return false;
+  if(cfg[baseKey]!==undefined)return false;
+  const cur=field==='w'?cfg.bw:cfg.bf;
+  if(field==='w'){
+    if(typeof cur==='number'&&isFinite(cur)&&cur>0){cfg.bwBase=cur;return true;}
+  }else if(cur===null||(typeof cur==='number'&&isFinite(cur)&&cur>0)){
+    cfg.bfBase=cur;return true;
+  }
+  return false;
 }
 function recomputeCalcBMI(e,htCm,unit,nowMs){
   if(!e||!e.src||e.src.bmi!=='calc')return false;
@@ -218,6 +237,8 @@ function affectedDeletedBodyDays(bw,hkState,deletedUuids){
 function buildBodyPush(field,dk,val,atMs,unit,nowMs,isCalc){
   const type=BODY_TYPE_MAP[field];if(!type)return null;
   if(typeof val!=='number'||!isFinite(val)||val<=0)return null;
+  const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+  if(!dk||dk>dkey(new Date(now)))return null;
   const sendVal=(field==='w'||field==='lean')?Math.round(bodyToKg(val,unit)*1000)/1000:val;
   const ver=(typeof atMs==='number'&&isFinite(atMs)&&atMs>0)?Math.round(atMs):1;
   const out={
@@ -225,7 +246,7 @@ function buildBodyPush(field,dk,val,atMs,unit,nowMs,isCalc){
     field,
     dk,
     value:sendVal,
-    at:Math.round(bodySampleTime(dk,atMs,nowMs)),
+    at:Math.round(bodySampleTime(dk,atMs,now)),
     ver,
     syncId:'gp-body-'+type+'-'+dk
   };
@@ -294,12 +315,12 @@ function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
       const cur=nextCfg.ht,meta=nextHK.htMeta;
       const empty=!(typeof cur==='number'&&isFinite(cur)&&cur>0);
       if(empty){
-        nextCfg.ht=val;nextHK.htMeta={src:'hk',at,uuid,dk};delete nextHK.tombstones['ht:'+dk];changed=true;cfgChanged=true;
+        nextCfg.ht=val;nextHK.htMeta={src:'hk',at,uuid,dk};changed=true;cfgChanged=true;
       }else if(meta&&(typeof meta.at==='number'||meta.src==='hk')){
         const hkNoAt=meta.src==='hk'&&typeof meta.at!=='number';
         if(hkNoAt||(at>meta.at&&(!bodyValueClose('ht',cur,val,u)||meta.src==='hk'))){
           if(hkNoAt||!bodyValueClose('ht',cur,val,u)||meta.uuid!==uuid){
-            nextCfg.ht=val;nextHK.htMeta={src:'hk',at,uuid,dk};delete nextHK.tombstones['ht:'+dk];changed=true;cfgChanged=true;
+            nextCfg.ht=val;nextHK.htMeta={src:'hk',at,uuid,dk};changed=true;cfgChanged=true;
           }
         }
       }
@@ -310,9 +331,9 @@ function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
     const cur=e[f],curSrc=e.src&&e.src[f],curAt=e.at&&e.at[f];
     const empty=!(typeof cur==='number'&&isFinite(cur)&&cur>0);
     if(empty){
+      if(captureBodyBase(nextBW,nextCfg,f))cfgChanged=true;
       setEntryFieldMeta(e,f,val,'hk',at,uuid);
       if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
-      delete nextHK.tombstones[f+':'+dk];
       changed=true;
     }else if(typeof curAt==='number'||curSrc==='hk'){
       const hkNoAt=curSrc==='hk'&&typeof curAt!=='number';
@@ -320,7 +341,6 @@ function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
         if(hkNoAt||!bodyValueClose(f,cur,val,u)||(e.uuid&&e.uuid[f]!==uuid)){
           setEntryFieldMeta(e,f,val,'hk',at,uuid);
           if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
-          delete nextHK.tombstones[f+':'+dk];
           changed=true;
         }
       }
@@ -330,31 +350,66 @@ function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
   ((delta&&delta.replacements)||[]).forEach(applyForeign);
   ((delta&&delta.updates)||[]).forEach(applyForeign);
 
+  // After a full rescan, a restored 'hk' value without uuid is removed only if Health
+  // returned at least one foreign sample of that type (so reading works) but none for that day.
+  if(delta&&delta.rescan){
+    const seenTypes=new Set(),seenKeys=new Set();
+    const markSeen=item=>{if(item&&item.field&&item.dk){seenTypes.add(item.field);seenKeys.add(item.field+':'+item.dk);}};
+    ((delta.replacements)||[]).forEach(markSeen);
+    ((delta.updates)||[]).forEach(markSeen);
+    for(let i=nextBW.length-1;i>=0;i--){
+      const e=nextBW[i];
+      if(!e||!e.src)continue;
+      BODY_ENTRY_FIELDS.forEach(f=>{
+        const hasUuid=!!(e.uuid&&e.uuid[f]);
+        if(e.src[f]==='hk'&&!hasUuid&&seenTypes.has(f)&&!seenKeys.has(f+':'+e.dk)){
+          deleteEntryFieldValue(e,f);
+          if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
+          changed=true;
+        }
+      });
+      if(!bodyHasAnyValue(e)){nextBW.splice(i,1);changed=true;}
+    }
+  }
+
   // 4. Own samples (post-Reset / reinstall recovery): take back as user's own when day/field is empty.
+  // For height, when several of our own come back after a reset, the newest wins.
+  const ownHtBest=(delta&&Array.isArray(delta.ownSamples))
+    ?delta.ownSamples
+      .filter(it=>it&&it.field==='ht'&&it.dk&&!nextHK.tombstones['ht:'+it.dk]&&normIncoming('ht',it.value)!==null)
+      .sort((a,b)=>{
+        const aa=typeof a.at==='number'&&isFinite(a.at)?a.at:0;
+        const ba=typeof b.at==='number'&&isFinite(b.at)?b.at:0;
+        return ba-aa||String(b.dk).localeCompare(String(a.dk));
+      })[0]:null;
+  if(ownHtBest&&!(typeof nextCfg.ht==='number'&&isFinite(nextCfg.ht)&&nextCfg.ht>0)){
+    const at=typeof ownHtBest.at==='number'&&isFinite(ownHtBest.at)?ownHtBest.at:now;
+    nextCfg.ht=normIncoming('ht',ownHtBest.value);
+    nextHK.htMeta={src:'me',at};
+    changed=true;cfgChanged=true;
+  }
   ((delta&&delta.ownSamples)||[]).forEach(item=>{
     if(!item||!item.field||!item.dk||!BODY_SYNC_FIELDS.includes(item.field))return;
     const f=item.field,dk=item.dk,at=typeof item.at==='number'&&isFinite(item.at)?item.at:now;
     const val=normIncoming(f,item.value);if(val===null)return;
     if(nextHK.tombstones[f+':'+dk])return;
-    if(f==='ht'){
-      if(!(typeof nextCfg.ht==='number'&&isFinite(nextCfg.ht)&&nextCfg.ht>0)){
-        nextCfg.ht=val;nextHK.htMeta={src:'me',at};changed=true;cfgChanged=true;
-      }
-      return;
-    }
+    if(f==='ht')return;
     const e=nextBW.find(x=>x.dk===dk);
     if(e&&typeof e[f]==='number'&&isFinite(e[f])&&e[f]>0)return;
+    if(captureBodyBase(nextBW,nextCfg,f))cfgChanged=true;
     const target=findOrCreate(dk);
     setEntryFieldMeta(target,f,val,'me',at,null);
     changed=true;
   });
 
-  // Sort and mirror CFG.bw & CFG.bf without dropping legacy CFG.bf.
+  // Sort and mirror CFG.bw & CFG.bf, falling back to remembered base when the last entry is removed.
   nextBW.sort((a,b)=>String(a.dk).localeCompare(String(b.dk)));
   const latestW=latestBWField(nextBW,'w');
-  if(latestW!==null&&latestW!==nextCfg.bw){nextCfg.bw=latestW;cfgChanged=true;}
+  if(latestW!==null){if(latestW!==nextCfg.bw){nextCfg.bw=latestW;cfgChanged=true;}}
+  else if(typeof nextCfg.bwBase==='number'&&isFinite(nextCfg.bwBase)&&nextCfg.bwBase>0&&nextCfg.bwBase!==nextCfg.bw){nextCfg.bw=nextCfg.bwBase;cfgChanged=true;}
   const latestBF=latestBWField(nextBW,'fat');
-  if(latestBF!==null&&latestBF!==nextCfg.bf){nextCfg.bf=latestBF;cfgChanged=true;}
+  if(latestBF!==null){if(latestBF!==nextCfg.bf){nextCfg.bf=latestBF;cfgChanged=true;}}
+  else if((nextCfg.bfBase===null||(typeof nextCfg.bfBase==='number'&&isFinite(nextCfg.bfBase)&&nextCfg.bfBase>0))&&nextCfg.bfBase!==nextCfg.bf){nextCfg.bf=nextCfg.bfBase;cfgChanged=true;}
 
   return{bw:nextBW,cfg:nextCfg,hkState:nextHK,changed,cfgChanged};
 }
@@ -362,12 +417,13 @@ function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
 function collectBodyPushes(bw,cfg,hkState,unit,nowMs,foreignBmiDays){
   const u=unit||cfg.unit||'kg';
   const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+  const todayDk=dkey(new Date(now));
   const hk=hkState||{deletedOwn:{},htMeta:null};
   const delOwn=hk.deletedOwn||{};
   const bmiForeign=foreignBmiDays instanceof Set?foreignBmiDays:new Set(Array.isArray(foreignBmiDays)?foreignBmiDays:[]);
   const out=[];
   (bw||[]).forEach(e=>{
-    if(!e||!e.dk)return;
+    if(!e||!e.dk||e.dk>todayDk)return;
     ['w','fat','bmi','lean','waist'].forEach(f=>{
       const v=e[f];
       if(typeof v!=='number'||!isFinite(v)||v<=0)return;
@@ -441,14 +497,19 @@ async function healthBodySync(reason){
         deletedUuids:delUuids,
         replacements,
         ownDeletedKeys:ownDelKeys,
-        ownSamples:Array.isArray(pull.ownSamples)?pull.ownSamples:[]
+        ownSamples:Array.isArray(pull.ownSamples)?pull.ownSamples:[],
+        rescan:wasRescan
       };
       const res=applyHealthBodyDelta(ST.bw,CFG,hk,delta,CFG.unit,Date.now());
       let saved=true;
       if(res.changed||res.cfgChanged){
         if(bodySyncBlocked())return false;
         ST.bw=res.bw;
-        if(res.cfgChanged){CFG.ht=res.cfg.ht;CFG.bw=res.cfg.bw;CFG.bf=res.cfg.bf;}
+        if(res.cfgChanged){
+          CFG.ht=res.cfg.ht;CFG.bw=res.cfg.bw;CFG.bf=res.cfg.bf;
+          if(res.cfg.bwBase!==undefined)CFG.bwBase=res.cfg.bwBase;
+          if(res.cfg.bfBase!==undefined)CFG.bfBase=res.cfg.bfBase;
+        }
         saved=saveData();
         if(saved){
           syncBW(!res.cfgChanged);
@@ -473,6 +534,7 @@ async function healthBodySync(reason){
         if(pushes.length)await healthPost({action:'bodyPush',items:pushes});
       }
       // Never change a form the user is currently typing in.
+      if((res.changed||res.cfgChanged)&&typeof refreshProfileFieldsFromSync==='function')refreshProfileFieldsFromSync();
       if(res.changed&&!bodyFormOpen()&&gid('p-ch')&&getComputedStyle(gid('p-ch')).display!=='none'&&ST.chSeg==='body'){
         renderBWSection();
       }
@@ -525,6 +587,7 @@ function setBodyFatProfile(dk,bfVal){
     }
     return;
   }
+  captureBodyBase(ST.bw,CFG,'fat');
   const e=i>=0?ST.bw[i]:{dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};
   setEntryFieldMeta(e,'fat',bfVal,'me',now,null);
   delete hk.deletedOwn['fat:'+dk];
@@ -537,17 +600,20 @@ function setBodyFatProfile(dk,bfVal){
 }
 
 // Body weight & body fat each have one source of truth: the latest dated
-// entry that has that field. An old CFG.bf without any entry stays untouched.
+// entry that has that field. Without a remembered base, an old CFG.bf without any entry stays untouched.
 function syncBW(quiet){
   ST.bw.sort((a,b)=>String(a.dk).localeCompare(String(b.dk)));
   const lw=latestBWField(ST.bw,'w');
   if(lw!==null)CFG.bw=lw;
+  else if(typeof CFG.bwBase==='number'&&isFinite(CFG.bwBase)&&CFG.bwBase>0)CFG.bw=CFG.bwBase;
   const lbf=latestBWField(ST.bw,'fat');
   if(lbf!==null)CFG.bf=lbf;
+  else if(CFG.bfBase===null||(typeof CFG.bfBase==='number'&&isFinite(CFG.bfBase)&&CFG.bfBase>0))CFG.bf=CFG.bfBase;
   recomputeBadges();if(!quiet)saveCFG();
 }
 function setWeighIn(dk,w){
   const now=Date.now();
+  captureBodyBase(ST.bw,CFG,'w');
   const i=ST.bw.findIndex(e=>e.dk===dk);
   const entry=i>=0?ST.bw[i]:{dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};
   setEntryFieldMeta(entry,'w',w,'me',now,null);
@@ -583,7 +649,7 @@ function populateBWForm(dk){
   BW_FORM_ORIG=vals;
   BW_BMI_AUTO=!!(e&&e.src&&e.src.bmi==='calc');
   const note=gid('bw-bmi-note');if(note)note.style.display=BW_BMI_AUTO?'inline':'none';
-  ['bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+  ['bw-date-err','bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
 }
 function maybeAutoBMI(){
   const wVal=parseFloat(gid('bw-w-inp').value);
@@ -611,6 +677,7 @@ function openLogBW(){
   const dk=dkey(new Date());
   const curW=curBW();
   gid('bw-date').value=dk;
+  gid('bw-date').max=dk;
   inp.min=String(b.min);inp.max=String(b.max);
   inp.placeholder=(typeof curW==='number'&&isFinite(curW)&&curW>0)?String(curW):'';
   gid('bw-unit').textContent=CFG.unit;
@@ -626,9 +693,11 @@ function onBWDateChange(){
 function closeLogBW(){gid('bw-log-form').style.display='none';BW_FORM_ORIG=null;}
 function saveBWLog(){
   const dk=gid('bw-date').value||dkey(new Date());
+  const todayDk=dkey(new Date());
   const b=bwBounds(CFG.unit);
   const showErr=(id,msg)=>{const el=gid(id);if(el){el.textContent=msg;el.style.display='block';}};
-  ['bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+  ['bw-date-err','bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+  if(dk>todayDk){showErr('bw-date-err',t('err_bw_future'));gid('bw-date').focus();return;}
 
   const rawW=gid('bw-w-inp').value.trim();
   const rawFat=gid('bw-fat-inp').value.trim();
@@ -679,6 +748,7 @@ function saveBWLog(){
         deleteEntryFieldValue(entry,f);
       }
     }else{
+      if(f==='w'||f==='fat')captureBodyBase(ST.bw,CFG,f);
       const src=(f==='bmi'&&BW_BMI_AUTO)?'calc':'me';
       setEntryFieldMeta(entry,f,val,src,now,null);
       if(BODY_TYPE_MAP[f]){delete hk.deletedOwn[f+':'+dk];hkChanged=true;pushes.push({f,val,src});}

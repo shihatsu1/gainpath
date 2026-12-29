@@ -1209,11 +1209,31 @@ async function main() {
       const origCreate = URL.createObjectURL; let csvBlob = null;
       URL.createObjectURL = (b) => { csvBlob = b; return 'blob:test'; };
       try { exportBodyCSV(); } finally { URL.createObjectURL = origCreate; }
-      return { srcOnlyNoMeta, validateCleansSrc, healthBodyStripped, rescanAfterRestore, rescanAfterRec, newDayPlaceholder, untouchedKept, noQueueOnFail, hasCsv: !!csvBlob };
+
+      // T7 #1: collectSettingsFields() does not overwrite a Health import while Settings is open
+      ST.bw = [{ dk: '2026-12-28', date: 'Dec 28, 2026', w: 75 }];
+      CFG.bw = 75; CFG.ht = 175; CFG.bf = 18;
+      openSettings();
+      // Simulate a Health import while Settings is open
+      ST.bw = [{ dk: '2026-12-28', date: 'Dec 28, 2026', w: 73, fat: 16 }];
+      CFG.bw = 73; CFG.ht = 176; CFG.bf = 16;
+      collectSettingsFields();
+      const settingsNoOverwrite = curBW() === 73 && CFG.ht === 176 && CFG.bf === 16;
+
+      // T7 #5: validateBackup accepts bwBase/bfBase and convertUnitData converts bwBase; deleting last weight restores bwBase
+      delete CFG.bwBase; delete CFG.bfBase;
+      let baseValid = true;
+      try { validateBackup({ cfg: { setup: true, unit: 'kg', bwBase: 72, bfBase: 17 }, history: [] }); } catch (e) { baseValid = false; }
+      CFG.unit = 'kg'; CFG.bw = 72; CFG.bwBase = 72;
+      convertUnitData('kg', 'lbs');
+      const baseConverted = Math.abs(CFG.bwBase - Math.round(72 * 2.20462 * 10) / 10) < 0.01;
+      convertUnitData('lbs', 'kg');
+
+      return { srcOnlyNoMeta, validateCleansSrc, healthBodyStripped, rescanAfterRestore, rescanAfterRec, newDayPlaceholder, untouchedKept, noQueueOnFail, hasCsv: !!csvBlob, settingsNoOverwrite, baseValid, baseConverted };
     });
     check('T4: backup src/rescan/validateBackup, placeholder weight, untouched fields, failed save blocks Health queue',
       t4Res.srcOnlyNoMeta && t4Res.validateCleansSrc && t4Res.healthBodyStripped && t4Res.rescanAfterRestore && t4Res.rescanAfterRec &&
-      t4Res.newDayPlaceholder && t4Res.untouchedKept && t4Res.noQueueOnFail && t4Res.hasCsv, t4Res);
+      t4Res.newDayPlaceholder && t4Res.untouchedKept && t4Res.noQueueOnFail && t4Res.hasCsv && t4Res.settingsNoOverwrite && t4Res.baseValid && t4Res.baseConverted, t4Res);
 
     await cDone.close();
     await bd.close();

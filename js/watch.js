@@ -862,7 +862,8 @@ function watchApply(cmd){
     markDone();return'ok';
   }
   if(cmd.kind==='pause'){
-    if(!ST.paused){
+    const outOfDate=(ST.pauses||[]).some(p=>p&&typeof p.at==='number'&&typeof p.ms==='number'&&at<p.at+p.ms)||(ST.paused&&typeof ST.pausedAt==='number'&&at<ST.pausedAt);
+    if(!ST.paused&&!outOfDate){
       ST.pausedAt=at;
       ST.es=woElapsed(at);
       clearInterval(ST.et);ST.et=null;
@@ -873,7 +874,8 @@ function watchApply(cmd){
     markDone();return'ok';
   }
   if(cmd.kind==='resume'){
-    if(ST.paused){
+    const outOfDate=(ST.pauses||[]).some(p=>p&&typeof p.at==='number'&&typeof p.ms==='number'&&at<p.at+p.ms)||(ST.paused&&typeof ST.pausedAt==='number'&&at<ST.pausedAt);
+    if(ST.paused&&!outOfDate){
       const dur=typeof ST.pausedAt==='number'?Math.max(0,at-ST.pausedAt):Math.max(0,at-ST.t0-(ST.es||0)*1000);
       if(!Array.isArray(ST.pauses))ST.pauses=[];
       if(typeof ST.pausedAt==='number')ST.pauses.push({at:ST.pausedAt,ms:dur});
@@ -968,6 +970,15 @@ async function watchDrain(){
     }while(WATCH_AGAIN);
 }
 function watchProfileDirty(){
+  const orig=typeof SETTINGS_ORIG!=='undefined'?SETTINGS_ORIG:null;
+  if(orig){
+    const fn=gid('set-fname');if(fn&&fn.value!==orig.fname)return true;
+    const ln=gid('set-lname');if(ln&&ln.value!==orig.lname)return true;
+    const bw=gid('set-bw');if(bw&&bw.value!==orig.bw)return true;
+    const ht=gid('set-ht');if(ht&&ht.value!==orig.ht)return true;
+    const bf=gid('set-bf');if(bf&&bf.value!==orig.bf)return true;
+    return false;
+  }
   const fn=gid('set-fname');if(fn&&fn.value.trim()!==(CFG.firstName||''))return true;
   const ln=gid('set-lname');if(ln&&ln.value.trim()!==(CFG.lastName||''))return true;
   const bw=gid('set-bw');
@@ -1092,6 +1103,14 @@ function gpWatchStartDay(id,reqId,atMs){
     savedWip=!!(wip&&wip.wid===ST.wid&&!(typeof SAVE_FAILS!=='undefined'&&SAVE_FAILS.wip));
   }catch(e){savedWip=false;}
   if(!savedWip){
+    if(typeof clearHoldTimer==='function')clearHoldTimer();
+    ST.day=null;ST.wid=null;ST.watchDone=null;ST.pendingRec=null;ST.restInfo=null;ST.restEnd=null;ST.restExpired=null;ST.pauses=[];ST.pausedAt=null;ST.woScreen=null;ST.manualFeelId=null;
+    if(typeof clearEditState==='function')clearEditState();
+    clearInProgress();releaseWakeLock();
+    clearInterval(ST.rt);clearInterval(ST.et);ST.rt=null;ST.et=null;ST.paused=false;
+    WATCH_LAST_JSON='';
+    if(typeof refreshHome==='function')refreshHome();
+    if(typeof ss==='function')ss('home');
     const res={ok:false,why:'not_saved'};
     watchRememberStartReq(reqId,res);
     return res;

@@ -511,10 +511,10 @@ actor HealthBodyStore {
         }
     }
 
-    private func hasForeignSampleOnDay(typeName: String, dk: String, quantityType: HKQuantityType, store: HKHealthStore) async -> Bool {
+    private func hasForeignSampleOnDay(typeName: String, dk: String, quantityType: HKQuantityType, store: HKHealthStore) async throws -> Bool {
         guard let bounds = HealthBodyCore.dayBounds(for: dk) else { return false }
         let predicate = HKQuery.predicateForSamples(withStart: bounds.start, end: bounds.end, options: [])
-        let samples = await queryObjects(store: store, quantityType: quantityType, predicate: predicate)
+        let samples = try await queryObjects(store: store, quantityType: quantityType, predicate: predicate)
         for sample in samples {
             guard HealthBodyCore.localDk(from: sample.startDate) == dk else { continue }
             let isOwn = HealthBodyCore.isOwnSample(
@@ -529,7 +529,7 @@ actor HealthBodyStore {
 
     private func saveSample(op: HealthBodyCore.BodyOp, value: Double, quantityType: HKQuantityType, store: HKHealthStore) async throws {
         if op.type == "bodyMassIndex" && op.isCalc == true {
-            if await hasForeignSampleOnDay(typeName: op.type, dk: op.dk, quantityType: quantityType, store: store) {
+            if try await hasForeignSampleOnDay(typeName: op.type, dk: op.dk, quantityType: quantityType, store: store) {
                 return
             }
         }
@@ -549,8 +549,11 @@ actor HealthBodyStore {
     }
 
     private func deleteOwnSample(op: HealthBodyCore.BodyOp, quantityType: HKQuantityType, store: HKHealthStore) async throws {
-        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [op.syncId])
-        let ownSamples = await queryObjects(store: store, quantityType: quantityType, predicate: predicate)
+        // Clearing height deletes all of our own height samples, whatever their day.
+        let predicate: NSPredicate? = op.type == "height"
+            ? nil
+            : HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [op.syncId])
+        let ownSamples = try await queryObjects(store: store, quantityType: quantityType, predicate: predicate)
         for sample in ownSamples {
             let matchesOwn = HealthBodyCore.isOwnSample(
                 sourceBundleId: sample.sourceRevision.source.bundleIdentifier,
@@ -563,10 +566,14 @@ actor HealthBodyStore {
         }
     }
 
-    private func queryObjects(store: HKHealthStore, quantityType: HKQuantityType, predicate: NSPredicate) async -> [HKQuantitySample] {
-        await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: quantityType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
-                continuation.resume(returning: (samples as? [HKQuantitySample]) ?? [])
+    private func queryObjects(store: HKHealthStore, quantityType: HKQuantityType, predicate: NSPredicate?) async throws -> [HKQuantitySample] {
+        try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(sampleType: quantityType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: (samples as? [HKQuantitySample]) ?? [])
+                }
             }
             store.execute(query)
         }

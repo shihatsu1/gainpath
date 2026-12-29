@@ -1173,6 +1173,17 @@ async function run() {
         const directCalcNoPull = !calls.some(c => c.action === 'bodyPull') &&
           calls.some(c => c.action === 'bodyPush' && (c.items || []).some(i => i.field === 'bmi' && i.isCalc === true));
 
+        // T7 #1: healthBodySync refreshes untouched Settings profile fields and leaves touched ones alone
+        openSettings(); ss('setprofile');
+        gid('set-ht').value = '182'; // user touched height
+        pullReply = {
+          ok: true, status: 'authorized', writeDenied: false, emptyRead: false, pending: 0,
+          updates: [{ type: 'bodyMass', field: 'w', dk: '2026-12-29', value: 77.5, at: Date.now() + 5000, uuid: 'u-sync-prof' }],
+          ownSamples: [], deletedUuids: [], ownDeletedKeys: [], nextAnchors: { bodyMass: 'a5' }
+        };
+        await healthBodySync('auto');
+        const profRefreshed = gid('set-bw').value === '77.5' && gid('set-ht').value === '182' && watchProfileDirty() === true;
+
         CFG.healthBody = false;
         window.webkit.messageHandlers.gpHealth.postMessage = origHealth;
         return {
@@ -1184,7 +1195,8 @@ async function run() {
           raceRespected,
           rescanCleared,
           htMetaStamped: !!(htMeta1 && htMeta1.src === 'me' && typeof htMeta1.at === 'number'),
-          directCalcNoPull
+          directCalcNoPull,
+          profRefreshed
         };
       });
       assert.equal(t4b.ok1 && t4b.hasBodyDay && t4b.ackRemovedOwn && t4b.replacedW === 73.5, true, 'bodyDay replacement & removeOwnUuids on ack');
@@ -1192,6 +1204,7 @@ async function run() {
       assert.equal(t4b.raceRespected && t4b.rescanCleared, true, 'rescan sent cleanly and tombstone written during pull preserved');
       assert.equal(t4b.htMetaStamped, true, 'first enable must stamp htMeta for old CFG.ht');
       assert.equal(t4b.directCalcNoPull, true, 'saveBWLog must queue calculated BMI directly with isCalc:true');
+      assert.equal(t4b.profRefreshed, true, 'healthBodySync must refresh untouched profile fields while keeping user edits');
 
       await h.ctx.close();
 

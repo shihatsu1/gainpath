@@ -633,6 +633,7 @@ function convertUnitData(from,to){
   (ST.bw||[]).forEach(e=>{if(typeof e.w==='number')e.w=cv(e.w);if(typeof e.lean==='number')e.lean=cv(e.lean);});
   Object.keys(ST.mw||{}).forEach(k=>{ST.mw[k]=cv(ST.mw[k]);});
   CFG.bw=cv(CFG.bw);
+  if(typeof CFG.bwBase==='number')CFG.bwBase=cv(CFG.bwBase);
   Object.values(CFG.keyLifts||{}).forEach(l=>{if(l)l.w=cv(l.w);});
   Object.values(CFG.dayPlan||{}).forEach(p=>Object.values(p||{}).forEach(x=>{if(x&&x.w!==undefined)x.w=cv(x.w);}));
   (CFG.customExercises||[]).concat(CFG.deletedCustom||[]).forEach(ex=>{ex.baseW=cv(ex.baseW);});

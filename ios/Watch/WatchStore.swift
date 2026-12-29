@@ -50,8 +50,6 @@ final class WatchStore: NSObject, ObservableObject {
     private var retryTask: Task<Void, Never>?
     private var nudgeTask: Task<Void, Never>?
     private var noStateTimeoutTask: Task<Void, Never>?
-    private var cancelRecoveryTask: Task<Void, Never>?
-    private var cancelConfirmedWid: String?
     private var restHapticTask: Task<Void, Never>?
     private var scheduledRestKey: WatchFlow.RestKey?
     private var trackedRest: WatchFlow.TrackedRest?
@@ -110,9 +108,6 @@ final class WatchStore: NSObject, ObservableObject {
                     await MainActor.run { [weak self] in
                         guard let self else { return }
                         self.pendingCount = remaining
-                        if cmd.kind == "cancel" {
-                            self.scheduleCancelRecovery(wid: cmd.wid)
-                        }
                         self.publishOutboxContext(force: true)
                     }
                     return true
@@ -932,28 +927,6 @@ final class WatchStore: NSObject, ObservableObject {
         }
     }
 
-    private func scheduleCancelRecovery(wid: String) {
-        guard !wid.isEmpty else { return }
-        cancelRecoveryTask?.cancel()
-        cancelConfirmedWid = wid
-        let delayNs = UInt64(WatchFlow.cancelReconcileTimeoutMs * 1_000_000.0)
-        cancelRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: delayNs)
-            guard !Task.isCancelled, let self else { return }
-            guard self.cancelConfirmedWid == wid else { return }
-            self.cancelConfirmedWid = nil
-            self.cancelRecoveryTask = nil
-            guard let cur = self.rawState, cur.wid == wid, self.endedWid != wid else { return }
-            let snap = await self.outbox.clearCancelOverlay(wid: wid)
-            self.applySnapshot(snap)
-            if !self.viewState.finished && !self.workout.isSessionRunning {
-                self.workout.startSession()
-                self.sendFlags.setRetryAllowed(self.isAppActive || self.workout.isSessionRunning)
-                self.startRetryLoopIfNeeded()
-            }
-        }
-    }
-
     // MARK: - Transport
 
     fileprivate func handleIncomingEnvelope(_ envelope: WatchEnvelope) {
@@ -970,9 +943,6 @@ final class WatchStore: NSObject, ObservableObject {
 
             // Discard old session and its metrics BEFORE applying a new workout or reset.
             if res.didResetSession || res.didChangeWorkoutWid || res.didEndCurrent {
-                self.cancelRecoveryTask?.cancel()
-                self.cancelRecoveryTask = nil
-                self.cancelConfirmedWid = nil
                 self.workout.endAndDiscard()
             }
             if res.didResetSession {

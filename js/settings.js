@@ -1,11 +1,27 @@
 // GainPath: Settings and the custom program builder
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
+let SETTINGS_ORIG=null;
+function snapshotSettingsOrig(){
+  const fn=gid('set-fname'),ln=gid('set-lname'),bw=gid('set-bw'),ht=gid('set-ht'),bf=gid('set-bf');
+  SETTINGS_ORIG={fname:fn?fn.value:'',lname:ln?ln.value:'',bw:bw?bw.value:'',ht:ht?ht.value:'',bf:bf?bf.value:''};
+}
+function refreshProfileFieldsFromSync(){
+  if(!SETTINGS_ORIG)return;
+  const upd=(id,key,val)=>{
+    const el=gid(id);if(!el||document.activeElement===el)return;
+    if(el.value===SETTINGS_ORIG[key]){const s=val==null?'':String(val);el.value=s;SETTINGS_ORIG[key]=s;}
+  };
+  upd('set-bw','bw',curBW());
+  upd('set-ht','ht',CFG.ht||'');
+  upd('set-bf','bf',CFG.bf!=null?CFG.bf:'');
+}
 function openSettings(){
   const bwb=bwBounds(CFG.unit),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');
   gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}
   ['set-ht-err','set-bf-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
   gid('set-ht').value=CFG.ht||'';gid('set-bf').value=CFG.bf!=null?CFG.bf:'';
+  snapshotSettingsOrig();
   gid('set-unit-lbl').textContent=CFG.unit;
   const _sr=(id,on)=>{const b=gid(id);if(b){b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}}};
   ['kg','lbs'].forEach(v=>_sr('sunit-'+v,CFG.unit===v));
@@ -101,7 +117,7 @@ function removeMWSetting(name){delete ST.mw[name];saveData();renderMWSettings();
 // old unit's chips — found by scripts/simulate.mjs toggling unit and My-gym
 // in the same run, which crashed on a plate id that no longer existed.
 function _setRadio(id,on){const b=gid(id);if(b){b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}}}
-function setSettingUnit(v){convertUnits(CFG.unit,v);const bwb=bwBounds(v),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}['kg','lbs'].forEach(x=>_setRadio('sunit-'+x,x===v));gid('set-unit-lbl').textContent=v;renderGymSettings();saveCFG();}
+function setSettingUnit(v){convertUnits(CFG.unit,v);const bwb=bwBounds(v),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(SETTINGS_ORIG)SETTINGS_ORIG.bw=bwInp.value;if(bwErr){bwErr.textContent='';bwErr.style.display='none';}['kg','lbs'].forEach(x=>_setRadio('sunit-'+x,x===v));gid('set-unit-lbl').textContent=v;renderGymSettings();saveCFG();}
 function setSettingReps(v){setRepsPreset('sreps',v);CFG.prefRepsChangedAt=dkey(new Date());saveCFG();}
 function setSettingRest(v){CFG.prefRest=v;[60,90,120].forEach(x=>_setRadio('srest-'+x,x===v));saveCFG();}
 function setSettingSets(v){CFG.prefSets=v;[2,3,4].forEach(x=>_setRadio('ssets-'+x,x===v));saveCFG();}
@@ -327,27 +343,35 @@ function validateProfileBF(el){
   return true;
 }
 function collectSettingsFields(){
-  CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();
+  const orig=SETTINGS_ORIG;
+  if(!orig||gid('set-fname').value!==orig.fname||gid('set-lname').value!==orig.lname){
+    CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();
+  }
   const bwInp=gid('set-bw'),nbw=parseFloat(bwInp.value);
-  if(validateProfileBW(bwInp)){if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);}
+  if(validateProfileBW(bwInp)){if((orig?bwInp.value!==orig.bw:nbw!==curBW())&&nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);}
   else{bwInp.value=curBW();}
   const htInp=gid('set-ht');
   if(validateProfileHT(htInp)){
-    const nextHt=htInp.value===''?null:(parseFloat(htInp.value)||null);
-    if(nextHt!==(CFG.ht!=null?CFG.ht:null)){
-      if(typeof setBodyHeight==='function')setBodyHeight(nextHt);
-      else CFG.ht=nextHt;
+    if(!orig||htInp.value!==orig.ht){
+      const nextHt=htInp.value===''?null:(parseFloat(htInp.value)||null);
+      if(nextHt!==(CFG.ht!=null?CFG.ht:null)){
+        if(typeof setBodyHeight==='function')setBodyHeight(nextHt);
+        else CFG.ht=nextHt;
+      }
     }
   }else{htInp.value=CFG.ht||'';}
   const bfInp=gid('set-bf');
   if(validateProfileBF(bfInp)){
-    const nextBf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);
-    const curBfVal=CFG.bf!=null?CFG.bf:null;
-    if(nextBf!==curBfVal){
-      if(typeof setBodyFatProfile==='function')setBodyFatProfile(dkey(new Date()),nextBf);
-      else CFG.bf=nextBf;
+    if(!orig||bfInp.value!==orig.bf){
+      const nextBf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);
+      const curBfVal=CFG.bf!=null?CFG.bf:null;
+      if(nextBf!==curBfVal){
+        if(typeof setBodyFatProfile==='function')setBodyFatProfile(dkey(new Date()),nextBf);
+        else CFG.bf=nextBf;
+      }
     }
   }else{bfInp.value=CFG.bf!=null?CFG.bf:'';}
+  snapshotSettingsOrig();
   const denoms=PLATES[CFG.unit]||PLATES.kg;const gymPlates={};
   denoms.forEach(d=>{if(gid('set-plate-'+d).classList.contains('on'))gymPlates[d]=1;});
   CFG.gymPlates=gymPlates;

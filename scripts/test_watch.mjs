@@ -2845,6 +2845,54 @@ async function runEngine(engineName, launcher) {
       assert.equal(res.lateAfter.histUnchanged, true);
       assert.equal(res.lateAfter.lastHow, 'saved');
       assert.equal(res.blockedCancelRes, 'later', `${engineName}: cancel blocked by dayedit`);
+
+      // T7 #1, #9, #11: watchProfileDirty uses SETTINGS_ORIG; gpWatchStartDay undoes start completely when gp_wip fails; late pause/resume is a no-op
+      const t7 = await page.evaluate(() => {
+        // #1: watchProfileDirty stays false after external CFG change if user didn't edit
+        ST.day = null; ST.wid = null; ST.pendingRec = null;
+        openSettings(); ss('setprofile');
+        CFG.bw = 81; CFG.ht = 180;
+        const dirtyAfterExternal = watchProfileDirty();
+        ss('home');
+
+        // #9: gpWatchStartDay with failing gp_wip undoes start completely, sends no cancel, returns not_saved, keeps alert
+        window.__WATCH_EVENTS = [];
+        const origLsSave = window.lsSave;
+        window.lsSave = (k, v) => { if (k === 'gp_wip') throw new Error('quota'); return origLsSave(k, v); };
+        const startFail = gpWatchStartDay('push', 'req-fail-wip', Date.now());
+        window.lsSave = origLsSave;
+        const afterFailStart = {
+          res: startFail,
+          day: ST.day,
+          wid: ST.wid,
+          scr: watchActiveScreen(),
+          sentCancel: window.__WATCH_EVENTS.some(e => e.action === 'ended' && e.how === 'cancelled'),
+          alertVisible: gid('save-alert') && gid('save-alert').style.display !== 'none'
+        };
+        saveOK('wip'); // clean up after check
+
+        // #11: Late pause/resume before end of recorded pause or start of running pause is a no-op 'ok'
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const t0 = Date.now() - 300000;
+        ST.t0 = t0; ST.pauses = [{ at: t0 + 60000, ms: 60000 }]; ST.paused = false; ST.pausedAt = null;
+        const rLatePause = watchApply({ id: 'lp-1', src: 'lp', n: 1, wid: ST.wid, at: t0 + 90000, unit: 'kg', kind: 'pause' });
+        const stayedRunning = !ST.paused;
+        ST.paused = true; ST.pausedAt = t0 + 200000;
+        const rLateResume = watchApply({ id: 'lr-1', src: 'lp', n: 2, wid: ST.wid, at: t0 + 180000, unit: 'kg', kind: 'resume' });
+        const stayedPaused = ST.paused && ST.pausedAt === t0 + 200000;
+        doCancelWorkout();
+        return { dirtyAfterExternal, afterFailStart, rLatePause, stayedRunning, rLateResume, stayedPaused };
+      });
+      assert.equal(t7.dirtyAfterExternal, false, `${engineName}: watchProfileDirty must use remembered values`);
+      assert.deepEqual(t7.afterFailStart.res, { ok: false, why: 'not_saved' }, `${engineName}: gpWatchStartDay returns not_saved when gp_wip fails`);
+      assert.equal(t7.afterFailStart.day, null, `${engineName}: gpWatchStartDay undoes ST.day`);
+      assert.equal(t7.afterFailStart.wid, null, `${engineName}: gpWatchStartDay undoes ST.wid`);
+      assert.equal(t7.afterFailStart.scr, 'home', `${engineName}: gpWatchStartDay returns to Home`);
+      assert.equal(t7.afterFailStart.sentCancel, false, `${engineName}: gpWatchStartDay must not send ended:cancelled`);
+      assert.equal(t7.afterFailStart.alertVisible, true, `${engineName}: failed-save alert stays visible`);
+      assert.equal(t7.rLatePause === 'ok' && t7.stayedRunning, true, `${engineName}: late pause before recorded pause end is a no-op ok`);
+      assert.equal(t7.rLateResume === 'ok' && t7.stayedPaused, true, `${engineName}: late resume before running pause start is a no-op ok`);
+
       await ctx.close();
       passed++;
     }

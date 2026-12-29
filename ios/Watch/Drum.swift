@@ -23,17 +23,23 @@ struct Drum: View {
         case horizontal
     }
 
+    private struct DragState: Equatable {
+        var axis: DragAxis = .none
+        var offset: CGFloat = 0
+        var startIndex: Int = 0
+    }
+
     /// Row distance: rows move closer together when the drum gets less height, so the neighbours always show.
     @State private var pitch: CGFloat = 34
-    @State private var dragOffset: CGFloat = 0
-    @State private var dragStartIndex: Int = 0
-    @State private var isDragging: Bool = false
-    @State private var dragAxis: DragAxis = .none
+    @GestureState private var dragState: DragState = DragState()
+    @State private var lastDragStartIndex: Int? = nil
     @State private var lastStepIndex: Int = 0
     @State private var lastHapticTime: TimeInterval = 0
     @State private var crownValue: Double = 0
     @State private var syncingCrown: Bool = false
     @FocusState private var crownFocused: Bool
+
+    private var isDragging: Bool { dragState.axis == .vertical }
 
     private static func pitch(for height: CGFloat) -> CGFloat {
         max(24, min(37, height / 2.5))
@@ -47,8 +53,8 @@ struct Drum: View {
 
     /// Fractional offset in rows from `clampedIndex` while dragging.
     private var virtualPosition: CGFloat {
-        if isDragging {
-            return CGFloat(dragStartIndex) - dragOffset / pitch
+        if dragState.axis == .vertical {
+            return CGFloat(dragState.startIndex) - dragState.offset / pitch
         }
         return CGFloat(clampedIndex)
     }
@@ -134,61 +140,70 @@ struct Drum: View {
             .contentShape(Rectangle())
             // Together with the pager's sideways swipe: each keeps to its own direction.
             .simultaneousGesture(
-                DragGesture(minimumDistance: 6)
-                    .onChanged { value in
-                        if dragAxis == .horizontal { return }
-                        if dragAxis == .none {
+                DragGesture(minimumDistance: 6, coordinateSpace: .global)
+                    .updating($dragState) { value, state, _ in
+                        if state.axis == .horizontal { return }
+                        if state.axis == .none {
                             let dx = abs(value.translation.width)
                             let dy = abs(value.translation.height)
                             if dx > dy * 1.15 && dx >= 6 {
-                                dragAxis = .horizontal
+                                state.axis = .horizontal
                                 return
                             }
                             if dy < 4 { return }
-                            dragAxis = .vertical
+                            guard DragOwner.claim(.drum, start: value.startLocation) else {
+                                state.axis = .horizontal
+                                return
+                            }
+                            state.axis = .vertical
+                            state.startIndex = clampedIndex
                         }
-                        if !isDragging {
-                            isDragging = true
-                            dragStartIndex = clampedIndex
-                            lastStepIndex = clampedIndex
+                        state.offset = rubberBanded(value.translation.height, startIndex: state.startIndex)
+                    }
+                    .onChanged { _ in
+                        guard dragState.axis == .vertical else { return }
+                        if lastDragStartIndex == nil {
+                            lastDragStartIndex = dragState.startIndex
+                            lastStepIndex = dragState.startIndex
                             onFocus()
                         }
-                        let rawTranslation = value.translation.height
-                        dragOffset = rubberBanded(rawTranslation, startIndex: dragStartIndex)
-                        let stepped = min(max(0, Int((CGFloat(dragStartIndex) - dragOffset / pitch).rounded())), safeCount - 1)
+                        let stepped = min(max(0, Int((CGFloat(dragState.startIndex) - dragState.offset / pitch).rounded())), safeCount - 1)
                         if stepped != lastStepIndex {
                             lastStepIndex = stepped
                             playThrottledClick()
                         }
                     }
                     .onEnded { value in
-                        var wasVertical = (dragAxis == .vertical && isDragging)
+                        let startIdx = lastDragStartIndex
+                        lastDragStartIndex = nil
+                        DragOwner.release(.drum)
+                        var resolvedStart = startIdx
                         // A very fast flick can end before any change was reported.
-                        if dragAxis == .none, abs(value.translation.height) > abs(value.translation.width) * 1.15 {
-                            wasVertical = true
-                            dragStartIndex = clampedIndex
+                        if resolvedStart == nil, abs(value.translation.height) > abs(value.translation.width) * 1.15, DragOwner.claim(.drum, start: value.startLocation) {
+                            DragOwner.release(.drum)
+                            resolvedStart = clampedIndex
                             onFocus()
                         }
-                        dragAxis = .none
-                        guard wasVertical else { return }
+                        guard let dragStart = resolvedStart else { return }
                         // Where the finger let go, plus at most 4 more rows from the flick: weights need aim.
                         let dragged = -value.translation.height / pitch
                         let flick = max(-4, min(4, (-value.predictedEndTranslation.height / pitch - dragged) * 0.4))
-                        let target = min(max(0, dragStartIndex + Int((dragged + flick).rounded())), safeCount - 1)
-                        let commit = {
-                            isDragging = false
-                            dragOffset = 0
-                            applySelection(target, fromUser: true)
-                        }
+                        let target = min(max(0, dragStart + Int((dragged + flick).rounded())), safeCount - 1)
                         if reduceMotion {
-                            commit()
+                            applySelection(target, fromUser: true)
                         } else {
                             withAnimation(.interactiveSpring(response: 0.26, dampingFraction: 0.86)) {
-                                commit()
+                                applySelection(target, fromUser: true)
                             }
                         }
                     }
             )
+            .onChange(of: dragState) { oldValue, newValue in
+                if oldValue.axis == .vertical && newValue.axis == .none {
+                    lastDragStartIndex = nil
+                    DragOwner.release(.drum)
+                }
+            }
             .focusable()
             .focused($crownFocused)
             .focusEffectDisabled()

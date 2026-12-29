@@ -530,7 +530,7 @@ private struct SetEntryView: View {
                         .accessibilityHidden(true)
 
                     Drum(
-                        count: 101,
+                        count: max(101, repsValue + 1),
                         label: { "\($0)" },
                         index: $repsValue,
                         isFocused: focused == .reps,
@@ -554,7 +554,7 @@ private struct SetEntryView: View {
                     guard !logLocked else { return }
                     logLocked = true
                     let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-                    store.logSet(item: item, set: set, weight: storedWeight, reps: draft.reps)
+                    store.logSet(item: item, set: set, weight: storedWeight, reps: repsValue)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -912,7 +912,7 @@ private struct HoldEntryView: View {
                     guard !actionLocked, secs >= 1 else { return }
                     actionLocked = true
                     let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-                    store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: secs)
+                    store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: WatchFlow.clampHoldSeconds(secsIndex + 1))
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)

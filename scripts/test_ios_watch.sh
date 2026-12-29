@@ -1503,10 +1503,29 @@ struct Runner {
             expect(asked >= 3, "a lost workout state is asked for again, got \(asked) requests")
             await m5.workoutStateArrived()
 
-            // 6. inactive stops polling
+            // 6. inactive stops polling; setActive(true) restarts polling from .starting and .loading
             await m2.setActive(false)
             expect(!(await m2.isPolling()), "inactive watch app stops polling")
-            print("PASS: WatchStartMachine (closed->open, timeout, late reply, double tap, state wins, refusal, inactive)")
+            let rec6 = StartRecorder()
+            await rec6.enqueue(.days(items: sampleDays, str: sampleStr))
+            await rec6.enqueue(.started)
+            let m6 = WatchStartMachine(
+                timeoutNs: 50_000_000,
+                pollIntervalNs: 100_000_000,
+                send: { req, cb in Task { await rec6.nextReply(req: req, cb: cb) } },
+                clock: { nowMs },
+                sleep: { ns in try? await Task.sleep(nanoseconds: ns) }
+            )
+            await m6.loadDays()
+            _ = await m6.startDay(sampleDays[0], reqId: "r6")
+            await m6.setActive(false)
+            expect(!(await m6.isPolling()), "inactive from .starting stops polling")
+            await m6.setActive(true)
+            expect(await m6.isPolling(), "setActive(true) must restart polling from .starting")
+            await m6.workoutStateArrived()
+            await m5.setActive(false)
+            await m5.setActive(true)
+            print("PASS: WatchStartMachine (closed->open, timeout, late reply, double tap, state wins, refusal, inactive, restart from starting)")
         }
 
         // MARK: - Watch controls: pause/resume elapsed, cancel overlay, ended:cancelled outbox trim
@@ -1534,6 +1553,10 @@ struct Runner {
             expect(WatchFlow.elapsedSeconds(for: sPaused, now: nowMs) == 420, "elapsed frozen while paused")
             let sPaused2 = WatchFlow.apply(sPaused, command: .pause(src: "A", n: 2, wid: "wc", at: pauseAt + 15_000, unit: "kg"))
             expect(sPaused2.pausedAt == pauseAt, "second pause is a no-op")
+
+            // Late resume before running pause began is a no-op
+            let sLateResume = WatchFlow.apply(sPaused, command: .resume(src: "A", n: 9, wid: "wc", at: pauseAt - 5_000, unit: "kg"))
+            expect(sLateResume.paused && sLateResume.pausedAt == pauseAt, "late resume before pausedAt must be a no-op")
 
             // Resume 1 min ago (2 min pause), resume again (no-op) -> ~480s elapsed at nowMs
             let resumeAt = nowMs - 60_000
@@ -1577,6 +1600,21 @@ struct Runner {
             let afterAcked = WatchFlow.applyEnvelope(ackedEnv, to: disk)
             let viewAfterAcked = WatchFlow.view(state: afterAcked.store.state!, overlay: afterAcked.store.overlay, src: "A")
             expect(!viewAfterAcked.cancelled, "older iPhone advancing done.n clears cancel overlay")
+
+            // T7 #12: Cancel while iPhone is blocked (editor open) shows .waitingPhone until done.src matches and done.n >= cancel.n
+            var blockedState = s0
+            blockedState.block = "phone"
+            let blockedViewWaiting = WatchFlow.view(state: blockedState, overlay: disk.overlay, src: "A")
+            expect(blockedViewWaiting.cancelled && WatchFlow.screen(for: blockedViewWaiting, now: nowMs) == .waitingPhone, "cancel while blocked shows waitingPhone")
+            var blockedStateDone = blockedState
+            blockedStateDone.done = WatchDone(src: "A", n: 6)
+            let blockedViewDone = WatchFlow.view(state: blockedStateDone, overlay: WatchFlow.trimOverlay(disk.overlay, state: blockedStateDone, src: "A"), src: "A")
+            expect(!blockedViewDone.cancelled, "cancel cleared once iPhone done.n >= cancel.n")
+
+            // T7 #13: SetDraft allows reps above 100 without clamping to 100
+            var highRepsDraft = WatchFlow.SetDraft(shownWeight: 20, opts: [20], reps: 120, unit: "kg")
+            highRepsDraft.touchReps(125)
+            expect(highRepsDraft.reps == 125, "SetDraft.touchReps must not clamp values above 100")
 
             // ended:cancelled removes cancel and all other commands for that wid from outbox and overlay, keeps other wid
             let endedCancelEnv = WatchEnvelope(seq: 30, gen: 1, stateData: nil, ended: WatchEnded(wid: "wc", how: "cancelled"))

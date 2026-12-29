@@ -254,8 +254,6 @@ public enum WatchFlow {
         "\(itemU)-\(t)\(k)"
     }
 
-    public static let cancelReconcileTimeoutMs: Double = 20_000
-
     /// Elapsed workout seconds at `now` (epoch ms), frozen while paused.
     public static func elapsedSeconds(for state: WatchState, now: Double) -> Int {
         guard state.startedAt > 0 else { return 0 }
@@ -816,7 +814,7 @@ public enum WatchFlow {
         }
 
         public mutating func touchReps(_ newReps: Int) {
-            reps = min(max(0, newReps), 100)
+            reps = max(0, newReps)
             repsTouched = true
         }
 
@@ -1042,6 +1040,7 @@ public enum WatchFlow {
             }
         case "resume":
             if s.paused {
+                if let pa = s.pausedAt, cmd.at < pa { break }
                 let dur = s.pausedAt.map { max(0, cmd.at - $0) } ?? 0
                 s.startedAt += dur
                 s.pausedMs += dur
@@ -1071,7 +1070,7 @@ public enum WatchFlow {
             return .finished
         }
         if state.cancelled {
-            return .waiting
+            return state.block == "phone" ? .waitingPhone : .waiting
         }
         if state.block == "phone" {
             return .onPhone(item: safeItem(state, at: state.exi))
@@ -1952,6 +1951,8 @@ public actor WatchStartMachine {
                 await loadDays()
             } else if case .loading = phase {
                 await loadDays()
+            } else if case .starting = phase {
+                startPollingIfNeeded()
             }
         }
     }

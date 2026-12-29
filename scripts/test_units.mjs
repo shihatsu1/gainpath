@@ -3325,7 +3325,7 @@ return out; });
         out.oldEntryProtected = r1.bw[0].w === 75 && r1.bw[0].fat === 17.5 && r1.cfg.ht === 178;
 
         // 5. No echo loop: HK-sourced field is never pushed back to Health
-        const pushes = collectBodyPushes(r1.bw, r1.cfg, r1.hkState, 'kg', 2000, new Set());
+        const pushes = collectBodyPushes(r1.bw, r1.cfg, r1.hkState, 'kg', new Date('2026-12-20T20:00:00').getTime(), new Set());
         out.noEcho = !pushes.some(p => p.field === 'fat' || p.field === 'ht') && pushes.some(p => p.field === 'w');
 
         // 6. Round-trip tolerance 0.05 kg causes no spurious change
@@ -3354,8 +3354,8 @@ return out; });
 
         // 9. Calculated BMI skipped when Health has foreign BMI that day
         const bwCalc = [{ dk: '2026-12-11', date: 'Dec 11, 2026', w: 75, bmi: 24.5, src: { w: 'me', bmi: 'calc' }, at: { w: 1000, bmi: 1000 } }];
-        const pSkip = collectBodyPushes(bwCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', 2000, new Set(['2026-12-11']));
-        const pAllow = collectBodyPushes(bwCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', 2000, new Set());
+        const pSkip = collectBodyPushes(bwCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', new Date('2026-12-20T20:00:00').getTime(), new Set(['2026-12-11']));
+        const pAllow = collectBodyPushes(bwCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', new Date('2026-12-20T20:00:00').getTime(), new Set());
         out.calcBMIRule = !pSkip.some(p => p.field === 'bmi') && pAllow.some(p => p.field === 'bmi');
 
         // 10. Post-Reset ownSamples recovered as user's own when day/field is empty
@@ -3398,7 +3398,7 @@ return out; });
         out.hkNoAtReplaceable = rHkRep.bw[0].w === 74.2 && rHkRep.bw[0].uuid.w === 'u-hk-new' && pHkNoPush.length === 0;
 
         // 15. Calculated BMI gets isCalc flag; recomputes when weight changes from Health
-        const pCalcFlag = buildBodyPush('bmi', '2026-12-11', 24.5, 1000, 'kg', 2000, true);
+        const pCalcFlag = buildBodyPush('bmi', '2026-12-11', 24.5, 1000, 'kg', new Date('2026-12-11T20:00:00').getTime(), true);
         const bwCalcH = [{ dk: '2026-12-14', date: 'Dec 14, 2026', w: 75, bmi: 24.5, src: { w: 'hk', bmi: 'calc' }, at: { w: 1000, bmi: 1000 }, uuid: { w: 'uw-1' } }];
         const rCalcH = applyHealthBodyDelta(bwCalcH, { unit: 'kg', bw: 75, bf: null, ht: 175 }, hk0, {
           updates: [{ field: 'w', dk: '2026-12-14', value: 80, at: 2000, uuid: 'uw-2' }]
@@ -3413,6 +3413,61 @@ return out; });
         ];
         CFG.bw = 80;
         out.bwAtSkipsEmptyW = bwAt('2026-12-06') === 72.5;
+
+        // T7 #2: Future days rejected on save and never sent to Health
+        const futDk = dkey(new Date(Date.now() + 3 * 864e5));
+        const futPushes = collectBodyPushes([{ dk: futDk, date: 'Future', w: 75, src: { w: 'me' }, at: { w: nowT } }], { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', nowT);
+        out.futureNeverPushed = futPushes.length === 0 && buildBodyPush('w', futDk, 75, nowT, 'kg', nowT) === null;
+
+        // T7 #3: Newer sample B does not forget deleted sample A's tombstone; capped at 50 newest
+        const hkTbLater = { anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null };
+        for (let k = 1; k <= 55; k++) addBodyTombstone(hkTbLater, 'w', '2026-12-10', ['u-' + k], nowT + k);
+        const rTb = applyHealthBodyDelta([], { unit: 'kg', bw: 75, bf: null, ht: null }, hkTbLater, {
+          updates: [{ field: 'w', dk: '2026-12-10', value: 78, at: nowT + 100, uuid: 'u-newer' }]
+        }, 'kg', nowT + 200);
+        const tbList = rTb.hkState.tombstones['w:2026-12-10'] ? rTb.hkState.tombstones['w:2026-12-10'].uuids : [];
+        out.tombstoneKeptAndCapped = tbList.length === 50 && !tbList.includes('u-5') && tbList.includes('u-6') && tbList.includes('u-55');
+
+        // T7 #4: Restore rescan adopts uuid+at if present, removes if type returned none for that day, keeps if type returned nothing at all
+        const bwRes = [
+          { dk: '2026-12-10', date: 'Dec 10, 2026', w: 75, fat: 15, src: { w: 'hk', fat: 'hk' } },
+          { dk: '2026-12-11', date: 'Dec 11, 2026', w: 76, src: { w: 'hk' } }
+        ];
+        const rRes = applyHealthBodyDelta(bwRes, { unit: 'kg', bw: 76, bf: 15, ht: null }, hk0, {
+          rescan: true,
+          updates: [{ field: 'w', dk: '2026-12-10', value: 75.2, at: nowT, uuid: 'u-adopt' }]
+        }, 'kg', nowT + 100);
+        const d10 = rRes.bw.find(e => e.dk === '2026-12-10'), d11 = rRes.bw.find(e => e.dk === '2026-12-11');
+        out.restoreRescanRule = !!(d10 && d10.w === 75.2 && d10.uuid && d10.uuid.w === 'u-adopt' && d10.at && d10.at.w === nowT && !d11 && d10.fat === 15);
+
+        // T7 #5: Profile fallback remembers base before first entry and restores when last entry deleted
+        const rBase1 = applyHealthBodyDelta([], { unit: 'kg', bw: 70, bf: null, ht: null }, hk0, {
+          updates: [
+            { field: 'w', dk: '2026-12-10', value: 74, at: nowT, uuid: 'uw-b' },
+            { field: 'fat', dk: '2026-12-10', value: 18, at: nowT, uuid: 'uf-b' }
+          ]
+        }, 'kg', nowT + 10);
+        const rBase2 = applyHealthBodyDelta(rBase1.bw, rBase1.cfg, rBase1.hkState, {
+          deletedUuids: ['uw-b', 'uf-b']
+        }, 'kg', nowT + 20);
+        out.profileFallbackOnHKDelete = rBase1.cfg.bwBase === 70 && rBase1.cfg.bfBase === null && rBase2.cfg.bw === 70 && rBase2.cfg.bf === null;
+
+        // T7 #6: Several of our own height samples after reset -> newest wins
+        const rOwnHt = applyHealthBodyDelta([], { unit: 'kg', bw: 75, bf: null, ht: null }, hk0, {
+          ownSamples: [
+            { field: 'ht', dk: '2026-12-01', value: 175, at: 1000, uuid: 'h-old' },
+            { field: 'ht', dk: '2026-12-15', value: 178, at: 5000, uuid: 'h-new' }
+          ]
+        }, 'kg', 6000);
+        out.ownHeightNewestWins = rOwnHt.cfg.ht === 178 && rOwnHt.hkState.htMeta && rOwnHt.hkState.htMeta.at === 5000;
+
+        // T7 #8: Badge hint checks whether any entry has a weight (fat-only entry still shows hint)
+        ST.bw = [{ dk: '2026-12-10', date: 'Dec 10, 2026', fat: 16 }];
+        ST.badges = {};
+        showBadge('bodyweight_club');
+        const hintShown = gid('bdg-sheet-meta').textContent === t('badge_locked_hint_bw');
+        closeBadge();
+        out.badgeHintChecksWeight = hintShown;
       } finally {
         ST.bw = origBW; CFG.bw = origCfgBW; CFG.bf = origCfgBF; CFG.ht = origCfgHT; CFG.unit = origUnit;
       }

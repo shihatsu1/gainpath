@@ -121,6 +121,8 @@ function validateBackup(data){
     ['customDays','dayLinks','dayPlan','keyLifts','gymPlates','unitMemo'].forEach(k=>{if(c[k]!==undefined&&c[k]!==null&&!isO(c[k]))bad('cfg.'+k);});
     if(c.gymDumbbells!==undefined&&!Array.isArray(c.gymDumbbells))bad('cfg.gymDumbbells');
     if(c.freqLog!==undefined&&(!Array.isArray(c.freqLog)||c.freqLog.some(e=>!isO(e)||typeof e.dk!=='string'||!Number.isInteger(e.freq))))bad('cfg.freqLog');
+    if(c.bwBase!==undefined&&c.bwBase!==null&&(typeof c.bwBase!=='number'||!isFinite(c.bwBase)))bad('cfg.bwBase');
+    if(c.bfBase!==undefined&&c.bfBase!==null&&(typeof c.bfBase!=='number'||!isFinite(c.bfBase)))bad('cfg.bfBase');
   }
   return data;
 }

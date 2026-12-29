@@ -636,7 +636,7 @@ function showBadge(id){
   // Volume thresholds are stated in the user's own unit, not always in kg.
   gid('bdg-sheet-cond').textContent=b.vol?t('bdg_'+id+'_cond').replace('{v}',bdgVolT(b.vol).toLocaleString()+' '+CFG.unit):t('bdg_'+id+'_cond');
   if(got){meta.style.color='var(--accent)';meta.textContent=t('badge_earned_on')+' '+badgeDate(got.dk);}
-  else{meta.style.color='var(--txt3)';meta.textContent=(b.needsBW&&!(ST.bw||[]).length)?t('badge_locked_hint_bw'):t('badge_locked');}
+  else{meta.style.color='var(--txt3)';meta.textContent=(b.needsBW&&latestBWField(ST.bw,'w')===null)?t('badge_locked_hint_bw'):t('badge_locked');}
   gid('bdg-overlay').style.display='block';gid('bdg-sheet').style.display='block';document.body.style.overflow='hidden';
   modalOpen('bdg-sheet',closeBadge,{keep:['bdg-overlay']});
 }

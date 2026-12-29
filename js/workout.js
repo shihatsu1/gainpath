@@ -420,16 +420,16 @@ function renderEx(){
     const active=!s.done&&i===firstUndone;
     const wctrl=mob?'':isBW?
       '<button type="button" class="bw-mode" onclick="cycleBWMode('+i+')" '+A('aria_bw_mode')+'>'+bwLabel+'</button>'+
-      (bwMode!=='bw'?'<input class="wi" '+A(bwMode==='asst'?'aria_assist_w':'aria_added_w')+' style="text-align:center;width:40px" type="number" value="'+Math.abs(s.w)+'" step="0.5" min="0" onfocus="this.select()" onchange="updBWMag('+i+',this.value)">':'')
+      (bwMode!=='bw'?'<input class="wi" '+A(bwMode==='asst'?'aria_assist_w':'aria_added_w')+' style="text-align:center;width:40px" type="number" inputmode="decimal" value="'+Math.abs(s.w)+'" step="0.5" min="0" onfocus="this.select()" onchange="updBWMag('+i+',this.value)">':'')
       :'<button type="button" class="sst" onclick="stepWeight('+i+','+(-stepInc)+')" '+A('aria_dec_w')+'>−</button>'+
-        '<input class="wi" '+A('aria_weight')+' type="number" value="'+Math.max(0,dispW)+'" step="0.5" min="0" onfocus="this.select()" onchange="updSet('+i+',this.value)"><span class="sr-u">'+CFG.unit+'</span>'+
+        '<input class="wi" '+A('aria_weight')+' type="number" inputmode="decimal" value="'+Math.max(0,dispW)+'" step="0.5" min="0" onfocus="this.select()" onchange="updSet('+i+',this.value)"><span class="sr-u">'+CFG.unit+'</span>'+
         '<button type="button" class="sst" onclick="stepWeight('+i+','+stepInc+')" '+A('aria_inc_w')+'>+</button>';
     const isHoldActive=ex.holdSecs&&(HOLD_SET_U?s.u===HOLD_SET_U:HOLD_IDX===i);
     const anyHold=HOLD_SET_U!==null||HOLD_IDX!==null;
     const rctrl=ex.holdSecs?
       ((s.done?'':'<button type="button" class="log" style="background:var(--bg3);color:var(--accent);margin-left:6px" onclick="toggleHold('+i+')" '+A(isHoldActive?'aria_hold_stop':'aria_hold_start')+(anyHold&&!isHoldActive?' disabled':'')+'>'+t(isHoldActive?'hold_stop_btn':'hold_start_btn')+'</button>')+
        '<span id="hold-t-'+i+'" class="sr-x" style="min-width:36px;text-align:center;color:var(--txt);font-family:var(--font-mono);font-weight:600">'+(isHoldActive?fmt(Math.round((Date.now()-HOLD_START)/1000)):fmt(s.r))+'</span>')
-      :('<span class="sr-x" aria-hidden="true" onclick="const r=this.nextElementSibling;if(r&&r.focus)r.focus();">×</span><input class="ri" '+A('aria_reps')+' type="number" value="'+s.r+'" min="1" onfocus="this.select()" onchange="updRep('+i+',this.value)">');
+      :('<span class="sr-x" aria-hidden="true" onclick="const r=this.nextElementSibling;if(r&&r.focus)r.focus();">×</span><input class="ri" '+A('aria_reps')+' type="number" inputmode="numeric" value="'+s.r+'" min="1" onfocus="this.select()" onchange="updRep('+i+',this.value)">');
     const plateBtn=(showPlate&&!isBW)?'<button type="button" class="bs sr-act plate" onclick="openPlateCalc('+i+')" '+A('aria_plate')+'><i class="ti ti-stack-2" aria-hidden="true"></i> '+esc(t('btn_plate_calc'))+'</button>':'';
     const doneDisabled=ex.holdSecs&&(isHoldActive||!s.r);
     const snCls=s.done?' d':(active?' on':(isW?' w':''));
@@ -532,6 +532,7 @@ function applyFirstWeight(idx,w){
 }
 function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(isFinite(w)&&w>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));return;}if(w>=0)applyFirstWeight(ST.exi,w);ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function updSet(i,v){
+  if(String(v).trim()===''){deferOrRenderEx();return;} // an emptied field keeps its number
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
   const raw=parseFloat(v);
@@ -555,6 +556,7 @@ function updSet(i,v){
   deferOrRenderEx();
 }
 function updRep(i,v){
+  if(!(parseInt(v)>=1)){deferOrRenderEx();return;} // an emptied field keeps its number
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;const r=Math.max(1,parseInt(v)||1);const setType=sets[i].t;
   sets[i].r=r;sets[i].m=true;
   if(!ex.holdSecs&&!(isPyramidEx(ex)&&setType==='x')){

@@ -106,10 +106,10 @@ function renderSessionEdit(){
       const isW=s.t==='w';const lbl=isW?'W':String(++wc);const repUnit=isHold?'s':t('hs_unit_reps');
       const dName=exDisplayName(ex.name);
       const nm=dName+', '+t(isW?'aria_setname_w':'aria_setname_n').replace('{n}',isW?si+1:wc)+(s.done?'':', '+t('hs_set_skipped'))+', ',L=k=>'aria-label="'+esc(nm+t(k).replace('{u}',CFG.unit))+'" ';
-      const wHtml=mob?'':'<input class="wi" '+L('aria_weight')+'type="number" '+(isBW?'':'min="0" ')+'step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>';
+      const wHtml=mob?'':'<input class="wi" '+L('aria_weight')+'type="number" '+(isBW?'':'inputmode="decimal" min="0" ')+'step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>';
       return '<div class="sr'+(s.done?'':' not-done')+'"><div class="sn'+(s.done?' d':(isW?' w':''))+'">'+lbl+'</div>'+
         wHtml+
-        '<input class="ri" '+(isHold?'aria-label="'+esc(nm+t('aria_secs'))+'" ':L('aria_reps'))+'type="number" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span>'+
+        '<input class="ri" '+(isHold?'aria-label="'+esc(nm+t('aria_secs'))+'" ':L('aria_reps'))+'type="number" inputmode="numeric" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span>'+
         (s.done?'':'<span class="sr-skip-lbl" style="font-size:11px;color:var(--txt2);margin-left:auto;white-space:nowrap">'+esc(t('hs_set_skipped'))+'</span>')+'</div>';
     }).join('');
     return '<div class="card"><div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:6px">'+esc(exDisplayName(ex.name))+'</div>'+rows+
@@ -118,6 +118,7 @@ function renderSessionEdit(){
 }
 function updSessionSet(ei,si,field,val){
   const ex=ST.editSessionData.exercises[ei],s=ex.sets[si];
+  if(String(val).trim()===''){renderSessionEdit();return;} // an emptied field keeps its number
   const meta=exerciseMeta(ex.name),isBW=!!(meta&&meta.note==='bodyweight');
   if(field==='w'){
     const raw=parseFloat(val);

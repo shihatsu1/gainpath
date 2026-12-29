@@ -227,6 +227,8 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .wi,.ri{-moz-appearance:textfield;appearance:textfield}.wi::-webkit-inner-spin-button,.wi::-webkit-outer-spin-button,.ri::-webkit-inner-spin-button,.ri::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sr-u{font-size:11px;color:var(--txt2);margin:0 2px 0 1px}
 .ch-table,.ch-table td{color:var(--txt)}.ch-table th{color:var(--txt2)}
+/* iOS zooms the page into a focused field whose text is under 16px, and stays zoomed. Zooming by hand is untouched. */
+@supports (-webkit-touch-callout:none){input:focus,textarea:focus,select:focus{font-size:16px!important}}
 .sr-x{min-height:44px;display:inline-flex;align-items:center;cursor:text;font-size:13px;color:var(--txt2);margin:0 1px 0 4px}
 .bw-mode{min-width:44px;min-height:44px;padding:6px 4px;border:1px solid var(--bdr);border-radius:9px;font-size:13px;font-weight:600;background:var(--bg3);color:var(--accent);cursor:pointer;text-align:center;flex-shrink:0}
 .log{flex-shrink:0;min-width:44px;min-height:44px;background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;padding:0 10px;font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
@@ -234,7 +236,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
    flush right. Bodyweight rows in "BW" mode render no weight input at all,
    so there they need the old auto margin to stay right-aligned. */
 .sr:not(:has(.wi)) .log{margin-left:auto}
-.log:active{transform:scale(.95)}.log.done{background:var(--tint-green-1);color:var(--accent);padding:0 10px}
+.log:disabled{opacity:.35;cursor:default}.log:active{transform:scale(.95)}.log.done{background:var(--tint-green-1);color:var(--accent);padding:0 10px}
 .sst.more{font-size:18px}.sst.more.hide{visibility:hidden;pointer-events:none}
 .sr-more{gap:8px;margin:-2px 0 8px;padding:0 4px}.sr-more .sr-act{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}
 /* Narrow phones: the plate-loaded set row carries ten controls, which overflow
@@ -530,7 +532,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div class="g2" role="radiogroup" data-i18n-aria="ob2_unit_label" aria-label="Weight unit"><button type="button" role="radio" aria-checked="true" class="opt-btn on" id="unit-kg" onclick="setUnit('kg')">kg</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="unit-lbs" onclick="setUnit('lbs')">lbs</button></div>
     <label for="ob-bw" data-i18n="ob2_bw_label">Body weight (<span id="unit-lbl1">kg</span>)</label>
     <div style="font-size:12px;color:var(--txt2);margin:-4px 0 8px" data-i18n="ob_bw_why">Used to estimate your starting weights.</div>
-    <input class="inp" id="ob-bw" type="number" placeholder="e.g. 75" min="30" max="400" data-i18n-ph="ph_bw_example">
+    <input class="inp" id="ob-bw" type="number" inputmode="decimal" placeholder="e.g. 75" min="30" max="400" data-i18n-ph="ph_bw_example">
     <div id="ob-bw-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
     <label data-i18n="ob4_exp_label">Experience level</label>
     <div class="g3" role="radiogroup" data-i18n-aria="ob4_exp_label" aria-label="Experience level" style="margin-bottom:16px">
@@ -543,23 +545,23 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" data-i18n="ob3_sub">Enter the heaviest weight you've recently done for any reps. Skip if you're new.</div>
     <label data-i18n="ob3_squat_label">Hack squat / Squat (<span id="unit-lbl2">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
-      <input class="inp" style="margin-bottom:0" id="ob-sq-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-sq-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0" id="ob-sq-w" type="number" inputmode="decimal" placeholder="weight" min="0" data-i18n-ph="ph_weight">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-sq-r" type="number" inputmode="numeric" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     <label data-i18n="ob3_chest_label">Chest press (<span id="unit-lbl3">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
-      <input class="inp" style="margin-bottom:0" id="ob-cp-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-cp-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0" id="ob-cp-w" type="number" inputmode="decimal" placeholder="weight" min="0" data-i18n-ph="ph_weight">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-cp-r" type="number" inputmode="numeric" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     <label data-i18n="ob3_lat_label">Lat pulldown (<span id="unit-lbl4">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
-      <input class="inp" style="margin-bottom:0" id="ob-lp-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-lp-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0" id="ob-lp-w" type="number" inputmode="decimal" placeholder="weight" min="0" data-i18n-ph="ph_weight">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-lp-r" type="number" inputmode="numeric" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     <label data-i18n="ob3_ohp_label">Overhead press (<span id="unit-lbl5">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
-      <input class="inp" style="margin-bottom:0" id="ob-op-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-op-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0" id="ob-op-w" type="number" inputmode="decimal" placeholder="weight" min="0" data-i18n-ph="ph_weight">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-op-r" type="number" inputmode="numeric" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     </div>
     <button class="bp" style="width:100%;justify-content:center" onclick="obNext(2)" data-i18n="btn_continue">Continue</button>
@@ -688,10 +690,10 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <div id="bw-list" style="margin-top:10px"></div>
       <div id="bw-log-form" style="display:none;margin-top:16px;border-top:1px solid var(--bdr);padding-top:16px">
         <label data-i18n="date_label">Date</label><input class="inp" type="date" id="bw-date">
-        <label data-i18n="weight_label">Weight (<span id="bw-unit">kg</span>)</label><input class="inp" type="number" step="0.1" min="0" id="bw-w-inp">
+        <label data-i18n="weight_label">Weight (<span id="bw-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-w-inp">
         <div id="bw-w-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
-        <label data-i18n="waist_label">Waist (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" step="0.5" min="0" id="bw-waist-inp">
-        <label data-i18n="arms_label">Arms (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" step="0.5" min="0" id="bw-arms-inp">
+        <label data-i18n="waist_label">Waist (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" id="bw-waist-inp">
+        <label data-i18n="arms_label">Arms (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" id="bw-arms-inp">
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="bp" style="flex:1;justify-content:center" onclick="saveBWLog()" data-i18n="btn_save">Save</button>
           <button class="bg" onclick="closeLogBW()" data-i18n="btn_cancel">Cancel</button>
@@ -837,7 +839,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div id="cex-equip" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px"></div>
     <div id="cex-weight-wrap">
       <label data-i18n="typical_start_weight_label">Typical starting weight (<span id="cex-unit">kg</span>)<span style="font-weight:400;color:var(--txt3)" data-i18n="per_hand_dumbbell">— per hand if dumbbell</span></label>
-      <input class="inp" id="cex-basew" type="number" min="0" step="0.5" placeholder="e.g. 20" data-i18n-ph="ph_eg_20">
+      <input class="inp" id="cex-basew" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 20" data-i18n-ph="ph_eg_20">
     </div>
     <div class="toggle-row">
       <div><div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="timed_hold_label">Timed hold</div><div style="font-size:11px;color:var(--txt2)" data-i18n="timed_hold_sub">Measured in seconds held, not reps (e.g. plank)</div></div>
@@ -891,11 +893,11 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <input class="inp" id="set-fname" type="text" placeholder="First name" autocomplete="given-name" aria-label="First name" data-i18n-aria="ph_first_name" data-i18n-ph="ph_first_name">
       <input class="inp" id="set-lname" type="text" placeholder="Last name" autocomplete="family-name" aria-label="Last name" data-i18n-aria="ph_last_name" data-i18n-ph="ph_last_name">
     </div>
-    <label data-i18n="profile_bw_label">Body weight (<span id="set-unit-lbl">kg</span>)</label><input class="inp" id="set-bw" type="number" min="30" max="400" onchange="validateProfileBW(this)">
+    <label data-i18n="profile_bw_label">Body weight (<span id="set-unit-lbl">kg</span>)</label><input class="inp" id="set-bw" type="number" inputmode="decimal" min="30" max="400" onchange="validateProfileBW(this)">
     <div id="set-bw-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
-    <label data-i18n="ob2_ht_label">Height (cm)</label><input class="inp" id="set-ht" type="number" min="100" max="250" onchange="validateProfileHT(this)">
+    <label data-i18n="ob2_ht_label">Height (cm)</label><input class="inp" id="set-ht" type="number" inputmode="numeric" min="100" max="250" onchange="validateProfileHT(this)">
     <div id="set-ht-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
-    <label data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" id="set-bf" type="number" min="3" max="70" onchange="validateProfileBF(this)">
+    <label data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" id="set-bf" type="number" inputmode="decimal" min="3" max="70" onchange="validateProfileBF(this)">
     <div id="set-bf-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
   </div>
 </div>
@@ -911,7 +913,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div class="g2" role="radiogroup" data-i18n-aria="ob2_unit_label" aria-label="Weight unit"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sunit-kg" onclick="setSettingUnit('kg')">kg</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sunit-lbs" onclick="setSettingUnit('lbs')">lbs</button></div>
     <label data-i18n="pref_reps_label">Preferred reps</label>
     <div class="g3" role="radiogroup" data-i18n-aria="pref_reps_label" aria-label="Preferred reps" style="margin-bottom:8px"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-6" onclick="setSettingReps(6)">6</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-8" onclick="setSettingReps(8)">8</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-10" onclick="setSettingReps(10)">10</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-12" onclick="setSettingReps(12)">12</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-15" onclick="setSettingReps(15)">15</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-custom" onclick="openRepsCustom('sreps')" data-i18n="pref_reps_custom">Custom</button></div>
-    <div id="sreps-custom-wrap" style="display:none;margin-bottom:12px"><input class="inp" style="margin-bottom:0" id="sreps-custom-inp" type="number" min="1" max="50" placeholder="e.g. 20" data-i18n-ph="ph_custom_reps" oninput="updRepsCustom('sreps',this.value)" onchange="commitRepsCustom('sreps')"></div>
+    <div id="sreps-custom-wrap" style="display:none;margin-bottom:12px"><input class="inp" style="margin-bottom:0" id="sreps-custom-inp" type="number" inputmode="numeric" min="1" max="50" placeholder="e.g. 20" data-i18n-ph="ph_custom_reps" oninput="updRepsCustom('sreps',this.value)" onchange="commitRepsCustom('sreps')"></div>
     <label data-i18n="pref_rest_label">Rest time</label>
     <div class="g3" role="radiogroup" data-i18n-aria="pref_rest_label" aria-label="Rest time"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="srest-60" onclick="setSettingRest(60)" data-i18n="rest_60s">60s</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="srest-90" onclick="setSettingRest(90)" data-i18n="rest_90s">90s</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="srest-120" onclick="setSettingRest(120)" data-i18n="rest_120s">2 min</button></div>
     <label data-i18n="pref_work_sets_label">Work sets</label>
@@ -1745,7 +1747,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   </div>
   <div class="card">
     <label id="mw-label" data-i18n="mw_unit_label">Machine base weight (<span id="mw-unit">kg</span>)</label>
-    <input class="inp" id="mw-inp" type="number" placeholder="e.g. 50" data-i18n-ph="ph_eg_50" min="0" onfocus="this.select()">
+    <input class="inp" id="mw-inp" type="number" inputmode="decimal" placeholder="e.g. 50" data-i18n-ph="ph_eg_50" min="0" onfocus="this.select()">
     <div style="font-size:13px;color:var(--txt2);margin-top:-6px" data-i18n="mw_hint">Weight of the machine itself without any plates. Only asked once — saved permanently.</div>
   </div>
   <button class="bp" style="width:100%;justify-content:center;margin-top:8px" onclick="saveMW()" data-i18n="btn_save_continue">Save &amp; continue</button>
@@ -1764,7 +1766,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   </div>
   <div class="card">
     <label data-i18n="bar_frame_weight_label">Bar / frame weight (<span id="plate-unit">kg</span>)</label>
-    <input class="inp" id="plate-bar-inp" type="number" min="0" step="0.5" onfocus="this.select()" onchange="renderPlateCalc()">
+    <input class="inp" id="plate-bar-inp" type="number" inputmode="decimal" min="0" step="0.5" onfocus="this.select()" onchange="renderPlateCalc()">
     <div style="font-size:13px;color:var(--txt2);margin-top:-6px" data-i18n="plate_bar_hint">Defaults to a standard Olympic bar, or this machine's saved base weight if it has one.</div>
   </div>
   <div class="card">
@@ -1783,7 +1785,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   </div>
   <div class="card">
     <label data-i18n="starting_weight_label">Starting weight (<span id="fsw-unit">kg</span>)</label>
-    <input class="inp" id="fsw-inp" type="number" placeholder="e.g. 60" data-i18n-ph="ph_eg_60" min="0" step="0.5" onfocus="this.select()">
+    <input class="inp" id="fsw-inp" type="number" inputmode="decimal" placeholder="e.g. 60" data-i18n-ph="ph_eg_60" min="0" step="0.5" onfocus="this.select()">
     <div style="font-size:13px;color:var(--txt2);margin-top:-6px" data-i18n="fsw_hint">Enter the weight you want to start with. It defaults to your last logged weight from your next session onwards.</div>
   </div>
   <div class="fb" id="fsw-ai" style="display:none"></div>

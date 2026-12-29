@@ -46,6 +46,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- **iPhone: tapping a number field no longer zooms the page in and leaves it there**, and weight and reps fields open the number pad.
+- **Emptying a weight or reps field keeps the old number.** Before, every unlogged set dropped to 0 kg or 1 rep.
+- **Log looks inactive on a timed hold until there is a time to log.**
 - **An update cut off halfway no longer breaks offline start:** the service worker keeps the app's page only together with its own scripts, so a phone that loses its connection during an update opens the installed version.
 - **The barbell deadlift still counts for hamstrings in the badges** after its move to Back, and the website no longer keeps Apple Watch bookkeeping.
 - **iPhone app:** the privacy manifest declares the app's own preferences (UserDefaults, reason CA92.1), used by the Apple Health switch.

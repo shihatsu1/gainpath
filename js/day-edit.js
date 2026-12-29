@@ -297,8 +297,8 @@ function renderDayEdit(){
     const bwMode=p.w>0?'add':p.w<0?'asst':'bw';const bwLabel=bwMode==='add'?'+':bwMode==='asst'?'−':t('bw_short');
     const wAria=esc(t('aria_de_weight').replace('{name}',dName).replace('{u}',CFG.unit));
     const weightField=mob?'':p.isBW?
-      '<div class="de-detail-field"><label>'+t('de_weight')+'</label><div style="display:flex;gap:4px"><button type="button" class="bw-mode" aria-label="'+esc(t('aria_bw_mode'))+'" onclick="cycleDEBWMode('+i+')">'+bwLabel+'</button>'+(bwMode!=='bw'?'<input type="number" min="0" step="0.5" aria-label="'+wAria+'" value="'+Math.abs(p.w)+'" onfocus="this.select()" onchange="updDEBWMag('+i+',this.value)">':'')+'</div></div>'
-      :'<div class="de-detail-field"><label>'+t('de_weight')+' ('+CFG.unit+')</label><input type="number" min="0" step="0.5" aria-label="'+wAria+'" value="'+p.w+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'w\',this.value)"></div>';
+      '<div class="de-detail-field"><label>'+t('de_weight')+'</label><div style="display:flex;gap:4px"><button type="button" class="bw-mode" aria-label="'+esc(t('aria_bw_mode'))+'" onclick="cycleDEBWMode('+i+')">'+bwLabel+'</button>'+(bwMode!=='bw'?'<input type="number" inputmode="decimal" min="0" step="0.5" aria-label="'+wAria+'" value="'+Math.abs(p.w)+'" onfocus="this.select()" onchange="updDEBWMag('+i+',this.value)">':'')+'</div></div>'
+      :'<div class="de-detail-field"><label>'+t('de_weight')+' ('+CFG.unit+')</label><input type="number" inputmode="decimal" min="0" step="0.5" aria-label="'+wAria+'" value="'+p.w+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'w\',this.value)"></div>';
     const canUp=moveEditRow(ST.editList,i,-1).index!==i,canDn=moveEditRow(ST.editList,i,1).index!==i;
     const moveRow='<div class="de-move-row'+(ST.editMid?' de-move-mid':'')+'">'+
         '<button type="button" class="bs de-mv-up" data-mv="up" onclick="moveDEEx('+i+',-1)" aria-label="'+esc(t('aria_move_ex_up').replace('{name}',dName))+'"'+(!canUp?' disabled':'')+'><i class="ti ti-chevron-up" aria-hidden="true"></i> '+esc(t('aria_move_up'))+'</button>'+
@@ -306,8 +306,8 @@ function renderDayEdit(){
       '</div>';
     const detail=!ST.editMid&&expanded?
       '<div class="de-detail">'+
-        '<div class="de-detail-field"><label>'+t('sum_sets')+'</label><input type="number" min="1" max="8" aria-label="'+esc(t('aria_de_sets').replace('{name}',dName))+'" value="'+p.sets+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'sets\',this.value)"></div>'+
-        (ex.holdSecs?'':isPyramidEx(ex)?'<div class="de-detail-field"><label>'+t('de_reps_pyr')+'</label><div id="de-pyr-'+i+'" style="padding:8px 0;font-size:13px;color:var(--txt2)">'+pyramidReps(p.sets).join(' → ')+'</div></div>':'<div class="de-detail-field"><label>'+t('de_reps')+'</label><input type="number" min="1" aria-label="'+esc(t('aria_de_reps').replace('{name}',dName))+'" value="'+p.r+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'r\',this.value)"></div>')+
+        '<div class="de-detail-field"><label>'+t('sum_sets')+'</label><input type="number" inputmode="numeric" min="1" max="8" aria-label="'+esc(t('aria_de_sets').replace('{name}',dName))+'" value="'+p.sets+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'sets\',this.value)"></div>'+
+        (ex.holdSecs?'':isPyramidEx(ex)?'<div class="de-detail-field"><label>'+t('de_reps_pyr')+'</label><div id="de-pyr-'+i+'" style="padding:8px 0;font-size:13px;color:var(--txt2)">'+pyramidReps(p.sets).join(' → ')+'</div></div>':'<div class="de-detail-field"><label>'+t('de_reps')+'</label><input type="number" inputmode="numeric" min="1" aria-label="'+esc(t('aria_de_reps').replace('{name}',dName))+'" value="'+p.r+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'r\',this.value)"></div>')+
         weightField+
         moveRow+
       '</div>':(ST.editMid?moveRow:'');

@@ -206,8 +206,9 @@ function drawChart(){
   // a back-dated/edited session would otherwise plot out of order, and two
   // sessions of this lift on one day would land on the same x. Volume sums
   // within a day; max weight / est. 1RM take the day's best.
+  const noVol=metric==='v'&&!!(exerciseMeta(name)||{}).holdSecs; // a hold's r is seconds
   const byDay={};ST.history.forEach(h=>{
-    const ex=(h.exercises||[]).find(e=>e.name===name);if(!ex)return;
+    const ex=(h.exercises||[]).find(e=>e.name===name);if(!ex||noVol)return;
     const ws=(ex.sets||[]).filter(s=>s.done&&s.t!=='w'&&s.w>0);if(!ws.length)return;
     const dk=h.dk||dkey(new Date(h.date));if(!dk)return;
     let y;
@@ -229,7 +230,7 @@ function drawChart(){
     // A single logged day is a starting point, not a line — a lone dot on
     // invented axes says nothing, so show the number and when it was set.
     const p=all[0],mEl=gid('ch-metric'),mLbl=mEl.options[mEl.selectedIndex].text;
-    one.innerHTML=all.length>1?'<div style="font-size:13px;color:var(--txt2)">'+t('rng_sparse')+'</div>':'<div style="font-size:12px;font-weight:600;color:var(--txt2)">'+t('ch_one_label')+'</div><div style="font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--accent);margin-top:4px">'+(metric==='v'?fmtVol(p.w,CFG.unit):(Math.round(p.w*10)/10)+CFG.unit)+'</div><div style="font-size:12px;color:var(--txt2);margin-top:2px">'+esc(mLbl)+' · '+dayLabel(p.day,true)+'</div><div style="font-size:13px;color:var(--txt2);margin-top:12px">'+t('ch_one_hint')+'</div>';
+    one.innerHTML=all.length!==1?'<div style="font-size:13px;color:var(--txt2)">'+t(all.length?'rng_sparse':'ch_no_pts')+'</div>':'<div style="font-size:12px;font-weight:600;color:var(--txt2)">'+t('ch_one_label')+'</div><div style="font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--accent);margin-top:4px">'+(metric==='v'?fmtVol(p.w,CFG.unit):(Math.round(p.w*10)/10)+CFG.unit)+'</div><div style="font-size:12px;color:var(--txt2);margin-top:2px">'+esc(mLbl)+' · '+dayLabel(p.day,true)+'</div><div style="font-size:13px;color:var(--txt2);margin-top:12px">'+t('ch_one_hint')+'</div>';
     return;
   }
   canvas.style.display='block';one.style.display='none';

@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 870 exercises, including the built-in program lifts, now show a 12-frame movement demo in the “How to do it” sheet. With reduced motion on, the demo shows its first frame as a still, and the picture button still shows all three poses.
 
 ### Fixed
+- The Climb chart no longer fails when a lift has nothing to plot for the chosen measure (for example, only sets above 12 reps with Estimated 1RM). It now says so.
+- **Timed holds no longer inflate volume (B12).** A weighted plank's seconds were counted as reps, so 20 kg for 60 seconds added 1,200 kg. Holds now add nothing to session, month and all-time volume, the volume badges or the Climb volume chart. Past totals can drop, and a volume badge that depended on holds goes away.
 - Banners on the Train tab have their space below them again.
 - A long greeting no longer pushes Days, Climb and PRs past one screen (it did in Japanese in the afternoon).
 - The weight and reps boxes in the session editor now have names for screen readers.
@@ -49,7 +51,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The deload offer no longer returns right after a deload, and the deload banner stays after a reload or a new record.
 
 ### Known issues
-- **B12:** a timed hold done with added weight counts its seconds as reps in session volume, so a long weighted plank inflates the volume totals and volume badges.
 - The plate calculator picks the largest plate first, so with some sets of plates (15 and 10 kg only) it misses a weight that two smaller plates would make.
 
 ## [2.16.0] - 2026-12-01

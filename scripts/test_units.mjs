@@ -1420,7 +1420,24 @@ async function main() {
     const known = (id, name, actual, expected) => {
       out.push({ name: `[${id}] ${name}`, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected, known: id });
     };
-    known('B12', 'sessionVolume ignores the seconds of a weighted hold', sessionVolume({ exercises: [{ name: Object.values(EXPOOL).find(e => e.holdSecs).name, sets: [{ done: true, t: 'x', w: 20, r: 60 }] }] }), 0);
+    {
+      const hold = Object.values(EXPOOL).find(e => e.holdSecs).name, oldDel = CFG.deletedCustom;
+      CFG.deletedCustom = [{ name: 'My old hold', holdSecs: true, custom: true }];
+      const vol = (...names) => sessionVolume({ exercises: names.map(name => ({ name, sets: [{ done: true, t: 'x', w: 20, r: 60 }] })) });
+      check('B12: a weighted hold adds no volume; a lift and an unknown name still do', [vol(hold), vol('My old hold'), vol('Barbell bench press'), vol('No such lift'), vol(hold, 'Barbell bench press')], [0, 0, 1200, 1200, 1200]);
+      CFG.deletedCustom = oldDel;
+    }
+    {
+      const h0 = ST.history, sel = gid('ch-sel'), met = gid('ch-metric'), m0 = met.value, hold = Object.values(EXPOOL).find(e => e.holdSecs).name;
+      const draw = (name, metric, r) => {
+        ST.history = [{ dk: tdk, exercises: [{ name, sets: [{ done: true, t: 'x', w: 20, r }] }] }];
+        sel.innerHTML = '<option></option>'; sel.options[0].value = name; sel.value = name; met.value = metric;
+        gid('ch-one').textContent = ''; try { drawChart(); } catch (e) { return String(e); }
+        return gid('ch-one').textContent === t('ch_no_pts');
+      };
+      check('Climb chart: nothing to plot for this measure shows a message, not an error', [draw('Barbell bench press', 'e', 20), draw(hold, 'v', 60), draw('Barbell bench press', 'v', 8)], [true, true, false]);
+      ST.history = h0; met.value = m0;
+    }
     // F16 (open, needs approval): Epley overstates a single and is unreliable at high reps. Proposal only:
     // r===1 -> w, and mark or ignore r>12 in charts and PRs (see docs/audits/2026-10-27/F16-e1rm-proposal.md).
     check('F16: e1rm of a single is the weight lifted', [e1rm(100, 1), e1rm(102.5, 1)], [100, 102.5]);

@@ -307,6 +307,16 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         } else if action == "cancel" {
             notifications.cancelRest()
             replyHandler(["ok": true], nil)
+        } else if action == "scheduleHold",
+           let at = (body["at"] as? NSNumber)?.doubleValue {
+            let title = body["title"] as? String ?? "Hold finished"
+            let text = body["body"] as? String ?? "Your timed hold is done."
+            let sound = body["sound"] as? Bool ?? false
+            notifications.scheduleHold(at: at, title: title, body: text, sound: sound)
+            replyHandler(["ok": true], nil)
+        } else if action == "cancelHold" {
+            notifications.cancelHold()
+            replyHandler(["ok": true], nil)
         } else {
             replyHandler(["ok": false], nil)
         }

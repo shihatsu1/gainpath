@@ -101,20 +101,31 @@
         if (bar.parentNode) bar.parentNode.removeChild(bar);
         post('gpNotify', { action: 'requestPermission' }).then(function (reply) {
           if (!reply || !reply.granted) return;
-          const current = currentFutureRestEnd();
-          if (current === null) return;
-          if (lastRestEndSent !== null && current < lastRestEndSent) return;
-          lastRestEndSent = current;
-          const curTitle = safeGet(function () {
-            return typeof t === 'function' ? t('rest_notification_title') : 'Rest over, back to work';
-          }, 'Rest over, back to work');
-          const curBody = safeGet(function () {
-            return typeof t === 'function' ? t('rest_notification_body') : 'Your rest timer is done.';
-          }, 'Your rest timer is done.');
           const curSound = !!safeGet(function () {
             return typeof CFG !== 'undefined' && CFG ? CFG.restSound : false;
           }, false);
-          post('gpNotify', { action: 'schedule', at: current, title: curTitle, body: curBody, sound: curSound }).catch(function () {});
+          const currentRest = currentFutureRestEnd();
+          if (currentRest !== null && (lastRestEndSent === null || currentRest >= lastRestEndSent)) {
+            lastRestEndSent = currentRest;
+            const curTitle = safeGet(function () {
+              return typeof t === 'function' ? t('rest_notification_title') : 'Rest over, back to work';
+            }, 'Rest over, back to work');
+            const curBody = safeGet(function () {
+              return typeof t === 'function' ? t('rest_notification_body') : 'Your rest timer is done.';
+            }, 'Your rest timer is done.');
+            post('gpNotify', { action: 'schedule', at: currentRest, title: curTitle, body: curBody, sound: curSound }).catch(function () {});
+          }
+          const currentHold = currentFutureHoldEnd();
+          if (currentHold !== null && (lastHoldEndSent === null || currentHold >= lastHoldEndSent)) {
+            lastHoldEndSent = currentHold;
+            const holdTitle = safeGet(function () {
+              return typeof t === 'function' ? t('hold_notification_title') : 'Hold finished';
+            }, 'Hold finished');
+            const holdBody = safeGet(function () {
+              return typeof t === 'function' ? t('hold_notification_body') : 'Your timed hold is done.';
+            }, 'Your timed hold is done.');
+            post('gpNotify', { action: 'scheduleHold', at: currentHold, title: holdTitle, body: holdBody, sound: curSound }).catch(function () {});
+          }
         }).catch(function () {});
       };
       row.appendChild(later);
@@ -125,14 +136,15 @@
     } catch (e) {}
   }
 
-  function maybePromptNotif(target, title, body, sound) {
+  function maybePromptNotif(target, title, body, sound, kind) {
     if (notifPromptChecked) return;
     notifPromptChecked = true;
     try {
       if (localStorage.getItem('gp_ios_notif_asked') === '1') return;
     } catch (e) { return; }
     post('gpNotify', { action: 'status' }).then(function (reply) {
-      if (reply && reply.status === 'notDetermined' && lastRestEndSent === target) {
+      const stillCurrent = kind === 'hold' ? (lastHoldEndSent === target) : (lastRestEndSent === target);
+      if (reply && reply.status === 'notDetermined' && stillCurrent) {
         showNotifPrePrompt(target, title, body, sound);
       }
     }).catch(function () {});
@@ -141,6 +153,40 @@
   function currentFutureRestEnd() {
     const restEnd = safeGet(function () { return (typeof ST !== 'undefined' && ST) ? ST.restEnd : null; }, null);
     return (typeof restEnd === 'number' && isFinite(restEnd) && restEnd > Date.now()) ? Math.round(restEnd) : null;
+  }
+
+  let lastHoldEndSent = null;
+
+  function currentFutureHoldEnd() {
+    const start = safeGet(function () { return typeof HOLD_START === 'number' ? HOLD_START : null; }, null);
+    const target = safeGet(function () { return typeof HOLD_TARGET === 'number' ? HOLD_TARGET : null; }, null);
+    if (start === null || target === null || !isFinite(start) || !isFinite(target) || target <= 0) return null;
+    const end = start + target * 1000;
+    return end > Date.now() ? Math.round(end) : null;
+  }
+
+  function syncHoldNotification() {
+    try {
+      const target = currentFutureHoldEnd();
+      if (target === lastHoldEndSent) return;
+      lastHoldEndSent = target;
+
+      if (target !== null) {
+        const title = safeGet(function () {
+          return typeof t === 'function' ? t('hold_notification_title') : 'Hold finished';
+        }, 'Hold finished');
+        const body = safeGet(function () {
+          return typeof t === 'function' ? t('hold_notification_body') : 'Your timed hold is done.';
+        }, 'Your timed hold is done.');
+        const sound = !!safeGet(function () {
+          return typeof CFG !== 'undefined' && CFG ? CFG.restSound : false;
+        }, false);
+        post('gpNotify', { action: 'scheduleHold', at: target, title: title, body: body, sound: sound }).catch(function () {});
+        maybePromptNotif(target, title, body, sound, 'hold');
+      } else {
+        post('gpNotify', { action: 'cancelHold' }).catch(function () {});
+      }
+    } catch (e) {}
   }
 
   function syncRestNotification() {
@@ -167,13 +213,14 @@
     } catch (e) {}
   }
 
-  ['saveInProgress', 'clearInProgress', 'ss'].forEach(function (fnName) {
+  ['saveInProgress', 'clearInProgress', 'ss', 'clearHoldTimer', 'startHoldTimerInterval'].forEach(function (fnName) {
     try {
       const orig = window[fnName];
       if (typeof orig === 'function') {
         window[fnName] = function () {
           const res = orig.apply(this, arguments);
           syncRestNotification();
+          syncHoldNotification();
           return res;
         };
       }
@@ -752,8 +799,9 @@
         await Promise.race([window.UPGRADE216, new Promise(function (r) { setTimeout(r, 4000); })]);
       } catch (e) {}
     }
-    // Reconcile rest notification state on relaunch
+    // Reconcile rest and hold notification state on relaunch
     syncRestNotification();
+    syncHoldNotification();
 
     const mode = recoveryNeededMode();
     if (!mode || isRecoveryBlocked()) {

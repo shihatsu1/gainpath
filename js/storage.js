@@ -416,8 +416,14 @@ function restoreInProgress(){
     applyDeEditModeUI();
   }
   if(wip.holdItemU&&wip.holdSetU&&wip.holdStart){
-    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_START=wip.holdStart;HOLD_TARGET=wip.holdTarget!==undefined?wip.holdTarget:null;HOLD_ALERTED=wip.holdAlerted||false;
-    startHoldTimerInterval(HOLD_IDX);
+    const hItem=ST.sd&&ST.sd.find(it=>it&&it.u===wip.holdItemU);
+    const hTarget=typeof wip.holdTarget==='number'&&isFinite(wip.holdTarget)&&wip.holdTarget>0?Math.round(wip.holdTarget):(hItem?holdTarget(hItem):30);
+    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_START=wip.holdStart;HOLD_TARGET=hTarget;HOLD_ALERTED=wip.holdAlerted||false;
+    if(Date.now()-HOLD_START>=HOLD_TARGET*1000){
+      if(typeof finishRunningHold==='function')finishRunningHold();
+    }else{
+      startHoldTimerInterval(HOLD_IDX);
+    }
   }
   const scr=wip.screen;
   if(scr==='dayedit'&&ST.editDay){ss('dayedit');renderDayEdit();}

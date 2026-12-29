@@ -367,7 +367,19 @@ const LB_PER_KG=2.20462;
 // capped at 12 (the formulas overestimate beyond ~10), the last-set RIR rating
 // added to the final work set's reps, decayed 1%/week past 4 weeks (floor .85).
 // Body weight on a given day: the latest weigh-in on or before it.
-function bwAt(dk){let w=null;(ST.bw||[]).forEach(e=>{if((!dk||e.dk<=dk)&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0)w=e.w;});return w!==null?w:curBW();}
+function isSetupWeight(bw,e){
+  if(!e||typeof e.w!=='number'||!isFinite(e.w)||!(e.w>0))return false;
+  if(e.src&&e.src.w==='setup')return true;
+  if((e.src&&e.src.w)||(e.at&&typeof e.at.w==='number'))return false;
+  const nonHk=(bw||[]).filter(x=>x&&typeof x.w==='number'&&isFinite(x.w)&&x.w>0&&!(x.src&&x.src.w==='hk'));
+  return nonHk.length===1&&(nonHk[0]===e||(!!e.dk&&nonHk[0].dk===e.dk));
+}
+function bwAt(dk){
+  const list=ST.bw||[],hasReal=list.some(e=>e&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0&&!isSetupWeight(list,e));
+  let w=null;
+  list.forEach(e=>{if((!dk||e.dk<=dk)&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0&&!(hasReal&&isSetupWeight(list,e)))w=e.w;});
+  return w!==null?w:curBW();
+}
 function liftStrength(name,maxDays){
   const today=dkDay(dkey(new Date()));
   const hist=exHistory(name).filter(s=>!s.deload&&(maxDays===undefined||(ST.history[s.idx].dk&&today-dkDay(ST.history[s.idx].dk)<maxDays))).slice(-3);let best=null;
@@ -567,12 +579,41 @@ function suggestWeight(ex,curW){
 }
 function pyramidReps(nSets){const reps=[];for(let i=0;i<nSets;i++)reps.push(Math.max(12-2*i,2));return reps;}
 function isPyramidEx(ex){return CFG.setStyle==='pyramid'&&ex.note!=='bodyweight'&&!ex.holdSecs;}
-function poolEx(n){const e=EXPOOL[n];return e&&!e.custom&&CFG.sex==='female'&&EXPOOL_F[n]!==undefined&&EXPOOL_F[n]!==e.baseW?Object.assign({},e,{baseW:EXPOOL_F[n]}):e;}
-function latestBWField(arr,field){
-  let best=null;
-  (arr||[]).forEach(e=>{const v=e&&e[field];if(e&&e.dk&&typeof v==='number'&&isFinite(v)&&v>0&&(!best||String(e.dk)>=String(best.dk)))best=e;});
-  return best?best[field]:null;
+// Countdown target for timed holds (seconds). 30 s is a convenience default for a
+// first-time hold with no research basis behind the number.
+function holdTarget(item){
+  const clamp=v=>Math.max(10,Math.min(3600,Math.round(v)));
+  if(item&&typeof item.holdTarget==='number'&&isFinite(item.holdTarget))return clamp(item.holdTarget);
+  const name=item&&item.ex?item.ex.name:'';
+  if(!name)return 30;
+  const hist=exHistory(name);
+  if(!hist.length)return 30;
+  const live=hist.filter(s=>!s.deload);
+  const last=live.length?live[live.length-1]:hist[hist.length-1];
+  const secs=(last.sets||[]).map(s=>typeof s.r==='number'&&isFinite(s.r)&&s.r>0?s.r:0);
+  const longest=secs.length?Math.max(...secs):0;
+  if(!(longest>0))return 30;
+  return clamp(Math.round(longest/10)*10);
 }
+function holdElapsedSecs(startMs,target,nowMs){
+  const raw=Math.round(((nowMs===undefined?Date.now():nowMs)-startMs)/1000);
+  const cap=typeof target==='number'&&isFinite(target)&&target>0?Math.round(target):Infinity;
+  return Math.max(1,Math.min(cap,raw));
+}
+function poolEx(n){const e=EXPOOL[n];return e&&!e.custom&&CFG.sex==='female'&&EXPOOL_F[n]!==undefined&&EXPOOL_F[n]!==e.baseW?Object.assign({},e,{baseW:EXPOOL_F[n]}):e;}
+function latestBWEntry(arr,field){
+  const list=arr||[];
+  const hasRealW=field==='w'&&list.some(e=>e&&e.dk&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0&&!isSetupWeight(list,e));
+  let best=null;
+  list.forEach(e=>{
+    const v=e&&e[field];
+    if(!(e&&e.dk&&typeof v==='number'&&isFinite(v)&&v>0))return;
+    if(hasRealW&&isSetupWeight(list,e))return;
+    if(!best||String(e.dk)>=String(best.dk))best=e;
+  });
+  return best;
+}
+function latestBWField(arr,field){const e=latestBWEntry(arr,field);return e?e[field]:null;}
 function curBW(){const v=latestBWField(ST.bw,'w');return v!==null?v:CFG.bw;}
 function curBF(){const v=latestBWField(ST.bw,'fat');return v!==null?v:CFG.bf;}
 function calcBMI(w,htCm,unit){

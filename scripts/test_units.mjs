@@ -3314,7 +3314,8 @@ return out; });
 
         // 4. Health -> GainPath: old entry without at stays (user wins); empty field fills; newer HK replaces older HK
         const hk0 = { anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null };
-        const baseBW = [{ dk: '2026-12-10', date: 'Dec 10, 2026', w: 75, waist: null, arms: null }];
+        // two old entries: real weigh-ins (a single one counts as the setup weight)
+        const baseBW = [{ dk: '2026-12-10', date: 'Dec 10, 2026', w: 75, waist: null, arms: null }, { dk: '2026-12-11', date: 'Dec 11, 2026', w: 75, waist: null, arms: null }];
         const r1 = applyHealthBodyDelta(baseBW, { unit: 'kg', bw: 75, bf: null, ht: null }, hk0, {
           updates: [
             { field: 'w', dk: '2026-12-10', value: 80, at: 9999999, uuid: 'u-old-skip' },
@@ -3468,6 +3469,96 @@ return out; });
         const hintShown = gid('bdg-sheet-meta').textContent === t('badge_locked_hint_bw');
         closeBadge();
         out.badgeHintChecksWeight = hintShown;
+
+        // T9: setup weight is a starting guess; real Health or logged weight always beats it
+        {
+          const setupE = { dk: '2026-12-29', date: 'Dec 29, 2026', w: 75, src: { w: 'setup' }, at: { w: nowT } };
+          const hkDay = { dk: '2026-04-28', date: 'Apr 28, 2026', w: 71, fat: 24.1, bmi: 24.3, lean: 53.7, waist: 89, src: { w: 'hk', fat: 'hk', bmi: 'hk', lean: 'hk', waist: 'hk' }, at: { w: 1000, fat: 1000, bmi: 1000, lean: 1000, waist: 1000 }, uuid: { w: 'hw', fat: 'hf', bmi: 'hb', lean: 'hl', waist: 'hwa' } };
+          const bwReal = [hkDay, setupE];
+          out.t9IsSetupExplicit = isSetupWeight(bwReal, setupE) === true && isSetupWeight(bwReal, hkDay) === false;
+          CFG.ht = 171; ST.bw = bwReal; syncBW(true);
+          out.t9RealPhoneValues = latestBWField(ST.bw, 'w') === 71 && curBW() === 71 && CFG.bw === 71 &&
+            latestBWField(ST.bw, 'fat') === 24.1 && latestBWField(ST.bw, 'bmi') === 24.3 &&
+            latestBWField(ST.bw, 'lean') === 53.7 && latestBWField(ST.bw, 'waist') === 89 && CFG.ht === 171;
+
+          // Legacy single non-HK entry counts as setup; two legacy entries are real weigh-ins
+          const leg1 = { dk: '2026-12-29', date: 'Dec 29, 2026', w: 75 };
+          const leg2 = { dk: '2026-12-20', date: 'Dec 20, 2026', w: 73 };
+          out.t9LegacySingle = isSetupWeight([hkDay, leg1], leg1) === true && latestBWField([hkDay, leg1], 'w') === 71;
+          out.t9LegacyTwoReal = isSetupWeight([leg2, leg1], leg1) === false && isSetupWeight([leg2, leg1], leg2) === false && latestBWField([leg2, leg1], 'w') === 75;
+
+          // Typed weight after setup wins (also on the setup day)
+          const bwTyped = [hkDay, { dk: '2026-12-29', date: 'Dec 29, 2026', w: 72.4, src: { w: 'me' }, at: { w: nowT + 100 } }];
+          out.t9TypedWins = !isSetupWeight(bwTyped, bwTyped[1]) && latestBWField(bwTyped, 'w') === 72.4;
+
+          // Unit conversion converts setup weight and preserves src.w='setup'
+          ST.bw = [JSON.parse(JSON.stringify(setupE))];
+          CFG.unit = 'kg'; CFG.bw = 75;
+          convertUnitData('kg', 'lbs');
+          const convOk = ST.bw[0].w === 165.3 && ST.bw[0].src.w === 'setup';
+          convertUnitData('lbs', 'kg');
+          out.t9UnitConvertSetup = convOk && ST.bw[0].w === 75 && ST.bw[0].src.w === 'setup';
+
+          // collectBodyPushes never contains setup weight (explicit or legacy) or calc BMI from it
+          const setupCalc = [{ dk: '2026-12-29', date: 'Dec 29, 2026', w: 75, bmi: 25.6, src: { w: 'setup', bmi: 'calc' }, at: { w: nowT, bmi: nowT } }];
+          const pushesExp = collectBodyPushes(setupCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', nowT + 1000);
+          const pushesLeg = collectBodyPushes([hkDay, leg1], { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', nowT + 1000);
+          out.t9NoSetupPush = pushesExp.length === 0 && pushesLeg.length === 0;
+
+          // ownSamples does not turn an existing setup entry into 'me'
+          const rOwnSetup = applyHealthBodyDelta([setupE], { unit: 'kg', bw: 75, bf: null, ht: null }, hk0, {
+            ownSamples: [{ field: 'w', dk: '2026-12-29', value: 75, at: nowT, uuid: 'own-setup-1' }]
+          }, 'kg', nowT + 1000);
+          out.t9OwnKeepsSetup = rOwnSetup.bw[0].src.w === 'setup';
+        }
+
+        // T8: holdTarget & countdown caps
+        const origHist = ST.history, origSd = ST.sd, origExi = ST.exi, origDay = ST.day;
+        const plank = { name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true };
+        try {
+          ST.history = [];
+          out.holdTargetDefault30 = holdTarget({ ex: plank }) === 30;
+          ST.history = [{ dk: '2026-12-01', date: 'Dec 1, 2026', cid: 1, exercises: [{ name: plank.name, sets: [{ t: 'x', w: 0, r: 16, done: true }] }] }];
+          out.holdTargetRound16To20 = holdTarget({ ex: plank }) === 20;
+          ST.history = [{ dk: '2026-12-01', date: 'Dec 1, 2026', cid: 1, exercises: [{ name: plank.name, sets: [{ t: 'x', w: 0, r: 45, done: true }] }] }];
+          out.holdTargetRound45To50 = holdTarget({ ex: plank }) === 50;
+          ST.history = [{ dk: '2026-12-01', date: 'Dec 1, 2026', cid: 1, exercises: [{ name: plank.name, sets: [{ t: 'x', w: 0, r: 3, done: true }] }] }];
+          out.holdTargetRound3To10 = holdTarget({ ex: plank }) === 10;
+          ST.history = [
+            { dk: '2026-12-01', date: 'Dec 1, 2026', cid: 1, exercises: [{ name: plank.name, sets: [{ t: 'x', w: 0, r: 120, done: true }] }] },
+            { dk: '2026-12-10', date: 'Dec 10, 2026', cid: 2, exercises: [{ name: plank.name, sets: [{ t: 'x', w: 0, r: 40, done: true }] }] }
+          ];
+          out.holdTargetNewestWins = holdTarget({ ex: plank }) === 40;
+          ST.history = [
+            { dk: '2026-12-01', date: 'Dec 1, 2026', cid: 1, exercises: [{ name: plank.name, sets: [{ t: 'x', w: 0, r: 60, done: true }] }] },
+            { dk: '2026-12-10', date: 'Dec 10, 2026', cid: 2, deload: true, exercises: [{ name: plank.name, deload: true, sets: [{ t: 'w', w: 0, r: 90, done: true }, { t: 'x', w: 0, r: 20, done: true }, { t: 'x', w: 0, r: 100, done: false }] }] }
+          ];
+          out.holdTargetSkipsDeloadWarmupUndone = holdTarget({ ex: plank }) === 60;
+          out.holdTargetChangedWins = holdTarget({ ex: plank, holdTarget: 80 }) === 80;
+          out.holdTargetClamped = holdTarget({ ex: plank, holdTarget: 5000 }) === 3600 && holdTarget({ ex: plank, holdTarget: 2 }) === 10;
+
+          // Cap on toggleHold stop, finishRunningHold, and reload long after end
+          ST.day = 'push'; ST.exi = 0; ST.history = [];
+          ST.sd = [{ u: 'hi1', ex: plank, holdTarget: 30, sets: [{ u: 'hs1', t: 'x', w: 0, r: 0, done: false }, { u: 'hs2', t: 'x', w: 0, r: 0, done: false }] }];
+          clearHoldTimer();
+          HOLD_IDX = 0; HOLD_ITEM_U = 'hi1'; HOLD_SET_U = 'hs1'; HOLD_TARGET = 30; HOLD_START = Date.now() - 120000;
+          toggleHold(0);
+          const stopCapped = ST.sd[0].sets[0].r === 30 && HOLD_IDX === null;
+          HOLD_IDX = 1; HOLD_ITEM_U = 'hi1'; HOLD_SET_U = 'hs2'; HOLD_TARGET = 30; HOLD_START = Date.now() - 95000;
+          finishRunningHold();
+          const finishCapped = ST.sd[0].sets[1].r === 30 && HOLD_IDX === null;
+          const wip = { unit: 'kg', day: 'push', wid: 'hw-reload', exi: 0, sd: [{ u: 'hi2', ex: plank, holdTarget: 40, sets: [{ u: 'hs3', t: 'x', w: 0, r: 0, done: false }] }], t0: Date.now() - 180000, holdIdx: 0, holdItemU: 'hi2', holdSetU: 'hs3', holdStart: Date.now() - 180000, holdTarget: 40, screen: 'wo' };
+          localStorage.setItem('gp_wip', JSON.stringify(wip));
+          restoreInProgress();
+          const reloadCapped = ST.sd[0].sets[0].r === 40 && HOLD_IDX === null && HOLD_ITEM_U === null;
+          const rec = buildRec();
+          const notCopied = !('holdTarget' in rec.exercises[0]);
+          clearInProgress(); clearHoldTimer();
+          out.holdCapsAndNoHistoryCopy = stopCapped && finishCapped && reloadCapped && notCopied;
+        } finally {
+          clearHoldTimer();
+          ST.history = origHist; ST.sd = origSd; ST.exi = origExi; ST.day = origDay;
+        }
       } finally {
         ST.bw = origBW; CFG.bw = origCfgBW; CFG.bf = origCfgBF; CFG.ht = origCfgHT; CFG.unit = origUnit;
       }
@@ -3551,6 +3642,26 @@ return out; });
         rNoop.index === 0 && base[0].name === 'A' && base[0].linkNext === true,
       actual: { rIn, rEdge, rUp, rNoop },
       expected: 'B:1:60,A:0:80,C:0:100 / C:0:100,A:1:80,B:0:60'
+    });
+  }
+
+  // T10 #7: holdRemainingSecs uses ceil (never finishes 0.5 s early)
+  {
+    const vm = await import('node:vm');
+    const stSrc = await readFile(path.join(ROOT, 'js', 'state.js'), 'utf8');
+    const fnMatch = stSrc.match(/function holdRemainingSecs\([\s\S]*?\n\}/);
+    const ctx = { HOLD_START: 1000, HOLD_TARGET: 30 };
+    if (fnMatch) vm.runInNewContext(fnMatch[0] + ';', ctx);
+    const hasFn = typeof ctx.holdRemainingSecs === 'function';
+    const rAt296 = hasFn ? ctx.holdRemainingSecs(1000 + 29600) : -1;
+    const rAt300 = hasFn ? ctx.holdRemainingSecs(1000 + 30000) : -1;
+    const rAt001 = hasFn ? ctx.holdRemainingSecs(1000 + 100) : -1;
+    const hasEndTimer = /HOLD_END_TIMER=setTimeout\(tick,leftMs\)/.test(stSrc) && /elapsedMs>=target\*1000/.test(stSrc);
+    results.push({
+      name: 'T10 #7: holdRemainingSecs uses ceil and tick checks exact elapsedMs >= target*1000 with end timeout',
+      pass: hasFn && rAt296 === 1 && rAt300 === 0 && rAt001 === 30 && hasEndTimer,
+      actual: { hasFn, rAt296, rAt300, rAt001, hasEndTimer },
+      expected: { hasFn: true, rAt296: 1, rAt300: 0, rAt001: 30, hasEndTimer: true }
     });
   }
 

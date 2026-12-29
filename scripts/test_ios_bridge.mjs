@@ -1182,6 +1182,11 @@ async function run() {
           ownSamples: [], deletedUuids: [], ownDeletedKeys: [], nextAnchors: { bodyMass: 'a5' }
         };
         await healthBodySync('auto');
+        // switching on while another sync runs still sends the user's own weigh-ins
+        calls.length = 0;
+        const running = healthBodySync('observer');
+        await healthBodySync('enable'); await running;
+        const enableDuringRun = calls.some(c => c.action === 'bodyPush' && (c.items || []).some(i => i.field === 'w' && i.dk === '2026-12-22'));
         const profRefreshed = gid('set-bw').value === '77.5' && gid('set-ht').value === '182' && watchProfileDirty() === true;
 
         CFG.healthBody = false;
@@ -1196,7 +1201,8 @@ async function run() {
           rescanCleared,
           htMetaStamped: !!(htMeta1 && htMeta1.src === 'me' && typeof htMeta1.at === 'number'),
           directCalcNoPull,
-          profRefreshed
+          profRefreshed,
+          enableDuringRun
         };
       });
       assert.equal(t4b.ok1 && t4b.hasBodyDay && t4b.ackRemovedOwn && t4b.replacedW === 73.5, true, 'bodyDay replacement & removeOwnUuids on ack');
@@ -1204,7 +1210,119 @@ async function run() {
       assert.equal(t4b.raceRespected && t4b.rescanCleared, true, 'rescan sent cleanly and tombstone written during pull preserved');
       assert.equal(t4b.htMetaStamped, true, 'first enable must stamp htMeta for old CFG.ht');
       assert.equal(t4b.directCalcNoPull, true, 'saveBWLog must queue calculated BMI directly with isCalc:true');
+      assert.equal(t4b.enableDuringRun, true, 'switching on during a running sync must still send own weigh-ins');
       assert.equal(t4b.profRefreshed, true, 'healthBodySync must refresh untouched profile fields while keeping user edits');
+
+      // T10 #1, #2, #3, #4, #5, #6
+      const t10 = await h.page.evaluate(async () => {
+        const origHealth = window.webkit.messageHandlers.gpHealth.postMessage;
+        const origSaveData = window.saveData;
+        const calls = [];
+        window.webkit.messageHandlers.gpHealth.postMessage = (p) => {
+          calls.push(p);
+          if (p.action === 'bodyPull') {
+            return Promise.resolve({
+              ok: true, status: 'authorized', writeDenied: false, emptyRead: false, pending: 0,
+              updates: [{ type: 'bodyMass', field: 'w', dk: '2026-12-28', value: 81.2, at: 5000, uuid: 'u-rollback' }],
+              ownSamples: [], deletedUuids: [], ownDeletedKeys: [], nextAnchors: { bodyMass: 'a-rb' }
+            });
+          }
+          return Promise.resolve({ ok: true, status: 'authorized' });
+        };
+
+        // #1: failed saveData rolls back ST.bw and CFG fields and never acks
+        CFG.healthBody = true;
+        CFG.bw = 75;
+        CFG.ht = 175;
+        delete CFG.bwBase;
+        ST.bw = [];
+        localStorage.removeItem('gp_hk_body');
+        window.saveData = () => false;
+        await healthBodySync('auto');
+        window.saveData = origSaveData;
+        const rbOk = ST.bw.length === 0 && CFG.bw === 75 && !Object.prototype.hasOwnProperty.call(CFG, 'bwBase') && !calls.some(c => c.action === 'bodyAckAnchors');
+
+        // #5: turning healthBody off during pull stops apply/save/ack and clears BODY_SYNC_ENABLE
+        calls.length = 0;
+        let resolvePull = null;
+        window.webkit.messageHandlers.gpHealth.postMessage = (p) => {
+          calls.push(p);
+          if (p.action === 'bodyPull') return new Promise(r => { resolvePull = r; });
+          return Promise.resolve({ ok: true, status: 'authorized' });
+        };
+        BODY_SYNC_ENABLE = true;
+        const runP = healthBodySync('enable');
+        CFG.healthBody = false;
+        BODY_SYNC_ENABLE = false;
+        resolvePull({
+          ok: true, status: 'authorized',
+          updates: [{ type: 'bodyMass', field: 'w', dk: '2026-12-28', value: 82.0, at: 6000, uuid: 'u-off' }],
+          ownSamples: [], deletedUuids: [], ownDeletedKeys: [], nextAnchors: { bodyMass: 'a-off' }
+        });
+        await runP;
+        const offOk = ST.bw.length === 0 && BODY_SYNC_ENABLE === false && !calls.some(c => c.action === 'bodyAckAnchors' || c.action === 'bodyPush');
+
+        // #2: untouched setup weight must not auto-calc/store/push BMI
+        const today = dkey(new Date());
+        CFG.healthBody = true;
+        CFG.ht = 175;
+        ST.bw = [{ dk: today, date: bodyDateLabel(today), w: 75, waist: null, arms: null, src: { w: 'setup' }, at: { w: 1000 } }];
+        openLogBW();
+        maybeAutoBMI();
+        const bmiBlankForSetup = gid('bw-bmi-inp').value === '';
+        calls.length = 0;
+        saveBWLog();
+        const setupKept = ST.bw[0].src.w === 'setup' && !ST.bw[0].bmi && !calls.some(c => c.action === 'bodyPush');
+        // editing weight back to same number marks it real 'me'
+        openLogBW();
+        gid('bw-w-inp').value = '75';
+        onBWWInput();
+        saveBWLog();
+        const editedSameIsMe = ST.bw[0].src.w === 'me';
+
+        // #3: leaving Profile via bnav saves edits, and writes nothing when untouched
+        let saveCfgCount = 0;
+        const origSaveCFG = window.saveCFG;
+        window.saveCFG = () => { saveCfgCount++; return origSaveCFG(); };
+        calls.length = 0; const bwBefore = JSON.stringify(ST.bw);
+        openSettings(); ss('setprofile');
+        bnav('wk');
+        const noWriteWhenUntouched = JSON.stringify(ST.bw) === bwBefore && !calls.some(c => c.action === 'bodyPush' || c.action === 'bodyDelete');
+        openSettings(); ss('setprofile');
+        gid('set-fname').value = 'TabSaved';
+        bnav('cal');
+        const savedOnTab = CFG.firstName === 'TabSaved' && saveCfgCount > 0;
+        window.saveCFG = origSaveCFG;
+
+        // #4: Profile touched equal weight/bf replaces setup or other-day HK
+        const yday = dkey(new Date(Date.now() - 864e5));
+        ST.bw = [{ dk: yday, date: bodyDateLabel(yday), w: 75, fat: 18, src: { w: 'hk', fat: 'hk' }, at: { w: 1000, fat: 1000 } }];
+        CFG.bw = 75; CFG.bf = 18;
+        openSettings(); ss('setprofile');
+        gid('set-bw').focus(); gid('set-bw').value = '75'; gid('set-bw').dispatchEvent(new Event('input', { bubbles: true }));
+        gid('set-bf').focus(); gid('set-bf').value = '18'; gid('set-bf').dispatchEvent(new Event('input', { bubbles: true }));
+        collectSettingsFields();
+        const todayEntry = ST.bw.find(e => e.dk === today);
+        const touchedEqualSaved = !!(todayEntry && todayEntry.src && todayEntry.src.w === 'me' && todayEntry.src.fat === 'me');
+
+        // #6: scheduling a hold checks notification status (same flag as rest)
+        window.__NATIVE_CALLS.length = 0;
+        localStorage.removeItem('gp_ios_notif_asked');
+        HOLD_START = Date.now(); HOLD_TARGET = 30;
+        startHoldTimerInterval(0);
+        clearHoldTimer();
+        const holdScheduled = window.__NATIVE_CALLS.some(c => c.name === 'gpNotify' && c.payload && c.payload.action === 'scheduleHold');
+
+        CFG.healthBody = false;
+        window.webkit.messageHandlers.gpHealth.postMessage = origHealth;
+        return { rbOk, offOk, bmiBlankForSetup, setupKept, editedSameIsMe, noWriteWhenUntouched, savedOnTab, touchedEqualSaved, holdScheduled };
+      });
+      assert.equal(t10.rbOk, true, 'T10 #1 failed save must rollback ST.bw and CFG and never ack');
+      assert.equal(t10.offOk, true, 'T10 #5 turning off healthBody during pull must stop apply/save/ack');
+      assert.equal(t10.bmiBlankForSetup && t10.setupKept && t10.editedSameIsMe, true, 'T10 #2 untouched setup weight skips auto BMI; editing back to same saves as me');
+      assert.equal(t10.noWriteWhenUntouched && t10.savedOnTab, true, 'T10 #3 leaving Profile via bnav saves edits and skips writes when untouched');
+      assert.equal(t10.touchedEqualSaved, true, 'T10 #4 touched equal Profile weight/bf saves as me for today over other-day HK');
+      assert.equal(t10.holdScheduled, true, 'T10 #6 hold scheduling posts scheduleHold');
 
       await h.ctx.close();
 

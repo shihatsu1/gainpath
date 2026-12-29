@@ -249,6 +249,11 @@ function navMark(t){['wk','cal','ch','pr'].forEach(x=>{const b=gid('bn-'+x);b.cl
 function ss(id,noPs){
   if(id==='setnotify'&&isNative())id='settings';
   const cur=document.querySelector('.screen.active'),next=gid('s-'+id),changing=!cur||cur!==next;
+  if(cur&&cur.id==='s-sum'&&id!=='sum'){
+    if(typeof clearSumMetricsTimers==='function')clearSumMetricsTimers();
+    if(typeof clearSharePreview==='function')clearSharePreview();
+    if(typeof WATCH_SUM_FROM_WATCH!=='undefined')WATCH_SUM_FROM_WATCH=false;
+  }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));next.classList.add('active');
   if(changing)window.scrollTo(0,0);
   const showNav=!NO_NAV_SCREENS.has(id);
@@ -273,7 +278,14 @@ function ss(id,noPs){
   if(id==='home')refreshHome();
   if(ST.day&&(id==='wo'||id==='rest'||id==='exfeel'||id==='feel'||id==='mw'||id==='fsw'||id==='plate'))ST.woScreen=id;
   if(id==='wo'&&typeof fitWoSets==='function')fitWoSets();
-  if(id==='setwatch'&&isNative()&&typeof renderHealthSettings==='function')renderHealthSettings();
+  if(id==='setprofile'){
+    if(typeof renderProfileView==='function')renderProfileView();
+    if(isNative()&&CFG.healthBody&&typeof healthBodySync==='function')healthBodySync('open');
+  }
+  if(id==='setwatch'&&isNative()){
+    if(typeof renderHealthSettings==='function')renderHealthSettings();
+    if(CFG.healthBody&&typeof healthBodySync==='function')healthBodySync('open');
+  }
   if(!noPs){try{if(typeof psOnNav==='function')psOnNav(id);}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
   gpSyncBackGuard();
 }

@@ -399,6 +399,8 @@ function stab(t){
 }
 function bnav(t){
   guardSessionExit(()=>{
+    const cur=document.querySelector('.screen.active'),sid=cur?cur.id.replace(/^s-/,''):'';
+    if(typeof isSettingsFieldScreen==='function'&&isSettingsFieldScreen(sid)){collectSettingsFields();accentColor();}
     if(t==='wk'&&ST.day){resumeWorkout();return;}
     ss('home');stab(t);
   });
@@ -537,6 +539,7 @@ function monthsBetween(a,b){const[y,m,d]=a.split('-').map(Number),[y2,m2,d2]=b.s
 function recomputeBadges(){
   const hist=chronologicalHistory().map(x=>x.h).filter(h=>h&&h.dk);
   const bw=(ST.bw||[]).slice().sort((a,b)=>a.dk.localeCompare(b.dk));
+  const hasRealBW=bw.some(e=>e&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0&&!isSetupWeight(bw,e));
   const earned={};
   const a={n:0,exNames:new Set(),mgs:new Set(),equips:new Set(),vol:0,workSets:0,workReps:0,weekDays:{},mgWeek:{},prs:{},prCount:0,sessPRs:0,bw:null,sessVol:0,wk:null,gapDays:0,months:0,streak:0,hasCustomDay:false};
   let prevDk=null,firstDk=null;
@@ -579,7 +582,7 @@ function recomputeBadges(){
       });
     });
     a.sessPRs=sessBeat.size;
-    const bwe=bw.filter(e=>e.dk<=h.dk&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0).pop();
+    const bwe=bw.filter(e=>e.dk<=h.dk&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0&&!(hasRealBW&&isSetupWeight(bw,e))).pop();
     a.bw=bwe?bwe.w:null;
     a.streak=streakEndingAt(a.weekDays,a.wk,false);
     BADGES.forEach(b=>{if(!earned[b.id]&&b.cond(a))earned[b.id]={dk:h.dk};});

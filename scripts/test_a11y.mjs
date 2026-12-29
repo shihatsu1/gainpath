@@ -345,6 +345,7 @@ async function setRowTests(engine, tag, lang) {
   if (lang !== 'en') check(`${tag} set row (${lang}): labels are translated`, names.some((n) => /[぀-ヿ㐀-鿿가-힯]/.test(n)), names.slice(0, 4));
   await run(`ST.sd=[{ex:{name:'Push-up',mg:'chest',baseW:0,equip:'bodyweight',note:'bodyweight'},sets:[{w:0,r:10,t:'x',done:false},{w:5,r:10,t:'x',done:false}],sugDone:true}];renderEx();`, 'bodyweight');
   await run(`ST.sd=[{ex:{name:'Plank',mg:'core',baseW:0,equip:'bodyweight',note:'bodyweight',holdSecs:true},sets:[{w:0,r:30,t:'x',done:false},{w:0,r:30,t:'x',done:false}],sugDone:true}];renderEx();`, 'timed hold');
+  await run(`ST.sd=[{ex:{name:'Weighted plank',mg:'core',baseW:10,equip:'barbell',holdSecs:true},sets:[{w:10,r:0,t:'x',done:false},{w:10,r:30,t:'x',done:false}],sugDone:true}];renderEx();`, 'weighted hold');
   check(`${tag} set row (${lang}): no page errors`, errors.length === 0, errors);
   await browser.close();
 }
@@ -2183,6 +2184,16 @@ async function woFitTests(engine, tag) {
       const ms = await measureWo(page);
       check(`${tag} woFit ${w}x${h} ${lang} (simple): no scroll, clears tab bar, active visible, >=40x40`,
         ms.over <= 1 && ms.maxBot <= ms.navTop && ms.activeVis && ms.small.length === 0, ms);
+      if ([360, 375, 390].includes(w)) {
+        await page.evaluate(() => {
+          ST.sd = [{ ex: { name: 'Weighted plank', mg: 'core', baseW: 10, equip: 'barbell', holdSecs: true }, sets: [{ w: 10, r: 0, t: 'x', done: false }, { w: 10, r: 0, t: 'x', done: false }], sugDone: true }];
+          renderEx();
+        });
+        await page.waitForTimeout(60);
+        const mh = await measureWo(page);
+        check(`${tag} woFit ${w}x${h} ${lang} (weighted hold): no scroll, clears tab bar, active visible, >=40x40`,
+          mh.over <= 1 && mh.maxBot <= mh.navTop && mh.activeVis && mh.small.length === 0, mh);
+      }
       // Worst case (note: suggestion only shows when no sets are done, so also check worst with 0 done + suggestion)
       await page.evaluate(setupWorst);
       await page.waitForTimeout(100);
@@ -2317,10 +2328,44 @@ async function woFitTests(engine, tag) {
   }
 }
 
+async function profileFitTests(engine, tag) {
+  for (const [w, h] of [[375, 667], [393, 852]]) {
+    for (const lang of ['en', 'ja', 'ko']) {
+      const { browser, page, errors } = await boot(engine, lang, { width: w, height: h });
+      const res = await page.evaluate(() => {
+        window.GP_NATIVE = true;
+        CFG.ht = 171; CFG.bw = 71; CFG.bf = 24.1;
+        ST.bw = [
+          { dk: '2026-04-28', date: 'Apr 28, 2026', w: 71, fat: 24.1, bmi: 24.3, lean: 53.7, waist: 89, src: { w: 'hk', fat: 'hk', bmi: 'hk', lean: 'hk', waist: 'hk' } },
+          { dk: '2026-12-29', date: 'Dec 29, 2026', w: 75, src: { w: 'setup' } }
+        ];
+        localStorage.setItem('gp_hk_body', JSON.stringify({ htMeta: { src: 'hk', dk: '2026-04-28', at: 1777334400000 } }));
+        openSettings();
+        ss('setprofile');
+        const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+        const rows = [...document.querySelectorAll('#prof-ro-wrap .prof-ro-row')];
+        const unnamedRows = rows.filter(r => {
+          const lb = (r.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => document.getElementById(id)).filter(Boolean);
+          return !(lb.length && lb.map(n => n.textContent.trim()).join(' ').trim());
+        }).length;
+        const linkBtn = document.querySelector('#s-setprofile .prof-body-link');
+        const linkH = linkBtn ? Math.round(linkBtn.getBoundingClientRect().height) : 0;
+        const bwSrc = gid('set-bw-src') ? gid('set-bw-src').textContent.trim() : '';
+        return { overflow, rowCount: rows.length, unnamedRows, linkH, bwVal: gid('set-bw').value, bwSrc };
+      });
+      check(`${tag} T9 Profile ${w}x${h} ${lang}: no overflow, 3 named read-only rows, link >= 40px, shows 71 kg`,
+        !res.overflow && res.rowCount === 3 && res.unnamedRows === 0 && res.linkH >= 40 && res.bwVal === '71' && res.bwSrc.length > 0, res);
+      check(`${tag} T9 Profile ${w}x${h} ${lang}: no page errors`, errors.length === 0, errors);
+      await browser.close();
+    }
+  }
+}
+
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
   await run(sheetTests, engine, tag);
+  await run(profileFitTests, engine, tag);
   await run(d1Tests, engine, tag);
   await run(d2Tests, engine, tag);
   await run(f1Tests, engine, tag);

@@ -15,23 +15,48 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   deloadDismissedAtLen:-99};
 let _ST_EXI=0;
 let ST={day:null,wid:null,watchDone:null,get exi(){return _ST_EXI;},set exi(v){if(v!==_ST_EXI&&typeof finishRunningHold==='function'){const next=Array.isArray(ST.sd)?ST.sd[v]:null;if(!(HOLD_ITEM_U&&next&&next.u===HOLD_ITEM_U))finishRunningHold();}_ST_EXI=v;},sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',bwMetric:'w',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,editKeepBoundaryLink:false,plateIdx:null,bw:[],bwChart:null,manualFeelId:null,editProg:false,progDraft:null,restRated:false,calMonth:null,woScreen:null};
-let HOLD_TIMER=null,HOLD_START=null,HOLD_IDX=null,HOLD_ITEM_U=null,HOLD_SET_U=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
+let HOLD_TIMER=null,HOLD_END_TIMER=null,HOLD_LAST_BEEP=null,HOLD_START=null,HOLD_IDX=null,HOLD_ITEM_U=null,HOLD_SET_U=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
+function holdRemainingSecs(nowMs){
+  if(HOLD_START===null)return 0;
+  const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
+  const elapsedMs=Math.max(0,now-HOLD_START);
+  if(target)return Math.max(0,Math.ceil((target*1000-elapsedMs)/1000));
+  return Math.floor(elapsedMs/1000);
+}
 function clearHoldTimer(){
-  clearInterval(HOLD_TIMER);HOLD_TIMER=null;HOLD_IDX=null;HOLD_ITEM_U=null;HOLD_SET_U=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
+  clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;HOLD_IDX=null;HOLD_ITEM_U=null;HOLD_SET_U=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
 }
 function startHoldTimerInterval(i){
-  clearInterval(HOLD_TIMER);
-  HOLD_TIMER=setInterval(()=>{
-    const secs=Math.round((Date.now()-HOLD_START)/1000);
+  clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_LAST_BEEP=null;
+  const tick=()=>{
+    if(HOLD_START===null)return;
+    const now=Date.now();
+    const elapsedMs=now-HOLD_START;
+    const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
+    const remain=holdRemainingSecs(now);
     const cur=ST.sd&&ST.sd[ST.exi];
     const idx=HOLD_ITEM_U?(cur&&cur.u===HOLD_ITEM_U?cur.sets.findIndex(s=>s.u===HOLD_SET_U):-1):i;
-    const el=idx>=0?gid('hold-t-'+idx):null;if(el)el.textContent=fmt(secs);
-    if(HOLD_TARGET){
-      const remain=HOLD_TARGET-secs;
-      if(remain>=1&&remain<=5){beep(880,.15);vib(100);}
-      else if(remain<=0&&!HOLD_ALERTED){HOLD_ALERTED=true;beep(1320,.28);setTimeout(()=>beep(1760,.4),350);vib([200,100,300]);}
+    const el=idx>=0?gid('hold-t-'+idx):null;if(el)el.textContent=fmt(remain);
+    if(target){
+      if(elapsedMs>=target*1000){
+        clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;
+        if(!HOLD_ALERTED){HOLD_ALERTED=true;beep(1320,.28);setTimeout(()=>beep(1760,.4),350);vib([200,100,300]);}
+        if(typeof finishRunningHold==='function')finishRunningHold();
+        if(typeof renderEx==='function'&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+        else if(typeof saveInProgress==='function')saveInProgress();
+        try{if(typeof watchWake==='function')watchWake();}catch(e){}
+      }else if(remain>=1&&remain<=5&&HOLD_LAST_BEEP!==remain){
+        HOLD_LAST_BEEP=remain;beep(880,.15);vib(100);
+      }
     }
-  },1000);
+  };
+  HOLD_TIMER=setInterval(tick,1000);
+  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
+  if(target){
+    const leftMs=Math.max(0,HOLD_START+target*1000-Date.now());
+    HOLD_END_TIMER=setTimeout(tick,leftMs);
+  }
 }
 let wakeLockSentinel=null;
 async function requestWakeLock(){
@@ -45,6 +70,13 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&ST.day&&CFG.wakeLock&&!wakeLockSentinel)requestWakeLock();
   // Left open overnight, Home would still say yesterday's deload is on.
   if(document.visibilityState==='visible'&&!deloadOn()&&document.querySelector('#prt-h [onclick="endDeload()"]'))renderHomeBanners();
+  if(document.visibilityState==='visible'&&(HOLD_IDX!==null||HOLD_ITEM_U!==null)&&HOLD_TARGET&&Date.now()-HOLD_START>=HOLD_TARGET*1000){
+    if(!HOLD_ALERTED){HOLD_ALERTED=true;beep(1320,.28);setTimeout(()=>beep(1760,.4),350);vib([200,100,300]);}
+    if(typeof finishRunningHold==='function')finishRunningHold();
+    if(typeof renderEx==='function'&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+    else if(typeof saveInProgress==='function')saveInProgress();
+    try{if(typeof watchWake==='function')watchWake();}catch(e){}
+  }
   if(document.visibilityState==='visible'){try{if(typeof watchWake==='function')watchWake();}catch(e){}try{if(typeof healthBodySync==='function')healthBodySync('active');}catch(e){}}
 });
 

@@ -100,9 +100,57 @@ public enum WatchFlow {
     }
 
     public static let maxHoldSeconds = 10800
+    /// Convenience default for a first-time hold (no research basis).
+    public static let defaultHoldTarget = 30
+    public static let minHoldTarget = 10
+    public static let maxHoldTarget = 3600
 
     public static func clampHoldSeconds(_ value: Int) -> Int {
         min(max(1, value), maxHoldSeconds)
+    }
+
+    public static func clampHoldTarget(_ value: Int) -> Int {
+        min(max(minHoldTarget, value), maxHoldTarget)
+    }
+
+    /// 10 s .. 10 min in 10 s steps; includes `current` (clamped) when outside that range or off-step.
+    public static func holdTargetOptions(current: Int) -> [Int] {
+        let cur = clampHoldTarget(current)
+        var opts = Array(stride(from: 10, through: 600, by: 10))
+        if !opts.contains(cur) {
+            opts.append(cur)
+            opts.sort()
+        }
+        return opts
+    }
+
+    public static func holdRemainingSeconds(startedAt: Double, target: Int, nowMs: Double) -> Int {
+        let t = clampHoldTarget(target)
+        let elapsed = Int(floor(max(0, nowMs - startedAt) / 1000.0))
+        return max(0, t - elapsed)
+    }
+
+    public static func holdElapsedCapped(startedAt: Double, target: Int, nowMs: Double) -> Int {
+        let t = clampHoldTarget(target)
+        let elapsed = Int(((max(0, nowMs - startedAt)) / 1000.0).rounded())
+        return max(1, min(t, elapsed))
+    }
+
+    /// Converts an expired running hold timer into a stopped timer capped at its target.
+    public static func expireHoldIfNeeded(_ hold: WatchHoldTimer?, nowMs: Double, defaultTarget: Int = defaultHoldTarget) -> WatchHoldTimer? {
+        guard let h = hold, let startedAt = h.startedAt else { return hold }
+        let tgt = clampHoldTarget(h.target ?? defaultTarget)
+        guard nowMs - startedAt >= Double(tgt) * 1000.0 else { return hold }
+        return WatchHoldTimer(
+            wid: h.wid,
+            set: h.set,
+            startedAt: nil,
+            secs: tgt,
+            target: tgt,
+            bestAlerted: h.bestAlerted,
+            weight: h.weight,
+            unit: h.unit
+        )
     }
 
     public struct HoldWeightSelection: Sendable, Equatable {
@@ -157,8 +205,11 @@ public enum WatchFlow {
     }
 
     public enum HoldMutation: Sendable, Equatable {
-        case start(wid: String, set: String, startedAt: Double, weight: Double?, unit: String?)
+        case start(wid: String, set: String, startedAt: Double, target: Int?, weight: Double?, unit: String?)
         case stop(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
+        case autoStop(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
+        case again(wid: String, set: String)
+        case setTarget(wid: String, set: String, target: Int, weight: Double?, unit: String?)
         case adjustSecs(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
         case deltaSecs(wid: String, set: String, delta: Int, weight: Double?, unit: String?)
         case setWeight(wid: String, set: String, weight: Double, unit: String)
@@ -171,22 +222,32 @@ public enum WatchFlow {
         switch mutation {
         case .clear:
             return nil
-        case .start(let wid, let set, let startedAt, let weight, let unit):
+        case .again(let wid, let set):
+            // Back to the start with the target and weight the user picked.
+            guard let prev = current, prev.wid == wid, prev.set == set else { return nil }
+            return WatchHoldTimer(wid: wid, set: set, startedAt: nil, secs: nil, target: prev.target, bestAlerted: false, weight: prev.weight, unit: prev.unit)
+        case .start(let wid, let set, let startedAt, let target, let weight, let unit):
             if let prev = current, prev.wid == wid, prev.set == set, prev.startedAt != nil {
                 return current
             }
+            let keepTarget = target.map(clampHoldTarget) ?? current.flatMap { ($0.wid == wid && $0.set == set) ? $0.target : nil }
             return WatchHoldTimer(
                 wid: wid,
                 set: set,
                 startedAt: startedAt,
                 secs: nil,
+                target: keepTarget,
                 bestAlerted: false,
                 weight: weight,
                 unit: weight != nil ? unit : nil
             )
         case .stop(let wid, let set, let secs, let weight, let unit):
             let prev = (current?.wid == wid && current?.set == set) ? current : nil
-            let clamped = clampHoldSeconds(secs)
+            if let prev, prev.startedAt == nil, prev.secs != nil {
+                return current
+            }
+            let cap = prev?.target.map(clampHoldTarget)
+            let clamped = cap.map { min($0, clampHoldSeconds(secs)) } ?? clampHoldSeconds(secs)
             let keepW = weight ?? prev?.weight
             let keepU = weight != nil ? unit : prev?.unit
             return WatchHoldTimer(
@@ -194,6 +255,43 @@ public enum WatchFlow {
                 set: set,
                 startedAt: nil,
                 secs: clamped,
+                target: prev?.target,
+                bestAlerted: prev?.bestAlerted ?? false,
+                weight: keepW,
+                unit: keepU
+            )
+        case .autoStop(let wid, let set, let secs, let weight, let unit):
+            guard let prev = current, prev.wid == wid, prev.set == set, prev.startedAt != nil else {
+                return current
+            }
+            let cap = prev.target.map(clampHoldTarget)
+            let clamped = cap.map { min($0, clampHoldSeconds(secs)) } ?? clampHoldSeconds(secs)
+            let keepW = weight ?? prev.weight
+            let keepU = weight != nil ? unit : prev.unit
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                startedAt: nil,
+                secs: clamped,
+                target: prev.target,
+                bestAlerted: prev.bestAlerted,
+                weight: keepW,
+                unit: keepU
+            )
+        case .setTarget(let wid, let set, let target, let weight, let unit):
+            let prev = (current?.wid == wid && current?.set == set) ? current : nil
+            if let prev, prev.startedAt != nil {
+                return current
+            }
+            let clampedTarget = clampHoldTarget(target)
+            let keepW = weight ?? prev?.weight
+            let keepU = weight != nil ? unit : prev?.unit
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                startedAt: nil,
+                secs: prev?.secs,
+                target: clampedTarget,
                 bestAlerted: prev?.bestAlerted ?? false,
                 weight: keepW,
                 unit: keepU
@@ -210,6 +308,7 @@ public enum WatchFlow {
                 set: set,
                 startedAt: nil,
                 secs: clamped,
+                target: prev.target,
                 bestAlerted: prev.bestAlerted,
                 weight: keepW,
                 unit: keepU
@@ -226,6 +325,7 @@ public enum WatchFlow {
                 set: set,
                 startedAt: nil,
                 secs: clamped,
+                target: prev.target,
                 bestAlerted: prev.bestAlerted,
                 weight: keepW,
                 unit: keepU
@@ -280,6 +380,9 @@ public enum WatchFlow {
         guard let hold, !hold.wid.isEmpty, !hold.set.isEmpty else { return nil }
         guard let state, !state.wid.isEmpty, state.wid == hold.wid, state.wid != endedWid else { return nil }
         guard !state.finished && !state.cancelled else { return nil }
+        if let holdSet = state.holdSet, !holdSet.isEmpty, holdSet == hold.set {
+            return nil
+        }
         for item in state.items {
             if let set = item.sets.first(where: { $0.u == hold.set }) {
                 return set.done ? nil : hold
@@ -1177,6 +1280,9 @@ public enum WatchFlow {
         if isHold && newR < 1 {
             return
         }
+        if isHold, let tgt = cmd.tgt {
+            s.items[ii].target = clampHoldTarget(tgt)
+        }
         let wChanged = abs(newW - oldW) > 0.0001
         let rChanged = newR != oldR
 
@@ -1932,10 +2038,13 @@ public actor WatchStartMachine {
             return
         }
         if isActive {
-            if case .closed = phase {
+            switch phase {
+            case .closed, .refused:
                 startPollingIfNeeded()
-            } else if case .loading = phase {
+            case .loading:
                 await loadDays()
+            default:
+                break
             }
         }
     }
@@ -1947,12 +2056,13 @@ public actor WatchStartMachine {
             return
         }
         if isVisible {
-            if case .closed = phase {
+            switch phase {
+            case .closed, .refused, .loading:
                 await loadDays()
-            } else if case .loading = phase {
-                await loadDays()
-            } else if case .starting = phase {
+            case .starting:
                 startPollingIfNeeded()
+            case .list:
+                break
             }
         }
     }
@@ -1980,9 +2090,11 @@ public actor WatchStartMachine {
         requestToken &+= 1
         let token = requestToken
         inFlightDays = true
-        if case .closed = phase {
-            // Keep showing the closed message during background polling until days arrive.
-        } else {
+        switch phase {
+        case .closed, .refused:
+            // Keep showing the closed or refused message during background polling until the answer differs.
+            break
+        default:
             await transition(to: .loading)
         }
         let reply = await sendWithTimeout(.days)
@@ -2002,6 +2114,7 @@ public actor WatchStartMachine {
                 startPollingIfNeeded()
             } else {
                 await transition(to: .refused(why: why, str: lastStrings))
+                startPollingIfNeeded()
             }
         case .closed, .failed, .started:
             await transition(to: .closed)
@@ -2038,6 +2151,7 @@ public actor WatchStartMachine {
                 startPollingIfNeeded()
             } else {
                 await transition(to: .refused(why: why, str: lastStrings))
+                startPollingIfNeeded()
             }
             return false
         case .closed, .failed, .days:
@@ -2058,11 +2172,11 @@ public actor WatchStartMachine {
         pollTask = nil
     }
 
-    /// Closed, or waiting for a workout state that may have been lost.
+    /// Closed, refused, or waiting for a workout state that may have been lost.
     private var canPoll: Bool {
         switch phase {
-        case .closed, .loading, .starting: return true
-        case .list, .refused: return false
+        case .closed, .loading, .starting, .refused: return true
+        case .list: return false
         }
     }
 

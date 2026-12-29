@@ -238,11 +238,15 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .sr:not(:has(.wi)) .log{margin-left:auto}
 .log:disabled{opacity:.35;cursor:default}.log:active{transform:scale(.95)}.log.done{background:var(--tint-green-1);color:var(--accent);padding:0 10px}
 .sst.more{font-size:18px}.sst.more.hide{visibility:hidden;pointer-events:none}
-.sr-more{gap:8px;margin:-2px 0 8px;padding:0 4px}.sr-more .sr-act{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}
+.sr-more{flex-wrap:wrap;gap:8px;margin:-2px 0 8px;padding:0 4px}.sr-more .sr-act{flex:1 1 88px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}.sr-more .hold-step{font-family:var(--font-mono);font-weight:600}
 /* Narrow phones: the plate-loaded set row carries ten controls, which overflow
    below ~400px. Tighten every element so the row stays on one line. */
-@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px;flex:1 1 40px;min-width:40px}.ri{font-size:14px;width:40px;min-width:40px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0;padding:0 1px}}
-@media(max-width:374px){.sst{width:40px}.log{min-width:40px}}
+.hold-btn{flex-shrink:0;min-width:44px;min-height:44px;background:var(--bg3);color:var(--accent);border:1px solid var(--bdr);border-radius:11px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.hold-btn:disabled{opacity:.35;cursor:default}.hold-btn:active{transform:scale(.95)}
+.hold-sq{display:inline-block;width:9px;height:9px;background:currentColor;border-radius:2px;flex-shrink:0}
+.hold-time{font-family:var(--font-mono);font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px;flex:1 1 40px;min-width:40px}.ri{font-size:14px;width:40px;min-width:40px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0;padding:0 1px}.hold-btn{padding:0 4px;gap:2px;font-size:12px}.hold-btn .ti{font-size:11px}.hold-btn .hold-time{min-width:30px}}
+@media(max-width:374px){.sst{width:40px}.log{min-width:40px}.hold-btn{min-width:40px;min-height:40px}}
 /* Sub-340px (iPhone SE 1st gen and similar): wrap actions onto a second line
    so weight and reps keep usable hit boxes with zero overflow. */
 .wo-actions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
@@ -423,6 +427,15 @@ svg.bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter
 .bw-tile{background:var(--bg2);border:1px solid var(--bdr);border-radius:8px;padding:6px 10px;min-width:68px;flex:1 1 0}
 .bw-tile-l{font-size:11px;color:var(--txt2);line-height:1.2}
 .bw-tile-v{font-size:14px;font-weight:600;color:var(--txt);margin-top:2px;font-variant-numeric:tabular-nums}
+.prof-src{font-size:12px;color:var(--txt2);margin:-8px 0 12px;line-height:1.4;overflow-wrap:anywhere}
+.prof-src:empty{display:none}
+.prof-ro-wrap{border-top:1px solid var(--bdr);margin-top:4px;padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.prof-ro-row{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prof-ro-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-width:0}
+.prof-ro-l{font-size:13px;font-weight:600;color:var(--txt2);min-width:0;overflow-wrap:anywhere}
+.prof-ro-v{font-size:15px;font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
+.prof-ro-row .prof-src{margin:0}
+.prof-body-link{width:100%;justify-content:space-between;min-height:44px;margin-top:12px;font-size:13px;color:var(--txt2);padding:8px 0}
 .bdg-cell.locked .bdg-nm{color:var(--txt2)}
 .bdg-cell:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .bdg-unlock{display:flex;align-items:center;gap:12px;border:1.5px solid var(--accent);border-radius:14px;padding:12px 16px;margin-bottom:8px;background:var(--tint-green-1);animation:pr-stamp .18s ease-out}
@@ -746,7 +759,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <div id="bw-log-form" style="display:none;margin-top:16px;border-top:1px solid var(--bdr);padding-top:16px">
         <label for="bw-date" data-i18n="date_label">Date</label><input class="inp" type="date" id="bw-date" onchange="onBWDateChange()"><div id="bw-date-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div>
         <div class="g2" style="gap:8px;margin-bottom:0">
-          <div><label for="bw-w-inp" data-i18n="weight_label">Weight (<span id="bw-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-w-inp" oninput="maybeAutoBMI()"><div id="bw-w-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
+          <div><label for="bw-w-inp" data-i18n="weight_label">Weight (<span id="bw-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-w-inp" oninput="onBWWInput()"><div id="bw-w-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
           <div><label for="bw-fat-inp" data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.1" min="3" max="70" id="bw-fat-inp"><div id="bw-fat-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
           <div><label for="bw-bmi-inp"><span data-i18n="bw_bmi_label">BMI</span> <span id="bw-bmi-note" style="display:none;font-weight:400;font-size:11px;color:var(--txt3)" data-i18n="bw_calc_tag">(calculated)</span></label><input class="inp" type="number" inputmode="decimal" step="0.1" min="8" max="100" id="bw-bmi-inp" oninput="onBWBMIInput()"><div id="bw-bmi-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
           <div><label for="bw-lean-inp"><span data-i18n="bw_lean_label">Lean mass</span> (<span id="bw-lean-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-lean-inp"><div id="bw-lean-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
@@ -955,11 +968,16 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <input class="inp" id="set-lname" type="text" placeholder="Last name" autocomplete="family-name" aria-label="Last name" data-i18n-aria="ph_last_name" data-i18n-ph="ph_last_name">
     </div>
     <label data-i18n="profile_bw_label">Body weight (<span id="set-unit-lbl">kg</span>)</label><input class="inp" id="set-bw" type="number" inputmode="decimal" min="30" max="400" onchange="validateProfileBW(this)">
+    <div id="set-bw-src" class="prof-src"></div>
     <div id="set-bw-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
     <label data-i18n="ob2_ht_label">Height (cm)</label><input class="inp" id="set-ht" type="number" inputmode="numeric" min="100" max="250" onchange="validateProfileHT(this)">
+    <div id="set-ht-src" class="prof-src"></div>
     <div id="set-ht-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
     <label data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" id="set-bf" type="number" inputmode="decimal" min="3" max="70" onchange="validateProfileBF(this)">
+    <div id="set-bf-src" class="prof-src"></div>
     <div id="set-bf-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
+    <div id="prof-ro-wrap" class="prof-ro-wrap" style="display:none"></div>
+    <button type="button" class="bg prof-body-link" onclick="openClimbBodyFromProfile()"><span data-i18n="prof_manage_body">Log or edit in Climb → Body</span> <i class="ti ti-chevron-right" aria-hidden="true"></i></button>
   </div>
 </div>
 

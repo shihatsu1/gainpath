@@ -373,6 +373,67 @@ struct Runner {
             // adjustSecs on a running timer must be a no-op
             let running = WatchHoldTimer(wid: "hf", set: "s1", startedAt: nowMs, secs: nil, bestAlerted: false, weight: 10, unit: "kg")
             expect(WatchFlow.applyHoldMutation(.adjustSecs(wid: "hf", set: "s1", secs: 50, weight: 10, unit: "kg"), to: running) == running, "adjustSecs must not overwrite a running timer")
+            // T8: old WatchHoldTimer JSON without target decodes; start/setTarget/stop/autoStop/expireHoldIfNeeded
+            let noTargetHoldJSON = #"{"wid":"hf","set":"s1","startedAt":1000,"bestAlerted":false}"#.data(using: .utf8)!
+            let noTargetDecoded = try! JSONDecoder().decode(WatchHoldTimer.self, from: noTargetHoldJSON)
+            expect(noTargetDecoded.target == nil, "old WatchHoldTimer JSON decodes with nil target")
+            let startedWithTarget = WatchFlow.applyHoldMutation(.start(wid: "hf", set: "s1", startedAt: nowMs, target: 40, weight: nil, unit: nil), to: nil)
+            let againStopped = WatchFlow.applyHoldMutation(.stop(wid: "hf", set: "s1", secs: 20, weight: nil, unit: nil), to: startedWithTarget)
+            let againIdle = WatchFlow.applyHoldMutation(.again(wid: "hf", set: "s1"), to: againStopped)
+            guard againIdle?.target == 40, againIdle?.secs == nil, againIdle?.startedAt == nil else { print("FAIL: Again must keep the chosen target"); exit(1) }
+            guard WatchFlow.applyHoldMutation(.adjustSecs(wid: "hf", set: "s1", secs: 50, weight: nil, unit: nil), to: againStopped)?.secs == 50 else { print("FAIL: a corrected time may be longer than the target"); exit(1) }
+            expect(startedWithTarget?.target == 40, "start stores target")
+            let autoStopped = WatchFlow.applyHoldMutation(.autoStop(wid: "hf", set: "s1", secs: 60, weight: nil, unit: nil), to: startedWithTarget)
+            expect(autoStopped?.startedAt == nil && autoStopped?.secs == 40 && autoStopped?.target == 40, "autoStop caps secs at target")
+            let manualAfterAuto = WatchFlow.applyHoldMutation(.stop(wid: "hf", set: "s1", secs: 25, weight: nil, unit: nil), to: autoStopped)
+            expect(manualAfterAuto == autoStopped, "manual stop after autoStop is a no-op")
+            let autoAfterManual = WatchFlow.applyHoldMutation(.autoStop(wid: "hf", set: "s1", secs: 40, weight: nil, unit: nil), to: autoStopped)
+            expect(autoAfterManual == autoStopped, "autoStop after stop is a no-op")
+            let expiredHold = WatchFlow.expireHoldIfNeeded(startedWithTarget, nowMs: nowMs + 90_000)
+            expect(expiredHold?.startedAt == nil && expiredHold?.secs == 40, "expired running hold becomes stopped at target")
+            let tgtSet = WatchFlow.applyHoldMutation(.setTarget(wid: "hf", set: "s2", target: 50, weight: nil, unit: nil), to: nil)
+            expect(tgtSet?.target == 50 && tgtSet?.startedAt == nil, "setTarget stores target while idle")
+            // applyLog with tgt carries target to next sets of same item
+            var tgtState = WatchState(wid: "tw", unit: "kg", exi: 0, items: [
+                WatchItem(u: "ht1", name: "Plank", hold: true, target: 30, bw: true, sets: [
+                    WatchSet(u: "ht1-x1", t: "x", w: 0, r: 0),
+                    WatchSet(u: "ht1-x2", t: "x", w: 0, r: 0)
+                ])
+            ])
+            tgtState = WatchFlow.apply(tgtState, command: .log(src: "A", n: 1, wid: "tw", at: nowMs, unit: "kg", item: "ht1", set: "ht1-x1", w: 0, r: 50, tgt: 50))
+            expect(tgtState.items[0].target == 50, "applyLog with tgt keeps target on item for next sets")
+            // T8: WatchStartMachine .refused polls without flashing .loading and recovers
+            final class RefusedProbe: @unchecked Sendable {
+                private let lock = NSLock()
+                var seenPhases: [WatchStartMachine.Phase] = []
+                var daysCall = 0
+                func nextCall() -> Int { lock.lock(); defer { lock.unlock() }; daysCall += 1; return daysCall }
+                func record(_ p: WatchStartMachine.Phase) { lock.lock(); defer { lock.unlock() }; seenPhases.append(p) }
+                func sawLoading() -> Bool { lock.lock(); defer { lock.unlock() }; return seenPhases.contains(.loading) }
+            }
+            let probe = RefusedProbe()
+            let machine = WatchStartMachine(
+                timeoutNs: 1_000_000_000,
+                pollIntervalNs: 1_000_000,
+                send: { _, reply in
+                    if probe.nextCall() == 1 {
+                        reply(.refused(why: "busy"))
+                    } else {
+                        reply(.days(items: [WatchDay(id: "push", name: "Push", n: 5, sug: true)], str: [:]))
+                    }
+                },
+                sleep: { _ in try? await Task.sleep(nanoseconds: 5_000_000) },
+                onPhaseChange: { phase in probe.record(phase) }
+            )
+            await machine.loadDays()
+            expect(await machine.isPolling(), "WatchStartMachine must poll when refused")
+            try? await Task.sleep(nanoseconds: 40_000_000)
+            if case .list(let days, _) = await machine.currentPhase() {
+                expect(days.count == 1 && days[0].id == "push", "WatchStartMachine recovers from refused to list")
+            } else {
+                fail("expected WatchStartMachine to recover to .list from .refused")
+            }
+            expect(!probe.sawLoading(), "WatchStartMachine must not flash .loading while polling from .refused")
             try! fm.removeItem(at: failHoldDir)
             try! Data("block".utf8).write(to: failHoldDir)
             let stoppedBeforeFail = afterWeightSnap.hold
@@ -809,8 +870,8 @@ struct Runner {
             // (6) Quick hold delta taps apply to latest persisted value; duplicate start while running is a no-op
             let quickDir = root.appendingPathComponent("watch-hold-delta", isDirectory: true)
             let quickOutbox = WatchOutbox(baseDirectory: quickDir, now: { nowDate })
-            let startT = WatchFlow.applyHoldMutation(.start(wid: "hw", set: "h1", startedAt: nowMs, weight: nil, unit: nil), to: nil)
-            let dupStart = WatchFlow.applyHoldMutation(.start(wid: "hw", set: "h1", startedAt: nowMs + 5000, weight: nil, unit: nil), to: startT)
+            let startT = WatchFlow.applyHoldMutation(.start(wid: "hw", set: "h1", startedAt: nowMs, target: nil, weight: nil, unit: nil), to: nil)
+            let dupStart = WatchFlow.applyHoldMutation(.start(wid: "hw", set: "h1", startedAt: nowMs + 5000, target: nil, weight: nil, unit: nil), to: startT)
             expect(dupStart?.startedAt == nowMs, "repeat start while running must keep original startedAt")
             _ = await quickOutbox.setHold(WatchHoldTimer(wid: "hw", set: "h1", startedAt: nil, secs: 30, bestAlerted: false))
             _ = await quickOutbox.updateHold { WatchFlow.applyHoldMutation(.deltaSecs(wid: "hw", set: "h1", delta: 1, weight: nil, unit: nil), to: $0) }
@@ -1624,6 +1685,23 @@ struct Runner {
             expect(afterEndedCancel.store.overlay.map(\.id) == ["co1"], "ended:cancelled removes all wc commands from overlay")
 
             print("PASS: watch controls (pause/resume elapsed, cancel overlay, older iPhone stale, ended:cancelled outbox trim)")
+        }
+
+        // MARK: - T10 #8: state.holdSet drops watch running/stopped hold timer
+        do {
+            let hSet = WatchSet(u: "h1", t: "x", w: 0, r: 30, done: false)
+            let hItem = WatchItem(u: "ih", name: "Plank", hold: true, target: 30, sets: [hSet])
+            let stHeld = WatchState(wid: "wh", rev: 1, unit: "kg", exi: 0, holdSet: "h1", items: [hItem])
+            let stOther = WatchState(wid: "wh", rev: 2, unit: "kg", exi: 0, holdSet: "h2", items: [hItem])
+            let running = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nowMs, secs: nil, target: 30)
+            let stopped = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nil, secs: 20, target: 30)
+            expect(WatchFlow.reconcileHold(running, state: stHeld, endedWid: nil) == nil, "holdSet matching running hold drops watch timer")
+            expect(WatchFlow.reconcileHold(stopped, state: stHeld, endedWid: nil) == nil, "holdSet matching stopped hold drops watch timer")
+            expect(WatchFlow.reconcileHold(running, state: stOther, endedWid: nil) == running, "different holdSet keeps watch timer")
+            let encoded = try! JSONEncoder().encode(stHeld)
+            guard case .ok(let decoded) = WatchState.decode(from: encoded) else { fail("decode holdSet") }
+            expect(decoded.holdSet == "h1", "holdSet round-trips through Codable")
+            print("PASS: T10 #8 holdSet codable and reconcileHold drop")
         }
 
         print("ALL WATCH TESTS PASSED")

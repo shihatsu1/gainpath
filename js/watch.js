@@ -7,6 +7,7 @@ let WATCH_DRAINING=false; // inside the batch loop: the batch posts one State it
 let WATCH_RUN=null,WATCH_AGAIN=false,WATCH_SUPPRESS_SAVE=false;
 let WATCH_READY=false,WATCH_READY_WAIT=null,WATCH_READY_RESOLVE=null,WATCH_FINISH_WAIT=null;
 let WATCH_STARTING_FROM_WATCH=false;
+let WATCH_SUM_FROM_WATCH=false;
 const WATCH_START_REQS=[];
 const WATCH_ALLOWED_SETTINGS=new Set(['settings','setprefs','setequip','setmachines','setrestplan','setwatch','setprivacy','setabout','setdata','setlicences']);
 const WATCH_FAILS={};
@@ -287,6 +288,7 @@ function watchState(){
       note:ex.note||'',
       phoneOnly:false,
       hold:isHold,
+      target:isHold?holdTarget(item):null,
       best,
       bw:isBW,
       pyr,
@@ -317,6 +319,7 @@ function watchState(){
     // resting before the next superset round: the exercise that comes after the rest
     exi:retIdx>=0?retIdx:ST.exi,
     block:watchBlock(),
+    holdSet:HOLD_SET_U||null,
     restRef:(ST.restInfo&&ST.restInfo.setU)||null,
     restStart:(ST.restInfo&&ST.restInfo.startedAt)||null,
     restEnd:ST.restEnd||null,
@@ -659,7 +662,8 @@ function watchApply(cmd){
   if(!ST.day||cmd.wid!==ST.wid){
     return watchApplyLate(cmd);
   }
-  if(watchBlock())return'later';
+  const holdingThisLog=cmd.kind==='log'&&HOLD_SET_U!=null&&cmd.set===HOLD_SET_U&&!(ST.editDay||watchActiveScreen()==='dayedit'||watchActiveScreen()==='swap');
+  if(watchBlock()&&!holdingThisLog)return'later';
   if(ST.watchDone&&cmd.src&&typeof cmd.n==='number'&&ST.watchDone.src===cmd.src&&cmd.n<=ST.watchDone.n)return'dup';
   const markDone=()=>{if(cmd.src&&typeof cmd.n==='number')ST.watchDone={src:cmd.src,n:cmd.n};};
   const at=typeof cmd.at==='number'&&isFinite(cmd.at)?cmd.at:Date.now();
@@ -690,7 +694,11 @@ function watchApply(cmd){
     if(isHold){
       if(typeof logR!=='number'||!isFinite(logR)||Math.round(logR)<1){watchAdvanceRest(at,false);markDone();return'gone';}
       logR=Math.round(logR);
+      if(typeof cmd.tgt==='number'&&isFinite(cmd.tgt)&&Math.floor(cmd.tgt)===cmd.tgt){
+        item.holdTarget=Math.max(10,Math.min(3600,cmd.tgt));
+      }
     }
+    if(holdingThisLog&&typeof clearHoldTimer==='function'){clearHoldTimer();if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();}
     // Suppress rest navigation only after confirming the target exists and is undone.
     watchAdvanceRest(at,true);
     const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
@@ -1015,7 +1023,7 @@ function watchStartRefusal(){
   if(typeof MODAL_STACK!=='undefined'&&MODAL_STACK.some(m=>m.id!=='whatsnew-sheet'))return'busy';
   if(ST.editDay||ST.editProg||ST.progDraft||ST.editSession!=null||HOLD_IDX!==null||HOLD_ITEM_U!==null)return'busy';
   const scr=watchActiveScreen();
-  if(scr==='home')return null;
+  if(scr==='home'||scr==='sum')return null;
   if(scr==='setprofile')return watchProfileDirty()?'busy':null;
   if(WATCH_ALLOWED_SETTINGS.has(scr))return null;
   return'busy';
@@ -1036,6 +1044,15 @@ function gpWatchDays(){
   if(why){
     if(why==='running'&&ST.day){WATCH_LAST_JSON='';watchPush(true);}
     return{ok:false,why};
+  }
+  if(watchActiveScreen()==='sum'&&WATCH_SUM_FROM_WATCH){
+    const sp=typeof gid==='function'?gid('share-preview-wrap'):null;
+    const shareOpen=!!(sp&&sp.style.display!=='none'&&getComputedStyle(sp).display!=='none');
+    if(!shareOpen){
+      WATCH_SUM_FROM_WATCH=false;
+      if(typeof clearSumMetricsTimers==='function')clearSumMetricsTimers();
+      if(typeof ss==='function')ss('home');
+    }
   }
   const splitDays=typeof getSplitDays==='function'?getSplitDays():[];
   const sug=typeof suggested==='function'?suggested():null;

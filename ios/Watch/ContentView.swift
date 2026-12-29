@@ -604,16 +604,19 @@ private struct HoldEntryView: View {
 
     enum Field {
         case weight
+        case target
         case secs
     }
 
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @State private var displayOpts: [Double] = []
     @State private var weightIndex: Int = 0
+    @State private var targetIndex: Int = 0
+    @State private var targetValue: Int = WatchFlow.defaultHoldTarget
     @State private var secsIndex: Int = 0
     @State private var selectedWeight: Double?
     @State private var selectedWeightUnit: String?
-    @State private var focused: Field = .secs
+    @State private var focused: Field = .target
     @State private var actionLocked: Bool = true
     @State private var hasAppeared: Bool = false
 
@@ -649,8 +652,17 @@ private struct HoldEntryView: View {
     }
 
     private var targetSecs: Int {
-        if let best = item.best, best > 0 { return best }
-        return 60
+        WatchFlow.clampHoldTarget(activeTimer?.target ?? targetValue)
+    }
+
+    private var shownDrumTarget: Int {
+        let opts = targetOpts
+        guard !opts.isEmpty else { return WatchFlow.clampHoldTarget(targetValue) }
+        return WatchFlow.clampHoldTarget(opts[min(max(0, targetIndex), opts.count - 1)])
+    }
+
+    private var targetOpts: [Int] {
+        WatchFlow.holdTargetOptions(current: activeTimer?.target ?? item.target ?? targetValue)
     }
 
     var body: some View {
@@ -668,11 +680,15 @@ private struct HoldEntryView: View {
         }
         .onAppear {
             reconcileWeight(savedWeight: activeTimer?.weight, savedUnit: activeTimer?.unit)
+            let initialTarget = WatchFlow.clampHoldTarget(activeTimer?.target ?? item.target ?? WatchFlow.defaultHoldTarget)
+            targetValue = initialTarget
+            let opts = WatchFlow.holdTargetOptions(current: initialTarget)
+            targetIndex = opts.firstIndex(of: initialTarget) ?? 0
             if let s = stoppedSecs {
                 secsIndex = WatchFlow.clampHoldSeconds(s) - 1
                 focused = .secs
             } else {
-                focused = item.opts.isEmpty ? .secs : .weight
+                focused = .target
             }
             actionLocked = true
         }
@@ -693,6 +709,12 @@ private struct HoldEntryView: View {
         .onChange(of: store.viewState.unit) { _, _ in
             reconcileWeight(savedWeight: selectedWeight ?? activeTimer?.weight, savedUnit: selectedWeightUnit ?? activeTimer?.unit)
         }
+        .onChange(of: item.target) { _, newTarget in
+            guard activeTimer?.target == nil, let nt = newTarget else { return }
+            let clamped = WatchFlow.clampHoldTarget(nt)
+            targetValue = clamped
+            targetIndex = WatchFlow.holdTargetOptions(current: clamped).firstIndex(of: clamped) ?? 0
+        }
         .onChange(of: stoppedSecs) { _, newSecs in
             guard let s = newSecs else { return }
             secsIndex = WatchFlow.clampHoldSeconds(s) - 1
@@ -700,6 +722,9 @@ private struct HoldEntryView: View {
         .onChange(of: store.saveErrorCount) { _, _ in
             actionLocked = false
             reconcileWeight(savedWeight: activeTimer?.weight, savedUnit: activeTimer?.unit)
+            let curT = WatchFlow.clampHoldTarget(activeTimer?.target ?? item.target ?? WatchFlow.defaultHoldTarget)
+            targetValue = curT
+            targetIndex = WatchFlow.holdTargetOptions(current: curT).firstIndex(of: curT) ?? 0
             if let s = stoppedSecs {
                 secsIndex = WatchFlow.clampHoldSeconds(s) - 1
             }
@@ -708,6 +733,10 @@ private struct HoldEntryView: View {
 
     private var idleView: some View {
         GeometryReader { geo in
+            let hasOpts = !item.opts.isEmpty
+            let numeralSize = hasOpts ? GPTheme.dualDrumSize(for: geo.size.width) : 48
+            let opts = targetOpts
+
             VStack(spacing: 4) {
                 ExerciseNameHeader(name: item.name, size: 15)
                     .padding(.horizontal, 6)
@@ -728,56 +757,49 @@ private struct HoldEntryView: View {
                         .allowsTightening(true)
                 }
 
-                Spacer(minLength: 0)
+                HStack(spacing: 4) {
+                    if hasOpts {
+                        Drum(
+                            count: shownOpts.count,
+                            label: { idx in watchFormatNumber(shownOpts[idx]) },
+                            index: $weightIndex,
+                            isFocused: focused == .weight,
+                            unit: store.viewState.unit,
+                            accessibilityLabel: store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": ""]).replacingOccurrences(of: "%@", with: "").trimmingCharacters(in: .whitespaces),
+                            accessibilityValue: { idx in "\(watchFormatNumber(shownOpts[idx])) \(store.viewState.unit)" },
+                            numeralSize: numeralSize,
+                            onFocus: { focused = .weight },
+                            onUserChange: { newIdx in applyWeightIndex(newIdx) }
+                        )
+                    }
 
-                if !item.opts.isEmpty {
                     Drum(
-                        count: shownOpts.count,
-                        label: { idx in watchFormatNumber(shownOpts[idx]) },
-                        index: $weightIndex,
-                        isFocused: true,
-                        unit: store.viewState.unit,
-                        accessibilityLabel: store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": ""]).replacingOccurrences(of: "%@", with: "").trimmingCharacters(in: .whitespaces),
-                        accessibilityValue: { idx in "\(watchFormatNumber(shownOpts[idx])) \(store.viewState.unit)" },
-                        numeralSize: 48,
-                        onFocus: { focused = .weight },
-                        onUserChange: { newIdx in applyWeightIndex(newIdx) }
+                        count: opts.count,
+                        label: { idx in watchFormatDuration(opts[idx]) },
+                        index: $targetIndex,
+                        isFocused: focused == .target || !hasOpts,
+                        unit: "",
+                        accessibilityLabel: store.label("hold_timer_a11y", fallback: "hold_timer_a11y"),
+                        accessibilityValue: { idx in watchSpokenDuration(opts[idx]) },
+                        numeralSize: numeralSize,
+                        onFocus: { focused = .target },
+                        onUserChange: { newIdx in
+                            let clampedIdx = min(max(0, newIdx), opts.count - 1)
+                            let nextTarget = opts[clampedIdx]
+                            targetValue = nextTarget
+                            store.updateHoldTarget(item: item, set: set, target: nextTarget, weight: hasOpts ? shownWeight : nil)
+                        }
                     )
-                    .layoutPriority(1)
+                }
+                .padding(.horizontal, 4)
+                .layoutPriority(1)
 
-                    BottomBarButton(
-                        title: store.label("hold_start", fallback: "hold_start"),
-                        disabled: actionLocked || store.isSavingHold || isRunning,
-                        screenWidth: geo.size.width
-                    ) {
-                        startHoldTapped()
-                    }
-                } else {
-                    Button {
-                        SwipeGuard.press(startHoldTapped)
-                    } label: {
-                        Text(store.label("hold_start", fallback: "hold_start"))
-                            .font(.system(size: 20, weight: .black).width(.condensed))
-                            .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.7) : GPTheme.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.45)
-                            .allowsTightening(true)
-                            .frame(width: 96, height: 96)
-                            .background {
-                                Circle()
-                                    .fill(isLuminanceReduced ? Color.clear : GPTheme.lime.opacity(actionLocked || store.isSavingHold ? 0.42 : 1.0))
-                                    .overlay {
-                                        if isLuminanceReduced {
-                                            Circle().stroke(GPTheme.quiet.opacity(0.4), lineWidth: 1.5)
-                                        }
-                                    }
-                            }
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(TapStyle())
-                    .disabled(actionLocked || store.isSavingHold || isRunning)
-
-                    Spacer(minLength: 0)
+                BottomBarButton(
+                    title: store.label("hold_start", fallback: "hold_start"),
+                    disabled: actionLocked || store.isSavingHold || isRunning,
+                    screenWidth: geo.size.width
+                ) {
+                    startHoldTapped()
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -786,22 +808,21 @@ private struct HoldEntryView: View {
 
     private func runningView(startedAt: Double) -> some View {
         TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 0.25)) { context in
+            let tgt = Double(max(1, targetSecs))
             let elapsedRaw = max(0, context.date.timeIntervalSince1970 - startedAt / 1000.0)
-            let elapsed = Int(floor(elapsedRaw))
-            let progress = min(1.0, elapsedRaw / Double(max(1, targetSecs)))
-            let reachedBest = elapsedRaw >= Double(max(1, targetSecs))
+            let remainingRaw = max(0, tgt - elapsedRaw)
+            let remaining = max(0, Int(ceil(remainingRaw)))
+            let progress = min(1.0, max(0.0, remainingRaw / tgt))
 
             GeometryReader { geo in
                 let edgeR = GPTheme.bottomCornerRadius(for: geo.size.width)
                 let ringShape = RoundedRectangle(cornerRadius: edgeR, style: .continuous)
 
                 ZStack {
-                    // Lime progress ring around the display edge.
                     if !isLuminanceReduced {
                         ringShape
                             .trim(from: 0, to: CGFloat(progress))
-                            .stroke(GPTheme.lime, style: StrokeStyle(lineWidth: reachedBest ? 4 : 3, lineCap: .round))
-                            .shadow(color: reachedBest ? GPTheme.lime.opacity(0.75) : .clear, radius: reachedBest ? 6 : 0)
+                            .stroke(GPTheme.lime, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .padding(1.5)
                             .ignoresSafeArea()
                     }
@@ -809,19 +830,14 @@ private struct HoldEntryView: View {
                     VStack(spacing: 4) {
                         Spacer(minLength: 0)
 
-                        Text(isLuminanceReduced ? "\(elapsed / 60):--" : watchFormatDuration(elapsed))
+                        Text(isLuminanceReduced ? "\(remaining / 60):--" : watchFormatDuration(remaining))
                             .font(.system(size: geo.size.width >= 188 ? 64 : 58, weight: .black).width(.compressed).monospacedDigit())
-                            .foregroundStyle(isLuminanceReduced ? .white.opacity(0.6) : (reachedBest ? GPTheme.lime : .white))
+                            .foregroundStyle(isLuminanceReduced ? .white.opacity(0.6) : .white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.45)
                             .allowsTightening(true)
                             .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
-                            .accessibilityValue(watchSpokenDuration(elapsed))
-                            .onChange(of: elapsed) { _, secs in
-                                if let best = item.best, best > 0, secs > best, activeTimer?.bestAlerted != true {
-                                    store.markHoldBestAlerted(item: item, set: set)
-                                }
-                            }
+                            .accessibilityValue(watchSpokenDuration(remaining))
 
                         Spacer(minLength: 0)
 
@@ -832,7 +848,11 @@ private struct HoldEntryView: View {
                         ) {
                             guard !actionLocked else { return }
                             actionLocked = true
-                            let nowSecs = WatchFlow.clampHoldSeconds(Int(round(Date().timeIntervalSince1970 - startedAt / 1000.0)))
+                            let nowSecs = WatchFlow.holdElapsedCapped(
+                                startedAt: startedAt,
+                                target: targetSecs,
+                                nowMs: Date().timeIntervalSince1970 * 1000.0
+                            )
                             store.stopHold(item: item, set: set, secs: nowSecs, weight: item.opts.isEmpty ? nil : shownWeight) {
                                 secsIndex = nowSecs - 1
                                 focused = .secs
@@ -840,7 +860,7 @@ private struct HoldEntryView: View {
                         }
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
-                        }
+                }
             }
         }
     }
@@ -912,7 +932,7 @@ private struct HoldEntryView: View {
                     guard !actionLocked, secs >= 1 else { return }
                     actionLocked = true
                     let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-                    store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: WatchFlow.clampHoldSeconds(secsIndex + 1))
+                    store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: WatchFlow.clampHoldSeconds(secsIndex + 1), target: shownDrumTarget)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -922,7 +942,7 @@ private struct HoldEntryView: View {
     private func startHoldTapped() {
         guard !actionLocked, !store.isSavingHold, !isRunning else { return }
         actionLocked = true
-        store.startHold(item: item, set: set, weight: item.opts.isEmpty ? nil : shownWeight)
+        store.startHold(item: item, set: set, target: shownDrumTarget, weight: item.opts.isEmpty ? nil : shownWeight)
     }
 
     private func reconcileWeight(savedWeight: Double?, savedUnit: String?) {

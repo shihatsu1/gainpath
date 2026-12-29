@@ -684,10 +684,15 @@ function renderEx(){
         '<button type="button" class="sst" onclick="stepWeight('+i+','+stepInc+')" '+A('aria_inc_w')+'>+</button>';
     const isHoldActive=ex.holdSecs&&(HOLD_SET_U?s.u===HOLD_SET_U:HOLD_IDX===i);
     const anyHold=HOLD_SET_U!==null||HOLD_IDX!==null;
+    const hTarget=ex.holdSecs?holdTarget(item):0;
+    const holdShown=isHoldActive?holdRemainingSecs():(s.r>0?s.r:hTarget);
+    const holdTimeSpan='<span id="hold-t-'+i+'" class="hold-time">'+fmt(holdShown)+'</span>';
     const rctrl=ex.holdSecs?
-      ((s.done?'':'<button type="button" class="log" style="background:var(--bg3);color:var(--accent);margin-left:6px" onclick="toggleHold('+i+')" '+A(isHoldActive?'aria_hold_stop':'aria_hold_start')+(anyHold&&!isHoldActive?' disabled':'')+'>'+t(isHoldActive?'hold_stop_btn':'hold_start_btn')+'</button>')+
-       '<span id="hold-t-'+i+'" class="sr-x" style="min-width:36px;text-align:center;color:var(--txt);font-family:var(--font-mono);font-weight:600">'+(isHoldActive?fmt(Math.round((Date.now()-HOLD_START)/1000)):fmt(s.r))+'</span>')
+      (s.done?('<span class="sr-x">'+holdTimeSpan+'</span>')
+        :('<button type="button" class="hold-btn'+(isHoldActive?' is-running':'')+'" onclick="toggleHold('+i+')" aria-label="'+esc(nm+': '+t(isHoldActive?'aria_hold_stop':'aria_hold_start')+' '+fmt(holdShown))+'"'+(anyHold&&!isHoldActive?' disabled':'')+'>'+(isHoldActive?'<span class="hold-sq" aria-hidden="true"></span>':'<i class="ti ti-player-play" aria-hidden="true"></i>')+holdTimeSpan+'</button>'))
       :('<span class="sr-x" aria-hidden="true" onclick="const r=this.nextElementSibling;if(r&&r.focus)r.focus();">×</span><input class="ri" '+A('aria_reps')+' type="number" inputmode="numeric" value="'+s.r+'" min="1" onfocus="this.select()" onchange="updRep('+i+',this.value)">');
+    const holdDecBtn=(ex.holdSecs&&!s.done&&!anyHold)?'<button type="button" class="bs sr-act hold-step" onclick="stepHoldTarget(-10)" '+A('aria_hold_dec')+'><span aria-hidden="true">−10'+esc(t('unit_s'))+'</span></button>':'';
+    const holdIncBtn=(ex.holdSecs&&!s.done&&!anyHold)?'<button type="button" class="bs sr-act hold-step" onclick="stepHoldTarget(10)" '+A('aria_hold_inc')+'><span aria-hidden="true">+10'+esc(t('unit_s'))+'</span></button>':'';
     const plateBtn=(showPlate&&!isBW)?'<button type="button" class="bs sr-act plate" onclick="openPlateCalc('+i+')" '+A('aria_plate')+'><i class="ti ti-stack-2" aria-hidden="true"></i> '+esc(t('btn_plate_calc'))+'</button>':'';
     const doneDisabled=ex.holdSecs&&(isHoldActive||!s.r);
     const snCls=s.done?' d':(active?' on':(isW?' w':''));
@@ -699,9 +704,9 @@ function renderEx(){
     const delBtn=canDel?'<button type="button" class="bs sr-act sdel" onclick="delSet('+i+')" '+A('aria_remove_set')+'><i class="ti ti-trash" aria-hidden="true"></i> '+esc(t('btn_delete_set'))+'</button>':'';
     // Plate calculator and delete sit behind one 40px overflow button so the steppers and Log can be thumb-sized.
     // A row with neither keeps an invisible placeholder so the Log column stays aligned.
-    const hasMore=!!(plateBtn||delBtn);
+    const hasMore=!!(plateBtn||delBtn||holdDecBtn||holdIncBtn);
     const moreBtn='<button type="button" class="sst more'+(hasMore?'':' hide')+'"'+(hasMore?'':' tabindex="-1" aria-hidden="true"')+' aria-expanded="false" onclick="toggleSetMore(this)" '+A('aria_set_more')+'><span aria-hidden="true">…</span></button>';
-    const morePanel=hasMore?'<div class="sr-more" style="display:none" data-seti="'+i+'">'+plateBtn+delBtn+'</div>':'';
+    const morePanel=hasMore?'<div class="sr-more" style="display:none" data-seti="'+i+'">'+holdDecBtn+holdIncBtn+plateBtn+delBtn+'</div>':'';
     return '<div class="sr'+(s.done?' done':(active?' active':''))+'" data-seti="'+i+'"'+(s.u?' data-setu="'+esc(s.u)+'"':'')+'><div class="sn'+snCls+'">'+(isW?wuLabel:(isD?'D':workSeen))+'</div>'+wctrl+rctrl+logBtn+moreBtn+'</div>'+morePanel;
   }).join('');
   const addSetHtml='<button type="button" class="addset" id="wo-addset-btn" onclick="addWorkSet()"><i class="ti ti-plus" aria-hidden="true"></i> '+t('btn_add_set')+'</button>';
@@ -826,11 +831,19 @@ function updBWMag(i,v){
   s.w=w;s.m=true;sets.forEach((s2,j)=>{if(j!==i&&s2.t===setType&&!s2.done){s2.w=w;s2.m=true;}});
   deferOrRenderEx();
 }
+function stepHoldTarget(delta){
+  const item=ST.sd&&ST.sd[ST.exi];if(!item||!item.ex||!item.ex.holdSecs)return;
+  if(HOLD_IDX!==null||HOLD_SET_U!==null)return;
+  item.holdTarget=Math.max(10,Math.min(3600,holdTarget(item)+delta));
+  renderEx();
+  saveInProgress();
+}
 function finishRunningHold(){
   if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
   const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):(ST.sd&&ST.sd[ST.exi]);
   const s=item&&item.sets?(HOLD_SET_U!=null?item.sets.find(x=>x&&x.u===HOLD_SET_U):item.sets[HOLD_IDX]):null;
-  if(s&&!s.done){s.r=Math.round((Date.now()-HOLD_START)/1000);s.m=true;}
+  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:(item?holdTarget(item):30);
+  if(s&&!s.done){s.r=holdElapsedSecs(HOLD_START,target);s.m=true;}
   clearHoldTimer();
   return true;
 }
@@ -839,18 +852,23 @@ function toggleHold(i){
   const s=item.sets[i];
   const isThis=HOLD_SET_U?s.u===HOLD_SET_U:HOLD_IDX===i;
   if(isThis){
-    const secs=Math.round((Date.now()-HOLD_START)/1000);
+    const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:holdTarget(item);
+    const secs=holdElapsedSecs(HOLD_START,target);
     clearHoldTimer();
-    if(!s.done)s.r=secs;
+    if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+    if(!s.done){s.r=secs;s.m=true;}
     renderEx();
+    try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
     try{if(typeof watchWake==='function')watchWake();}catch(e){}
   }else{
     if(s.done||HOLD_IDX!==null||HOLD_SET_U!==null)return;
     ensureWorkoutItemIds();
-    const ex=item.ex;const pr=ST.prs[ex.name];
-    HOLD_TARGET=pr&&pr.r>0?pr.r:null;HOLD_ALERTED=false;
+    if(typeof ensureAudio==='function')ensureAudio();
+    if(typeof armRestAudioKick==='function')armRestAudioKick();
+    HOLD_TARGET=holdTarget(item);HOLD_ALERTED=false;
     HOLD_IDX=i;HOLD_ITEM_U=item.u;HOLD_SET_U=s.u;HOLD_START=Date.now();renderEx();
     startHoldTimerInterval(i);
+    try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
   }
 }
 function livePR(name,set){
@@ -1218,9 +1236,18 @@ function submitFeel(feel,opts){
   gid('su-feel-tag').innerHTML='<div style="background:var(--bg2);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:'+feelColors[feel]+'"><i class="ti ti-mood-smile" aria-hidden="true"></i> '+t('wk_session_feel').replace('{l}',feelLabel)+'</div>';
   ST.lastSummary={rec,newPRs,newBadges:newBadges.map(b=>t('bdg_'+b.id+'_name'))};
   track('workout_complete');
+  if(typeof WATCH_SUM_FROM_WATCH!=='undefined')WATCH_SUM_FROM_WATCH=fromWatch;
+  clearSharePreview();
   ss('sum');
   loadSumMetrics(rec);
   return persisted;
+}
+let SHARE_PREVIEW_URL=null;
+function clearSharePreview(){
+  const wrap=gid('share-preview-wrap'),img=gid('share-preview-img');
+  if(wrap)wrap.style.display='none';
+  if(img)img.removeAttribute('src');
+  if(SHARE_PREVIEW_URL){try{URL.revokeObjectURL(SHARE_PREVIEW_URL);}catch(e){}SHARE_PREVIEW_URL=null;}
 }
 let SUM_METRICS_TIMERS=[],SUM_METRICS_SEQ=0;
 function clearSumMetricsTimers(){SUM_METRICS_TIMERS.forEach(clearTimeout);SUM_METRICS_TIMERS=[];}
@@ -1295,7 +1322,9 @@ async function shareSessionCard(){
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file],title:'GainPath session'});return;}catch(e){}
     }
+    clearSharePreview();
     const url=URL.createObjectURL(blob);
+    SHARE_PREVIEW_URL=url;
     gid('share-preview-img').src=url;gid('share-preview-img').alt=t('wk_share_alt');
     gid('share-preview-wrap').style.display='block';
   },'image/png');

@@ -52,6 +52,11 @@ final class WatchStore: NSObject, ObservableObject {
     private var noStateTimeoutTask: Task<Void, Never>?
     private var restHapticTask: Task<Void, Never>?
     private var scheduledRestKey: WatchFlow.RestKey?
+    private var holdCountdownTask: Task<Void, Never>?
+    private var scheduledHoldKey: String?
+    private var autoStopFailedKey: String?
+    private var autoStopRetryTask: Task<Void, Never>?
+    private var autoStopDisplayHold: WatchHoldTimer?
     private var trackedRest: WatchFlow.TrackedRest?
     private var lastAlertedRest: WatchFlow.RestKey?
     private var workoutSub: AnyCancellable?
@@ -305,6 +310,10 @@ final class WatchStore: NSObject, ObservableObject {
         flushOutbox()
         startRetryLoopIfNeeded()
         updateNudgeLoop()
+        if let h = autoStopDisplayHold, autoStopFailedKey != nil {
+            let secs = h.secs ?? h.target ?? WatchFlow.defaultHoldTarget
+            autoStopHold(wid: h.wid, set: h.set, secs: secs, weight: h.weight, unit: h.unit)
+        }
         if let machine = startMachine {
             Task { await machine.setActive(true) }
         }
@@ -584,7 +593,7 @@ final class WatchStore: NSObject, ObservableObject {
         }
     }
 
-    func startHold(item: WatchItem, set: WatchSet, weight: Double? = nil) {
+    func startHold(item: WatchItem, set: WatchSet, target: Int, weight: Double? = nil) {
         let wid = viewState.wid
         guard !wid.isEmpty else { return }
         guard !isSavingHold else { return }
@@ -592,13 +601,14 @@ final class WatchStore: NSObject, ObservableObject {
             return
         }
         isSavingHold = true
+        let clampedTarget = WatchFlow.clampHoldTarget(target)
         let unit = weight != nil ? viewState.unit : nil
         enqueueSerial { [weak self] in
             guard let self else { return }
             defer { self.isSavingHold = false }
             let res = await self.outbox.updateHold { current in
                 WatchFlow.applyHoldMutation(
-                    .start(wid: wid, set: set.u, startedAt: Date().timeIntervalSince1970 * 1000.0, weight: weight, unit: unit),
+                    .start(wid: wid, set: set.u, startedAt: Date().timeIntervalSince1970 * 1000.0, target: clampedTarget, weight: weight, unit: unit),
                     to: current
                 )
             }
@@ -619,11 +629,93 @@ final class WatchStore: NSObject, ObservableObject {
     func stopHold(item: WatchItem, set: WatchSet, secs: Int, weight: Double? = nil, onSaved: (@MainActor () -> Void)? = nil) {
         let wid = viewState.wid
         guard !wid.isEmpty else { return }
+        cancelHoldCountdown()
+        clearAutoStopRetry()
         let unit = weight != nil ? viewState.unit : nil
         commitHold(
             .stop(wid: wid, set: set.u, secs: secs, weight: weight, unit: unit),
             haptic: .click,
             onSaved: onSaved
+        )
+    }
+
+    private func clearAutoStopRetry() {
+        autoStopRetryTask?.cancel()
+        autoStopRetryTask = nil
+        autoStopFailedKey = nil
+        autoStopDisplayHold = nil
+    }
+
+    private func scheduleAutoStopRetry(wid: String, set: String, secs: Int, weight: Double?, unit: String?) {
+        autoStopRetryTask?.cancel()
+        guard isAppActive else {
+            autoStopRetryTask = nil
+            return
+        }
+        let key = "\(wid):\(set):\(secs)"
+        autoStopRetryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 5 * 1_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.autoStopRetryTask = nil
+            guard self.isAppActive, self.autoStopFailedKey == key else { return }
+            self.autoStopHold(wid: wid, set: set, secs: secs, weight: weight, unit: unit)
+        }
+    }
+
+    private func autoStopHold(wid: String, set: String, secs: Int, weight: Double?, unit: String?) {
+        let key = "\(wid):\(set):\(secs)"
+        enqueueSerial { [weak self] in
+            guard let self else { return }
+            let before = await self.outbox.load().hold
+            guard let prev = before, prev.wid == wid, prev.set == set, prev.startedAt != nil else {
+                if self.autoStopFailedKey == key { self.clearAutoStopRetry() }
+                return
+            }
+            let res = await self.outbox.updateHold { current in
+                WatchFlow.applyHoldMutation(
+                    .autoStop(wid: wid, set: set, secs: secs, weight: weight, unit: unit),
+                    to: current
+                )
+            }
+            switch res {
+            case .saved(let snap):
+                self.clearAutoStopRetry()
+                self.saveError = nil
+                self.applySnapshot(snap)
+                if snap.hold?.startedAt == nil {
+                    WKInterfaceDevice.current().play(.notification)
+                }
+            case .writeFailed(let snap):
+                let firstFailure = (self.autoStopFailedKey != key)
+                self.autoStopFailedKey = key
+                self.autoStopDisplayHold = WatchHoldTimer(
+                    wid: wid,
+                    set: set,
+                    startedAt: nil,
+                    secs: secs,
+                    target: secs,
+                    bestAlerted: prev.bestAlerted,
+                    weight: weight,
+                    unit: unit
+                )
+                self.applySnapshot(snap)
+                if firstFailure {
+                    WKInterfaceDevice.current().play(.failure)
+                    self.saveErrorCount += 1
+                }
+                self.saveError = self.label("not_saved", fallback: "not_saved_try_again")
+                self.scheduleAutoStopRetry(wid: wid, set: set, secs: secs, weight: weight, unit: unit)
+            }
+        }
+    }
+
+    func updateHoldTarget(item: WatchItem, set: WatchSet, target: Int, weight: Double? = nil) {
+        let wid = viewState.wid
+        guard !wid.isEmpty else { return }
+        let unit = weight != nil ? viewState.unit : nil
+        commitHold(
+            .setTarget(wid: wid, set: set.u, target: target, weight: weight, unit: unit),
+            haptic: nil
         )
     }
 
@@ -647,18 +739,19 @@ final class WatchStore: NSObject, ObservableObject {
         )
     }
 
-    func logHoldSet(item: WatchItem, set: WatchSet, fallbackWeight: Double, fallbackSecs: Int) {
+    func logHoldSet(item: WatchItem, set: WatchSet, fallbackWeight: Double, fallbackSecs: Int, target: Int) {
         let wid = viewState.wid
         let unit = viewState.unit
         guard !wid.isEmpty else { return }
+        cancelHoldCountdown()
+        clearAutoStopRetry()
         let at = Date().timeIntervalSince1970 * 1000.0
         let itemU = item.u
         let setU = set.u
-        let base = item.base
-        let hasOpts = !item.opts.isEmpty
         enqueueSerial { [weak self] in
             guard let self else { return }
             let latestSnap = await self.outbox.load()
+            let resolvedTarget = WatchFlow.clampHoldTarget(target)
             let resolvedSecs: Int
             if let h = latestSnap.hold, h.wid == wid, h.set == setU, h.startedAt == nil, let s = h.secs {
                 resolvedSecs = s
@@ -666,13 +759,7 @@ final class WatchStore: NSObject, ObservableObject {
                 resolvedSecs = fallbackSecs
             }
             guard resolvedSecs >= 1 else { return }
-            let resolvedWeight: Double
-            if hasOpts, let h = latestSnap.hold, h.wid == wid, h.set == setU, let hw = h.weight {
-                let converted = WatchFlow.convertWeight(hw, from: h.unit ?? unit, to: unit)
-                resolvedWeight = converted + base
-            } else {
-                resolvedWeight = fallbackWeight
-            }
+            let resolvedWeight = fallbackWeight
             let result = await self.outbox.enqueueCommand { src, n, gen in
                 WatchCommand.log(
                     src: src,
@@ -684,7 +771,8 @@ final class WatchStore: NSObject, ObservableObject {
                     item: itemU,
                     set: setU,
                     w: resolvedWeight,
-                    r: resolvedSecs
+                    r: resolvedSecs,
+                    tgt: resolvedTarget
                 )
             }
             switch result {
@@ -713,13 +801,9 @@ final class WatchStore: NSObject, ObservableObject {
     }
 
     func resetHold(item: WatchItem, set: WatchSet) {
-        commitHold(.clear, haptic: nil)
-    }
-
-    func markHoldBestAlerted(item: WatchItem, set: WatchSet) {
-        let wid = viewState.wid
-        guard !wid.isEmpty else { return }
-        commitHold(.markBestAlerted(wid: wid, set: set.u), haptic: .success)
+        cancelHoldCountdown()
+        clearAutoStopRetry()
+        commitHold(.again(wid: viewState.wid, set: set.u), haptic: nil)
     }
 
     func rateItem(_ item: WatchItem, feel: String?) {
@@ -943,6 +1027,7 @@ final class WatchStore: NSObject, ObservableObject {
 
             // Discard old session and its metrics BEFORE applying a new workout or reset.
             if res.didResetSession || res.didChangeWorkoutWid || res.didEndCurrent {
+                self.clearAutoStopRetry()
                 self.workout.endAndDiscard()
             }
             if res.didResetSession {
@@ -1124,7 +1209,14 @@ final class WatchStore: NSObject, ObservableObject {
         self.unsupportedVersion = snap.meta.unsupportedVersion
         self.rawState = snap.state
         self.overlayCommands = snap.overlay
-        self.holdTimer = snap.hold
+        if let disp = self.autoStopDisplayHold,
+           let real = snap.hold,
+           real.wid == disp.wid, real.set == disp.set, real.startedAt != nil {
+            self.holdTimer = disp
+        } else {
+            if self.autoStopFailedKey != nil { self.clearAutoStopRetry() }
+            self.holdTimer = snap.hold
+        }
         self.pendingCount = snap.outbox.count
         if snap.loadError {
             self.saveError = self.label("not_saved", fallback: "not_saved_try_again")
@@ -1183,6 +1275,7 @@ final class WatchStore: NSObject, ObservableObject {
         self.viewState = view
         self.isConfirmedSaved = (!view.wid.isEmpty && confirmedWid == view.wid)
         reconcileRestHaptic(state: view, now: now)
+        reconcileHoldCountdown(state: view, now: now)
         self.screen = WatchFlow.screen(for: view, now: now)
         if case .waiting = self.screen {
             self.activateStartPicker()
@@ -1218,6 +1311,66 @@ final class WatchStore: NSObject, ObservableObject {
         restHapticTask?.cancel()
         restHapticTask = nil
         scheduledRestKey = nil
+    }
+
+    private func cancelHoldCountdown() {
+        holdCountdownTask?.cancel()
+        holdCountdownTask = nil
+        scheduledHoldKey = nil
+    }
+
+    private func reconcileHoldCountdown(state: WatchState, now: Double) {
+        guard let hold = holdTimer,
+              hold.wid == state.wid,
+              let startedAt = hold.startedAt else {
+            cancelHoldCountdown()
+            return
+        }
+        let item = state.items.first(where: { $0.sets.contains(where: { $0.u == hold.set }) })
+        let target = WatchFlow.clampHoldTarget(hold.target ?? item?.target ?? WatchFlow.defaultHoldTarget)
+        let endMs = startedAt + Double(target) * 1000.0
+        if now >= endMs {
+            cancelHoldCountdown()
+            let failKey = "\(hold.wid):\(hold.set):\(target)"
+            if autoStopFailedKey == failKey { return }
+            autoStopHold(wid: hold.wid, set: hold.set, secs: target, weight: hold.weight, unit: hold.unit)
+            return
+        }
+        let key = "\(hold.wid):\(hold.set):\(startedAt):\(target)"
+        if scheduledHoldKey == key && holdCountdownTask != nil {
+            return
+        }
+        cancelHoldCountdown()
+        scheduledHoldKey = key
+        let wid = hold.wid
+        let setU = hold.set
+        let weight = hold.weight
+        let unit = hold.unit
+        holdCountdownTask = Task { @MainActor [weak self] in
+            for remain in [3, 2, 1] {
+                let tickAt = endMs - Double(remain) * 1000.0
+                let delayMs = tickAt - Date().timeIntervalSince1970 * 1000.0
+                if delayMs > 0 {
+                    try? await Task.sleep(nanoseconds: UInt64(delayMs * 1_000_000.0))
+                    guard !Task.isCancelled, let self else { return }
+                    guard self.scheduledHoldKey == key,
+                          let cur = self.holdTimer,
+                          cur.wid == wid,
+                          cur.set == setU,
+                          cur.startedAt != nil else { return }
+                    WKInterfaceDevice.current().play(.click)
+                }
+            }
+            let finalDelayMs = endMs - Date().timeIntervalSince1970 * 1000.0
+            if finalDelayMs > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(finalDelayMs * 1_000_000.0))
+            }
+            guard !Task.isCancelled, let self else { return }
+            guard self.scheduledHoldKey == key else { return }
+            self.scheduledHoldKey = nil
+            self.holdCountdownTask = nil
+            self.autoStopHold(wid: wid, set: setU, secs: target, weight: weight, unit: unit)
+        }
     }
 
     private func reconcileRestHaptic(state: WatchState, now: Double) {

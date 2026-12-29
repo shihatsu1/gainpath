@@ -122,7 +122,7 @@ function obFinish(){
   if(!OB.freq){alert(t('os_freq'));return;}
   if(!OB.split){alert(t('os_split'));return;}
   CFG=Object.assign({},CFG,{firstName:OB.firstName,lastName:'',name:OB.firstName,sex:OB.sex,bw:OB.bw,ht:null,bf:null,unit:OB.unit,exp:OB.exp,split:OB.split,freq:OB.freq,keyLifts:OB.keyLifts,gymPlates:{},gymDumbbells:[],setup:true,lastSeenVersion:APP_VERSION});
-  saveCFG();if(OB.bw>0)setWeighIn(dkey(new Date()),OB.bw);accentColor();refreshHome();
+  saveCFG();if(OB.bw>0)setWeighIn(dkey(new Date()),OB.bw,{src:'setup'});accentColor();refreshHome();
   ss('home');
 }
 

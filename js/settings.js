@@ -1,22 +1,96 @@
 // GainPath: Settings and the custom program builder
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
-let SETTINGS_ORIG=null;
+let SETTINGS_ORIG=null,SETTINGS_TOUCHED={bw:false,bf:false},BODY_SYNC_READING=false,LAST_BODY_STATUS=null;
+function bindSettingsTouch(id,key){
+  const el=gid(id);if(!el||el._gpTouchBound)return;el._gpTouchBound=true;
+  // Setting .value in code never fires 'input', so this is always the user typing.
+  el.addEventListener('input',()=>{SETTINGS_TOUCHED[key]=true;});
+}
+function isSettingsFieldScreen(id){
+  return id==='setprofile'||id==='setprefs'||id==='setequip'||id==='setmachines'||id==='setrestplan'||id==='setwatch'||id==='setprivacy'||id==='setnotify';
+}
 function snapshotSettingsOrig(){
   const fn=gid('set-fname'),ln=gid('set-lname'),bw=gid('set-bw'),ht=gid('set-ht'),bf=gid('set-bf');
   SETTINGS_ORIG={fname:fn?fn.value:'',lname:ln?ln.value:'',bw:bw?bw.value:'',ht:ht?ht.value:'',bf:bf?bf.value:''};
+  SETTINGS_TOUCHED={bw:false,bf:false};
+}
+function profileOriginText(src,dk){
+  if(src==='setup')return t('body_src_setup');
+  if(!src||!dk)return '';
+  if(src==='hk')return isNative()?t('body_src_hk').replace('{d}',fmtDk(dk)):'';
+  if(src==='me')return t('body_src_me').replace('{d}',fmtDk(dk));
+  if(src==='calc')return t('body_src_calc').replace('{d}',fmtDk(dk));
+  return '';
+}
+function renderProfileView(){
+  bindSettingsTouch('set-bw','bw');bindSettingsTouch('set-bf','bf');
+  const bwb=bwBounds(CFG.unit),bwInp=gid('set-bw');
+  if(bwInp){bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);}
+  const ul=gid('set-unit-lbl');if(ul)ul.textContent=CFG.unit;
+  if(!SETTINGS_ORIG){
+    const fn=gid('set-fname'),ln=gid('set-lname'),ht=gid('set-ht'),bf=gid('set-bf');
+    if(fn)fn.value=CFG.firstName||'';
+    if(ln)ln.value=CFG.lastName||'';
+    if(bwInp)bwInp.value=curBW();
+    if(ht)ht.value=CFG.ht||'';
+    if(bf)bf.value=CFG.bf!=null?CFG.bf:'';
+    ['set-bw-err','set-ht-err','set-bf-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+    snapshotSettingsOrig();
+  }else{
+    const upd=(id,key,val)=>{
+      const el=gid(id);if(!el||document.activeElement===el)return;
+      if(el.value===SETTINGS_ORIG[key]){const s=val==null?'':String(val);el.value=s;SETTINGS_ORIG[key]=s;}
+    };
+    upd('set-bw','bw',curBW());
+    upd('set-ht','ht',CFG.ht||'');
+    upd('set-bf','bf',CFG.bf!=null?CFG.bf:'');
+  }
+  const setSrc=(id,txt)=>{const el=gid(id);if(el)el.textContent=txt||'';};
+  const bwE=latestBWEntry(ST.bw,'w');
+  const bwSrc=bwE?(isSetupWeight(ST.bw,bwE)?'setup':(bwE.src&&bwE.src.w)||''):(typeof CFG.bw==='number'&&CFG.bw>0?'':'');
+  setSrc('set-bw-src',bwE?profileOriginText(bwSrc,bwE.dk):'');
+  const hk=(typeof loadHKBodyState==='function')?loadHKBodyState():{htMeta:null};
+  const hm=hk&&hk.htMeta;
+  const htDk=hm?(hm.dk||(typeof hm.at==='number'&&isFinite(hm.at)?dkey(new Date(hm.at)):null)):null;
+  setSrc('set-ht-src',(typeof CFG.ht==='number'&&isFinite(CFG.ht)&&CFG.ht>0&&hm&&hm.src)?profileOriginText(hm.src,htDk):'');
+  const bfE=latestBWEntry(ST.bw,'fat');
+  setSrc('set-bf-src',bfE?profileOriginText(bfE.src&&bfE.src.fat,bfE.dk):'');
+  const roWrap=gid('prof-ro-wrap');
+  if(roWrap){
+    const specs=[
+      ['lean','bw_lean_label',()=>CFG.unit],
+      ['bmi','bw_bmi_label',()=>''],
+      ['waist','bw_waist_short',()=>'cm']
+    ];
+    const rows=specs.map(([k,lblKey,unitFn])=>{
+      const e=latestBWEntry(ST.bw,k);
+      if(!e)return '';
+      const val=Math.round(e[k]*10)/10,u=unitFn();
+      const valStr=u?(val+' '+u):String(val);
+      const srcStr=profileOriginText(e.src&&e.src[k],e.dk);
+      const lblId='prof-ro-'+k+'-l',valId='prof-ro-'+k+'-v',srcId='prof-ro-'+k+'-s';
+      return '<div class="prof-ro-row" role="group" aria-labelledby="'+lblId+'" aria-describedby="'+valId+(srcStr?' '+srcId:'')+'">'+
+        '<div class="prof-ro-top"><span class="prof-ro-l" id="'+lblId+'">'+esc(t(lblKey))+'</span><span class="prof-ro-v" id="'+valId+'">'+esc(valStr)+'</span></div>'+
+        (srcStr?'<div class="prof-src" id="'+srcId+'">'+esc(srcStr)+'</div>':'')+
+      '</div>';
+    }).filter(Boolean);
+    roWrap.innerHTML=rows.join('');
+    roWrap.style.display=rows.length?'flex':'none';
+  }
 }
 function refreshProfileFieldsFromSync(){
   if(!SETTINGS_ORIG)return;
-  const upd=(id,key,val)=>{
-    const el=gid(id);if(!el||document.activeElement===el)return;
-    if(el.value===SETTINGS_ORIG[key]){const s=val==null?'':String(val);el.value=s;SETTINGS_ORIG[key]=s;}
-  };
-  upd('set-bw','bw',curBW());
-  upd('set-ht','ht',CFG.ht||'');
-  upd('set-bf','bf',CFG.bf!=null?CFG.bf:'');
+  renderProfileView();
+}
+function openClimbBodyFromProfile(){
+  collectSettingsFields();
+  ss('home');
+  stab('ch');
+  chSeg('body');
 }
 function openSettings(){
+  bindSettingsTouch('set-bw','bw');bindSettingsTouch('set-bf','bf');
   const bwb=bwBounds(CFG.unit),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');
   gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}
   ['set-ht-err','set-bf-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
@@ -159,15 +233,23 @@ function updateHealthUI(st){
   if(mr)mr.style.display=((CFG.healthSave||CFG.watchOn)&&!CFG.healthMetricsAsked)?'flex':'none';
 }
 function updateHealthBodyUI(st){
+  if(st)LAST_BODY_STATUS=st;
+  const cur=st||LAST_BODY_STATUS;
   const b=gid('stog-health-body');
   if(b){b.classList.toggle('on',!!CFG.healthBody);b.setAttribute('aria-checked',String(!!CFG.healthBody));}
   const el=gid('hs-body-status');if(!el)return;
   const msgs=[];
-  if(CFG.healthBody&&st){
-    if(st.status==='unavailable')msgs.push(t('health_status_unavailable'));
-    else if(st.writeDenied)msgs.push(t('health_body_write_denied'));
-    else if(st.emptyRead)msgs.push(t('health_body_read_hint'));
-    if(st.pending>0)msgs.push(t('health_body_pending').replace('{n}',String(st.pending)));
+  if(CFG.healthBody){
+    if(BODY_SYNC_READING){
+      msgs.push(t('health_body_reading'));
+    }else{
+      const days=typeof healthBodyDaysCount==='function'?healthBodyDaysCount(ST.bw):0;
+      if(cur&&cur.status==='unavailable')msgs.push(t('health_status_unavailable'));
+      else if(cur&&cur.writeDenied)msgs.push(t('health_body_write_denied'));
+      else if(days>0)msgs.push(t(days===1?'health_body_days_read_1':'health_body_days_read').replace('{n}',String(days)));
+      else if(cur&&cur.emptyRead)msgs.push(t('health_body_read_hint'));
+      if(cur&&cur.pending>0)msgs.push(t('health_body_pending').replace('{n}',String(cur.pending)));
+    }
   }
   el.textContent=msgs.join(' ');
   el.style.display=msgs.length?'block':'none';
@@ -183,10 +265,18 @@ async function setSettingHealthBody(){
       }
       CFG.healthBody=true;saveCFG();
       await healthPost({action:'bodySetEnabled',enabled:true});
+      BODY_SYNC_READING=true;
       updateHealthBodyUI(st);
-      if(typeof healthBodySync==='function')await healthBodySync('enable');
+      try{
+        if(typeof healthBodySync==='function')await healthBodySync('enable');
+      }finally{
+        BODY_SYNC_READING=false;
+        updateHealthBodyUI(LAST_BODY_STATUS);
+      }
     }else{
       CFG.healthBody=false;saveCFG();
+      BODY_SYNC_ENABLE=false;
+      BODY_SYNC_READING=false;
       const st=await healthPost({action:'bodySetEnabled',enabled:false});
       updateHealthBodyUI(st);
     }
@@ -343,13 +433,20 @@ function validateProfileBF(el){
   return true;
 }
 function collectSettingsFields(){
-  const orig=SETTINGS_ORIG;
+  const orig=SETTINGS_ORIG,todayDk=dkey(new Date());
   if(!orig||gid('set-fname').value!==orig.fname||gid('set-lname').value!==orig.lname){
-    CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();
+    const nextFirst=gid('set-fname').value.trim(),nextLast=gid('set-lname').value.trim();
+    if(nextFirst!==CFG.firstName||nextLast!==CFG.lastName){
+      CFG.firstName=nextFirst;CFG.lastName=nextLast;updateFullName();
+    }
   }
   const bwInp=gid('set-bw'),nbw=parseFloat(bwInp.value);
-  if(validateProfileBW(bwInp)){if((orig?bwInp.value!==orig.bw:nbw!==curBW())&&nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);}
-  else{bwInp.value=curBW();}
+  if(validateProfileBW(bwInp)){
+    const bwChanged=orig?bwInp.value!==orig.bw:nbw!==curBW();
+    const latestW=latestBWEntry(ST.bw,'w');
+    const bwReplaceable=SETTINGS_TOUCHED.bw&&latestW&&(isSetupWeight(ST.bw,latestW)||(latestW.src&&latestW.src.w==='hk'&&latestW.dk!==todayDk));
+    if(nbw>0&&((bwChanged&&nbw!==curBW())||bwReplaceable))setWeighIn(todayDk,nbw);
+  }else{bwInp.value=curBW();}
   const htInp=gid('set-ht');
   if(validateProfileHT(htInp)){
     if(!orig||htInp.value!==orig.ht){
@@ -362,24 +459,31 @@ function collectSettingsFields(){
   }else{htInp.value=CFG.ht||'';}
   const bfInp=gid('set-bf');
   if(validateProfileBF(bfInp)){
-    if(!orig||bfInp.value!==orig.bf){
-      const nextBf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);
-      const curBfVal=CFG.bf!=null?CFG.bf:null;
-      if(nextBf!==curBfVal){
-        if(typeof setBodyFatProfile==='function')setBodyFatProfile(dkey(new Date()),nextBf);
-        else CFG.bf=nextBf;
-      }
+    const bfChanged=!orig||bfInp.value!==orig.bf;
+    const nextBf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);
+    const curBfVal=CFG.bf!=null?CFG.bf:null;
+    const latestBF=latestBWEntry(ST.bw,'fat');
+    const bfReplaceable=SETTINGS_TOUCHED.bf&&nextBf!==null&&latestBF&&latestBF.src&&latestBF.src.fat==='hk'&&latestBF.dk!==todayDk;
+    if((bfChanged&&nextBf!==curBfVal)||bfReplaceable){
+      if(typeof setBodyFatProfile==='function')setBodyFatProfile(todayDk,nextBf);
+      else CFG.bf=nextBf;
     }
   }else{bfInp.value=CFG.bf!=null?CFG.bf:'';}
   snapshotSettingsOrig();
   const denoms=PLATES[CFG.unit]||PLATES.kg;const gymPlates={};
   denoms.forEach(d=>{if(gid('set-plate-'+d).classList.contains('on'))gymPlates[d]=1;});
-  CFG.gymPlates=gymPlates;
+  const oldPlates=Object.keys(CFG.gymPlates||{}).filter(k=>CFG.gymPlates[k]).sort().join(',');
+  const newPlates=Object.keys(gymPlates).sort().join(',');
+  if(oldPlates!==newPlates)CFG.gymPlates=gymPlates;
   const dbList=DUMBBELLS[CFG.unit]||DUMBBELLS.kg;
-  CFG.gymDumbbells=dbList.filter(w=>gid('set-db-'+dbId(w)).classList.contains('on'));
-  CFG.gymKettlebells=(KETTLEBELLS[CFG.unit]||KETTLEBELLS.kg).filter(w=>gid('set-kb-'+w).classList.contains('on'));
-  CFG.healthSyncStartShortcut=gid('set-hs-start').value.trim()||CFG.healthSyncStartShortcut;
-  CFG.healthSyncEndShortcut=gid('set-hs-end').value.trim()||CFG.healthSyncEndShortcut;
+  const nextDB=dbList.filter(w=>gid('set-db-'+dbId(w)).classList.contains('on'));
+  if((CFG.gymDumbbells||[]).join(',')!==nextDB.join(',')){CFG.gymDumbbells=nextDB;}
+  const nextKB=(KETTLEBELLS[CFG.unit]||KETTLEBELLS.kg).filter(w=>gid('set-kb-'+w).classList.contains('on'));
+  if((CFG.gymKettlebells||[]).join(',')!==nextKB.join(',')){CFG.gymKettlebells=nextKB;}
+  const nextStart=gid('set-hs-start').value.trim()||CFG.healthSyncStartShortcut;
+  const nextEnd=gid('set-hs-end').value.trim()||CFG.healthSyncEndShortcut;
+  if(nextStart!==CFG.healthSyncStartShortcut){CFG.healthSyncStartShortcut=nextStart;}
+  if(nextEnd!==CFG.healthSyncEndShortcut){CFG.healthSyncEndShortcut=nextEnd;}
   saveCFG();
 }
 // Shows the ID without creating one: nothing has been sent if there's none yet.

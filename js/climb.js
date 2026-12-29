@@ -118,7 +118,7 @@ const BODY_SYNC_FIELDS=['w','fat','bmi','lean','waist','ht'];
 const BODY_TYPE_MAP={w:'bodyMass',fat:'bodyFatPercentage',bmi:'bodyMassIndex',lean:'leanBodyMass',waist:'waistCircumference',ht:'height'};
 const BODY_FIELD_BY_TYPE={bodyMass:'w',bodyFatPercentage:'fat',bodyMassIndex:'bmi',leanBodyMass:'lean',waistCircumference:'waist',height:'ht'};
 const HK_BODY_KEY='gp_hk_body';
-let BW_FORM_ORIG=null,BW_BMI_AUTO=false,BODY_SYNC_RUNNING=false,BODY_SYNC_AGAIN=false;
+let BW_FORM_ORIG=null,BW_BMI_AUTO=false,BW_W_TOUCHED=false,BODY_SYNC_ENABLE=false,BODY_SYNC_PROMISE=null,BODY_SYNC_RUNNING=false,BODY_SYNC_AGAIN=false;
 
 function bodyRound1(v){return Math.round(v*10)/10;}
 function bodyToKg(v,unit){return(unit||CFG.unit)==='lbs'?v/LB_PER_KG:v;}
@@ -335,10 +335,11 @@ function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
       setEntryFieldMeta(e,f,val,'hk',at,uuid);
       if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
       changed=true;
-    }else if(typeof curAt==='number'||curSrc==='hk'){
+    }else if(typeof curAt==='number'||curSrc==='hk'||(f==='w'&&isSetupWeight(nextBW,e))){
+      const isSetup=f==='w'&&isSetupWeight(nextBW,e);
       const hkNoAt=curSrc==='hk'&&typeof curAt!=='number';
-      if(hkNoAt||(at>curAt&&(!bodyValueClose(f,cur,val,u)||curSrc==='hk'))){
-        if(hkNoAt||!bodyValueClose(f,cur,val,u)||(e.uuid&&e.uuid[f]!==uuid)){
+      if(isSetup||hkNoAt||(at>curAt&&(!bodyValueClose(f,cur,val,u)||curSrc==='hk'))){
+        if(isSetup||hkNoAt||!bodyValueClose(f,cur,val,u)||(e.uuid&&e.uuid[f]!==uuid)){
           setEntryFieldMeta(e,f,val,'hk',at,uuid);
           if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
           changed=true;
@@ -428,8 +429,9 @@ function collectBodyPushes(bw,cfg,hkState,unit,nowMs,foreignBmiDays){
       const v=e[f];
       if(typeof v!=='number'||!isFinite(v)||v<=0)return;
       const src=(e.src&&e.src[f])||'me';
-      if(src==='hk')return;
-      if(f==='bmi'&&src==='calc'&&bmiForeign.has(e.dk))return;
+      if(src==='hk'||src==='setup')return;
+      if(f==='w'&&isSetupWeight(bw,e))return;
+      if(f==='bmi'&&src==='calc'&&(bmiForeign.has(e.dk)||isSetupWeight(bw,e)))return;
       if(delOwn[f+':'+e.dk])return;
       const at=(e.at&&typeof e.at[f]==='number')?e.at[f]:undefined;
       const p=buildBodyPush(f,e.dk,v,at,u,now,f==='bmi'&&src==='calc');
@@ -470,14 +472,21 @@ function queueBodyDelete(field,dk){
 async function healthBodySync(reason){
   if(!isNative()||!CFG.healthBody)return false;
   if(bodySyncBlocked())return false;
-  if(BODY_SYNC_RUNNING){BODY_SYNC_AGAIN=true;return false;}
+  // A caller that arrives during a run waits for the extra round it asked for; switching on must still send the user's own values.
+  if(reason==='enable')BODY_SYNC_ENABLE=true;
+  if(BODY_SYNC_RUNNING){BODY_SYNC_AGAIN=true;return BODY_SYNC_PROMISE;}
   BODY_SYNC_RUNNING=true;
+  return BODY_SYNC_PROMISE=runHealthBodySync(reason);
+}
+async function runHealthBodySync(reason){
   try{
     do{
       BODY_SYNC_AGAIN=false;
+      const enabling=BODY_SYNC_ENABLE;
       const pre=loadHKBodyState();
       const wasRescan=!!pre.rescan;
       const pull=await healthPost({action:'bodyPull',anchors:wasRescan?{}:pre.anchors,rescan:wasRescan,reason:reason||'auto'});
+      if(!CFG.healthBody)return false;
       if(!pull||pull.ok===false)return false;
       if(bodySyncBlocked())return false;
       const delUuids=Array.isArray(pull.deletedUuids)?pull.deletedUuids:[];
@@ -485,9 +494,11 @@ async function healthBodySync(reason){
       const affected=affectedDeletedBodyDays(ST.bw,loadHKBodyState(),delUuids);
       if(affected.length){
         const dayRes=await healthPost({action:'bodyDay',items:affected});
+        if(!CFG.healthBody)return false;
         if(!dayRes||dayRes.ok===false)return false;
         if(Array.isArray(dayRes.replacements))replacements=replacements.concat(dayRes.replacements);
       }
+      if(!CFG.healthBody)return false;
       if(bodySyncBlocked())return false;
       // Load gp_hk_body AFTER awaits so tombstones/edits made meanwhile are preserved.
       const hk=loadHKBodyState();
@@ -503,7 +514,14 @@ async function healthBodySync(reason){
       const res=applyHealthBodyDelta(ST.bw,CFG,hk,delta,CFG.unit,Date.now());
       let saved=true;
       if(res.changed||res.cfgChanged){
-        if(bodySyncBlocked())return false;
+        if(!CFG.healthBody||bodySyncBlocked())return false;
+        const prevBW=ST.bw;
+        const prevCfg={
+          ht:CFG.ht,bw:CFG.bw,bf:CFG.bf,
+          bwBase:CFG.bwBase,bfBase:CFG.bfBase,
+          hasBwBase:Object.prototype.hasOwnProperty.call(CFG,'bwBase'),
+          hasBfBase:Object.prototype.hasOwnProperty.call(CFG,'bfBase')
+        };
         ST.bw=res.bw;
         if(res.cfgChanged){
           CFG.ht=res.cfg.ht;CFG.bw=res.cfg.bw;CFG.bf=res.cfg.bf;
@@ -515,23 +533,34 @@ async function healthBodySync(reason){
           syncBW(!res.cfgChanged);
           if(res.cfgChanged)saved=saveCFG();
         }
+        if(!saved){
+          ST.bw=prevBW;
+          CFG.ht=prevCfg.ht;CFG.bw=prevCfg.bw;CFG.bf=prevCfg.bf;
+          if(prevCfg.hasBwBase)CFG.bwBase=prevCfg.bwBase;else delete CFG.bwBase;
+          if(prevCfg.hasBfBase)CFG.bfBase=prevCfg.bfBase;else delete CFG.bfBase;
+        }
       }
+      if(!CFG.healthBody)return false;
       // Advance anchor ONLY after GainPath's save succeeded.
       if(saved&&pull.nextAnchors&&isPlainObj(pull.nextAnchors)){
         res.hkState.anchors=Object.assign({},wasRescan?{}:res.hkState.anchors,pull.nextAnchors);
         res.hkState.emptyRead=!!pull.emptyRead;
         res.hkState.writeDenied=!!pull.writeDenied;
         if(wasRescan)res.hkState.rescan=false;
-        if(reason==='enable'&&typeof CFG.ht==='number'&&isFinite(CFG.ht)&&CFG.ht>0&&!res.hkState.htMeta){
+        if(enabling&&typeof CFG.ht==='number'&&isFinite(CFG.ht)&&CFG.ht>0&&!res.hkState.htMeta){
           res.hkState.htMeta={src:'me',at:Date.now()};
         }
         saveHKBodyState(res.hkState);
         const removeOwnUuids=ownDelKeys.map(k=>k&&k.uuid).filter(Boolean);
         await healthPost({action:'bodyAckAnchors',anchors:pull.nextAnchors,removeOwnUuids});
+        if(!CFG.healthBody)return false;
       }
-      if(saved&&reason==='enable'){
+      if(saved&&enabling){
+        if(!CFG.healthBody)return false;
+        BODY_SYNC_ENABLE=false;
         const pushes=collectBodyPushes(ST.bw,CFG,res.hkState,CFG.unit,Date.now());
         if(pushes.length)await healthPost({action:'bodyPush',items:pushes});
+        if(!CFG.healthBody)return false;
       }
       // Never change a form the user is currently typing in.
       if((res.changed||res.cfgChanged)&&typeof refreshProfileFieldsFromSync==='function')refreshProfileFieldsFromSync();
@@ -611,23 +640,29 @@ function syncBW(quiet){
   else if(CFG.bfBase===null||(typeof CFG.bfBase==='number'&&isFinite(CFG.bfBase)&&CFG.bfBase>0))CFG.bf=CFG.bfBase;
   recomputeBadges();if(!quiet)saveCFG();
 }
-function setWeighIn(dk,w){
+function healthBodyDaysCount(bw){
+  return(bw||[]).filter(e=>e&&e.src&&BODY_ENTRY_FIELDS.some(f=>e.src[f]==='hk'&&typeof e[f]==='number'&&isFinite(e[f])&&e[f]>0)).length;
+}
+function setWeighIn(dk,w,opts){
+  const isSetup=!!(opts&&opts.src==='setup');
   const now=Date.now();
   captureBodyBase(ST.bw,CFG,'w');
   const i=ST.bw.findIndex(e=>e.dk===dk);
   const entry=i>=0?ST.bw[i]:{dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};
-  setEntryFieldMeta(entry,'w',w,'me',now,null);
-  const bmiChanged=recomputeCalcBMI(entry,CFG.ht,CFG.unit,now);
-  const hk=loadHKBodyState();delete hk.deletedOwn['w:'+dk];
-  if(bmiChanged)delete hk.deletedOwn['bmi:'+dk];
+  setEntryFieldMeta(entry,'w',w,isSetup?'setup':'me',now,null);
+  const bmiChanged=isSetup?false:recomputeCalcBMI(entry,CFG.ht,CFG.unit,now);
+  const hk=loadHKBodyState();
+  if(!isSetup){delete hk.deletedOwn['w:'+dk];if(bmiChanged)delete hk.deletedOwn['bmi:'+dk];}
   if(i<0)ST.bw.push(entry);
   if(saveData()){
     syncBW();
-    saveHKBodyState(hk);
-    queueBodyPush('w',dk,w,now);
-    if(bmiChanged){
-      if(typeof entry.bmi==='number'&&entry.bmi>0)queueBodyPush('bmi',dk,entry.bmi,now,true);
-      else queueBodyDelete('bmi',dk);
+    if(!isSetup){
+      saveHKBodyState(hk);
+      queueBodyPush('w',dk,w,now);
+      if(bmiChanged){
+        if(typeof entry.bmi==='number'&&entry.bmi>0)queueBodyPush('bmi',dk,entry.bmi,now,true);
+        else queueBodyDelete('bmi',dk);
+      }
     }
   }
 }
@@ -647,16 +682,27 @@ function populateBWForm(dk){
   gid('bw-arms-inp').value=vals.arms;
   gid('bw-ht-inp').value=vals.ht;
   BW_FORM_ORIG=vals;
+  BW_W_TOUCHED=false;
   BW_BMI_AUTO=!!(e&&e.src&&e.src.bmi==='calc');
   const note=gid('bw-bmi-note');if(note)note.style.display=BW_BMI_AUTO?'inline':'none';
   ['bw-date-err','bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
 }
+function onBWWInput(){
+  BW_W_TOUCHED=true;
+  maybeAutoBMI();
+}
 function maybeAutoBMI(){
+  const dk=gid('bw-date').value||dkey(new Date());
+  const e=ST.bw.find(x=>x.dk===dk)||null;
   const wVal=parseFloat(gid('bw-w-inp').value);
   const htVal=parseFloat(gid('bw-ht-inp').value);
   const bmiEl=gid('bw-bmi-inp'),note=gid('bw-bmi-note');
   if(!bmiEl)return;
   if(bmiEl.value!==''&&!BW_BMI_AUTO)return;
+  if(!BW_W_TOUCHED&&e&&isSetupWeight(ST.bw,e)){
+    if(BW_BMI_AUTO){bmiEl.value='';BW_BMI_AUTO=false;if(note)note.style.display='none';}
+    return;
+  }
   const calc=calcBMI(isFinite(wVal)&&wVal>0?wVal:null,isFinite(htVal)&&htVal>0?htVal:null,CFG.unit);
   if(calc!==null){
     bmiEl.value=String(calc);
@@ -690,7 +736,7 @@ function onBWDateChange(){
   const dk=gid('bw-date').value||dkey(new Date());
   populateBWForm(dk);
 }
-function closeLogBW(){gid('bw-log-form').style.display='none';BW_FORM_ORIG=null;}
+function closeLogBW(){gid('bw-log-form').style.display='none';BW_FORM_ORIG=null;BW_W_TOUCHED=false;}
 function saveBWLog(){
   const dk=gid('bw-date').value||dkey(new Date());
   const todayDk=dkey(new Date());
@@ -735,10 +781,11 @@ function saveBWLog(){
   if(!willHaveAny){showErr('bw-w-err',t('err_bw_need_one'));gid('bw-w-inp').focus();return;}
 
   let hkChanged=false;
-  const bmiTouched=rawMap.bmi!==orig.bmi||(BW_BMI_AUTO&&rawMap.bmi!=='');
-  const wTouched=rawMap.w!==orig.w;
+  const wTouched=BW_W_TOUCHED||rawMap.w!==orig.w;
+  const setupUntouched=!wTouched&&isSetupWeight(ST.bw,entry);
+  const bmiTouched=(rawMap.bmi!==orig.bmi||(BW_BMI_AUTO&&rawMap.bmi!==''))&&!(BW_BMI_AUTO&&setupUntouched);
   BODY_ENTRY_FIELDS.forEach(f=>{
-    const touched=rawMap[f]!==orig[f]||(f==='bmi'&&BW_BMI_AUTO&&rawMap[f]!=='');
+    const touched=f==='w'?wTouched:(f==='bmi'?bmiTouched:(rawMap[f]!==orig[f]));
     if(!touched)return; // Never wipe or overwrite a field the user did not touch.
     const val=valMap[f];
     if(val===null){
@@ -841,7 +888,8 @@ function renderBWSection(){
   }
   const canvas=gid('bw-cv'),empty=gid('bw-empty'),one=gid('bw-one');
   if(ST.bwChart){ST.bwChart.destroy();ST.bwChart=null;}
-  const ptsAll=sorted.filter(e=>typeof e[m]==='number'&&isFinite(e[m])&&e[m]>0);
+  const hasRealW=sorted.some(e=>e&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0&&!isSetupWeight(sorted,e));
+  const ptsAll=sorted.filter(e=>typeof e[m]==='number'&&isFinite(e[m])&&e[m]>0&&!(m==='w'&&hasRealW&&isSetupWeight(sorted,e)));
   const win=chWindow(ptsAll.map(e=>dkDay(e.dk)));rngChips('bw-rng',win.long);
   const inWin=ptsAll.filter(e=>win.from===null||dkDay(e.dk)>=win.from);
   empty.style.display=ptsAll.length?'none':'block';

@@ -8,10 +8,12 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
     static let shared = NotificationManager()
 
     private let restIdentifier = "io.github.shihatsu1.gainpath.rest"
+    private let holdIdentifier = "io.github.shihatsu1.gainpath.hold"
     private let signingIdentifier = "io.github.shihatsu1.gainpath.signing-expiry"
     private let center = UNUserNotificationCenter.current()
     private let queue = DispatchQueue(label: "io.github.shihatsu1.gainpath.notifications")
     private var restToken: UInt64 = 0
+    private var holdToken: UInt64 = 0
 
     private override init() {
         super.init()
@@ -64,7 +66,43 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
         }
     }
 
+    func scheduleHold(at timestampMs: Double, title: String, body: String, sound: Bool) {
+        let fireDate = Date(timeIntervalSince1970: timestampMs / 1000.0)
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.holdToken &+= 1
+            let token = self.holdToken
+
+            let interval = fireDate.timeIntervalSinceNow
+            guard interval > 0.5 else {
+                self.center.removePendingNotificationRequests(withIdentifiers: [self.holdIdentifier])
+                return
+            }
+
+            self.center.getNotificationSettings { [weak self] settings in
+                let status = settings.authorizationStatus
+                guard let self else { return }
+                self.queue.async { [weak self] in
+                    guard let self, token == self.holdToken else { return }
+                    switch status {
+                    case .authorized, .provisional, .ephemeral:
+                        let remaining = fireDate.timeIntervalSinceNow
+                        if remaining > 0.5 {
+                            self.addRequest(identifier: self.holdIdentifier, interval: remaining, title: title, body: body, sound: sound)
+                        }
+                    default:
+                        break
+                    }
+                }
+            }
+        }
+    }
+
     private func addRestRequest(interval: TimeInterval, title: String, body: String, sound: Bool) {
+        addRequest(identifier: restIdentifier, interval: interval, title: title, body: body, sound: sound)
+    }
+
+    private func addRequest(identifier: String, interval: TimeInterval, title: String, body: String, sound: Bool) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -73,8 +111,8 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
         }
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-        let request = UNNotificationRequest(identifier: restIdentifier, content: content, trigger: trigger)
-        center.removePendingNotificationRequests(withIdentifiers: [restIdentifier])
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
         center.add(request, withCompletionHandler: nil)
     }
 
@@ -110,11 +148,20 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
         }
     }
 
+    func cancelHold() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.holdToken &+= 1
+            self.center.removePendingNotificationRequests(withIdentifiers: [self.holdIdentifier])
+        }
+    }
+
     func cancelAll() {
         queue.async { [weak self] in
             guard let self else { return }
             self.restToken &+= 1
-            self.center.removePendingNotificationRequests(withIdentifiers: [self.restIdentifier, self.signingIdentifier])
+            self.holdToken &+= 1
+            self.center.removePendingNotificationRequests(withIdentifiers: [self.restIdentifier, self.holdIdentifier, self.signingIdentifier])
         }
     }
 

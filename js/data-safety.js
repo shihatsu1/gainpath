@@ -2,7 +2,7 @@
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
 // ═══ DATA SAFETY: backups, restore, storage protection, iOS eviction warning ═══
-const VALID_BW_SRC={me:1,calc:1,hk:1};
+const VALID_BW_SRC={me:1,calc:1,hk:1,setup:1};
 const BW_SRC_FIELDS=['w','fat','bmi','lean','waist','arms'];
 function cleanBWSrc(src){
   if(!isPlainObj(src))return null;

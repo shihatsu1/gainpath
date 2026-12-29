@@ -101,6 +101,10 @@ their own phone. Protect existing data first.
   workout items and sets by `u`, never by a stored index; `WatchFlow.swift` has the same two functions.
 - **Mobility** (`mg:'mobility'`, `isMobility()`): timed or reps, `noPR`, no weights, warm-ups, reps-left rating, deload, volume, Balance or
   swap with strength lifts; its sets still count for history and streaks.
+- **Timed holds count down** (`holdTarget()`, js/math.js): the longest logged hold of the last session, to the nearest 10 s; 30 s the first
+  time (a convenience, no research); changed in 10 s steps for this workout only (`item.holdTarget`). At zero it signals and stops by itself;
+  the user still taps Log. Always compute from the start time, never from ticks.
+- **Supersets:** every logged set, warm-ups included, goes to the next exercise; the rest comes after the round.
 - **Deload** (`deloadWeight()`, `deloadSets()`, `deloadOn()`): about 10% lighter
   rounded down to owned gear, same reps, sets × 2/3, applied only in
   `buildSets()`; `sessionStartWeight()` returns the normal weight and the day
@@ -238,6 +242,8 @@ their own phone. Protect existing data first.
   never back in the row. Keep `.wi` elastic (`flex:1 1 40px`), no
   `margin-left:auto` on `.log`, keep the ≤400px/≤340px media queries. Run
   `test:a11y` and `visual-check` after touching it.
+- **The set screen never scrolls** at normal text size: tips, notes and the weight suggestion share one `.wo-notice` line that opens
+  `#exnotes-sheet`, and `fitWoSets()` folds finished and later sets (`woFitTests`).
 - **The set screen has no picture.** The picture, 12-frame demo and steps live in `#exinfo-sheet` behind the "How to do
   it" button (`exPictureHtml()`, filled by `showExInstructions()`, emptied by `closeExInfo()`), and the demo file loads
   only when the sheet opens. The tip stays with the sets. Only `#exinfo-scroll` (the text) scrolls; the name and picture stay put. `showPRHistory()` shares the sheet.
@@ -332,6 +338,11 @@ their own phone. Protect existing data first.
 - **Apple Health** (`HealthStore.swift`, `HealthQueueCore.swift`, `gpHealth`): off by default. Writes the workout (type and times) and links heart-rate and energy samples Health
   already has; shows them live. Never writes, stores or estimates calories or heart rate. `healthSaveWorkout()` runs only after the history save succeeded (`submitFeel()`, `settlePendingDone()`, `healthResend()` at
   launch), never on cancel. `cid` is the key everywhere; `healthSave`/`healthSince` are never restored from a file. The website keeps the Shortcut.
+- **Body measurements** (`js/climb.js`, `HealthBodyStore.swift`, `HealthBodyCore.swift`): two-way sync, off by default, newest value of a day
+  wins, no echo. A value from Health is never sent back. The setup weight (`isSetupWeight()`) is never sent to Health and loses to any real
+  weight. Advance the Health cursor only after GainPath's own save succeeded. Profile shows each value with its date and source.
+- **Watch design:** never an ellipsis and never scrolling on the workout screens at 41 mm; numbers roll on `Drum`, no + or -; controls are one
+  sideways swipe away; few words. Look at new screens at 41 and 45 mm with the longest en and ja names before installing.
 - **Apple Watch** (`js/watch.js`, `ios/Shared`, `ios/Watch`, `WatchLink.swift`, `WatchInboxCore.swift`; contract:
   `docs/superpowers/specs/2026-12-29-watch-app-design.md`). The iPhone is the only owner of the workout and the only Health writer (the watch
   session is always discarded). Commands name `wid`/item `u`/set `u` and are applied once (`src`+`n`), with the tap's time; a command is confirmed only

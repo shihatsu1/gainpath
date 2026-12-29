@@ -1235,6 +1235,88 @@ async function main() {
       t4Res.srcOnlyNoMeta && t4Res.validateCleansSrc && t4Res.healthBodyStripped && t4Res.rescanAfterRestore && t4Res.rescanAfterRec &&
       t4Res.newDayPlaceholder && t4Res.untouchedKept && t4Res.noQueueOnFail && t4Res.hasCsv && t4Res.settingsNoOverwrite && t4Res.baseValid && t4Res.baseConverted, t4Res);
 
+    // T9: setup weight not pushed on enable, Profile updates live during sync without overwriting focused field,
+    // leaving Profile without edits pushes/writes nothing, backup/restore keeps 'setup'
+    const t9Res = await pDone.evaluate(async () => {
+      const origNat = window.GP_NATIVE, origPost = window.healthPost, origSaveCFG = window.saveCFG, origSaveData = window.saveData;
+      const calls = [];
+      let cfgWrites = 0, dataWrites = 0;
+      const hkSample = [
+        { field: 'w', dk: '2026-04-28', value: 71, at: 1777334400000, uuid: 'hw1' },
+        { field: 'fat', dk: '2026-04-28', value: 24.1, at: 1777334400000, uuid: 'hf1' },
+        { field: 'bmi', dk: '2026-04-28', value: 24.3, at: 1777334400000, uuid: 'hb1' },
+        { field: 'lean', dk: '2026-04-28', value: 53.7, at: 1777334400000, uuid: 'hl1' },
+        { field: 'waist', dk: '2026-04-28', value: 89, at: 1777334400000, uuid: 'hwa1' },
+        { field: 'ht', dk: '2026-04-28', value: 171, at: 1777334400000, uuid: 'hh1' }
+      ];
+      try {
+        CFG.unit = 'kg'; CFG.ht = null; CFG.bf = null; CFG.bw = 75; CFG.healthBody = false;
+        ST.bw = [{ dk: '2026-12-29', date: 'Dec 29, 2026', w: 75, bmi: 25.6, src: { w: 'setup', bmi: 'calc' }, at: { w: Date.now(), bmi: Date.now() } }];
+        localStorage.setItem('gp_hk_body', JSON.stringify({ anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null }));
+        window.GP_NATIVE = true;
+        window.healthPost = async (payload) => {
+          calls.push(payload);
+          if (payload.action === 'bodyRequest') return { status: 'authorized' };
+          if (payload.action === 'bodySetEnabled') return { status: 'authorized' };
+          if (payload.action === 'bodyPull') return { ok: true, status: 'authorized', updates: hkSample, deletedUuids: [], nextAnchors: { bodyMass: 'a1' } };
+          if (payload.action === 'bodyAckAnchors') return { ok: true };
+          if (payload.action === 'bodyPush') return { ok: true };
+          return { ok: true };
+        };
+        // Enable sync with setup weight -> no bodyPush for w or bmi
+        await setSettingHealthBody();
+        const pushCalls = calls.filter(c => c.action === 'bodyPush');
+        const noSetupPushOnEnable = pushCalls.every(c => (c.items || []).every(it => it.field !== 'w' && it.field !== 'bmi'));
+
+        // Profile open during sync gets the values and stays clean
+        CFG.ht = null; CFG.bf = null; CFG.bw = 75;
+        ST.bw = [{ dk: '2026-12-29', date: 'Dec 29, 2026', w: 75, src: { w: 'setup' }, at: { w: Date.now() } }];
+        localStorage.setItem('gp_hk_body', JSON.stringify({ anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null }));
+        openSettings(); ss('setprofile');
+        await healthBodySync('open');
+        for(let i=0;i<50&&BODY_SYNC_RUNNING;i++)await new Promise(r=>setTimeout(r,10));
+        const bwShown = gid('set-bw').value;
+        const htShown = gid('set-ht').value;
+        const bfShown = gid('set-bf').value;
+        const roText = gid('prof-ro-wrap').textContent;
+        const profileUpdated = bwShown === '71' && htShown === '171' && bfShown === '24.1' &&
+          roText.includes('53.7') && roText.includes('24.3') && roText.includes('89');
+        const notDirtyAfterSync = typeof watchProfileDirty === 'function' ? !watchProfileDirty() : true;
+
+        // Focused field is not overwritten by sync
+        gid('set-bw').focus();
+        gid('set-bw').value = '72.5';
+        ST.bw = [{ dk: '2026-04-28', date: 'Apr 28, 2026', w: 71, src: { w: 'hk' }, at: { w: 1777334400000 }, uuid: { w: 'hw1' } }];
+        refreshProfileFieldsFromSync();
+        const focusedKept = gid('set-bw').value === '72.5';
+        gid('set-bw').blur();
+        gid('set-bw').value = '71';
+        snapshotSettingsOrig();
+
+        // Leaving Profile without edits pushes nothing
+        const pushesBefore = calls.filter(c => c.action === 'bodyPush').length;
+        window.saveCFG = () => { cfgWrites++; return true; };
+        window.saveData = () => { dataWrites++; return true; };
+        closeSettingsSection();
+        window.saveCFG = origSaveCFG; window.saveData = origSaveData;
+        const noPushOnCleanExit = calls.filter(c => c.action === 'bodyPush').length === pushesBefore && dataWrites === 0;
+
+        // Backup and restore keep 'setup'
+        ST.bw = [{ dk: '2026-12-29', date: 'Dec 29, 2026', w: 75, src: { w: 'setup' } }];
+        const bp = backupPayload();
+        const exportedSetup = bp.bw[0].src && bp.bw[0].src.w === 'setup';
+        const validated = validateBackup(JSON.parse(JSON.stringify(bp)));
+        const validatedSetup = validated.bw[0].src && validated.bw[0].src.w === 'setup';
+
+        return { noSetupPushOnEnable, profileUpdated, notDirtyAfterSync, focusedKept, noPushOnCleanExit, exportedSetup, validatedSetup };
+      } finally {
+        window.GP_NATIVE = origNat; window.healthPost = origPost; window.saveCFG = origSaveCFG; window.saveData = origSaveData;
+        CFG.healthBody = false;
+      }
+    });
+    check('T9: setup weight not pushed on enable, Profile live sync, focused field kept, clean exit no push, backup keeps setup',
+      Object.values(t9Res).every(Boolean), t9Res);
+
     await cDone.close();
     await bd.close();
   }

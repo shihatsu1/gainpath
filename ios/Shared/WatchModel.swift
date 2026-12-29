@@ -190,6 +190,8 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
     public var startedAt: Double?
     /// Whole seconds (>= 1) when stopped, nil when running.
     public var secs: Int?
+    /// Countdown target in seconds (nil in older stored timers).
+    public var target: Int?
     /// True once the best-time haptic fired for this hold attempt.
     public var bestAlerted: Bool
     /// Selected display weight for weighted holds (nil for bodyweight).
@@ -202,6 +204,7 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
         set: String,
         startedAt: Double? = nil,
         secs: Int? = nil,
+        target: Int? = nil,
         bestAlerted: Bool = false,
         weight: Double? = nil,
         unit: String? = nil
@@ -210,13 +213,14 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
         self.set = set
         self.startedAt = startedAt
         self.secs = secs
+        self.target = target
         self.bestAlerted = bestAlerted
         self.weight = weight
         self.unit = unit
     }
 
     private enum CodingKeys: String, CodingKey {
-        case wid, set, startedAt, secs, bestAlerted, weight, unit
+        case wid, set, startedAt, secs, target, bestAlerted, weight, unit
     }
 
     public init(from decoder: Decoder) throws {
@@ -225,6 +229,7 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
         self.set = (try? c.decode(String.self, forKey: .set)) ?? ""
         self.startedAt = try? c.decodeIfPresent(Double.self, forKey: .startedAt)
         self.secs = WatchDone.decodeInt(c, forKey: .secs)
+        self.target = WatchDone.decodeInt(c, forKey: .target)
         self.bestAlerted = (try? c.decode(Bool.self, forKey: .bestAlerted)) ?? false
         self.weight = try? c.decodeIfPresent(Double.self, forKey: .weight)
         self.unit = try? c.decodeIfPresent(String.self, forKey: .unit)
@@ -237,6 +242,8 @@ public struct WatchItem: Codable, Sendable, Equatable {
     public var note: String?
     public var phoneOnly: Bool
     public var hold: Bool
+    /// Countdown target in seconds (holds only), nil if not provided.
+    public var target: Int?
     /// Personal best hold time in seconds (holds only), nil if unknown.
     public var best: Int?
     public var bw: Bool
@@ -264,6 +271,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
         note: String? = nil,
         phoneOnly: Bool = false,
         hold: Bool = false,
+        target: Int? = nil,
         best: Int? = nil,
         bw: Bool = false,
         pyr: Bool = false,
@@ -284,6 +292,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
         self.note = note
         self.phoneOnly = phoneOnly
         self.hold = hold
+        self.target = target
         self.best = best
         self.bw = bw
         self.pyr = pyr
@@ -301,7 +310,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case u, name, note, phoneOnly, hold, best, bw, pyr, ramp, setup, first, base, feel, asked, noRate, g, ge, opts, sets
+        case u, name, note, phoneOnly, hold, target, best, bw, pyr, ramp, setup, first, base, feel, asked, noRate, g, ge, opts, sets
     }
 
     public init(from decoder: Decoder) throws {
@@ -311,6 +320,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
         self.note = try? c.decodeIfPresent(String.self, forKey: .note)
         self.phoneOnly = (try? c.decode(Bool.self, forKey: .phoneOnly)) ?? false
         self.hold = (try? c.decode(Bool.self, forKey: .hold)) ?? false
+        self.target = WatchDone.decodeInt(c, forKey: .target)
         self.best = WatchDone.decodeInt(c, forKey: .best)
         self.bw = (try? c.decode(Bool.self, forKey: .bw)) ?? false
         self.pyr = (try? c.decode(Bool.self, forKey: .pyr)) ?? false
@@ -342,6 +352,8 @@ public struct WatchState: Codable, Sendable, Equatable {
     public var exi: Int
     /// nil | "phone"
     public var block: String?
+    /// Set id currently being held on the iPhone (nil when no hold is running on the iPhone).
+    public var holdSet: String?
     public var restRef: String?
     /// Start time of the current rest instance in epoch milliseconds.
     public var restStart: Double?
@@ -377,6 +389,7 @@ public struct WatchState: Codable, Sendable, Equatable {
         unit: String = "kg",
         exi: Int = 0,
         block: String? = nil,
+        holdSet: String? = nil,
         restRef: String? = nil,
         restStart: Double? = nil,
         restEnd: Double? = nil,
@@ -402,6 +415,7 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.unit = unit
         self.exi = exi
         self.block = block
+        self.holdSet = holdSet
         self.restRef = restRef
         self.restStart = restStart
         self.restEnd = restEnd
@@ -419,7 +433,7 @@ public struct WatchState: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case v, wid, rev, startedAt, paused, pausedAt, pausedMs, unit, exi, block, restRef, restStart, restEnd, restTotal, pending, health, done, ask, rest, str, items
+        case v, wid, rev, startedAt, paused, pausedAt, pausedMs, unit, exi, block, holdSet, restRef, restStart, restEnd, restTotal, pending, health, done, ask, rest, str, items
     }
 
     public init(from decoder: Decoder) throws {
@@ -434,6 +448,7 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.unit = (try? c.decode(String.self, forKey: .unit)) ?? "kg"
         self.exi = WatchDone.decodeInt(c, forKey: .exi) ?? 0
         self.block = try? c.decodeIfPresent(String.self, forKey: .block)
+        self.holdSet = try? c.decodeIfPresent(String.self, forKey: .holdSet)
         self.restRef = try? c.decodeIfPresent(String.self, forKey: .restRef)
         self.restStart = try? c.decodeIfPresent(Double.self, forKey: .restStart)
         self.restEnd = try? c.decodeIfPresent(Double.self, forKey: .restEnd)
@@ -462,6 +477,7 @@ public struct WatchState: Codable, Sendable, Equatable {
         try c.encode(unit, forKey: .unit)
         try c.encode(exi, forKey: .exi)
         try c.encodeIfPresent(block, forKey: .block)
+        try c.encodeIfPresent(holdSet, forKey: .holdSet)
         try c.encodeIfPresent(restRef, forKey: .restRef)
         try c.encodeIfPresent(restStart, forKey: .restStart)
         try c.encodeIfPresent(restEnd, forKey: .restEnd)
@@ -514,6 +530,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     public var set: String?
     public var w: Double?
     public var r: Int?
+    public var tgt: Int?
     // rate / finish
     public var feel: String?
     // skip / add
@@ -539,6 +556,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         set: String? = nil,
         w: Double? = nil,
         r: Int? = nil,
+        tgt: Int? = nil,
         feel: String? = nil,
         ref: String? = nil,
         secs: Double? = nil,
@@ -558,6 +576,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.set = set
         self.w = w
         self.r = r
+        self.tgt = tgt
         self.feel = feel
         self.ref = ref
         self.secs = secs
@@ -566,7 +585,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, src, n, wid, at, kind, unit, gen, item, k, set, w, r, feel, ref, secs, kcal
+        case id, src, n, wid, at, kind, unit, gen, item, k, set, w, r, tgt, feel, ref, secs, kcal
     }
 
     public init(from decoder: Decoder) throws {
@@ -584,6 +603,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.set = try? c.decodeIfPresent(String.self, forKey: .set)
         self.w = try? c.decodeIfPresent(Double.self, forKey: .w)
         self.r = WatchDone.decodeInt(c, forKey: .r)
+        self.tgt = WatchDone.decodeInt(c, forKey: .tgt)
         self.feel = try? c.decodeIfPresent(String.self, forKey: .feel)
         self.ref = try? c.decodeIfPresent(String.self, forKey: .ref)
         self.secs = try? c.decodeIfPresent(Double.self, forKey: .secs)
@@ -606,6 +626,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         try c.encodeIfPresent(set, forKey: .set)
         try c.encodeIfPresent(w, forKey: .w)
         try c.encodeIfPresent(r, forKey: .r)
+        try c.encodeIfPresent(tgt, forKey: .tgt)
         try c.encodeIfPresent(feel, forKey: .feel)
         try c.encodeIfPresent(ref, forKey: .ref)
         try c.encodeIfPresent(secs, forKey: .secs)
@@ -628,6 +649,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         if let set { dict["set"] = set }
         if let w { dict["w"] = w }
         if let r { dict["r"] = r }
+        if let tgt { dict["tgt"] = tgt }
         if let feel { dict["feel"] = feel }
         if let ref { dict["ref"] = ref }
         if let secs { dict["secs"] = secs }
@@ -646,9 +668,10 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         item: String,
         set: String,
         w: Double,
-        r: Int
+        r: Int,
+        tgt: Int? = nil
     ) -> WatchCommand {
-        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "log", unit: unit, gen: gen, item: item, set: set, w: w, r: r)
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "log", unit: unit, gen: gen, item: item, set: set, w: w, r: r, tgt: tgt)
     }
 
     public static func rate(

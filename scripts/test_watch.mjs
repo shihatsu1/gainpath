@@ -180,6 +180,11 @@ async function captureFlowFixtures(browser) {
       ex: [makeFixtureEx('Forearm plank', { mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true })]
     },
     {
+      key: 'hold_target',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Forearm plank', { mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true })]
+    },
+    {
       key: 'first_weight',
       cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight', startingWeights: 'manual' },
       ex: [makeFixtureEx('Barbell overhead press', { mg: 'shoulders', equip: 'barbell', baseW: 40 })]
@@ -353,6 +358,12 @@ async function captureFlowFixtures(browser) {
         await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: 0, r: 45 });
         if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
         await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: 0, r: 60 });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'hold_target') {
+        const it = ST.sd[0];
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: 0, r: 50, tgt: 50 });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: 0, r: 30 });
         await send({ kind: 'rate', item: it.u, feel: 'good' });
       } else if (spec.key === 'first_weight') {
         const it = ST.sd[0];
@@ -2892,6 +2903,121 @@ async function runEngine(engineName, launcher) {
       assert.equal(t7.afterFailStart.alertVisible, true, `${engineName}: failed-save alert stays visible`);
       assert.equal(t7.rLatePause === 'ok' && t7.stayedRunning, true, `${engineName}: late pause before recorded pause end is a no-op ok`);
       assert.equal(t7.rLateResume === 'ok' && t7.stayedPaused, true, `${engineName}: late resume before running pause start is a no-op ok`);
+
+      // T8: hold target in state + tgt applied/invalid/missing + days/start from #s-sum
+      const t8 = await page.evaluate(() => {
+        // 1. hold target in watchState + tgt applied/invalid/missing
+        ST.history = [];
+        startDay('push', [{ name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it = ST.sd[0];
+        const ws0 = watchState();
+        const defaultTarget = ws0.items[0].target;
+        const rApply = watchApply({ id: 'ht-1', src: 'ht', n: 1, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'log', item: it.u, set: it.sets[0].u, w: 0, r: 50, tgt: 50 });
+        const afterValid = it.holdTarget;
+        const rBad = watchApply({ id: 'ht-2', src: 'ht', n: 2, wid: ST.wid, at: Date.now() + 1000, unit: 'kg', kind: 'log', item: it.u, set: it.sets[1].u, w: 0, r: 20, tgt: 12.5 });
+        const afterInvalid = it.holdTarget;
+        const ws1 = watchState();
+        const targetAfter = ws1.items[0].target;
+
+        // 2. Finish on watch -> #s-sum -> gpWatchDays() closes summary to Home (unless share preview is open)
+        if (ST.restEnd) watchEndRestQuiet(true);
+        ST.pendingRec = buildRec(Date.now());
+        submitFeel('good', { fromWatch: true });
+        const scrAfterWatchFinish = watchActiveScreen();
+        gid('share-preview-wrap').style.display = 'block';
+        const daysWithShare = gpWatchDays();
+        const scrWithShare = watchActiveScreen();
+        gid('share-preview-wrap').style.display = 'none';
+        const daysFromWatchSum = gpWatchDays();
+        const scrAfterWatchDays = watchActiveScreen();
+
+        // 3. Finish on iPhone -> #s-sum -> gpWatchDays() keeps #s-sum open; gpWatchStartDay() leaves to workout
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        ST.pendingRec = buildRec(Date.now());
+        submitFeel('good');
+        const daysFromPhoneSum = gpWatchDays();
+        const scrAfterPhoneDays = watchActiveScreen();
+        const startFromPhoneSum = gpWatchStartDay('push', 'req-sum-start', Date.now());
+        const scrAfterStart = watchActiveScreen();
+        if (ST.day) doCancelWorkout();
+
+        return {
+          defaultTarget, rApply, afterValid, rBad, afterInvalid, targetAfter,
+          scrAfterWatchFinish, daysWithShareOk: daysWithShare.ok, scrWithShare,
+          daysFromWatchSumOk: daysFromWatchSum.ok, scrAfterWatchDays,
+          daysFromPhoneSumOk: daysFromPhoneSum.ok, scrAfterPhoneDays,
+          startFromPhoneSumOk: startFromPhoneSum.ok, scrAfterStart
+        };
+      });
+      assert.equal(t8.defaultTarget, 30, `${engineName}: T8 hold target defaults to 30`);
+      assert.equal(t8.rApply, 'ok');
+      assert.equal(t8.afterValid, 50, `${engineName}: T8 valid tgt applied to item.holdTarget`);
+      assert.equal(t8.rBad, 'ok');
+      assert.equal(t8.afterInvalid, 50, `${engineName}: T8 invalid non-integer tgt ignored`);
+      assert.equal(t8.targetAfter, 50, `${engineName}: T8 watchState carries updated target`);
+      assert.equal(t8.scrAfterWatchFinish, 'sum');
+      assert.equal(t8.daysWithShareOk, true);
+      assert.equal(t8.scrWithShare, 'sum', `${engineName}: T8 share preview keeps summary open`);
+      assert.equal(t8.daysFromWatchSumOk, true, `${engineName}: T8 gpWatchDays succeeds from sum`);
+      assert.equal(t8.scrAfterWatchDays, 'home', `${engineName}: T8 watch-finished summary goes Home on days request`);
+      assert.equal(t8.daysFromPhoneSumOk, true, `${engineName}: T8 gpWatchDays succeeds from iPhone sum`);
+      assert.equal(t8.scrAfterPhoneDays, 'sum', `${engineName}: T8 iPhone-finished summary stays open on days request`);
+      assert.equal(t8.startFromPhoneSumOk, true, `${engineName}: T8 gpWatchStartDay succeeds from sum`);
+      assert.equal(t8.scrAfterStart, 'wo', `${engineName}: T8 start from sum enters workout`);
+
+      // T10 #8 & #11: holdSet in watchState, watch log cancels iPhone hold on same set, share preview cleared
+      const t10 = await page.evaluate(() => {
+        startDay('push', [{ name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it = ST.sd[0];
+        const s0 = it.sets[0];
+        toggleHold(0);
+        const wsHolding = watchState();
+        const holdSetWhileRunning = wsHolding.holdSet;
+        const cmd = { id: 't10-hlog', src: 'W', n: 1, wid: ST.wid, at: Date.now(), kind: 'log', unit: 'kg', item: it.u, set: s0.u, w: 0, r: 22, tgt: 30 };
+        const resLog = watchApply(cmd);
+        const holdAfterLog = HOLD_SET_U;
+        const loggedR = s0.r;
+        const loggedDone = !!s0.done;
+        const wsAfter = watchState();
+
+        // T10 #11: share preview hidden and blob URL revoked on leaving summary and on new summary
+        const revoked = [];
+        const origRevoke = URL.revokeObjectURL;
+        URL.revokeObjectURL = (u) => { revoked.push(u); };
+        SHARE_PREVIEW_URL = 'blob:t10-1';
+        gid('share-preview-img').src = 'blob:t10-1';
+        gid('share-preview-wrap').style.display = 'block';
+        ST.pendingRec = buildRec(Date.now());
+        submitFeel('good');
+        const hiddenOnNewSum = gid('share-preview-wrap').style.display === 'none' && revoked.includes('blob:t10-1');
+
+        SHARE_PREVIEW_URL = 'blob:t10-2';
+        gid('share-preview-img').src = 'blob:t10-2';
+        gid('share-preview-wrap').style.display = 'block';
+        ss('home');
+        const hiddenOnLeave = gid('share-preview-wrap').style.display === 'none' && revoked.includes('blob:t10-2');
+        URL.revokeObjectURL = origRevoke;
+        if (ST.day) doCancelWorkout();
+
+        return {
+          expectedSetU: s0.u,
+          holdSetWhileRunning,
+          resLog,
+          holdAfterLog,
+          loggedR,
+          loggedDone,
+          holdSetAfter: wsAfter.holdSet,
+          hiddenOnNewSum,
+          hiddenOnLeave
+        };
+      });
+      assert.equal(t10.holdSetWhileRunning, t10.expectedSetU, `${engineName}: T10 #8 watchState reports holdSet while iPhone holds`);
+      assert.equal(t10.resLog, 'ok', `${engineName}: T10 #8 watch log for held set applies cleanly instead of later`);
+      assert.equal(t10.holdAfterLog, null, `${engineName}: T10 #8 iPhone hold timer cleared after watch log`);
+      assert.equal(t10.loggedDone && t10.loggedR === 22, true, `${engineName}: T10 #8 watch log wins with its reps`);
+      assert.equal(t10.holdSetAfter, null, `${engineName}: T10 #8 holdSet cleared after watch log`);
+      assert.equal(t10.hiddenOnNewSum, true, `${engineName}: T10 #11 share preview hidden and revoked on new summary`);
+      assert.equal(t10.hiddenOnLeave, true, `${engineName}: T10 #11 share preview hidden and revoked on leaving summary`);
 
       await ctx.close();
       passed++;

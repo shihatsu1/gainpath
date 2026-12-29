@@ -334,7 +334,23 @@ const LIFT_REL={
   // (higher for women) → 1. Other Smith ratios assume the free-weight ratio.
   'Smith machine bench press':['press_h',.88,'s'],'Smith machine incline bench press':['press_h',.7,'s'],'Smith machine squat':['squat',1,'s'],
   'Smith machine seated overhead press':['press_v',.9,'s'],'Smith machine Romanian deadlift':['hinge',.7,'s'],'Smith machine hip thrust':['thrust',1,'s'],
-  'Smith machine shrug':['shrug',1,'s'],'Smith machine calf raise':['calf',1,'s']
+  'Smith machine shrug':['shrug',1,'s'],'Smith machine calf raise':['calf',1,'s'],
+  // TalktoFit additions: the ratio of the closest lift above, or a little under it.
+  // Lower guesses are target only (capital letter), so they never raise another lift.
+  'Barbell pause squat':['squat',.9,'B'],'Dumbbell squat':['squat',.25,'d'],'Dumbbell tempo front squat':['squat',.22,'D'],'Dumbbell heels-up front rack squat':['squat',.23,'D'],
+  'Smith machine front squat':['squat',.8,'s'],'Barbell alternating forward lunge':['squat',.45,'b'],'Kettlebell walking lunge':['squat',.2,'k'],'Dumbbell front-foot-elevated split squat':['squat',.2,'d'],
+  'Smith machine Bulgarian split squat':['squat',.4,'s'],'Dumbbell low box step-up':['squat',.18,'D'],'Barbell single-leg box squat':['squat',.35,'B'],'Barbell speed Romanian deadlift':['hinge',.55,'B'],
+  'Barbell deficit Romanian deadlift':['hinge',.65,'B'],'Dumbbell stiff-leg deadlift':['hinge',.28,'D'],'Dumbbell deficit Romanian deadlift':['hinge',.28,'D'],'Dumbbell deadlift':['hinge',.35,'d'],
+  'Dumbbell deficit single-leg Romanian deadlift':['hinge',.14,'D'],'Trap bar deadlift':['hinge',1,'b'],'Barbell wide-grip bench press':['press_h',.95,'B'],'Smith machine decline bench press':['press_h',.88,'s'],
+  'Dumbbell incline twisting chest fly':['press_h',.14,'D',1],'EZ bar skull crusher':['tri_ext',.95,'B',1],'Dumbbell close-grip push-up':['press_h',.88,'w',0,.64],'Kettlebell overhead press':['press_v',.38,'K'],
+  'Kettlebell single-arm side overhead press':['press_v',.34,'K'],'Dumbbell seated lateral raise':['raise',.95,'d',1],'Dumbbell leaning single-arm lateral raise':['raise',.9,'D',1],'Cable leaning single-arm lateral raise':['raise',.8,'c',1],
+  'Dumbbell side-lying single-arm lateral raise':['raise',.65,'D',1],'Dumbbell lying single-arm rear delt fly':['raise',.85,'D',1],'Dumbbell lateral-to-front raise':['raise',.6,'D',1],'Cable rope upright row':['upright',.65,'c'],
+  'Cable 30-degree shrug':['shrug',.7,'c'],'Barbell close-grip curl':['curl',.95,'b',1],'Dumbbell alternating hammer curl':['curl',.48,'D',1],'Dumbbell hammer preacher curl':['curl',.42,'D',1],
+  'Dumbbell single-arm incline preacher curl':['curl',.35,'D',1],'Cable single-arm rope pushdown':['tri_ext',.42,'c',1],'Cable bar overhead tricep extension':['tri_ext',.85,'c',1],'Barbell underhand bent over row':['row',1,'b'],
+  'Barbell rear delt row':['row',.65,'B'],'Cambered bar seal row':['row',.85,'B'],'Kettlebell renegade row':['row',.3,'K'],'Cable straight-bar seated row':['row',.85,'c'],
+  'Cable seated single-arm row':['row',.45,'c'],'Cable bench-supported single-arm high row':['row',.42,'c'],'Cable bar face pull':['row',.35,'c',1],'Wide-grip pull-up':['row',1.1,'w',0,.9],
+  'Neutral-grip pull-up':['row',1.1,'w',0,.9],'Wide-grip lat pulldown':['row',.85,'c'],'Narrow-grip lat pulldown':['row',.9,'c'],'Neutral-grip lat pulldown':['row',.9,'c'],
+  'Barbell push jerk':['press_v',1,'B'],'Barbell snatch pull':['hinge',.8,'B']
 };
 // Pattern-to-pattern norms (reference a ≈ k × reference b), used only when the
 // target's own pattern has no evidence at all: OHP ≈ 0.55–0.75 of bench, row ≈

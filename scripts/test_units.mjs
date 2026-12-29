@@ -1174,7 +1174,7 @@ async function main() {
     check('kettlebell sync: a plain kettlebell lift gets the sync chip, a target-only one does not',
       [!!chip && chip.newW > 8 && chip.src, syncSuggest(kbCossack, 4, 10)], ['Barbell squat', null]);
     check('kettlebell sync: target-only lifts are the unstable or combined ones',
-      [Object.keys(LIFT_REL).filter(n => LIFT_REL[n][2] === 'K').length, Object.keys(LIFT_REL).filter(n => LIFT_REL[n][2] === 'k').length, LIFT_REL['Kettlebell bottoms-up overhead press'][2], LIFT_REL['Kettlebell bench press'][2]], [50, 82, 'K', 'k']);
+      [Object.keys(LIFT_REL).filter(n => LIFT_REL[n][2] === 'K').length, Object.keys(LIFT_REL).filter(n => LIFT_REL[n][2] === 'k').length, LIFT_REL['Kettlebell bottoms-up overhead press'][2], LIFT_REL['Kettlebell bench press'][2]], [53, 83, 'K', 'k']);
     // Dumbbell lifts added with the MuscleWiki catalogue: plain ones are type
     // 'd' like the existing dumbbell lifts; unstable or combined ones ('D')
     // get a starting weight but never feed another lift and get no sync chip.
@@ -2784,6 +2784,14 @@ async function main() {
     results.push({ name: 'i18n: every t(\'key\') and data-i18n key in the code exists', pass: !unknown.length, actual: unknown.slice(0, 30), expected: 'none unknown' });
   }
 
+  // A name that starts with its equipment must be listed under that equipment.
+  {
+    const ep = await browser.newPage();
+    await ep.goto(page.url()); await ep.waitForTimeout(400);
+    const wrong = await ep.evaluate(() => Object.values(EXPOOL).filter((e) => { const m = /^(Barbell|Dumbbell|Kettlebell|Cable|Bodyweight) /.exec(e.name); return m && EQUIP_LABELS[equipRank(e)] !== m[1]; }).map((e) => e.name + ' -> ' + EQUIP_LABELS[equipRank(e)]));
+    results.push({ name: 'equipment: every exercise is listed under the equipment in its name', pass: wrong.length === 0, actual: wrong, expected: [] });
+    await ep.close();
+  }
   // Mid-workout list rebuild: nothing logged, noted or linked is lost.
   {
     const mp = await browser.newPage();

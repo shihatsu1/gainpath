@@ -62,6 +62,7 @@ async function run(engine, tag) {
   state.sw = variant(OLD); state.fail = false; state.down = false; state.hang = false;
   const browser = await engine.launch();
   const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { navigator.sendBeacon = () => true; }); // WebKit pages with a service worker bypass request routing
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => { if (!state.down) errors.push(String(e)); }); // images that were never cached legitimately fail while the network is down
   const keys = () => page.evaluate(() => caches.keys());
@@ -133,6 +134,10 @@ async function run(engine, tag) {
 
   // Offline.
   // With the network down, the libraries come from the cache the update filled.
+  const viewerOn = await page.evaluate(async () => { try { await loadLib('viewer'); return typeof GPViewer; } catch (e) { return String(e); } });
+  await page.waitForTimeout(400);
+  const viewerKept = await page.evaluate(async () => (await (await caches.open('gainpath-img-v1')).keys()).some((r) => r.url.includes('/vendor/ttf-viewer-')));
+  check(`${tag} sw models: the 3D viewer is not in the install, and is kept after its first use`, !inst.urls.some((u) => u.includes('ttf-viewer')) && viewerOn === 'object' && viewerKept, { viewerOn, viewerKept });
   state.down = true;
   const libs = await page.evaluate(async () => { try { await Promise.all([loadLib('chart'), loadLib('jspdf'), loadLib('emailjs')]); return { chart: typeof Chart, pdf: typeof window.jspdf, mail: typeof window.emailjs }; } catch (e) { return String(e); } });
   check(`${tag} sw update: charts, PDF and feedback libraries load from the cache with no network`, libs.chart === 'function' && libs.pdf === 'object' && libs.mail === 'object', libs);
@@ -176,6 +181,7 @@ async function langRun(engine, tag) {
   state.sw = variant(NAME); state.fail = false; state.down = false; state.hang = false;
   const browser = await engine.launch();
   const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { navigator.sendBeacon = () => true; }); // WebKit pages with a service worker bypass request routing
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => { if (!state.down) errors.push(String(e)); });
   const reqs = []; page.on('request', (r) => reqs.push(new URL(r.url()).pathname));

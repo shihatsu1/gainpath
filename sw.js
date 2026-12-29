@@ -39,8 +39,7 @@ function keepIfOk(req, res) {
 const LIB_URLS = [
   './vendor/chart-4.4.1.min.js',
   './vendor/jspdf-4.2.1.min.js',
-  './vendor/emailjs-browser-4.4.1.min.js',
-  './vendor/ttf-viewer-2.2.4.min.js'
+  './vendor/emailjs-browser-4.4.1.min.js'
 ];
 // The tutorial screenshots are lazy-loaded (they are not fetched until the
 // tutorial opens), so they are precached here, best-effort, to keep the tutorial
@@ -158,7 +157,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (sameOrigin && url.pathname.includes('/models/')) {
+  // 3D model files and their viewer (versioned name): kept once somebody opens Turn and zoom.
+  if (sameOrigin && (url.pathname.includes('/models/') || url.pathname.includes('/vendor/ttf-viewer-'))) {
     event.respondWith(
       cachedResponse(req).then((cached) => cached || fetch(req).then((res) => {
         if (res.status === 200) { const copy = res.clone(); event.waitUntil(caches.open(IMG_CACHE).then((c) => c.put(req, copy)).catch(() => {})); }

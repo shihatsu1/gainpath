@@ -19,7 +19,7 @@ that `index.html` carried, and they match byte for byte. jsPDF 4.2.1 is
 
 - Loaded by `loadLib(name)` in `js/ui-core.js` the first time they are needed
   (Climb charts, the monthly PDF, the feedback form).
-- Precached by `sw.js` (`LIB_URLS`) so they work offline.
+- Precached by `sw.js` (`LIB_URLS`) so they work offline, except the 3D viewer: it is kept in the image cache after its first use, so the install stays small.
 - File names carry the version, so a cached copy is never stale. To upgrade a
   library, add the new file, point `LIBS` in `js/ui-core.js` and `LIB_URLS` in
   `sw.js` at it, bump `CACHE_NAME`, and delete the old file.

@@ -8855,6 +8855,1206 @@ const EX_TIPS={
     "Brace your core in the plank before you walk back.",
     "Move slowly and control every part of the rep.",
     "Stop the set when your form starts to break down."
+  ],
+  "Barbell pause squat": [
+    "Hold the bottom position completely still for two full seconds before driving up.",
+    "Stay tight in your core and upper back during the pause so your chest does not collapse.",
+    "Keep your knees tracking over your toes instead of letting them cave inward.",
+    "Reach full depth with your hips at or below knee level before starting the count.",
+    "Use a lighter weight than your regular back squat since the pause removes bounce.",
+    "Stand up smoothly with your hips and chest rising at the same rate."
+  ],
+  "Bodyweight box squat": [
+    "Sit back until your hips lightly touch the box without plopping down.",
+    "Keep your heels flat on the floor through both the descent and the stand.",
+    "Push your knees outward so they track in line with your toes.",
+    "Keep your chest lifted and your spine neutral from start to finish.",
+    "Pause briefly on the box without losing tension in your torso.",
+    "Drive straight up through the middle of your feet to return to standing."
+  ],
+  "Dumbbell squat": [
+    "Let the dumbbells hang straight at your sides with your shoulders set back.",
+    "Sit down between your hips while keeping your heels planted on the floor.",
+    "Track your knees in line with your toes as you descend.",
+    "Keep your back flat and avoid rounding as the dumbbells pull downward.",
+    "Go down until your thighs are at least parallel to the floor.",
+    "Keep your arms relaxed like hooks instead of curling the weights."
+  ],
+  "Dumbbell tempo front squat": [
+    "Hold the dumbbells on the front of your shoulders with your elbows lifted high.",
+    "Lower slowly for three to four seconds without rushing the bottom.",
+    "Keep your torso upright so the weights do not tip your chest forward.",
+    "Push your knees out over your toes to avoid inward cave on the way up.",
+    "Hit full squat depth with control before reversing direction.",
+    "Brace your core before each rep to stay steady under the slower pace."
+  ],
+  "Dumbbell heels-up front rack squat": [
+    "Place both heels on a small wedge or weight plates to keep them evenly elevated.",
+    "Rest the dumbbells on your front shoulders with your elbows pointed forward.",
+    "Keep your chest tall so your torso stays nearly vertical as you squat.",
+    "Let your knees travel forward over your toes without caving inward.",
+    "Descend to full depth while staying balanced over your whole foot.",
+    "Drive smoothly through your feet and stand tall without leaning forward."
+  ],
+  "Smith machine front squat": [
+    "Stand with your feet slightly ahead of the bar so your torso stays upright.",
+    "Cross your arms over the bar or use a front-rack grip with high elbows.",
+    "Lower straight down along the rails until your thighs reach at least parallel.",
+    "Keep your knees tracking over your toes throughout the rep.",
+    "Brace your core firmly so your chest does not drop forward.",
+    "Twist the bar cleanly into the hooks once you finish the final rep."
+  ],
+  "Bodyweight squat to calf raise": [
+    "Squat down with your heels planted flat before rising into the calf raise.",
+    "Keep your knees aligned with your toes during both the squat and the stand.",
+    "Keep your back flat and your torso steady as you move between phases.",
+    "Drive smoothly out of the squat and roll straight onto the balls of your feet.",
+    "Pause briefly at the top of the calf raise before lowering your heels with control.",
+    "Reset your whole foot flat on the floor before starting the next squat."
+  ],
+  "Barbell alternating forward lunge": [
+    "Rest the bar firmly across your upper back and brace your core before stepping.",
+    "Take a controlled forward step long enough to keep the front heel flat.",
+    "Lower straight down so your back knee approaches the floor without slamming.",
+    "Keep your torso upright instead of tipping forward over your front leg.",
+    "Track your front knee over your middle toes and avoid inward cave.",
+    "Push firmly off the front foot to return to standing, then switch legs."
+  ],
+  "Bodyweight alternating reverse lunge": [
+    "Step backward smoothly so your front foot stays firmly planted on the floor.",
+    "Lower until your back knee is just above the ground.",
+    "Keep your front knee lined up over your ankle rather than collapsing inward.",
+    "Stay tall through your torso instead of leaning over the front thigh.",
+    "Drive through your front heel to bring the back foot forward to standing.",
+    "Alternate legs evenly and match control on both sides."
+  ],
+  "Bodyweight walking lunge": [
+    "Keep your hands resting on your hips or clasped lightly in front of your chest.",
+    "Take a long enough forward step that your front heel stays flat on the floor.",
+    "Lower straight down until your back knee hovers just above the ground.",
+    "Keep your torso upright instead of leaning forward over your front thigh.",
+    "Track your front knee directly over your toes without letting it cave inward.",
+    "Push through your front foot to bring the back leg smoothly into the next lunge."
+  ],
+  "Kettlebell walking lunge": [
+    "Hold one kettlebell firmly at each side with shoulders packed down and back.",
+    "Step forward far enough that your front heel stays flat on the floor.",
+    "Keep your torso tall and avoid slouching your upper back between steps.",
+    "Track your front knee in line with your toes as you lower.",
+    "Push through the front leg to pull the back foot forward into the next lunge.",
+    "Use smooth, even strides rather than rushing across the floor."
+  ],
+  "Bodyweight split squat hold": [
+    "Set a staggered stance long enough that your front heel stays flat.",
+    "Lower until your back knee hovers just a few centimeters above the floor.",
+    "Keep your front knee aligned over your toes without letting it drift inward.",
+    "Stay tall through your chest and avoid tipping forward over the front thigh.",
+    "Breathe steadily instead of holding your breath during the timer.",
+    "Switch sides and hold the exact same depth and duration."
+  ],
+  "Dumbbell front-foot-elevated split squat": [
+    "Place your entire front foot flat on a low, sturdy box and your back foot on the floor.",
+    "Hold one dumbbell at each side with straight arms and shoulders pulled back.",
+    "Lower straight down until your back knee approaches the floor for extra front-leg range.",
+    "Keep your front knee aligned over your toes rather than letting it drift inward.",
+    "Stay tall through your chest so the dumbbells do not pull your torso forward.",
+    "Complete all reps on one leg before switching to match them on the other side."
+  ],
+  "Bodyweight Bulgarian split squat": [
+    "Rest the top of your rear foot on a bench behind you with your hands on your hips.",
+    "Step your front foot forward far enough that your front heel stays flat as you lower.",
+    "Lower straight down under control until your back knee nears the floor.",
+    "Keep your front knee tracking directly over your toes instead of caving inward.",
+    "Keep your hips square and torso upright without twisting toward the front leg.",
+    "Match the exact same depth and rep count on both legs."
+  ],
+  "Smith machine Bulgarian split squat": [
+    "Rest the top of your back foot on a bench behind you with your hips square.",
+    "Position your front foot far enough ahead to keep the heel flat as you lower.",
+    "Descend under control until the back knee approaches the floor.",
+    "Keep your front knee steady and aligned with your toes.",
+    "Stay tall through your torso instead of leaning far forward over your knee.",
+    "Drive through your front foot and finish both legs with matching reps."
+  ],
+  "Bodyweight step-up": [
+    "Place your whole working foot flat on the box before lifting off.",
+    "Drive down through your top foot instead of bouncing off the floor leg.",
+    "Keep your torso tall rather than leaning far forward to start the rep.",
+    "Track your knee over your toes without letting it wobble inward.",
+    "Stand completely upright at the top before lowering back down.",
+    "Lower slowly until the trailing foot touches the floor softly."
+  ],
+  "Dumbbell low box step-up": [
+    "Use a low box that lets you keep your hips level at the top and bottom.",
+    "Hold the dumbbells quietly at your sides with your shoulders back.",
+    "Plant your entire working foot flat on the box before driving up.",
+    "Avoid leaning forward or using the back leg to push off the floor.",
+    "Keep the working knee aligned straight over your toes.",
+    "Control the step down so your trailing foot lands softly every rep."
+  ],
+  "Assisted pistol squat": [
+    "Hold a sturdy upright or rack handle lightly so your leg still does the work.",
+    "Keep the working heel flat on the floor throughout the entire rep.",
+    "Extend the free leg straight out in front of you and keep it lifted.",
+    "Track your working knee over your toes instead of letting it cave inward.",
+    "Lower as deep as you can while keeping your back reasonably flat.",
+    "Use just enough hand assistance to stand up smoothly without yanking."
+  ],
+  "Barbell single-leg box squat": [
+    "Stand in front of a low, stable box with the bar resting across your upper back.",
+    "Extend one leg straight forward and keep your hips level.",
+    "Lower slowly under control until you sit lightly onto the box.",
+    "Keep your working knee aligned over your toes on both descent and stand.",
+    "Brace your core firmly so your back does not round at the bottom.",
+    "Drive up through the planted foot without swinging the free leg for momentum."
+  ],
+  "Bodyweight alternating lateral lunge": [
+    "Take a wide step straight out to the side while keeping both feet pointed forward.",
+    "Push your hips back and bend the stepping knee while keeping the other leg straight.",
+    "Keep your chest lifted and avoid rounding your lower back.",
+    "Track the bent knee directly over the toes of the stepping foot.",
+    "Sit deep enough to feel a stretch along the inner thigh of the straight leg.",
+    "Push off the bent leg to return to standing, then step to the opposite side."
+  ],
+  "Bodyweight cossack squat": [
+    "Start in a very wide stance with your toes turned slightly outward.",
+    "Shift your weight fully onto one side while keeping the working heel planted.",
+    "Let the toes of the straight leg pivot upward if needed for depth.",
+    "Keep your chest tall and avoid rounding your back as you sink low.",
+    "Track the bent knee out over your toes instead of letting it cave inward.",
+    "Rise smoothly through the working leg and glide across to the other side."
+  ],
+  "Machine horizontal single-leg press": [
+    "Adjust the seat so your working knee bends comfortably near ninety degrees at the start.",
+    "Keep your lower back and hips pressed flat against the seat pad throughout the set.",
+    "Plant your entire working foot flat on the plate and keep the free leg safely out of the way.",
+    "Track your working knee straight over your toes without letting it cave inward.",
+    "Press to near-full extension without snapping or locking your knee hard.",
+    "Control the return slowly so the weight stack does not slam between reps."
+  ],
+  "Machine reverse hack squat": [
+    "Stand facing the backrest pad with your shoulders snug under the shoulder pads.",
+    "Place your feet slightly wider than shoulder width and pointed slightly out.",
+    "Keep your knees aligned with your toes throughout the descent and press.",
+    "Push your hips back and down until you reach full controlled depth.",
+    "Move smoothly without rushing the bottom or bouncing out of the hole.",
+    "Drive through your whole foot to stand up and lock the safeties when done."
+  ],
+  "Bodyweight sissy squat": [
+    "Hold a rack or pole lightly with one hand for balance if needed.",
+    "Rise onto the balls of your feet and keep your hips and torso in one straight line.",
+    "Send your knees far forward as you lean your torso backward under control.",
+    "Keep your knees tracking straight ahead rather than caving inward.",
+    "Go only as deep as you can control without rushing the bottom.",
+    "Push back up by driving through your quads while keeping your hips extended."
+  ],
+  "Machine plate-loaded leg extension": [
+    "Align the machine pivot point directly with the side of your knee joint.",
+    "Set the ankle pad just above your feet and grip the side handles firmly.",
+    "Keep your lower back and hips pressed firmly into the seat pad.",
+    "Extend your legs all the way to straight and pause briefly at the top.",
+    "Lower the weight slowly instead of letting the lever arm swing down.",
+    "Use smooth, even force with both legs throughout the set."
+  ],
+  "Cable standing single-leg hamstring curl": [
+    "Fasten the ankle strap securely around your working ankle at the low cable pulley.",
+    "Hold the cable tower frame firmly for balance and keep your torso tall.",
+    "Keep both thighs lined up side by side instead of letting the working knee swing forward.",
+    "Curl your heel smoothly up toward your glutes rather than kicking backward at the hip.",
+    "Avoid arching your lower back to pull the weight stack higher.",
+    "Lower slowly under control and match the same weight and reps on both legs."
+  ],
+  "Barbell speed Romanian deadlift": [
+    "Use a light to moderate weight that lets you move crisply with clean form.",
+    "Start standing tall with the bar against your thighs and your core braced.",
+    "Hinge backward at the hips with a slight, fixed bend in your knees.",
+    "Keep the bar dragging close to your legs the whole way down and up.",
+    "Drive your hips forward fast to stand tall without leaning back at the top.",
+    "Reset your brace between reps so your back never rounds under speed."
+  ],
+  "Barbell deficit Romanian deadlift": [
+    "Stand on a low, stable platform or bumper plates to add extra range.",
+    "Keep a flat back and braced core before unlocking your hips.",
+    "Push your hips straight back while keeping only a soft bend in your knees.",
+    "Lower the bar close to your shins until you feel a strong hamstring stretch.",
+    "Stop going deeper the moment your lower back starts to round.",
+    "Stand up by driving your hips forward and finishing upright without leaning back."
+  ],
+  "Dumbbell stiff-leg deadlift": [
+    "Hold the dumbbells in front of your thighs with straight arms and shoulders back.",
+    "Keep your knees nearly straight with just a soft unlock throughout the set.",
+    "Push your hips back and lower the dumbbells close to the front of your legs.",
+    "Maintain a flat back and stop before your lower spine starts to round.",
+    "Avoid squatting down by bending your knees too much.",
+    "Stand tall by squeezing your glutes without leaning back past vertical."
+  ],
+  "Dumbbell deficit Romanian deadlift": [
+    "Stand evenly on a low platform or plates with your feet hip-width apart.",
+    "Hold the dumbbells close to your thighs with your shoulder blades pulled back.",
+    "Hinge at the hips and push your glutes straight back as the weights lower.",
+    "Keep a soft, steady knee bend instead of turning the rep into a squat.",
+    "Lower only as far as you can keep your spine flat and controlled.",
+    "Drive your hips forward to stand upright without arching your lower back."
+  ],
+  "Dumbbell deadlift": [
+    "Stand with feet hip-width apart and the dumbbells positioned beside your shins.",
+    "Set your hips lower than a Romanian deadlift but higher than a squat.",
+    "Flatten your back, lift your chest, and brace your core before pulling.",
+    "Push the floor away with your legs while keeping the dumbbells close to your legs.",
+    "Stand tall by locking your hips forward without leaning back.",
+    "Return the dumbbells to the floor along the same close path."
+  ],
+  "Bodyweight deadlift": [
+    "Stand tall with your feet hip-width apart and a soft bend in your knees.",
+    "Place your hands on your thighs or hips to track the hinge pattern.",
+    "Push your hips straight back while keeping your spine completely flat.",
+    "Feel the tension build in your hamstrings without bending into a squat.",
+    "Lower until your torso is near parallel or your hamstrings reach full stretch.",
+    "Squeeze your glutes to stand straight up without leaning backward."
+  ],
+  "Dumbbell deficit single-leg Romanian deadlift": [
+    "Stand on a low, stable platform on one foot with a soft bend in the standing knee.",
+    "Hold the dumbbell close to the front of the working leg.",
+    "Hinge at the hips and sweep the free leg straight back for balance.",
+    "Keep both hips square to the floor instead of opening toward the raised leg.",
+    "Lower slowly with a flat back and avoid squatting the standing knee.",
+    "Drive through your standing heel to return tall without leaning back."
+  ],
+  "Bodyweight spinal Jefferson curl": [
+    "Stand tall on a flat surface or low step with your knees straight.",
+    "Tuck your chin first and roll your spine downward one segment at a time.",
+    "Move slowly so your back rounds deliberately rather than staying flat.",
+    "Keep your knees straight throughout the entire descent and ascent.",
+    "Let your arms hang heavy toward your toes at the bottom stretch.",
+    "Reverse the motion slowly from the lower back up to the head."
+  ],
+  "Trap bar deadlift": [
+    "Step into the center of the bar with your feet hip-width apart and shins vertical.",
+    "Grip the center of each handle so the bar stays level when it leaves the floor.",
+    "Drop your hips until your back is flat and your chest is lifted, not too low.",
+    "Take the slack out of the bar by pulling up gently before driving hard.",
+    "Push the floor away smoothly and stand tall without leaning backward.",
+    "Lower the bar under control and reset between each rep."
+  ],
+  "Trap bar carry": [
+    "Deadlift the trap bar cleanly to standing before taking your first step.",
+    "Stand tall with your shoulders down away from your ears.",
+    "Keep your core braced so your torso does not tip side to side.",
+    "Take short, steady steps while keeping your gaze straight ahead.",
+    "Maintain a flat upper back instead of slouching forward under load.",
+    "Stop walking and set the bar down with a proper hip hinge."
+  ],
+  "Dumbbell suitcase carry": [
+    "Hold one heavy dumbbell at your side while standing completely level.",
+    "Resist letting your torso lean toward or away from the weight.",
+    "Keep your shoulders down and level instead of shrugging the loaded side.",
+    "Walk with short, controlled steps and keep your upper back tall.",
+    "Brace your obliques and core steadily through every step.",
+    "Match the same distance or time on both sides."
+  ],
+  "Machine plate-loaded Romanian deadlift": [
+    "Load both sides evenly and stand centered over the platform or footplate.",
+    "Grip the handles firmly with straight arms and pull your shoulder blades back.",
+    "Unlock your knees slightly and hold that angle throughout the set.",
+    "Hinge backward at the hips while keeping your lower back completely flat.",
+    "Lower under control until you feel a strong hamstring stretch.",
+    "Drive your hips forward to stand upright without leaning back."
+  ],
+  "Bodyweight single-leg hip thrust": [
+    "Rest your upper back across a bench with your working foot planted flat.",
+    "Keep the non-working leg lifted off the floor with the knee bent.",
+    "Tuck your chin slightly and look forward to keep your ribs stacked.",
+    "Drive through the planted heel until your hips reach full extension.",
+    "Avoid arching your lower back to push higher at the top.",
+    "Lower slowly and pause before matching reps on the opposite leg."
+  ],
+  "Slider single-leg hamstring curl": [
+    "Lie on your back with one heel on a slider and the other leg lifted.",
+    "Lift your hips into a bridge before sliding the working heel outward.",
+    "Keep your hips raised throughout the rep instead of letting them drop low.",
+    "Pull your heel back in smoothly toward your glutes without arching your lower back.",
+    "Move at a steady, controlled tempo both out and back.",
+    "Match reps on both legs before resting."
+  ],
+  "B-stance back extension": [
+    "Set the thigh pad just below your hip crease so your torso hinges freely.",
+    "Keep one leg firmly loaded and rest the toes of the other leg lightly for balance.",
+    "Cross your arms over your chest and hinge forward with a flat back.",
+    "Lift until your torso forms a straight line with your legs, no higher.",
+    "Keep your chin tucked and neck neutral instead of throwing your head back.",
+    "Control the lowering phase and switch your lead leg after each set."
+  ],
+  "Dumbbell back extension": [
+    "Adjust the pad just below your hip bones so your hips can bend freely.",
+    "Hug a dumbbell snugly against your chest with both hands.",
+    "Hinge down with control while keeping your spine neutral.",
+    "Rise by squeezing your glutes and lower back until your body is straight.",
+    "Stop at neutral rather than overarching past a straight line.",
+    "Keep your head aligned with your spine instead of looking up."
+  ],
+  "Machine seated back extension": [
+    "Adjust the seat and ankle pads so your lower back aligns with the pivot.",
+    "Keep your hands crossed on your chest or gripping the side handles lightly.",
+    "Start with a controlled forward lean and brace your core before pressing back.",
+    "Extend smoothly until your torso is upright without arching past vertical.",
+    "Keep your neck neutral rather than throwing your head backward.",
+    "Control the return forward without letting the stack slam."
+  ],
+  "Bodyweight 45-degree side bend": [
+    "Position your body sideways on the Roman chair with your top hip facing up.",
+    "Lock both feet firmly beneath the pads and cross your arms across your chest.",
+    "Lower your torso straight sideways without twisting toward the floor.",
+    "Pull back up past parallel using the upper side of your waist.",
+    "Move slowly through the full range of motion rather than bouncing.",
+    "Complete all reps on one side before flipping to the other."
+  ],
+  "Dumbbell superman": [
+    "Lie face down holding a light dumbbell in each hand with arms extended forward.",
+    "Lift your chest, arms, and thighs smoothly a short distance off the floor.",
+    "Keep your gaze down toward the floor so your neck stays neutral.",
+    "Stop lifting before your lower back pinches or overarches.",
+    "Pause for a second at the top and lower slowly under control.",
+    "Keep the weight very light since long levers make this demanding."
+  ],
+  "Fire hydrants": [
+    "Start on hands and knees with wrists under shoulders and knees under hips.",
+    "Keep your core braced and your lower back flat throughout the set.",
+    "Lift one bent knee straight out to the side until your thigh is near hip height.",
+    "Avoid rolling your hips open or shifting all your weight to the opposite hand.",
+    "Pause briefly at the top without swinging the leg up.",
+    "Lower slowly with control and match reps evenly on both sides."
+  ],
+  "Slider adductor slide": [
+    "Stand tall with one foot planted flat and the other foot on a slider.",
+    "Slide the moving foot straight out to the side while bending the standing knee.",
+    "Keep your upper back tall and avoid slouching forward as you slide.",
+    "Slide out through a full comfortable range rather than stopping halfway.",
+    "Pull the sliding foot back in by squeezing the inner thighs together.",
+    "Keep the tempo smooth and controlled on both legs."
+  ],
+  "Bodyweight eccentric calf lower": [
+    "Stand with the balls of both feet on the edge of a sturdy step.",
+    "Rise up onto your toes using both legs together.",
+    "Slowly lower your heels over three to five seconds past step level.",
+    "Keep your body upright instead of rocking forward to drop down.",
+    "Pause briefly at the bottom stretch before lifting back up.",
+    "Hold a rail lightly for balance if needed."
+  ],
+  "Bodyweight bent-knee calf raise": [
+    "Stand with your feet hip-width apart and bend both knees slightly.",
+    "Keep that same knee bend frozen throughout the entire set.",
+    "Lift your heels all the way up onto the balls of your feet.",
+    "Avoid rocking your body forward to throw your heels higher.",
+    "Pause briefly at the peak squeeze before lowering slowly.",
+    "Lower your heels fully between reps for complete range."
+  ],
+  "Barbell wide-grip bench press": [
+    "Take a grip noticeably wider than shoulder width while keeping wrists stacked.",
+    "Pull your shoulder blades back and down into the bench before unracking.",
+    "Keep your hips planted firmly on the bench throughout the press.",
+    "Lower the bar smoothly all the way to your chest without bouncing.",
+    "Keep your elbows angled safely instead of flaring them straight out to 90 degrees.",
+    "Use safety bars or a spotter when working near heavy loads."
+  ],
+  "Smith machine decline bench press": [
+    "Secure your legs firmly under the decline bench pads before unracking.",
+    "Line up the bar directly over your lower chest at the bottom position.",
+    "Lower the bar smoothly under control until it lightly touches your lower chest.",
+    "Keep your elbows tucked around 45 to 60 degrees rather than flaring wide.",
+    "Press straight up to full arm extension without bouncing off the chest.",
+    "Rotate the bar securely into the hooks after completing the set."
+  ],
+  "Dumbbell incline twisting chest fly": [
+    "Set the bench to roughly 30 to 45 degrees and keep your shoulder blades pinched back.",
+    "Start with palms facing each other and a soft, fixed bend in both elbows.",
+    "Open your arms out in a wide arc until your chest feels a comfortable stretch.",
+    "Stop lowering once your upper arms reach torso level to protect the shoulders.",
+    "As you bring the dumbbells together, gently turn your pinkies inward toward each other.",
+    "Keep the elbows softly bent instead of turning the rep into a press."
+  ],
+  "Barbell front raise to pullover": [
+    "Start with a very light barbell since the straight-arm arc creates long leverage.",
+    "Grip the barbell about shoulder width with palms facing down as you lie flat.",
+    "Keep your ribs pulled down and your lower back lightly braced against the bench.",
+    "Maintain a soft, fixed bend in both elbows throughout the entire arc.",
+    "Lower behind your head only as far as you can control without flaring your ribs.",
+    "Move slowly over your face and chest on both the pull back and the return."
+  ],
+  "EZ bar skull crusher": [
+    "Hold the inner angled grips so your wrists stay in a comfortable position.",
+    "Keep your upper arms angled slightly back behind vertical for constant tension.",
+    "Lower the bar toward your forehead or just behind your head under control.",
+    "Keep your elbows pointed forward instead of letting them flare wide apart.",
+    "Keep your hips and lower back anchored on the bench throughout the set.",
+    "Extend your arms fully at the top without swinging your shoulders."
+  ],
+  "Close-grip incline push-up": [
+    "Place your hands closer than shoulder width on a sturdy, secure bench or bar.",
+    "Keep your body in a straight line from head to heels without sagging hips.",
+    "Lower your chest all the way down until your elbows bend past ninety degrees.",
+    "Keep your elbows tucked close beside your ribs as you descend and press.",
+    "Avoid pushing your hips upward into a pike position as you tire.",
+    "Press smoothly to full arm extension before starting the next rep."
+  ],
+  "Wide-grip incline push-up": [
+    "Set your hands noticeably wider than shoulder width on a stable elevated surface.",
+    "Brace your core and squeeze your glutes so your hips stay level.",
+    "Lower until your chest comes close to the bench edge for full range.",
+    "Keep your neck neutral instead of letting your head drop downward.",
+    "Press smoothly through your palms while avoiding shrugging your shoulders.",
+    "Raise or lower the bench height to adjust difficulty while keeping clean form."
+  ],
+  "Dumbbell close-grip push-up": [
+    "Use flat-sided hex dumbbells so they do not roll under your hands.",
+    "Place the dumbbells close together directly under your chest with wrists straight.",
+    "Keep your body in a rigid plank line without hips sagging or piking.",
+    "Lower your chest all the way between the handles with elbows tucked close.",
+    "Grip the handles firmly and press smoothly until your arms are straight.",
+    "Keep your head aligned with your spine throughout the set."
+  ],
+  "Kettlebell plyometric push-up": [
+    "Use wide, stable kettlebells on a non-slip floor so they cannot tip.",
+    "Lower under control with your body in a straight plank line.",
+    "Explode upward off the handles just high enough to catch softly.",
+    "Absorb the landing with soft elbows rather than locking them hard.",
+    "Avoid letting your hips sag or hike up during the push-off.",
+    "Keep sets short and crisp so every rep stays explosive."
+  ],
+  "Reverse-grip incline push-up": [
+    "Place your hands on a sturdy bench or bar with fingers pointing back toward your feet.",
+    "Keep your wrists comfortable by adjusting the incline height before starting.",
+    "Hold a straight line from head to heels with core braced and glutes tight.",
+    "Lower your chest smoothly toward the bench with elbows close to your sides.",
+    "Avoid sagging your hips or letting your shoulders shrug toward your ears.",
+    "Push back up steadily through your palms to full elbow extension."
+  ],
+  "Archer push-up": [
+    "Set your hands much wider than shoulder width with fingers turned slightly outward.",
+    "Shift your chest toward one hand while keeping the opposite arm nearly straight.",
+    "Keep your hips level and your body in one straight plank line.",
+    "Lower until your working side shoulder comes near the floor.",
+    "Press back up to the center using the bent arm as the main driver.",
+    "Alternate sides cleanly and match control on both arms."
+  ],
+  "Push-up plus": [
+    "Start in a high plank with hands directly beneath your shoulders.",
+    "Lower through a controlled push-up while keeping your body completely straight.",
+    "Press up to straight arms, then push the floor farther away to spread your shoulder blades.",
+    "Pause briefly at the top rounding of the upper back without letting your head drop.",
+    "Avoid sagging your hips or lifting them high into a pike.",
+    "Let your shoulder blades glide back together smoothly on the next descent."
+  ],
+  "Parallel bar support hold": [
+    "Grab the bars firmly and lock your arms straight with your body vertical.",
+    "Push down hard through the bars so your shoulders stay far from your ears.",
+    "Lift your chest tall and avoid slouching your upper back forward.",
+    "Brace your core and keep your legs quiet beneath you.",
+    "Breathe steadily throughout the hold instead of holding your breath.",
+    "Step down safely as soon as your shoulders start creeping upward."
+  ],
+  "Machine plate-loaded single-arm incline chest press": [
+    "Adjust the seat height so the handle starts roughly level with your upper chest.",
+    "Keep your back, shoulders, and head firmly against the pad throughout the set.",
+    "Press one arm forward through full extension without twisting your torso.",
+    "Keep your shoulder blade pinned down instead of shrugging toward your ear.",
+    "Avoid flaring your elbow straight out to ninety degrees.",
+    "Lower slowly until you feel a controlled chest stretch, then match reps on both sides."
+  ],
+  "Machine plate-loaded lying chest press": [
+    "Lie flat with your upper back pinned and adjust the seat so handles align with mid-chest.",
+    "Pull your shoulder blades back and down before pressing the handles up.",
+    "Press smoothly to nearly full extension without shrugging your shoulders.",
+    "Keep your elbows at a moderate angle rather than flared straight out.",
+    "Lower under control through the full range without bouncing at the bottom.",
+    "Drive evenly with both arms so both lever arms move together."
+  ],
+  "Kettlebell overhead press": [
+    "Clean both kettlebells into a snug front rack with straight wrists.",
+    "Squeeze your glutes and brace your core so your lower back does not arch.",
+    "Press straight overhead until your biceps line up near your ears.",
+    "Keep the bells travelling directly above your shoulders instead of drifting forward.",
+    "Pause briefly at full lockout with your ribs stacked over your hips.",
+    "Lower slowly back to the rack position before beginning the next rep."
+  ],
+  "Kettlebell single-arm side overhead press": [
+    "Rack one kettlebell tightly against your shoulder with a straight wrist.",
+    "Stand tall with your feet shoulder-width apart and your free arm out for balance.",
+    "Brace your obliques and glutes so your lower back does not arch or lean.",
+    "Press the bell smoothly up along a slightly angled path out to the side.",
+    "Reach full arm extension at the top without rushing the lockout.",
+    "Lower under control and match the exact rep count on the other arm."
+  ],
+  "Dumbbell seated lateral raise": [
+    "Sit tall at the edge of a bench with the dumbbells hanging beside your thighs.",
+    "Keep a soft, fixed bend in both elbows throughout the entire set.",
+    "Raise your arms out to the sides until they reach shoulder height, no higher.",
+    "Avoid swinging your torso backward or shrugging your shoulders upward.",
+    "Lower the dumbbells slowly to keep steady tension on the side delts.",
+    "Use lighter weights than you would press so the form stays strict."
+  ],
+  "Dumbbell leaning single-arm lateral raise": [
+    "Hold a sturdy upright with your free hand and lean your body away smoothly.",
+    "Keep your working shoulder pressed down away from your ear.",
+    "Raise the dumbbell out to the side with a soft, fixed elbow bend.",
+    "Stop once your arm is parallel to the floor rather than swinging too high.",
+    "Control the lowering phase instead of letting the weight drop against your thigh.",
+    "Switch sides and use the exact same lean angle and rep count."
+  ],
+  "Cable leaning single-arm lateral raise": [
+    "Set the pulley low, grip the tower with your free hand, and lean gently away.",
+    "Keep a soft bend in the working elbow from bottom to top.",
+    "Raise the handle out to shoulder height by leading with your elbow.",
+    "Avoid shrugging your trap upward as the arm rises.",
+    "Lower slowly while keeping steady tension in the cable stack.",
+    "Complete identical reps on both arms at the same distance from the tower."
+  ],
+  "Dumbbell side-lying single-arm lateral raise": [
+    "Lie squarely on your side on a flat bench with your bottom arm supporting your head.",
+    "Keep the working arm straight with just a slight bend at the elbow.",
+    "Lift the dumbbell smoothly up toward vertical without rolling your torso back.",
+    "Stop near shoulder level or just before the tension disappears at the top.",
+    "Keep your shoulder blade down away from your ear throughout the set.",
+    "Use a light weight and control the lowering phase slowly."
+  ],
+  "Dumbbell lying single-arm rear delt fly": [
+    "Lie face down on a flat bench with one arm hanging straight toward the floor.",
+    "Keep your head neutral and resting forward instead of looking up.",
+    "Sweep the dumbbell out to the side with a slight, fixed elbow bend.",
+    "Avoid bending your elbow more to turn the move into a row.",
+    "Keep your shoulder pressed down away from your ear at the top.",
+    "Lower slowly and repeat for even reps on the opposite side."
+  ],
+  "Dumbbell lateral-to-front raise": [
+    "Stand tall with a soft bend in your knees and your core braced.",
+    "Raise both dumbbells out to the sides to shoulder height with soft elbows.",
+    "Keep your arms raised as you bring them smoothly around to the front.",
+    "Lower them straight down in front of your thighs under full control.",
+    "Avoid swinging your torso or lifting the weights above shoulder height.",
+    "Choose a light weight so both the lateral and front phases stay smooth."
+  ],
+  "Bodyweight prone Y-T raise": [
+    "Lie chest-down on an incline bench with no weights and your neck neutral.",
+    "Keep your forehead or chin relaxed forward instead of looking up at the ceiling.",
+    "Lift your straight arms diagonally overhead into a Y shape with thumbs pointing up.",
+    "Lower slowly back down before sweeping straight out to the sides into a T shape.",
+    "Keep your shoulder blades pulled down rather than shrugging toward your ears.",
+    "Pause briefly at the top of each Y and T to build steady upper-back control."
+  ],
+  "Barbell chest-supported anti-gravity press": [
+    "Use a very light barbell so you can press cleanly without straining your lower back.",
+    "Keep your chest planted firmly against the incline pad and your neck neutral.",
+    "Start with the bar near your upper chest and shoulders with elbows bent comfortably.",
+    "Press the barbell forward and up in line with your torso until your arms straighten.",
+    "Avoid shrugging your shoulders up toward your ears as you reach full extension.",
+    "Control the bar slowly back to shoulder height without dropping your elbows."
+  ],
+  "Cable rope upright row": [
+    "Attach a rope to a low pulley and stand tall with your feet shoulder-width apart.",
+    "Keep your torso upright instead of swinging backward to lift the weight.",
+    "Pull the rope upward toward your upper chest while leading with your elbows.",
+    "Stop once your elbows reach shoulder height rather than pulling too high.",
+    "Keep your shoulders down instead of shrugging up toward your ears.",
+    "Lower the rope slowly to keep tension throughout the entire rep."
+  ],
+  "Cable 30-degree shrug": [
+    "Set the pulleys low and lean slightly forward so the cable pulls at a mild angle.",
+    "Keep your arms straight and let your shoulders pull forward slightly at the start.",
+    "Drive your shoulders straight up and back toward your ears for a full range.",
+    "Avoid rolling your shoulders in circles or pushing your head forward.",
+    "Hold the peak squeeze for a full second before lowering slowly.",
+    "Keep your elbows locked straight so your traps do all the work."
+  ],
+  "Cable external rotation": [
+    "Set the pulley at elbow height and stand sideways with the handle in your outer hand.",
+    "Pin your working elbow snugly against your ribcage for the entire set.",
+    "Keep your forearm parallel to the floor and rotate it smoothly outward.",
+    "Move through the full range without letting your torso twist open.",
+    "Use a light weight and move slowly both outward and back inward.",
+    "Match exact reps on both shoulders before resting."
+  ],
+  "Dumbbell halo": [
+    "Hold one dumbbell horizontally by both ends right in front of your face.",
+    "Stand tall with your core braced and ribs stacked over your hips.",
+    "Circle the dumbbell smoothly around your head close to your ears.",
+    "Keep your neck still and gaze straight ahead instead of nodding forward.",
+    "Avoid arching your lower back as the dumbbell passes behind your head.",
+    "Alternate directions between reps or complete even reps each way."
+  ],
+  "Kettlebell halo": [
+    "Grip the horns of a light kettlebell upside down at upper-chest height.",
+    "Brace your abs and glutes so your torso stays still throughout the circle.",
+    "Orbit the bell tightly around your head while keeping your elbows bent.",
+    "Keep your head upright and avoid dropping your chin forward.",
+    "Move at a steady, controlled speed rather than whipping the bell around.",
+    "Perform an equal number of circles clockwise and counterclockwise."
+  ],
+  "Barbell overhead hold": [
+    "Press or jerk the barbell straight overhead until your arms lock beside your ears.",
+    "Stand tall with your feet hip-width apart and glutes squeezed firmly.",
+    "Pull your ribs down so your lower back stays flat instead of arching backward.",
+    "Push actively upward through the bar while keeping your shoulders away from your chin.",
+    "Take calm, steady breaths through your nose and mouth while holding your brace.",
+    "Lower the bar under control to your shoulders or rack before your form breaks."
+  ],
+  "Smith machine seated single-arm side overhead press": [
+    "Position the bench sideways beneath the bar so you can press cleanly with one arm.",
+    "Sit tall against the backrest with your core braced to prevent arching.",
+    "Grip the bar comfortably and keep your wrist stacked directly over your elbow.",
+    "Press straight up to full lockout without leaning toward the free side.",
+    "Lower the bar under control to roughly ear level before the next rep.",
+    "Flip the bench orientation and match reps cleanly on the opposite arm."
+  ],
+  "Plate pinch hold": [
+    "Hold two smooth-sided plates together (smooth sides out) with your fingers and thumb.",
+    "Stand tall with your shoulders back and down, arms hanging quietly at your sides.",
+    "Avoid slouching your upper back or shrugging your shoulders up.",
+    "Keep your wrists neutral and squeeze evenly through your thumb and fingers.",
+    "Hold for the target time and lower the plates gently before grip gives out.",
+    "Match hold times equally if pinching with one hand at a time."
+  ],
+  "Barbell close-grip curl": [
+    "Grip the straight bar narrower than shoulder width with palms facing up.",
+    "Pin your elbows tight against your sides instead of drifting them forward.",
+    "Stand tall and avoid swinging your hips or leaning back to start the curl.",
+    "Keep your wrists straight and firm rather than bending them backward.",
+    "Curl smoothly up toward your lower chest and squeeze briefly at the top.",
+    "Lower all the way to straight arms under steady control."
+  ],
+  "Dumbbell alternating hammer curl": [
+    "Hold the dumbbells with palms facing inward toward your thighs.",
+    "Curl one dumbbell up at a time while keeping the other arm still at your side.",
+    "Keep your elbow pinned at your ribcage instead of drifting forward.",
+    "Keep your wrist straight and neutral from bottom to top.",
+    "Avoid swaying your torso or leaning back for momentum.",
+    "Lower all the way down before lifting the opposite arm."
+  ],
+  "Dumbbell hammer preacher curl": [
+    "Set the seat so your upper arms rest snugly against the angled pad.",
+    "Hold the dumbbells with a neutral hammer grip, palms facing each other.",
+    "Keep your wrists straight and locked in neutral alignment throughout.",
+    "Lower until your arms are nearly straight for a full controlled range.",
+    "Avoid lifting your shoulders or chest off the pad to heave the weight up.",
+    "Curl smoothly up and pause briefly before lowering slowly."
+  ],
+  "Dumbbell single-arm incline preacher curl": [
+    "Stand behind an incline bench and rest your working upper arm flat on the backrest.",
+    "Keep your armpit snug over the top edge so your arm cannot shift.",
+    "Keep your wrist straight as you curl the dumbbell smoothly upward.",
+    "Lower slowly through the full range without hyperextending your elbow.",
+    "Avoid rushing the lowering phase or leaning your body backward.",
+    "Complete all incline preacher curl reps on one arm before switching to the other."
+  ],
+  "Cable single-arm rope pushdown": [
+    "Set the pulley high and grip one side of a rope attachment with your working hand.",
+    "Stand tall with a slight forward lean rather than leaning your weight onto the cable.",
+    "Pin your working elbow right beside your ribcage throughout the set.",
+    "Extend your arm completely down until the elbow locks smoothly straight.",
+    "Keep your shoulder pressed down and avoid twisting your torso to assist.",
+    "Control the rope back up to just past ninety degrees before the next rep."
+  ],
+  "Cable bar overhead tricep extension": [
+    "Attach a straight bar to a low or mid pulley and face away with a staggered stance.",
+    "Hold the bar overhead with your upper arms beside your ears and elbows pointing forward.",
+    "Brace your core firmly so your lower back does not arch as you extend.",
+    "Keep your elbows tucked in rather than flaring them outward.",
+    "Press the bar all the way forward and up to full arm extension.",
+    "Lower slowly behind your head for a full stretch on every rep."
+  ],
+  "Dumbbell eccentric wrist curl": [
+    "Sit with your forearms resting flat along your thighs, palms facing up.",
+    "Keep your forearms glued to your legs throughout the entire movement.",
+    "Let the dumbbell roll down smoothly into your fingers over three to four seconds.",
+    "Move through your full wrist range instead of stopping halfway.",
+    "Use your free hand to help lift the weight back up if needed for heavy eccentrics.",
+    "Keep the pace slow and steady on every lowering rep."
+  ],
+  "Dumbbell eccentric wrist extension": [
+    "Rest your forearms flat on your thighs with palms facing down and wrists past your knees.",
+    "Keep your elbows and forearms pressed firmly against your legs.",
+    "Lower the backs of your hands slowly over three to four seconds.",
+    "Go through the full wrist range rather than short, jerky pulses.",
+    "Assist the lift back up with your free hand if emphasizing the lowering phase.",
+    "Use a light weight so control stays smooth for the entire set."
+  ],
+  "Dumbbell forearm pronation supination": [
+    "Rest your forearm flat on your thigh or a bench with your elbow bent ninety degrees.",
+    "Hold one end of a light dumbbell (or a hammer) so the weight creates leverage.",
+    "Rotate your palm slowly from fully down to fully up through the full range.",
+    "Keep your forearm pinned to your leg so your shoulder does not help twist.",
+    "Pause briefly at each end of the rotation instead of swinging.",
+    "Match exact reps on both forearms before increasing weight."
+  ],
+  "Wrist roller": [
+    "Stand tall holding the roller bar straight out in front of you at shoulder height.",
+    "Keep your upper back tall and avoid slouching as your forearms fatigue.",
+    "Roll the weight smoothly all the way up to the bar using alternating wrist turns.",
+    "Control the weight slowly back down instead of letting it unwind freely.",
+    "Use a light plate since the constant forearm tension builds quickly.",
+    "Roll once forward (palm down) and once backward (palm up) to train both sides."
+  ],
+  "Barbell underhand bent over row": [
+    "Hinge forward at the hips with a flat back and grip the bar shoulder-width, palms up.",
+    "Let the bar hang directly under your shoulders before starting the pull.",
+    "Pull your elbows back close to your body toward your lower ribs or belly button.",
+    "Keep your torso angle steady instead of jerking upright to heave the bar.",
+    "Lower under full control to straight arms on every rep.",
+    "Brace your core firmly so your lower back stays flat under fatigue."
+  ],
+  "Barbell rear delt row": [
+    "Grip the barbell wider than shoulder width and hinge forward until nearly parallel.",
+    "Keep your back flat and your core braced tightly throughout the set.",
+    "Pull the bar toward your upper chest with elbows flared out wide.",
+    "Avoid jerking your torso up or using momentum to lift the bar.",
+    "Pause briefly with elbows high and shoulder blades squeezed together.",
+    "Lower smoothly until your arms are straight without losing your hinge angle."
+  ],
+  "Landmine single-arm row": [
+    "Stand beside or slightly straddling the bar with hips hinged and back flat.",
+    "Grip the sleeve or handle firmly and let your working arm extend fully.",
+    "Drive your elbow straight back past your ribs without twisting your torso.",
+    "Avoid standing up or jerking your hips to move the bar.",
+    "Pull all the way to full elbow bend and pause briefly at the top.",
+    "Lower slowly and repeat for matching reps on both arms."
+  ],
+  "Machine plate-loaded T-bar row": [
+    "Load the plates evenly and stand centered over the footplates with a firm stance.",
+    "Hinge forward with a flat back, chest lifted, and core braced hard.",
+    "Pull the handles toward your lower chest while driving your elbows back.",
+    "Avoid rounding your lower back or jerking upright to finish reps.",
+    "Lower smoothly to full arm extension before starting the next pull.",
+    "Squeeze your upper back briefly at the top of each rep."
+  ],
+  "Cambered bar seal row": [
+    "Lie face down on a high flat bench with the loaded cambered bar directly below you.",
+    "Keep your chest pressed flat against the pad so you cannot heave with your lower back.",
+    "Take advantage of the cambered curve to pull the handles slightly higher than a straight bar.",
+    "Drive your elbows back and keep your shoulders away from your ears at the top.",
+    "Pause briefly at the top squeeze with your upper back fully contracted.",
+    "Lower the bar smoothly toward the floor side until your arms are completely straight."
+  ],
+  "Kettlebell renegade row": [
+    "Set up in a high plank holding two sturdy kettlebells with feet slightly wider than hip width.",
+    "Squeeze your glutes and brace your core so your hips stay level and do not sag.",
+    "Row one kettlebell to your hip while keeping your hips square to the floor.",
+    "Avoid rotating your torso open toward the working side.",
+    "Pull your elbow all the way past your ribs before lowering softly.",
+    "Alternate sides smoothly with minimal body sway."
+  ],
+  "Cable straight-bar seated row": [
+    "Attach a straight bar to a seated cable row station and plant your feet firmly.",
+    "Sit tall with a slight forward hip lean and avoid slouching your upper back.",
+    "Pull the bar toward your mid-torso while keeping your shoulders down away from your ears.",
+    "Avoid leaning far backward to heave the weight stack.",
+    "Squeeze your shoulder blades together briefly at the end of the pull.",
+    "Return the bar slowly until your arms are extended without rounding your spine."
+  ],
+  "Cable seated single-arm row": [
+    "Sit upright facing the cable stack with feet braced and one handle gripped.",
+    "Keep your upper back tall and avoid slouching forward under load.",
+    "Pull your elbow back close to your ribs while resisting torso twist.",
+    "Avoid leaning far backward to yank the weight stack.",
+    "Keep your shoulder blade down instead of shrugging toward your ear.",
+    "Extend slowly for a full stretch and match reps cleanly on both sides."
+  ],
+  "Cable bench-supported single-arm high row": [
+    "Set the pulley high and position an incline bench in front of the stack for chest support.",
+    "Brace your chest firmly against the pad with your head neutral.",
+    "Let the working arm reach up and forward for a full stretch at the top.",
+    "Pull your elbow down and back past your ribs without shrugging your shoulder.",
+    "Pause briefly at the bottom contraction before returning smoothly.",
+    "Match the exact same rep count on both arms."
+  ],
+  "Machine plate-loaded single-arm high row": [
+    "Set the seat and thigh pads so you stay anchored while pulling one handle at a time.",
+    "Press your chest gently into the pad to keep your upper back tall.",
+    "Let your shoulder reach forward for a full stretch before initiating the pull.",
+    "Drive your elbow down and back without twisting or swinging your torso.",
+    "Keep your shoulder blade down away from your ear throughout the rep.",
+    "Control the return fully and complete matching reps on both sides."
+  ],
+  "Machine plate-loaded iso-lateral row": [
+    "Adjust the seat so the handles line up with your lower chest and brace against the pad.",
+    "Keep your upper back tall and avoid slouching forward as the weight pulls.",
+    "Pull both handles back together by driving your elbows behind your torso.",
+    "Keep your shoulders down away from your ears instead of shrugging.",
+    "Pause briefly with your shoulder blades squeezed together at the back.",
+    "Return the handles slowly until your arms are nearly straight."
+  ],
+  "Machine plate-loaded single-arm iso-lateral row": [
+    "Brace your chest against the pad and grip one handle firmly with your working hand.",
+    "Keep your torso square and avoid rotating toward the working side.",
+    "Pull your elbow back past your ribs for a full range of motion.",
+    "Keep your shoulder down rather than shrugging toward your ear.",
+    "Lower slowly until you feel a controlled stretch across your upper back.",
+    "Complete all single-arm row reps on one side before matching them on the other."
+  ],
+  "Machine neutral-grip row": [
+    "Adjust the chest pad so it supports your sternum while allowing full reach.",
+    "Grip the vertical handles with palms facing each other.",
+    "Keep your torso upright against the pad without slouching forward.",
+    "Pull your elbows straight back behind your ribs rather than stopping early.",
+    "Keep your shoulders pressed down instead of shrugging as you pull.",
+    "Control the return forward without letting the stack slam."
+  ],
+  "Cable bar face pull": [
+    "Attach a straight bar to a pulley set around upper-chest to eye level.",
+    "Grip the bar shoulder-width with palms facing down.",
+    "Pull the bar toward your forehead while keeping your elbows high and wide.",
+    "Avoid leaning back to heave the stack or shrugging your shoulders.",
+    "Pause briefly at your face with your upper back squeezed tight.",
+    "Extend your arms smoothly forward before starting the next rep."
+  ],
+  "Wide-grip pull-up": [
+    "Grip the bar noticeably wider than shoulder width with palms facing away.",
+    "Start each rep from a dead hang with your core braced and legs still.",
+    "Pull your elbows down and out toward your hips rather than kicking your legs.",
+    "Bring your upper chest toward the bar so your chin clears cleanly.",
+    "Avoid craning your neck upward to fake extra height.",
+    "Lower yourself under control all the way back to straight arms."
+  ],
+  "Neutral-grip pull-up": [
+    "Grip parallel handles with palms facing each other from a full dead hang.",
+    "Keep your body quiet and avoid swinging or kicking your legs upward.",
+    "Pull your elbows down close to your ribs to lift your chest toward the handles.",
+    "Clear your chin cleanly without reaching your head forward.",
+    "Pause briefly at the top with your shoulder blades pulled down.",
+    "Lower slowly back to full arm extension before starting the next rep."
+  ],
+  "Foot-assisted pull-up": [
+    "Set a box or bench beneath the bar so you can rest one or both toes lightly.",
+    "Start from a nearly full arm extension with shoulders active.",
+    "Use your back and arms to pull up first, adding only enough leg push to finish.",
+    "Clear your chin above the bar without craning your neck upward.",
+    "Control the lowering phase slowly to build strength through the full range.",
+    "Reduce leg assistance gradually as you get stronger."
+  ],
+  "Bar muscle-up": [
+    "Start with a strong false or overhand grip and engage your lats from the hang.",
+    "Pull powerfully toward your lower chest while avoiding excessive leg kick.",
+    "Lean your chest swiftly over the bar as soon as it nears your ribs.",
+    "Keep your head neutral instead of reaching your chin forward over the bar.",
+    "Press smoothly to full straight-arm lockout above the bar.",
+    "Lower with control through the dip and pull phases between reps."
+  ],
+  "Wide-grip lat pulldown": [
+    "Secure your thighs snugly under the pad and grip the bar wider than shoulder width.",
+    "Lean back only slightly and freeze your torso angle through the set.",
+    "Pull your elbows down and inward to bring the bar down to your upper chest.",
+    "Avoid shrugging your shoulders upward at the top of the stretch.",
+    "Do not swing far backward to muscle the stack down.",
+    "Control the bar back up to full overhead reach between reps."
+  ],
+  "Narrow-grip lat pulldown": [
+    "Attach a close-grip handle or take a narrow overhand grip on the bar.",
+    "Keep your chest lifted and thighs anchored under the pads.",
+    "Pull your elbows straight down close to your ribs toward your lower chest.",
+    "Avoid leaning far back to use body momentum.",
+    "Pause briefly at the bottom with your shoulders pulled down away from your ears.",
+    "Return smoothly to full arm extension before the next rep."
+  ],
+  "Neutral-grip lat pulldown": [
+    "Use a parallel-grip bar or handle attachment so your palms face each other.",
+    "Lock your legs under the thigh pad and sit tall with a slight lean.",
+    "Drive your elbows straight down beside your torso until your hands reach chest height.",
+    "Keep your shoulders pressed down instead of shrugging up near your ears.",
+    "Avoid swinging your torso backward as the set gets harder.",
+    "Control the eccentric phase all the way back to a full stretch."
+  ],
+  "Machine plate-loaded wide pulldown": [
+    "Load both sides evenly and adjust the thigh pad so your hips stay anchored.",
+    "Grip the wide handles and sit tall with your chest slightly lifted.",
+    "Pull your elbows down and inward in line with the machine arc.",
+    "Avoid leaning back sharply or letting your shoulders creep up.",
+    "Bring the handles all the way down to upper-chest level before pausing.",
+    "Return smoothly until your arms are fully extended without losing tension."
+  ],
+  "Barbell press sit-up": [
+    "Use a light barbell you can control smoothly above your chest throughout the sit-up.",
+    "Keep both arms locked straight perpendicular to the floor as your torso rises.",
+    "Brace your abs and roll up steadily instead of jerking the bar forward for momentum.",
+    "Finish upright with the barbell stacked directly overhead beside your ears.",
+    "Keep your chin comfortable rather than jamming it into your chest.",
+    "Lower your spine slowly back to the floor while keeping the bar steady above your chest."
+  ],
+  "Dumbbell dead bug": [
+    "Lie on your back holding a light dumbbell straight above your chest with both hands.",
+    "Lift your knees directly over your hips with shins parallel to the floor.",
+    "Press your lower back completely flat into the mat before moving.",
+    "Slowly extend one leg forward while keeping the dumbbell steady overhead.",
+    "Keep your chin relaxed instead of tucking hard into your chest.",
+    "Return smoothly to the start and alternate sides at a controlled pace."
+  ],
+  "Decline crunch": [
+    "Anchor your feet under the decline bench pads and cross your arms on your chest.",
+    "If placing hands behind your head, keep fingertips light and do not pull your neck.",
+    "Curl your shoulder blades up by flexing your abs rather than throwing your torso.",
+    "Keep the range focused on your upper spine curling toward your pelvis.",
+    "Avoid rushing down to bounce back up off the pad.",
+    "Control the lowering phase until your upper back barely touches the bench."
+  ],
+  "Dumbbell behind-the-head decline crunch": [
+    "Lock your feet securely under the decline pads and hold a light dumbbell behind your head.",
+    "Rest the weight lightly with your elbows comfortable and never yank your neck.",
+    "Curl your upper back off the bench smoothly using your abs.",
+    "Lift through a full controlled crunch rather than tiny pulses.",
+    "Lower slowly back down without bouncing or slamming your shoulders.",
+    "Start very light since holding weight behind the head increases leverage."
+  ],
+  "Dragon flag": [
+    "Lie on a sturdy bench and grip the edges firmly behind your head.",
+    "Brace your core and glutes so your body forms one straight line from shoulders to toes.",
+    "Lower your entire body together under control without letting your lower back arch.",
+    "Stop just above the bench while keeping your hips straight.",
+    "Keep your neck relaxed rather than jamming your chin into your chest.",
+    "Drive your body back up smoothly as one rigid unit."
+  ],
+  "Machine torso rotation": [
+    "Adjust the seat height so your shoulders sit comfortably against the pads.",
+    "Lock your lower body forward and brace your chest gently against the support.",
+    "Rotate strictly through your waist and ribcage rather than pulling with your arms.",
+    "Pause briefly at the end of the turn before returning smoothly to center.",
+    "Move slowly both ways instead of bouncing off the stack.",
+    "Switch the machine setting to train both left and right sides evenly."
+  ],
+  "RKC plank": [
+    "Set your forearms slightly farther forward than a standard forearm plank.",
+    "Squeeze your glutes, quads, and abs as hard as possible right from the start.",
+    "Pull your elbows mentally toward your toes without actually sliding them.",
+    "Keep your hips completely level so they never sag or pike upward.",
+    "Hold your neck neutral by looking softly between your wrists.",
+    "Keep holds short and intense since full-body tension builds quickly."
+  ],
+  "Body saw": [
+    "Set up in a forearm plank with your feet resting on smooth socks or sliders.",
+    "Keep your body in a straight line from head to heels with core braced hard.",
+    "Push through your forearms to slide your body backward a short distance.",
+    "Stop before your lower back sags or your hips hike upward.",
+    "Pull yourself smoothly forward back over your elbows using your abs.",
+    "Keep your head aligned with your spine throughout the rocking motion."
+  ],
+  "Bear crawl": [
+    "Start on all fours with hands under shoulders and knees hovering just off the floor.",
+    "Keep your back flat like a tabletop instead of letting your hips rise high.",
+    "Move your opposite hand and foot forward together in small, quiet steps.",
+    "Keep your knees close to the ground through every single stride.",
+    "Keep your gaze slightly ahead of your hands so your neck stays neutral.",
+    "Move slowly with minimal hip sway side to side."
+  ],
+  "Dumbbell side plank lateral raise": [
+    "Set up in a forearm side plank with your elbow directly under your shoulder.",
+    "Hold a light dumbbell in your top hand and keep your hips stacked high.",
+    "Keep your chest facing straight forward instead of rolling toward the floor.",
+    "Raise the top arm smoothly to vertical while keeping the hips completely still.",
+    "Keep your head neutral in line with your spine.",
+    "Lower the dumbbell slowly and match reps on both sides."
+  ],
+  "Copenhagen plank": [
+    "Lie on your side beside a bench and place your top foot or knee on the pad.",
+    "Stack your bottom elbow directly beneath your shoulder before lifting.",
+    "Raise your hips until your body forms a straight line from head to top ankle.",
+    "Keep your hips from sagging downward or rolling forward.",
+    "Keep your neck long and gaze straight ahead.",
+    "Switch sides and match the exact hold time."
+  ],
+  "Toes-to-bar": [
+    "Hang from the bar with an active grip and your shoulders slightly engaged.",
+    "Start each rep from a controlled hang without swinging your body.",
+    "Curl your pelvis upward as you lift both legs smoothly toward the bar.",
+    "Aim to tap both toes together lightly on the bar before lowering.",
+    "Lower your legs slowly to prevent swinging into the next rep.",
+    "Keep a steady rhythm rather than using momentum."
+  ],
+  "Parallel bar knee raise": [
+    "Support yourself on straight arms over the parallel bars with shoulders pressed down.",
+    "Avoid shrugging your shoulders up toward your ears throughout the set.",
+    "Keep your torso upright and still without swinging back and forth.",
+    "Tuck both knees high toward your chest while curling your pelvis slightly.",
+    "Pause briefly at the top squeeze before lowering smoothly.",
+    "Return to straight legs without dropping abruptly."
+  ],
+  "Weighted parallel bar leg raise": [
+    "Hold a light dumbbell securely between your feet while supported on straight arms.",
+    "Push down through the bars so your shoulders stay low away from your ears.",
+    "Keep your legs straight and raise them smoothly to at least hip height.",
+    "Avoid swinging your torso to throw the weight upward.",
+    "Pause briefly at the top before lowering slowly under control.",
+    "Start light since the straight legs create a long lever."
+  ],
+  "Parallel bar L-sit hold": [
+    "Press down strongly through the parallel bars with completely locked elbows.",
+    "Keep your shoulders pushed down away from your ears the entire hold.",
+    "Lift your chest tall instead of slouching your upper back forward.",
+    "Hold both legs straight out in front of you parallel to the floor.",
+    "Point your toes and squeeze your quads hard to keep knees locked.",
+    "Breathe steadily until your form starts to break."
+  ],
+  "Captains chair knee raise": [
+    "Rest your forearms on the pads and press your lower back firmly into the backrest.",
+    "Keep your shoulders pushed down rather than shrugging up near your ears.",
+    "Draw both knees up high toward your chest while gently curling your pelvis.",
+    "Avoid swinging your hips or letting your back pull away from the pad.",
+    "Pause briefly at the top contraction before lowering smoothly.",
+    "Control the descent all the way down without bouncing into the next rep."
+  ],
+  "Cable standing horizontal wood chopper": [
+    "Set the cable pulley at chest height and stand sideways with feet shoulder-width apart.",
+    "Hold the handle with both hands and keep your arms nearly straight in front of your chest.",
+    "Rotate smoothly through your ribcage and hips instead of yanking with your arms.",
+    "Keep your shoulders down and avoid shrugging as you pull the handle across.",
+    "Control the return slowly so the weight stack does not snap you back to the pulley.",
+    "Turn around and perform the exact same reps on the opposite side."
+  ],
+  "Barbell power clean": [
+    "Set up with feet hip-width apart, flat back, and bar close over your midfoot.",
+    "Push smoothly through the floor keeping your hips and chest rising together.",
+    "Extend forcefully through hips, knees, and ankles as the bar passes your thighs.",
+    "Shrug tall and pull yourself swiftly under the bar into a partial squat.",
+    "Catch the bar firmly on your front delts with elbows whipped high.",
+    "Stand tall to finish the rep before lowering safely to the floor."
+  ],
+  "Barbell hang power clean": [
+    "Start standing tall holding the bar against your thighs with a flat back.",
+    "Hinge down smoothly until the bar reaches just above your knees.",
+    "Drive upward explosively through your hips and legs once you reach the power position.",
+    "Keep the bar close to your body as you shrug and pull under it.",
+    "Catch the bar across your front shoulders in a quarter squat with elbows high.",
+    "Stand all the way up before lowering back to the hang."
+  ],
+  "Barbell hang clean": [
+    "Lower the bar along your thighs to just above your knees with a flat back.",
+    "Keep your weight balanced over midfoot before exploding upward.",
+    "Extend your hips and ankles powerfully while keeping the bar close to your torso.",
+    "Pull rapidly under the bar and receive it in a full front squat.",
+    "Avoid catching with stiff legs; absorb smoothly into the squat with high elbows.",
+    "Drive cleanly out of the bottom to stand tall."
+  ],
+  "Barbell push jerk": [
+    "Start with the bar resting on your front shoulders and elbows slightly lifted.",
+    "Perform a quick, vertical dip with your knees tracking straight out.",
+    "Drive up explosively and drop underneath the bar into a shallow quarter squat.",
+    "Lock your elbows out firmly overhead with ribs stacked down.",
+    "Avoid arching your lower back to push the bar behind your head.",
+    "Stand tall with feet together before lowering the bar cleanly to the shoulders."
+  ],
+  "Barbell hang snatch": [
+    "Take a wide snatch grip and lower the bar along your thighs to just above the knees.",
+    "Keep your back flat and arms straight through the hinge and initial drive.",
+    "Extend violently upward through hips, knees, and ankles as the bar rises.",
+    "Keep the bar close and pull yourself quickly underneath into an overhead squat.",
+    "Catch with elbows locked solidly and feet planted flat.",
+    "Stand straight up steadily before lowering under control."
+  ],
+  "Barbell snatch pull": [
+    "Set up with a wide snatch grip, flat back, and shoulders slightly ahead of the bar.",
+    "Push smoothly off the floor with hips and chest rising at the same pace.",
+    "Keep your arms long and straight while accelerating past the knees.",
+    "Finish tall with full hip extension and a strong vertical shrug.",
+    "Keep the bar brushing close to your body instead of looping outward.",
+    "Lower under control back to the floor for the next rep."
+  ],
+  "Dumbbell single-arm snatch": [
+    "Stand with feet slightly wider than hip width and one dumbbell between your feet.",
+    "Hinge down with a flat back and chest tall to grip the handle.",
+    "Drive upward explosively through your hips and legs in one smooth motion.",
+    "Keep the dumbbell close to your torso as you pull it straight overhead.",
+    "Catch with your arm locked out and a soft bend in your knees.",
+    "Lower cleanly back down and match reps on both arms."
+  ],
+  "Squat thrusts": [
+    "Squat down smoothly and plant both hands flat on the floor beneath your shoulders.",
+    "Hop or step both feet straight back into a solid high plank line.",
+    "Avoid letting your lower back sag or your hips drop below plank level.",
+    "Keep your gaze neutral instead of dropping your head down.",
+    "Jump or step your feet right back outside your hands in one crisp move.",
+    "Stand up cleanly between reps before beginning the next one."
+  ],
+  "Dumbbell devil press": [
+    "Place two dumbbells on the floor shoulder-width apart and lower into a burpee.",
+    "Jump your feet forward beside the dumbbells with a flat back.",
+    "Hike both dumbbells slightly back between your thighs to load your hips.",
+    "Drive explosively through your hips to swing both weights straight overhead.",
+    "Lock both arms smoothly overhead with your ribs down.",
+    "Lower the dumbbells back to your shoulders and then carefully to the floor."
+  ],
+  "Dumbbell man maker": [
+    "Hold two flat-sided dumbbells on the floor and perform one clean push-up.",
+    "From the plank, row one dumbbell to your hip and then the other with steady hips.",
+    "Hop your feet outside the dumbbells with a flat back before lifting off.",
+    "Clean both dumbbells smoothly onto your front shoulders.",
+    "Perform a full squat and press both weights straight overhead in one thruster.",
+    "Lower safely back to the floor and keep a steady, deliberate pace."
+  ],
+  "Dumbbell Turkish get-up": [
+    "Start lying on your back with one dumbbell pressed straight up over your shoulder.",
+    "Keep your eyes locked steadily on the dumbbell throughout the entire movement.",
+    "Roll smoothly to your elbow, then hand, and lift your hips to sweep the back leg through.",
+    "Square your torso upright into a half-kneeling lunge before standing tall.",
+    "Reverse every single step carefully back down to the floor.",
+    "Use a light weight and move slowly until each transition feels solid."
+  ],
+  "Kettlebell Turkish get-up": [
+    "Press the kettlebell solidly overhead with a straight wrist resting on your forearm.",
+    "Keep your eyes fixed on the bell from the floor all the way to standing.",
+    "Drive through the planted heel to roll onto your forearm and then a straight arm.",
+    "Bridge your hips high enough to thread your straight leg smoothly underneath you.",
+    "Rise to a half-kneeling position and stand up without rushing any step.",
+    "Reverse the exact same sequence back down and match reps on both sides."
+  ],
+  "Dumbbell windmill": [
+    "Press one dumbbell overhead with your arm locked and feet turned slightly away.",
+    "Keep your eyes on the raised dumbbell as you hinge your hips toward the loaded side.",
+    "Keep both knees nearly straight without locking them harshly.",
+    "Slide your free hand slowly down the inside of your front leg.",
+    "Maintain a flat back and avoid rounding forward during the hinge.",
+    "Squeeze your glutes and obliques to stand tall before switching arms."
+  ],
+  "Vertical jump": [
+    "Start tall with feet hip-width apart and swing your arms quickly down as you dip.",
+    "Drive aggressively through the floor with both feet to jump straight up.",
+    "Keep your knees aligned with your toes during both takeoff and landing.",
+    "Reach high overhead at the peak of the jump.",
+    "Land softly on the balls of your feet and roll smoothly into a quarter squat.",
+    "Reset completely between reps so every jump stays sharp."
+  ],
+  "Pogo hops": [
+    "Stand tall with your knees softly locked and your core gently braced.",
+    "Bounce lightly off the balls of both feet focusing on quick ankle rebound.",
+    "Keep your upper back tall and avoid slouching forward.",
+    "Stay upright instead of bending deeply at the knees or leaning forward.",
+    "Aim for quiet, springy contacts with minimal time spent on the ground.",
+    "Keep sets short so ankle stiffness and bounce stay crisp."
+  ],
+  "Tuck jump": [
+    "Dip into a quick quarter squat and explode straight upward through both feet.",
+    "Drive your knees smoothly up toward your chest while in mid-air.",
+    "Keep your torso tall rather than collapsing forward onto your thighs.",
+    "Extend your legs early enough to land safely and evenly.",
+    "Absorb every landing softly with bent knees and knees aligned over toes.",
+    "Pause briefly to reset before jumping into the next rep."
+  ],
+  "Broad jump": [
+    "Start with feet hip-width apart and swing your arms back as you hinge slightly.",
+    "Drive both arms forward and explode out horizontally through hips and knees.",
+    "Keep your chest angled smoothly forward without hunching down.",
+    "Land simultaneously on both feet with knees aligned over your toes.",
+    "Sink into a soft athletic squat to absorb the landing force quietly.",
+    "Reset your stance before taking the next jump."
+  ],
+  "Single-leg hop": [
+    "Balance tall on one foot with a slight bend in the standing knee.",
+    "Hop lightly and quickly using your ankle and calf to drive upward.",
+    "Keep your working knee aligned directly over your toes on every landing.",
+    "Stay upright through your chest instead of tipping forward.",
+    "Land softly on the midfoot with a gentle knee bend rather than stiff legs.",
+    "Complete identical reps on both legs before resting."
+  ],
+  "Skater bound": [
+    "Push explosively off your outside foot to bound laterally across the floor.",
+    "Land softly on the opposite foot with a gentle bend in the hip and knee.",
+    "Keep the landing knee lined up over your toes without caving inward.",
+    "Stay balanced and pause a beat on each landing to absorb the force.",
+    "Keep your chest lifted rather than pitching far forward.",
+    "Swing your arms naturally across your body to match the rhythm."
   ]
 };
 function exDisplayName(name){if(CFG.lang==='ja'&&EX_NAMES_JA[name])return EX_NAMES_JA[name];if(CFG.lang==='ko'&&EX_NAMES_KO[name])return EX_NAMES_KO[name];return name;}
@@ -16275,6 +17475,1056 @@ const EX_INSTRUCTIONS={
     "Walk your hands forward until you are in a hand plank.",
     "Pause for a moment with your body in one straight line.",
     "Walk your hands back to your feet and stand up."
+  ],
+  "Barbell pause squat": [
+    "Unrack the bar across your upper back, step back, and set your feet shoulder-width apart.",
+    "Brace your core and bend at your hips and knees to squat until your thighs reach parallel or below.",
+    "Freeze completely still at the bottom for two full seconds while keeping your torso tight.",
+    "Drive through your whole foot to stand back up smoothly without leaning forward.",
+    "Pause briefly at the top to re-brace before starting the next rep."
+  ],
+  "Bodyweight box squat": [
+    "Stand a short step in front of a sturdy box with feet shoulder-width apart.",
+    "Push your hips back and bend your knees while keeping your chest tall and heels flat.",
+    "Lower under control until your glutes rest lightly on the box.",
+    "Hold tension for a brief pause without relaxing your back.",
+    "Push straight up through your feet to return to standing."
+  ],
+  "Dumbbell squat": [
+    "Stand tall holding one dumbbell in each hand at your sides with shoulders back.",
+    "Set your feet shoulder-width apart and brace your core firmly.",
+    "Lower your hips down and back until your thighs are roughly parallel to the floor.",
+    "Keep your heels flat, knees aligned with your toes, and arms hanging straight.",
+    "Drive through your midfoot to stand tall and repeat."
+  ],
+  "Dumbbell tempo front squat": [
+    "Hold two dumbbells on your front shoulders with elbows pointed high and forward.",
+    "Take a deep breath, brace your core, and set your feet shoulder-width apart.",
+    "Lower slowly for three to four seconds until your hips reach full squat depth.",
+    "Keep your chest upright and knees tracking over your toes at the bottom.",
+    "Stand up smoothly with control and reset before the next rep."
+  ],
+  "Dumbbell heels-up front rack squat": [
+    "Stand with both heels elevated on a wedge or flat plates and feet hip-width apart.",
+    "Rest the dumbbells on your front shoulders with high elbows.",
+    "Brace your core and squat down while keeping your torso tall and upright.",
+    "Let your knees track forward over your toes until you hit full depth.",
+    "Push firmly through your feet to stand back up cleanly."
+  ],
+  "Smith machine front squat": [
+    "Stand inside the Smith machine with the bar on your front shoulders and feet slightly forward.",
+    "Unrack the bar and cross your arms or use a front-rack grip with high elbows.",
+    "Squat straight down along the rails until your thighs are parallel or lower.",
+    "Drive up smoothly through your feet while keeping your chest tall.",
+    "Rotate the bar back onto the hooks once your final rep is complete."
+  ],
+  "Bodyweight squat to calf raise": [
+    "Stand tall with your feet shoulder-width apart and heels flat on the floor.",
+    "Squat down under control with your chest lifted until your thighs hit parallel.",
+    "Stand back up smoothly through your heels into full upright posture.",
+    "Continue rising smoothly onto the balls of your feet into a full calf raise.",
+    "Lower your heels softly back to the floor before starting the next rep."
+  ],
+  "Barbell alternating forward lunge": [
+    "Rest the barbell across your upper back and stand tall with feet hip-width apart.",
+    "Step forward with one leg and lower until both knees bend near ninety degrees.",
+    "Keep your torso upright and your front knee aligned over your ankle.",
+    "Push firmly through your front foot to return to the starting stance.",
+    "Repeat immediately with the opposite leg and alternate evenly."
+  ],
+  "Bodyweight alternating reverse lunge": [
+    "Stand tall with your feet hip-width apart and hands on your hips or in front.",
+    "Step one foot straight backward and lower until your back knee hovers above the floor.",
+    "Keep your front heel planted and your chest upright throughout the rep.",
+    "Drive through your front foot to bring the trailing leg back to standing.",
+    "Step back with the opposite leg and continue alternating smoothly."
+  ],
+  "Bodyweight walking lunge": [
+    "Stand tall with feet hip-width apart and hands resting on your hips.",
+    "Step forward with one leg and lower until both knees bend near ninety degrees.",
+    "Keep your front heel planted, knee over toes, and chest lifted tall.",
+    "Drive through your front foot to pull your back leg forward past your stance into the next step.",
+    "Continue walking forward with smooth, alternating lunges for the full set."
+  ],
+  "Kettlebell walking lunge": [
+    "Hold one kettlebell firmly at each side with shoulders packed down and back.",
+    "Step forward into a lunge, lowering your back knee toward the floor.",
+    "Keep your torso tall and your front knee aligned over your toes.",
+    "Push through the front foot to bring your back leg forward into the next lunge.",
+    "Continue walking forward with smooth, even steps for the set."
+  ],
+  "Bodyweight split squat hold": [
+    "Set up in a staggered stance with one foot forward and one foot back.",
+    "Lower smoothly until your back knee hovers just off the floor.",
+    "Keep your front heel flat, knee over toes, and torso upright.",
+    "Hold this bottom position completely still for the target time.",
+    "Stand up cleanly, switch legs, and hold the same duration on the other side."
+  ],
+  "Dumbbell front-foot-elevated split squat": [
+    "Stand with your entire front foot on a low box and your back foot on the floor behind you.",
+    "Hold a dumbbell in each hand hanging straight at your sides with shoulders set back.",
+    "Brace your core and lower your hips straight down until your back knee nearly touches the floor.",
+    "Drive firmly through your elevated front foot to return to standing with hips square.",
+    "Finish all reps on your lead leg, then switch feet and repeat evenly."
+  ],
+  "Bodyweight Bulgarian split squat": [
+    "Stand in front of a bench with your hands on your hips and rest the top of one foot behind you on the pad.",
+    "Adjust your front foot forward so you can squat comfortably with a flat heel.",
+    "Lower your hips straight down until your back knee approaches the floor.",
+    "Drive through your front foot to stand back up while keeping your torso tall.",
+    "Complete all reps on one side, then switch legs and repeat."
+  ],
+  "Smith machine Bulgarian split squat": [
+    "Position a bench behind you inside the Smith machine and place the bar on your upper back.",
+    "Rest the top of your back foot on the bench with your front foot planted flat ahead.",
+    "Unrack the bar and lower straight down until the back knee approaches the floor.",
+    "Push firmly through your front foot to return to standing with hips square.",
+    "Rack the bar, switch legs, and repeat for matching reps."
+  ],
+  "Bodyweight step-up": [
+    "Stand facing a sturdy box or bench with your arms relaxed at your sides.",
+    "Place one entire foot flat on top of the box.",
+    "Drive through the top foot to stand all the way up on the box.",
+    "Bring the trailing foot up briefly for balance without slouching forward.",
+    "Lower back down slowly until your trailing foot touches the floor softly."
+  ],
+  "Dumbbell low box step-up": [
+    "Stand in front of a low box holding one dumbbell at each side.",
+    "Set your entire working foot flat on top of the box.",
+    "Drive straight up through the working leg while keeping your torso tall.",
+    "Stand completely upright at the top without pushing off the back foot.",
+    "Lower softly back to the floor and finish even reps on both legs."
+  ],
+  "Assisted pistol squat": [
+    "Stand facing a sturdy rack or pole and grip it lightly for support.",
+    "Lift one leg straight out in front of you and brace your core.",
+    "Lower slowly on the standing leg while keeping your heel flat on the floor.",
+    "Go as deep as you can control without letting your knee cave inward.",
+    "Push through the floor with minimal hand pull to stand back up."
+  ],
+  "Barbell single-leg box squat": [
+    "Set a low, stable box behind you and rest the barbell across your upper back.",
+    "Shift onto one foot and extend your free leg straight forward.",
+    "Lower slowly under control until you touch down lightly onto the box.",
+    "Keep your back flat and your standing knee aligned over your toes.",
+    "Drive firmly through the planted foot to stand straight back up."
+  ],
+  "Bodyweight alternating lateral lunge": [
+    "Stand tall with feet together and chest lifted.",
+    "Take a wide step straight out to one side with both feet facing forward.",
+    "Push your hips back and bend the stepping knee while keeping the other leg straight.",
+    "Push off the bent leg to return cleanly to the standing center position.",
+    "Step out to the opposite side and alternate smoothly."
+  ],
+  "Bodyweight cossack squat": [
+    "Take a very wide stance with your toes turned slightly outward.",
+    "Shift your hips down and toward one side, bending that knee fully.",
+    "Keep the opposite leg straight with the heel down and toes pointing up if needed.",
+    "Keep your chest lifted and pause briefly at the bottom depth.",
+    "Drive through the bent leg to rise and move across to the other side."
+  ],
+  "Machine horizontal single-leg press": [
+    "Select a light pin weight and sit firmly against the backrest of the horizontal leg press.",
+    "Place one foot flat near the center of the footplate and keep the other foot off to the side.",
+    "Grip the side handles firmly and brace your core against the pad.",
+    "Push through your working foot to extend your leg until just short of full lockout.",
+    "Return the sled slowly until your knee reaches a deep bend, then switch legs after the set."
+  ],
+  "Machine reverse hack squat": [
+    "Step onto the platform facing the backrest pad and tuck your shoulders under the pads.",
+    "Place your feet slightly wider than shoulder width and release the safeties.",
+    "Push your hips back and squat down smoothly to full controlled depth.",
+    "Drive through your whole foot to stand back up without locking knees hard.",
+    "Engage the safety handles firmly after completing your last rep."
+  ],
+  "Bodyweight sissy squat": [
+    "Stand tall beside a rack or upright, holding it lightly for balance if needed.",
+    "Rise up onto the balls of your feet and lock your hips straight.",
+    "Push your knees far forward while leaning your torso smoothly backward.",
+    "Lower under control as far as you can maintain a straight line from knees to head.",
+    "Push forward and up through your quads to return to the start."
+  ],
+  "Machine plate-loaded leg extension": [
+    "Load the plates evenly and adjust the seat so your knees align with the pivot.",
+    "Tuck your shins behind the ankle pad and grip the side handles firmly.",
+    "Keep your hips and back pressed flat into the seat pad.",
+    "Extend both legs smoothly until your knees are completely straight.",
+    "Lower the lever arm back down slowly with control."
+  ],
+  "Cable standing single-leg hamstring curl": [
+    "Attach an ankle strap to a low cable pulley and fasten it around your working ankle.",
+    "Stand facing the tower, step back slightly for tension, and grip the frame with both hands.",
+    "Keep your hips square and your working thigh aligned beside your standing leg.",
+    "Bend only at the knee to curl your heel up toward your glutes and pause briefly.",
+    "Lower your foot slowly back down under tension and switch ankles after completing the set."
+  ],
+  "Barbell speed Romanian deadlift": [
+    "Stand tall holding a light to moderate barbell against your thighs with shoulders back.",
+    "Unlock your knees slightly and freeze that angle for the whole set.",
+    "Push your hips back swiftly while sliding the bar straight down your legs.",
+    "Stop once you feel a strong hamstring stretch with your back flat.",
+    "Drive your hips forward fast to stand tall without leaning backward."
+  ],
+  "Barbell deficit Romanian deadlift": [
+    "Stand evenly on a low platform or plates holding the barbell at your thighs.",
+    "Brace your core, pull your shoulders back, and keep a slight knee bend.",
+    "Hinge backward at the hips and lower the bar close to your shins.",
+    "Descend past normal floor level only as long as your back stays flat.",
+    "Squeeze your glutes and drive your hips forward to stand upright."
+  ],
+  "Dumbbell stiff-leg deadlift": [
+    "Stand tall holding a dumbbell in each hand in front of your thighs.",
+    "Keep your knees nearly straight with only a tiny soft unlock.",
+    "Hinge straight backward at the hips, sliding the dumbbells close to your legs.",
+    "Stop as soon as you feel a full hamstring stretch with a flat spine.",
+    "Drive your hips forward smoothly to return to standing."
+  ],
+  "Dumbbell deficit Romanian deadlift": [
+    "Stand on a low, stable platform holding dumbbells close to your thighs.",
+    "Unlock your knees slightly and keep your shoulder blades pulled back.",
+    "Push your hips backward while lowering the dumbbells straight along your shins.",
+    "Stop before your lower back begins to round at the bottom stretch.",
+    "Extend your hips forward forcefully to return tall."
+  ],
+  "Dumbbell deadlift": [
+    "Stand with feet hip-width apart and dumbbells resting just outside your feet.",
+    "Hinge at the hips and bend your knees with a flat back to grip the handles.",
+    "Brace your core and drive through the floor while keeping the weights close.",
+    "Stand all the way up with hips locked forward and chest tall.",
+    "Hinge back down smoothly to tap the dumbbells lightly to the floor."
+  ],
+  "Bodyweight deadlift": [
+    "Stand tall with feet hip-width apart and hands resting on your thighs.",
+    "Set a slight bend in your knees and keep your spine flat.",
+    "Push your hips straight back as your hands slide down toward your shins.",
+    "Pause when you feel a clear hamstring stretch with your torso near parallel.",
+    "Squeeze your glutes to drive your hips forward back to standing."
+  ],
+  "Dumbbell deficit single-leg Romanian deadlift": [
+    "Stand on one foot atop a low platform holding a dumbbell close to your working leg.",
+    "Set a soft bend in the standing knee and keep your hips square.",
+    "Hinge forward at the hips while extending your free leg straight behind you.",
+    "Lower the dumbbell close to your shin until you feel a strong hamstring stretch.",
+    "Drive through your planted heel to stand tall and reset."
+  ],
+  "Bodyweight spinal Jefferson curl": [
+    "Stand tall on a flat surface or low step with your feet together and knees straight.",
+    "Tuck your chin toward your chest and let your arms hang relaxed.",
+    "Roll your spine downward slowly one segment at a time toward your toes.",
+    "Pause briefly at the bottom stretch while keeping your knees straight.",
+    "Reverse slowly from your lower back up to your head to stand tall."
+  ],
+  "Trap bar deadlift": [
+    "Step inside the trap bar with your feet hip-width apart and centered under the handles.",
+    "Hinge down with a flat back and grip the center of each handle firmly.",
+    "Brace your core and pull the slack out of the bar before lifting.",
+    "Push the floor away smoothly and stand all the way upright.",
+    "Hinge down under control to set the plates quietly back on the floor."
+  ],
+  "Trap bar carry": [
+    "Stand inside the trap bar, grip the handles evenly, and deadlift it cleanly to standing.",
+    "Brace your core and pull your shoulders down away from your ears.",
+    "Walk forward with short, crisp steps keeping the bar completely level.",
+    "Stay tall through your upper back and keep your eyes forward.",
+    "Stop walking and lower the bar to the floor using a controlled hinge."
+  ],
+  "Dumbbell suitcase carry": [
+    "Pick up one dumbbell with a strong grip and let it hang straight at your side.",
+    "Stand tall with shoulders completely level and obliques braced tight.",
+    "Walk forward with short, steady steps without leaning sideways.",
+    "Keep the opposite shoulder relaxed and level with the loaded side.",
+    "Set the weight down with a hinge, switch hands, and repeat evenly."
+  ],
+  "Machine plate-loaded Romanian deadlift": [
+    "Load both sides evenly and stand centered over the platform facing the handles.",
+    "Grip the handles, stand tall with shoulders back, and keep a slight knee bend.",
+    "Hinge backward at the hips with a completely flat lower back.",
+    "Lower under control until you feel a strong stretch across your hamstrings.",
+    "Drive your hips forward to stand upright without leaning back."
+  ],
+  "Bodyweight single-leg hip thrust": [
+    "Sit on the floor with your upper back resting against a sturdy bench.",
+    "Plant one foot flat on the floor and lift the other leg up with a bent knee.",
+    "Drive through your planted heel to raise your hips to full extension.",
+    "Pause briefly at the top with your glute squeezed and ribs stacked down.",
+    "Lower your hips smoothly under control and match reps on the opposite leg."
+  ],
+  "Slider single-leg hamstring curl": [
+    "Lie on your back with one heel on a slider and the other leg lifted off the floor.",
+    "Bridge your hips up off the mat and brace your core.",
+    "Slide the working heel slowly straight out while keeping your hips raised.",
+    "Pull the heel firmly back in toward your glutes using your hamstring.",
+    "Finish all reps on one side before switching to the other."
+  ],
+  "B-stance back extension": [
+    "Set the pad just below your hip crease and hook both feet under the rollers.",
+    "Keep one leg straight and loaded, and rest the toes of the opposite leg slightly staggered.",
+    "Hinge forward cleanly at the hips with your back flat and arms crossed.",
+    "Lift back up until your torso forms a straight line with your legs.",
+    "Lower slowly and swap your lead leg after completing the set."
+  ],
+  "Dumbbell back extension": [
+    "Adjust the pad just below your hips and anchor both ankles securely.",
+    "Hold a dumbbell snug against your chest with both hands.",
+    "Lower your torso forward under control while keeping your spine flat.",
+    "Extend through your hips until your body forms a straight line.",
+    "Control the descent back down without dropping quickly."
+  ],
+  "Machine seated back extension": [
+    "Sit firmly in the machine with the back pad resting across your upper back.",
+    "Lock your feet on the footplate and cross your arms or hold the side handles.",
+    "Lean slightly forward to start with your spine tall and core braced.",
+    "Push backward steadily until your torso reaches upright alignment.",
+    "Return forward slowly until the stack hovers just above resting."
+  ],
+  "Bodyweight 45-degree side bend": [
+    "Stand sideways on the Roman chair with your feet anchored and top hip facing up.",
+    "Cross your arms over your chest and keep your torso stacked straight.",
+    "Lower your torso straight downward toward the floor without twisting.",
+    "Contract your upper oblique to lift back up past neutral alignment.",
+    "Complete all reps on one side before flipping to the opposite side."
+  ],
+  "Dumbbell superman": [
+    "Lie face down on a mat holding a light dumbbell in each hand with arms extended overhead.",
+    "Keep your gaze down at the floor so your neck stays neutral.",
+    "Simultaneously lift your chest, arms, and thighs slightly off the floor.",
+    "Hold the top position briefly without over-arching your lower back.",
+    "Lower slowly back to the floor before starting the next rep."
+  ],
+  "Fire hydrants": [
+    "Start on all fours with hands beneath shoulders and knees beneath hips.",
+    "Brace your core so your lower back stays flat and hips stay level.",
+    "Lift one bent knee straight out to the side until your thigh reaches near hip height.",
+    "Pause briefly at the top without rolling your pelvis open.",
+    "Lower slowly back down and switch legs after completing the set."
+  ],
+  "Slider adductor slide": [
+    "Stand tall with one foot firmly planted and the other foot resting on a slider.",
+    "Keep your chest up and bend the standing knee as you slide the free leg outward.",
+    "Lower smoothly through a comfortable range with your hips pushing slightly back.",
+    "Squeeze your inner thighs together to pull the sliding foot back to center.",
+    "Finish all reps on one side before repeating on the other leg."
+  ],
+  "Bodyweight eccentric calf lower": [
+    "Stand with the balls of both feet on the edge of a sturdy step.",
+    "Press up onto your toes using both calves together.",
+    "Shift control to the lowering phase and descend over three to five seconds.",
+    "Drop your heels gently past step level into a full calf stretch.",
+    "Pause briefly at the bottom before pressing back up for the next rep."
+  ],
+  "Bodyweight bent-knee calf raise": [
+    "Stand with feet hip-width apart and hold a slight bend in both knees.",
+    "Keep your torso upright and freeze your knee angle in place.",
+    "Press onto the balls of your feet to lift your heels as high as possible.",
+    "Pause briefly at the top contraction without rocking forward.",
+    "Lower your heels all the way down under control."
+  ],
+  "Barbell wide-grip bench press": [
+    "Lie on the bench and grip the barbell wider than shoulder width with stacked wrists.",
+    "Retract your shoulder blades, unrack the bar, and settle it over your chest.",
+    "Lower the bar smoothly down to your mid-chest with control.",
+    "Press back up along a slight backward arc to full arm extension.",
+    "Rack the bar cleanly once you complete the final rep."
+  ],
+  "Smith machine decline bench press": [
+    "Lock your legs securely under the decline bench pads and lie flat.",
+    "Grip the bar slightly wider than shoulder width and unrack from the hooks.",
+    "Lower the bar smoothly down until it lightly touches your lower chest.",
+    "Press straight upward to full arm extension without bouncing.",
+    "Twist the bar securely back onto the hooks after the set."
+  ],
+  "Dumbbell incline twisting chest fly": [
+    "Set a bench to 30 to 45 degrees and lie back with dumbbells held above your upper chest.",
+    "Turn your palms to face each other and keep a slight bend in both elbows.",
+    "Open your arms out in a wide arc until your upper arms reach torso level.",
+    "Bring the dumbbells back up in an arc while gently rotating your pinkies inward.",
+    "Squeeze your upper chest at the top without clanking the weights together."
+  ],
+  "Barbell front raise to pullover": [
+    "Lie flat on a bench holding a light barbell over your thighs with a shoulder-width overhand grip.",
+    "Brace your core flat against the bench and keep a slight, fixed bend in your elbows.",
+    "Raise the barbell in a smooth arc straight up over your chest and back behind your head.",
+    "Stop once you feel a comfortable chest and lat stretch with your lower back steady.",
+    "Pull the bar back along the exact same arc over your chest until it returns above your thighs."
+  ],
+  "EZ bar skull crusher": [
+    "Lie flat on a bench holding an EZ bar on the inner angled grips over your chest.",
+    "Angle your upper arms slightly back behind vertical and tuck your elbows in.",
+    "Bend only at the elbows to lower the bar smoothly toward or behind your forehead.",
+    "Extend your arms fully upward while keeping your upper arms still.",
+    "Lower slowly under control before repeating the next rep."
+  ],
+  "Close-grip incline push-up": [
+    "Place your hands closer than shoulder width on a sturdy elevated bench or bar.",
+    "Step your feet back into a straight plank line with core braced.",
+    "Lower your chest toward the edge while keeping your elbows tucked close to your ribs.",
+    "Press smoothly back up until your elbows reach full extension.",
+    "Maintain level hips throughout every rep."
+  ],
+  "Wide-grip incline push-up": [
+    "Set your hands noticeably wider than shoulder width on a sturdy elevated bench.",
+    "Walk your feet back until your body forms a straight line from head to heels.",
+    "Lower your chest smoothly down close to the bench edge.",
+    "Push firmly through your palms to press back to straight arms.",
+    "Keep your neck neutral and core braced the entire set."
+  ],
+  "Dumbbell close-grip push-up": [
+    "Place two flat-sided dumbbells close together on the floor directly beneath your chest.",
+    "Grip the handles firmly and step back into a rigid high plank.",
+    "Lower your chest straight down between your hands with elbows tucked close.",
+    "Press back up smoothly to straight arms without letting your hips sag.",
+    "Reset at the top with a tight core before descending again."
+  ],
+  "Kettlebell plyometric push-up": [
+    "Set two stable kettlebells shoulder-width apart on a non-slip floor.",
+    "Grip the handles and form a strong, straight plank line.",
+    "Lower your chest smoothly between the handles under control.",
+    "Push off explosively so your hands lift briefly from the handles.",
+    "Land softly with slightly bent elbows and stabilize before the next rep."
+  ],
+  "Reverse-grip incline push-up": [
+    "Stand facing a sturdy bench or low bar and place your hands palms up, fingers pointing toward you.",
+    "Walk your feet back into a straight plank line with your wrists comfortable.",
+    "Lower your chest smoothly toward the bench with elbows close beside your body.",
+    "Press steadily through your palms until your arms straighten fully.",
+    "Keep your hips level and shoulders down throughout the set."
+  ],
+  "Archer push-up": [
+    "Set your hands very wide on the floor with fingers turned slightly outward.",
+    "Form a straight plank line with your core and glutes braced.",
+    "Shift your weight toward one hand, bending that elbow while keeping the other arm straight.",
+    "Lower until your chest approaches the bent-arm side hand.",
+    "Press back up to center and repeat smoothly to the opposite side."
+  ],
+  "Push-up plus": [
+    "Start in a high plank with hands directly beneath your shoulders.",
+    "Lower into a controlled push-up with your body straight.",
+    "Press up until your arms are completely straight.",
+    "Continue pushing through the floor to spread your shoulder blades apart at the top.",
+    "Let your shoulder blades glide back together smoothly as you lower into the next rep."
+  ],
+  "Parallel bar support hold": [
+    "Grip the parallel bars firmly and press yourself up until your arms are fully straight.",
+    "Push down hard through the bars so your shoulders stay low away from your ears.",
+    "Keep your chest lifted, core braced, and legs hanging quiet below you.",
+    "Hold this locked upright position steadily for the target time.",
+    "Step down safely to the floor once the timer finishes."
+  ],
+  "Machine plate-loaded single-arm incline chest press": [
+    "Load the plates and set the seat height so the handle aligns with your upper chest.",
+    "Sit firmly with your back and shoulders pressed flat against the pad.",
+    "Grip one handle and press straight forward to nearly full arm extension.",
+    "Lower the handle slowly back until you feel a controlled chest stretch.",
+    "Complete all reps on one side before matching them on the other."
+  ],
+  "Machine plate-loaded lying chest press": [
+    "Load both sides evenly and adjust the bench so the handles align over your mid-chest.",
+    "Lie flat with shoulder blades pulled back and feet planted firmly.",
+    "Grip both handles and press evenly up until your arms are nearly straight.",
+    "Lower slowly back to the bottom stretch without bouncing.",
+    "Set the lever gently down on the stops after finishing your set."
+  ],
+  "Kettlebell overhead press": [
+    "Clean two kettlebells to the front rack with wrists straight and fists under your chin.",
+    "Stand tall with feet shoulder-width apart, glutes tight, and core braced.",
+    "Press both bells straight overhead until your arms lock beside your ears.",
+    "Hold briefly at the top without arching your lower back.",
+    "Lower slowly back into the front rack before beginning the next rep."
+  ],
+  "Kettlebell single-arm side overhead press": [
+    "Clean one kettlebell to your shoulder rack with a straight wrist.",
+    "Stand tall with feet shoulder-width apart and brace your core firmly.",
+    "Press the bell smoothly upward along a slightly angled path to the side.",
+    "Lock your elbow straight overhead while keeping your torso upright.",
+    "Lower under control to the rack and match reps on the other arm."
+  ],
+  "Dumbbell seated lateral raise": [
+    "Sit tall on a flat or upright bench with dumbbells hanging straight beside your hips.",
+    "Set a slight, fixed bend in both elbows and keep your shoulders relaxed.",
+    "Raise both arms out to the sides until they are parallel to the floor.",
+    "Pause briefly at shoulder height without shrugging your traps.",
+    "Lower slowly back beside your thighs before starting the next rep."
+  ],
+  "Dumbbell leaning single-arm lateral raise": [
+    "Hold a sturdy rack upright with your free hand and lean your body gently away.",
+    "Let the dumbbell hang in front of your thigh with a soft elbow bend.",
+    "Raise your working arm out to the side until it is parallel to the floor.",
+    "Pause briefly at the top while keeping your shoulder blade pressed down.",
+    "Lower smoothly and repeat evenly on the opposite arm."
+  ],
+  "Cable leaning single-arm lateral raise": [
+    "Set the pulley low, grip the frame with your free hand, and lean smoothly away.",
+    "Hold the handle in your outer hand with a slight bend in the elbow.",
+    "Raise your arm out to the side until it reaches shoulder height.",
+    "Control the handle slowly back down while keeping tension on the cable.",
+    "Switch sides and complete matching reps."
+  ],
+  "Dumbbell side-lying single-arm lateral raise": [
+    "Lie squarely on your side on a flat bench with your head resting on your bottom arm.",
+    "Hold a light dumbbell along your top thigh with a nearly straight arm.",
+    "Lift the weight smoothly up toward vertical without rolling backward.",
+    "Pause just before vertical while keeping tension on the side delt.",
+    "Lower slowly back to your thigh and switch sides when done."
+  ],
+  "Dumbbell lying single-arm rear delt fly": [
+    "Lie face down on a flat bench holding one light dumbbell straight below your shoulder.",
+    "Keep your neck neutral and set a soft, fixed bend in the working elbow.",
+    "Sweep the dumbbell straight out to the side until it reaches shoulder height.",
+    "Pause briefly at the top squeeze without bending your elbow into a row.",
+    "Lower smoothly and repeat for matching reps on both sides."
+  ],
+  "Dumbbell lateral-to-front raise": [
+    "Stand tall holding light dumbbells at your sides with a soft elbow bend.",
+    "Raise both arms straight out to the sides until parallel to the floor.",
+    "Smoothly bring your raised arms forward until they point straight ahead.",
+    "Lower both dumbbells slowly down in front of your thighs.",
+    "Reset beside your legs and repeat cleanly."
+  ],
+  "Bodyweight prone Y-T raise": [
+    "Position yourself chest-down on an incline bench with your arms hanging straight toward the floor.",
+    "Keep your gaze downward and brace your core lightly against the pad.",
+    "Raise both straight arms diagonally forward into a Y shape with thumbs up, then lower slowly.",
+    "Immediately raise both arms straight out to the sides into a T shape and pause briefly.",
+    "Lower your arms back down under control to complete one full Y-T rep."
+  ],
+  "Barbell chest-supported anti-gravity press": [
+    "Lie chest-down on an incline bench holding a light barbell in front of your shoulders.",
+    "Brace your core gently against the pad and keep your gaze aimed downward.",
+    "Press the bar forward and upward in line with the angle of your body.",
+    "Pause briefly at full arm extension with your upper back engaged.",
+    "Lower the barbell smoothly back to your shoulders before beginning the next rep."
+  ],
+  "Cable rope upright row": [
+    "Attach a rope to a low pulley and stand facing the stack with feet shoulder-width apart.",
+    "Grip the rope ends palms down and stand tall with arms extended.",
+    "Pull the rope up toward your upper chest while leading with your elbows.",
+    "Stop when your elbows reach roughly shoulder height and pause briefly.",
+    "Lower the rope slowly back down to straight arms."
+  ],
+  "Cable 30-degree shrug": [
+    "Attach handles to low pulleys and step back into a slight forward lean.",
+    "Let your arms hang straight forward toward the pulleys with elbows locked.",
+    "Shrug your shoulders straight up and back toward your ears.",
+    "Hold the peak squeeze briefly without rolling your shoulders.",
+    "Lower slowly back to the stretched starting position."
+  ],
+  "Cable external rotation": [
+    "Set the cable pulley at elbow height and stand sideways to the stack.",
+    "Grip the handle with your outer hand and pin your elbow firmly against your ribcage.",
+    "Start with your forearm angled across your stomach.",
+    "Rotate your forearm smoothly outward away from your body while keeping the elbow still.",
+    "Return slowly to the starting position and switch sides after the set."
+  ],
+  "Dumbbell halo": [
+    "Stand tall holding one dumbbell horizontally by both ends in front of your face.",
+    "Brace your core firmly so your ribs stay stacked over your hips.",
+    "Circle the dumbbell smoothly behind your head close to your ears.",
+    "Bring it around to the opposite side and back to the front of your face.",
+    "Alternate circle directions cleanly between reps."
+  ],
+  "Kettlebell halo": [
+    "Stand tall gripping the horns of a light kettlebell upside down at chest height.",
+    "Brace your abs and glutes so your torso stays completely still.",
+    "Lift the bell slightly and orbit it tightly around your head.",
+    "Return it cleanly in front of your face to complete one circle.",
+    "Alternate clockwise and counterclockwise directions evenly."
+  ],
+  "Barbell overhead hold": [
+    "Take a shoulder-width grip on a barbell and bring it safely to your front shoulders.",
+    "Stand tall with feet hip-width apart, core braced, and glutes tight.",
+    "Press the bar straight overhead until your elbows lock out directly over your shoulders.",
+    "Hold this stacked vertical position completely still for the target time.",
+    "Lower the barbell safely back to your shoulders or return it to the rack when finished."
+  ],
+  "Smith machine seated single-arm side overhead press": [
+    "Place an upright bench sideways under the Smith machine bar.",
+    "Sit tall against the backrest and grip the bar with your working arm.",
+    "Unrack and lower the bar under control to roughly ear level.",
+    "Press straight upward to full elbow lockout without leaning sideways.",
+    "Rack the bar, turn the bench around, and match reps on the other arm."
+  ],
+  "Plate pinch hold": [
+    "Stand two smooth-sided weight plates together with the smooth sides facing out.",
+    "Pinch the top edges firmly using your thumb on one side and fingers on the other.",
+    "Stand tall and lift the plates cleanly off the floor to hang beside your thigh.",
+    "Hold steadily for the target time without shrugging or slouching.",
+    "Lower the plates under control before your grip completely opens."
+  ],
+  "Barbell close-grip curl": [
+    "Stand tall holding a straight barbell with palms up and hands inside shoulder width.",
+    "Pin your elbows tight against your sides and keep your wrists straight.",
+    "Curl the bar smoothly up toward your lower chest.",
+    "Squeeze your biceps briefly at the top without swinging backward.",
+    "Lower all the way down to straight arms under control."
+  ],
+  "Dumbbell alternating hammer curl": [
+    "Stand tall holding dumbbells at your sides with palms facing inward.",
+    "Pin your elbows close to your ribs and brace your core.",
+    "Curl one dumbbell upward with a neutral wrist until your hand approaches your shoulder.",
+    "Lower it smoothly back down to full arm extension.",
+    "Immediately repeat with the opposite arm and alternate evenly."
+  ],
+  "Dumbbell hammer preacher curl": [
+    "Sit at a preacher bench with your upper arms resting flat on the angled pad.",
+    "Hold the dumbbells with palms facing each other and wrists straight.",
+    "Curl smoothly up toward your shoulders while keeping your upper arms glued down.",
+    "Pause briefly at the top to squeeze your biceps and forearms.",
+    "Lower slowly until your arms are nearly straight before the next rep."
+  ],
+  "Dumbbell single-arm incline preacher curl": [
+    "Set a bench to a steep incline and stand behind the backrest.",
+    "Rest the back of your working upper arm flat against the pad with your armpit over the top.",
+    "Start with your arm nearly straight and wrist neutral.",
+    "Curl the dumbbell smoothly upward without lifting your arm off the pad.",
+    "Lower slowly and repeat evenly on both arms."
+  ],
+  "Cable single-arm rope pushdown": [
+    "Attach a rope to a high pulley and grip one side firmly with your working hand.",
+    "Take a slight forward lean and pin your working elbow tight beside your ribcage.",
+    "Push the rope downward until your arm is completely straight.",
+    "Pause briefly at lockout to squeeze your tricep.",
+    "Control the rope back up just past ninety degrees and repeat."
+  ],
+  "Cable bar overhead tricep extension": [
+    "Attach a straight bar to a low or mid pulley and face away in a staggered stance.",
+    "Bring the bar overhead with upper arms beside your ears and elbows pointing forward.",
+    "Brace your core firmly so your lower back stays flat.",
+    "Extend your elbows completely to press the bar up and slightly forward.",
+    "Lower slowly behind your head for a full stretch before the next rep."
+  ],
+  "Dumbbell eccentric wrist curl": [
+    "Sit on a bench with your forearms resting flat on your thighs, palms up.",
+    "Let your wrists extend just past your knees so your hands move freely.",
+    "Lower the dumbbell slowly into your fingers over three to four seconds.",
+    "Curl back up cleanly or assist lightly with your free hand.",
+    "Keep your forearms glued firmly to your thighs throughout the set."
+  ],
+  "Dumbbell eccentric wrist extension": [
+    "Sit with your forearms resting flat along your thighs and palms facing down.",
+    "Hang your wrists just beyond your knees holding a light dumbbell.",
+    "Lower the back of your hand smoothly downward over three to four seconds.",
+    "Lift back up cleanly or use your free hand to assist the raising phase.",
+    "Match exact reps on both forearms before resting."
+  ],
+  "Dumbbell forearm pronation supination": [
+    "Sit holding one end of a light dumbbell with your forearm resting flat on your thigh.",
+    "Keep your elbow bent near ninety degrees and wrist straight.",
+    "Rotate your forearm slowly until your palm faces fully downward.",
+    "Pause briefly, then rotate smoothly until your palm faces fully upward.",
+    "Keep your shoulder still so all rotation comes from the forearm."
+  ],
+  "Wrist roller": [
+    "Attach a light plate to the wrist roller rope and stand tall with feet shoulder-width apart.",
+    "Hold the roller bar straight out in front of you at shoulder height.",
+    "Turn the bar alternating wrists to wind the rope until the plate reaches the top.",
+    "Reverse slowly to unwind the rope under full control until the plate lowers down.",
+    "Keep your arms steady and upper back tall throughout the set."
+  ],
+  "Barbell underhand bent over row": [
+    "Stand tall holding a barbell shoulder-width apart with an underhand, palms-up grip.",
+    "Hinge forward at the hips until your torso sits roughly forty-five degrees with a flat back.",
+    "Let the bar hang straight under your shoulders with arms extended.",
+    "Pull your elbows back close to your body to bring the bar toward your lower ribs.",
+    "Lower slowly to straight arms while holding the same torso angle."
+  ],
+  "Barbell rear delt row": [
+    "Grip a barbell wider than shoulder width with palms facing down.",
+    "Hinge forward at the hips until your torso is nearly parallel to the floor.",
+    "Pull the bar toward your upper chest while flaring your elbows out wide.",
+    "Pause briefly at the top with your rear delts and upper back squeezed.",
+    "Lower smoothly until your arms hang straight beneath your shoulders."
+  ],
+  "Landmine single-arm row": [
+    "Stand beside the loaded end of a landmine barbell with hips hinged and back flat.",
+    "Grip the sleeve or attached handle firmly with your working hand.",
+    "Let your arm hang fully straight for a stretch at the bottom.",
+    "Drive your elbow straight back past your ribs without twisting your torso.",
+    "Lower slowly and repeat evenly on both sides."
+  ],
+  "Machine plate-loaded T-bar row": [
+    "Load the plates evenly and stand centered over the footplates.",
+    "Hinge forward with a flat back, lifted chest, and braced core to grip the handles.",
+    "Pull the handles steadily toward your lower chest while driving elbows back.",
+    "Pause briefly at the top squeeze without standing upright.",
+    "Lower smoothly back to full arm extension before the next rep."
+  ],
+  "Cambered bar seal row": [
+    "Set up a high flat bench over a loaded cambered bar and lie face down with your head neutral.",
+    "Reach straight down to grip the cambered bar firmly with both hands.",
+    "Keep your chest glued to the bench and row the bar upward toward the underside of the pad.",
+    "Squeeze your shoulder blades together briefly as your elbows pass behind your torso.",
+    "Lower the bar slowly back down until your arms hang fully extended."
+  ],
+  "Kettlebell renegade row": [
+    "Set up in a high plank holding two sturdy kettlebells slightly wider than hip width.",
+    "Set your feet wider than hip width and brace your core so your hips stay level.",
+    "Row one kettlebell straight back toward your hip without turning your torso.",
+    "Lower it softly back to the floor and stabilize your plank.",
+    "Repeat immediately with the opposite arm and alternate cleanly."
+  ],
+  "Cable straight-bar seated row": [
+    "Attach a straight bar to a seated cable row station and sit tall with feet braced.",
+    "Lean forward slightly at the hips while keeping your spine flat.",
+    "Pull the bar toward your mid-torso with elbows driving straight back.",
+    "Squeeze your shoulder blades together briefly without leaning far back.",
+    "Return the bar slowly until your arms extend fully."
+  ],
+  "Cable seated single-arm row": [
+    "Sit upright facing a seated cable row stack with feet planted firmly on the plates.",
+    "Grip a single handle with one hand and let your working arm reach forward.",
+    "Pull your elbow back close to your ribs while keeping your torso square.",
+    "Pause briefly at the back squeeze without shrugging your shoulder.",
+    "Extend slowly for a full stretch and complete matching reps on both arms."
+  ],
+  "Cable bench-supported single-arm high row": [
+    "Set a cable pulley high and place an incline bench facing the stack.",
+    "Lean your chest firmly against the incline pad and grip a single handle.",
+    "Let your working arm reach upward and forward for a full lat stretch.",
+    "Drive your elbow down and back past your ribs without rotating your torso.",
+    "Return smoothly to the start and finish matching reps on both sides."
+  ],
+  "Machine plate-loaded single-arm high row": [
+    "Load the plates, adjust the seat and thigh pads, and sit firmly against the chest pad.",
+    "Grip one handle with your working arm extended upward and forward.",
+    "Pull your elbow down and back smoothly toward your hip.",
+    "Pause briefly at the bottom contraction without twisting your torso.",
+    "Control the handle back to full reach and switch arms after the set."
+  ],
+  "Machine plate-loaded iso-lateral row": [
+    "Load both sides evenly and adjust the seat so the handles align with your lower chest.",
+    "Press your chest firmly against the pad and grip both handles.",
+    "Pull both elbows straight back behind your torso in unison.",
+    "Squeeze your shoulder blades together briefly without shrugging.",
+    "Return the handles slowly until your arms are nearly straight."
+  ],
+  "Machine plate-loaded single-arm iso-lateral row": [
+    "Sit with your chest pressed firmly against the pad and grip one handle.",
+    "Keep your torso square and free hand braced lightly on the frame.",
+    "Drive your elbow back past your ribs for a full range of motion.",
+    "Pause briefly at the back squeeze without rotating your shoulders.",
+    "Extend slowly to full reach and complete matching reps on the opposite side."
+  ],
+  "Machine neutral-grip row": [
+    "Adjust the seat and chest pad so your sternum sits solidly against the support.",
+    "Reach forward and grip the vertical handles with palms facing each other.",
+    "Pull your elbows straight back behind your ribs while keeping your shoulders down.",
+    "Pause briefly at full contraction with your upper back squeezed.",
+    "Return the handles smoothly without letting the stack slam."
+  ],
+  "Cable bar face pull": [
+    "Attach a straight bar to a pulley set at upper-chest to eye level.",
+    "Grip the bar shoulder-width apart with palms facing down and step back.",
+    "Stand tall with your core braced and arms extended forward.",
+    "Pull the bar straight toward your forehead while keeping elbows high and wide.",
+    "Extend your arms smoothly back to the start without leaning forward."
+  ],
+  "Wide-grip pull-up": [
+    "Grip the pull-up bar noticeably wider than shoulder width with palms facing away.",
+    "Start hanging from straight arms with your core braced and legs quiet.",
+    "Pull your elbows down and out to lift your upper chest toward the bar.",
+    "Continue until your chin clears the bar without craning your neck.",
+    "Lower yourself slowly back down to a full dead hang."
+  ],
+  "Neutral-grip pull-up": [
+    "Grip parallel handles with palms facing each other and hang from straight arms.",
+    "Brace your core and keep your legs still beneath you.",
+    "Drive your elbows down close to your ribs to pull your chest upward.",
+    "Pause briefly with your chin cleanly above the handles.",
+    "Lower slowly back to full arm extension before the next rep."
+  ],
+  "Foot-assisted pull-up": [
+    "Place a sturdy box or bench under the pull-up bar and grip the bar shoulder-width.",
+    "Rest one or both toes lightly on the box with arms nearly straight.",
+    "Pull with your back and arms while pushing lightly through your foot to assist.",
+    "Raise your chest until your chin clears the bar cleanly.",
+    "Lower under control back down to straight arms."
+  ],
+  "Bar muscle-up": [
+    "Hang from a pull-up bar with a strong overhand or false grip and active shoulders.",
+    "Initiate an explosive pull driving the bar straight down toward your lower chest.",
+    "As the bar nears your ribs, quickly shift your chest forward over the bar.",
+    "Press firmly downward to lock your arms straight above the bar.",
+    "Lower smoothly through the dip and pull back down to the hang."
+  ],
+  "Wide-grip lat pulldown": [
+    "Adjust the thigh pad snug and grip the bar noticeably wider than shoulder width.",
+    "Sit down with your torso tall and a slight backward lean.",
+    "Pull your elbows down and slightly inward until the bar reaches your upper chest.",
+    "Pause briefly with your lats squeezed and shoulders pressed down.",
+    "Control the bar smoothly back up until your arms reach full overhead extension."
+  ],
+  "Narrow-grip lat pulldown": [
+    "Attach a close-grip handle or take a narrow grip on the lat pulldown bar.",
+    "Anchor your thighs snugly under the pad and sit tall.",
+    "Pull your elbows straight down close to your ribs toward your lower chest.",
+    "Squeeze your lats briefly at the bottom without leaning far back.",
+    "Return smoothly to full overhead arm extension."
+  ],
+  "Neutral-grip lat pulldown": [
+    "Attach a parallel-grip bar so your palms face each other.",
+    "Lock your legs under the thigh pads and sit tall with a slight lean.",
+    "Pull your elbows down close to your sides until the handles reach chest level.",
+    "Pause briefly at the bottom with your shoulders kept down.",
+    "Extend slowly back up to a full lat stretch."
+  ],
+  "Machine plate-loaded wide pulldown": [
+    "Load both sides evenly and adjust the thigh pad to keep your hips anchored.",
+    "Reach up to grip the wide handles and sit tall with your chest lifted.",
+    "Pull your elbows down and inward along the curved path of the machine.",
+    "Bring the handles smoothly down to upper-chest height and pause briefly.",
+    "Return under control to full arm extension before the next rep."
+  ],
+  "Barbell press sit-up": [
+    "Lie on your back on the floor with knees bent and feet planted flat.",
+    "Hold a light barbell with straight arms directly above your chest, wrists stacked.",
+    "Brace your core and curl your torso up to a tall seated position while keeping the arms straight.",
+    "Pause briefly at the top with the barbell directly overhead and your back tall.",
+    "Roll back down slowly to the floor as the barbell returns straight above your chest."
+  ],
+  "Dumbbell dead bug": [
+    "Lie on your back holding a light dumbbell straight above your chest with both hands.",
+    "Bring your knees directly over your hips with shins parallel to the floor.",
+    "Press your lower back completely flat into the mat.",
+    "Slowly extend one leg forward while keeping the dumbbell steady above your chest.",
+    "Bring the leg back to start and alternate smoothly to the opposite leg."
+  ],
+  "Decline crunch": [
+    "Secure your feet beneath the decline bench pads and lie back with knees bent.",
+    "Cross your arms over your chest or touch your fingertips lightly behind your ears.",
+    "Curl your upper back and shoulder blades smoothly off the pad using your abs.",
+    "Pause briefly at the peak contraction without swinging your torso.",
+    "Lower slowly back down until your upper back barely touches the bench."
+  ],
+  "Dumbbell behind-the-head decline crunch": [
+    "Anchor your feet under the decline bench pads and sit back.",
+    "Hold a light dumbbell comfortably behind your head without pulling your neck.",
+    "Curl your shoulder blades off the bench smoothly by flexing your abs.",
+    "Pause briefly at the top of the crunch.",
+    "Lower back down slowly under control without bouncing."
+  ],
+  "Dragon flag": [
+    "Lie flat on a sturdy bench and grip the edges firmly behind your head.",
+    "Raise your entire body up until it rests on your upper back and shoulders.",
+    "Brace your core and glutes so your body forms one straight line.",
+    "Lower your rigid body slowly toward the bench without arching your lower back.",
+    "Stop just above the pad and pull back up smoothly as one straight unit."
+  ],
+  "Machine torso rotation": [
+    "Set the selector pin and sit with your torso centered against the pads.",
+    "Lock your knees and hips facing forward while bracing your core.",
+    "Rotate smoothly through your waist and ribcage to the side.",
+    "Pause briefly at end range without pulling hard with your arms.",
+    "Return slowly to center and switch sides after completing the set."
+  ],
+  "RKC plank": [
+    "Set up on your forearms with elbows positioned slightly ahead of your shoulders.",
+    "Step back into a straight plank line from head to heels.",
+    "Squeeze your glutes, quads, and abs as hard as possible.",
+    "Pull your elbows mentally toward your toes without moving them.",
+    "Hold this maximal tension steadily for the target time."
+  ],
+  "Body saw": [
+    "Set up in a forearm plank with your feet resting on smooth sliders or socks.",
+    "Brace your core and glutes to hold a straight line from head to heels.",
+    "Push through your forearms to slide your body backward a short distance.",
+    "Stop before your lower back sags or your hips rise.",
+    "Pull forward smoothly back over your elbows to complete one rep."
+  ],
+  "Bear crawl": [
+    "Start on hands and knees with wrists under shoulders and knees under hips.",
+    "Lift your knees just an inch off the floor and flatten your back.",
+    "Step your right hand and left foot forward together a short distance.",
+    "Immediately step your left hand and right foot forward cleanly.",
+    "Continue crawling steadily while keeping your hips low and level."
+  ],
+  "Dumbbell side plank lateral raise": [
+    "Set up in a forearm side plank with your elbow directly below your shoulder.",
+    "Hold a light dumbbell in your top hand resting along your top hip.",
+    "Raise your hips into a straight line and keep your chest facing forward.",
+    "Lift the top arm straight up to vertical with a controlled tempo.",
+    "Lower the dumbbell smoothly back to your hip and switch sides when done."
+  ],
+  "Copenhagen plank": [
+    "Lie on your side next to a bench with your bottom elbow stacked under your shoulder.",
+    "Place your top foot or knee firmly on top of the bench.",
+    "Lift your hips off the floor so your body forms one straight line.",
+    "Hold your bottom leg straight beneath the bench for the target time.",
+    "Lower softly, flip sides, and repeat for the same duration."
+  ],
+  "Toes-to-bar": [
+    "Hang from a pull-up bar with straight arms and a firm overhand grip.",
+    "Engage your shoulders slightly and steady your body to stop swinging.",
+    "Raise both legs smoothly upward while curling your pelvis toward the bar.",
+    "Tap both toes lightly against the bar at the top.",
+    "Lower your legs slowly under control back to the dead hang."
+  ],
+  "Parallel bar knee raise": [
+    "Support yourself on straight arms over the parallel bars with shoulders pressed down.",
+    "Keep your torso vertical and legs hanging quietly below your hips.",
+    "Tuck both knees up toward your chest while curling your pelvis gently.",
+    "Pause briefly at the top without swinging your torso.",
+    "Lower your legs smoothly back down to the starting position."
+  ],
+  "Weighted parallel bar leg raise": [
+    "Pinch a light dumbbell firmly between your feet and mount the parallel bars.",
+    "Lock your arms straight with your shoulders pushed down away from your ears.",
+    "Keep your legs straight and raise them smoothly to at least hip height.",
+    "Hold briefly at the top without swinging backward.",
+    "Lower slowly under control back to vertical."
+  ],
+  "Parallel bar L-sit hold": [
+    "Grip the parallel bars and press up until your arms are locked straight.",
+    "Push your shoulders down firmly away from your ears and lift your chest.",
+    "Extend both legs straight out in front of you parallel to the floor.",
+    "Point your toes and tighten your quads and abs.",
+    "Hold this position steadily for the target time before stepping down."
+  ],
+  "Captains chair knee raise": [
+    "Step onto the captains chair, rest your forearms on the pads, and grip the handles.",
+    "Press your lower back firmly against the backrest with shoulders down.",
+    "Lift both bent knees high toward your chest while curling your pelvis.",
+    "Pause briefly at the top with your lower abs tightly contracted.",
+    "Lower your legs smoothly back down without swinging off the pad."
+  ],
+  "Cable standing horizontal wood chopper": [
+    "Set a cable pulley to chest height and attach a single handle.",
+    "Stand sideways to the stack, step out for light tension, and grip the handle with both hands.",
+    "Keep your arms nearly straight out in front of your chest with core braced.",
+    "Rotate horizontally across your body until your hands pass your far shoulder.",
+    "Return slowly under control to the starting position and switch sides after the set."
+  ],
+  "Barbell power clean": [
+    "Set up over the barbell with feet hip-width apart, flat back, and shins near the bar.",
+    "Drive smoothly through the floor keeping your hips and chest rising together.",
+    "Extend explosively through hips, knees, and ankles as the bar reaches mid-thigh.",
+    "Shrug tall and pull yourself swiftly beneath the bar to catch on your front shoulders.",
+    "Stand tall out of the quarter squat before lowering safely back down."
+  ],
+  "Barbell hang power clean": [
+    "Stand tall holding the barbell against your thighs with a flat back.",
+    "Hinge forward smoothly until the bar rests just above your knees.",
+    "Explode upward through your hips and legs while keeping the bar close.",
+    "Shrug strongly and drop under the bar to catch it in a quarter squat.",
+    "Stand straight up cleanly before returning to the hang position."
+  ],
+  "Barbell hang clean": [
+    "Stand holding the barbell at your thighs with a flat back and braced core.",
+    "Hinge down smoothly until the bar sits just above your knees.",
+    "Drive violently upward through hips, knees, and ankles keeping the bar close.",
+    "Pull rapidly underneath and catch the bar on your front delts in a full squat.",
+    "Stand smoothly up out of the front squat to finish the rep."
+  ],
+  "Barbell push jerk": [
+    "Rest the barbell across your front shoulders with elbows slightly lifted.",
+    "Dip straight down into a shallow, vertical quarter squat.",
+    "Drive forcefully upward with your legs to launch the bar off your shoulders.",
+    "Quickly dip back underneath to catch the bar with locked arms overhead.",
+    "Stand tall with feet settled before lowering the bar cleanly to your shoulders."
+  ],
+  "Barbell hang snatch": [
+    "Hold the barbell in a wide snatch grip and lower it smoothly to just above your knees.",
+    "Keep your back flat and arms straight while poised over midfoot.",
+    "Extend explosively upward through hips, knees, and ankles.",
+    "Keep the bar close and pull swiftly under it into an overhead squat.",
+    "Catch with locked elbows overhead and stand tall to finish the rep."
+  ],
+  "Barbell snatch pull": [
+    "Stand over the barbell with a wide snatch grip, flat back, and hips set.",
+    "Push smoothly off the floor while keeping your arms completely straight.",
+    "Accelerate aggressively through your hips and legs as the bar clears your knees.",
+    "Finish tall with full hip extension and a strong vertical shrug.",
+    "Lower the bar under control back to the floor."
+  ],
+  "Dumbbell single-arm snatch": [
+    "Stand over one dumbbell placed between your feet with hips hinged and back flat.",
+    "Grip the handle firmly with your chest lifted and free arm out for balance.",
+    "Drive explosively upward through your hips and legs in one crisp motion.",
+    "Pull the dumbbell close to your torso and punch straight overhead to lockout.",
+    "Lower cleanly back down and match reps on the opposite arm."
+  ],
+  "Squat thrusts": [
+    "Stand tall with feet shoulder-width apart.",
+    "Squat down smoothly and plant both hands flat on the floor beneath your shoulders.",
+    "Jump or step both feet straight back into a solid high plank position.",
+    "Quickly jump or step your feet right back outside your hands.",
+    "Stand straight up cleanly before starting the next rep."
+  ],
+  "Dumbbell devil press": [
+    "Stand with two dumbbells on the floor shoulder-width apart.",
+    "Drop your hands onto the handles and kick back into a push-up to the floor.",
+    "Jump your feet wide beside the dumbbells with a flat back.",
+    "Hike both weights slightly back and swing them explosively straight overhead.",
+    "Lock your arms overhead, then lower back to your shoulders and the floor."
+  ],
+  "Dumbbell man maker": [
+    "Grip two flat-sided dumbbells on the floor in a high plank and perform a push-up.",
+    "Row the left dumbbell to your hip, then the right, keeping your hips square.",
+    "Hop your feet forward outside the dumbbells with a flat back.",
+    "Clean both dumbbells onto your front shoulders and drop into a full squat.",
+    "Drive upward to press both weights overhead, then return carefully to the floor."
+  ],
+  "Dumbbell Turkish get-up": [
+    "Lie on your back holding one dumbbell pressed straight above your shoulder.",
+    "Bend the same-side knee and keep your eyes locked on the dumbbell.",
+    "Roll smoothly to your free elbow, then hand, and bridge your hips to sweep your leg back.",
+    "Move upright into a half-kneeling stance and stand straight up.",
+    "Reverse every step carefully back down to the floor before switching sides."
+  ],
+  "Kettlebell Turkish get-up": [
+    "Lie on your back with one kettlebell locked straight above your shoulder and same knee bent.",
+    "Keep your eyes fixed on the bell and drive through your heel to roll onto your forearm.",
+    "Press up onto your straight hand and lift your hips to thread your straight leg underneath.",
+    "Square your torso into half-kneeling and stand tall overhead.",
+    "Reverse the exact same steps slowly back to the floor."
+  ],
+  "Dumbbell windmill": [
+    "Press one dumbbell overhead with a locked arm and turn both feet slightly away.",
+    "Look up steadily at the raised dumbbell and push your hips toward the loaded side.",
+    "Slide your free hand slowly down the inside of your front leg with a flat back.",
+    "Pause briefly at your deepest controlled hinge.",
+    "Squeeze your glutes and obliques to stand tall and switch arms after the set."
+  ],
+  "Vertical jump": [
+    "Stand tall with feet hip-width apart and arms raised slightly.",
+    "Swing your arms down swiftly as you dip into a shallow quarter squat.",
+    "Drive explosively upward through both feet to jump as high as possible.",
+    "Reach tall overhead at the peak of the jump.",
+    "Land softly on the balls of your feet and sink into a controlled quarter squat."
+  ],
+  "Pogo hops": [
+    "Stand tall with feet hip-width apart and knees softly straight.",
+    "Bounce lightly off the balls of both feet using crisp ankle rebound.",
+    "Keep your chest lifted and torso completely upright.",
+    "Minimize time spent on the floor between consecutive hops.",
+    "Stop once your bounce begins to slow or lose height."
+  ],
+  "Tuck jump": [
+    "Stand tall with feet hip-width apart and dip quickly into a quarter squat.",
+    "Explode straight upward through both legs.",
+    "Draw both knees swiftly up toward your chest while in mid-air.",
+    "Extend your legs down to meet the floor evenly.",
+    "Land softly with bent knees aligned over your toes and reset."
+  ],
+  "Broad jump": [
+    "Stand with feet hip-width apart and swing your arms back into a slight hinge.",
+    "Swing both arms forward and drive explosively out horizontally.",
+    "Keep your chest angled smoothly forward through flight.",
+    "Land simultaneously on both feet with knees aligned over your toes.",
+    "Sink into a soft athletic squat to absorb the landing quietly."
+  ],
+  "Single-leg hop": [
+    "Stand balanced on one foot with a gentle bend in the knee.",
+    "Push lightly off the ball of your foot to hop straight upward.",
+    "Keep your chest tall and knee aligned directly over your toes.",
+    "Land softly on the midfoot with a slight knee bend.",
+    "Repeat rhythmically and switch legs for matching reps."
+  ],
+  "Skater bound": [
+    "Start poised on one foot with your opposite leg lifted lightly behind you.",
+    "Push explosively sideways off the planted foot to bound across the floor.",
+    "Swing your arms naturally across your body as you travel laterally.",
+    "Land softly on the opposite foot with a gentle knee and hip bend.",
+    "Pause briefly to stabilize before bounding back to the other side."
   ]
 };
 function instructionsFor(name){if(CFG.lang==='ja'&&EX_INSTRUCTIONS_JA[name]&&EX_INSTRUCTIONS_JA[name].length)return EX_INSTRUCTIONS_JA[name];if(CFG.lang==='ko'&&EX_INSTRUCTIONS_KO[name]&&EX_INSTRUCTIONS_KO[name].length)return EX_INSTRUCTIONS_KO[name];return EX_INSTRUCTIONS[name];}

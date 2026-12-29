@@ -863,7 +863,19 @@ en:{
 "watch_weight_a11y": "Weight {w}",
 "watch_rest_timer_a11y": "Rest countdown timer",
 "watch_add15_a11y": "Add 15 seconds to rest",
-"watch_pending_a11y": "{n} updates waiting for iPhone"
+"watch_pending_a11y": "{n} updates waiting for iPhone",
+"v3d_open_btn": "Turn and zoom",
+"v3d_hint": "Drag to turn. Pinch to zoom. Move two fingers to shift the view.",
+"v3d_loading": "Loading the 3D figure...",
+"v3d_load_failed": "The 3D figure could not load.",
+"v3d_retry": "Retry",
+"v3d_play": "Play",
+"v3d_pause": "Pause",
+"v3d_half_speed": "Half speed",
+"v3d_reset_view": "Reset view",
+"v3d_frame_aria": "Position in the movement",
+"v3d_canvas_aria": "{name}, 3D model. Arrow keys turn it, plus and minus zoom.",
+"v3d_credit": "3D by TalktoFit"
 },
 ja:{
 "add_custom_ex_title": "カスタム種目を追加",
@@ -1719,7 +1731,19 @@ ja:{
 "watch_weight_a11y": "重量 {w}",
 "watch_rest_timer_a11y": "休憩カウントダウン",
 "watch_add15_a11y": "休憩を15秒追加",
-"watch_pending_a11y": "iPhoneへの送信待ち {n}件"
+"watch_pending_a11y": "iPhoneへの送信待ち {n}件",
+"v3d_open_btn": "回して拡大",
+"v3d_hint": "ドラッグで回転。ピンチで拡大・縮小。2本指で視点を移動できます。",
+"v3d_loading": "3Dモデルを読み込み中...",
+"v3d_load_failed": "3Dモデルを読み込めませんでした。",
+"v3d_retry": "再試行",
+"v3d_play": "再生",
+"v3d_pause": "一時停止",
+"v3d_half_speed": "0.5倍速",
+"v3d_reset_view": "視点をリセット",
+"v3d_frame_aria": "動作の位置",
+"v3d_canvas_aria": "{name}、3Dモデル。矢印キーで回転、プラスとマイナスで拡大・縮小。",
+"v3d_credit": "3D by TalktoFit"
 },
 ko:{
 "add_custom_ex_title": "커스텀 운동 추가",
@@ -2575,7 +2599,19 @@ ko:{
 "watch_weight_a11y": "무게 {w}",
 "watch_rest_timer_a11y": "휴식 타이머",
 "watch_add15_a11y": "휴식 15초 추가",
-"watch_pending_a11y": "iPhone 전송 대기 {n}건"
+"watch_pending_a11y": "iPhone 전송 대기 {n}건",
+"v3d_open_btn": "돌려보고 확대",
+"v3d_hint": "드래그해서 회전, 핀치로 확대/축소, 두 손가락으로 시점을 이동하세요.",
+"v3d_loading": "3D 모델을 불러오는 중...",
+"v3d_load_failed": "3D 모델을 불러오지 못했습니다.",
+"v3d_retry": "다시 시도",
+"v3d_play": "재생",
+"v3d_pause": "일시정지",
+"v3d_half_speed": "0.5배속",
+"v3d_reset_view": "시점 초기화",
+"v3d_frame_aria": "동작 위치",
+"v3d_canvas_aria": "{name}, 3D 모델. 화살표 키로 회전, 더하기와 빼기로 확대/축소.",
+"v3d_credit": "3D by TalktoFit"
 }
 };
 const NATIVE_KEYS={

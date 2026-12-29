@@ -20,6 +20,7 @@
 | `js/day-edit.js` | Day edit, swap, custom exercises |
 | `js/workout.js` | Start workout, plate calculator, workout screen |
 | `js/watch.js` | Apple Watch bridge (iPhone app only): state sent to the watch, command queue applied to the workout |
+| `js/viewer3d.js` | "Turn and zoom": the 3D exercise viewer in the How to do it sheet, loaded on demand |
 | `js/game.js` | Plate Stack rest-timer falling-block game (pure engine + UI/storage) |
 | `js/climb.js` | Climb charts, PRs, PDF report |
 | `js/photos.js` | Progress photos (own IndexedDB database, added in Phase 8) |

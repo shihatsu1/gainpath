@@ -71,6 +71,7 @@ const SHEETS = [
   { id: 'prgrp-sheet', open: "ST.prs['Barbell bench press']={w:100,r:5,date:'Jan 1, 2026'};showPRGroup('chest')", label: 'PR group' },
   { id: 'privacy-sheet', open: 'window.GP_NATIVE=true;openFullPrivacy()', label: 'native privacy policy' },
   { id: 'ph-view', open: "PH_VIEW={p:{dk:'2026-10-01'},blob:new Blob([]),url:'blob:none'};gid('ph-view-date').textContent='1 Oct';gid('ph-view').style.display='flex';modalOpen('ph-view',closePhoto,{trigger:document.activeElement})", label: 'photo viewer' },
+  { id: 'v3d-dialog', open: "const k=Object.keys(EX_3D)[0];if(k)openViewer3D(k,'Barbell bench press');else{EX_3D['flat-barbell-bench-press']=['barbell-bench-press',3.6,[1]];openViewer3D('flat-barbell-bench-press','Barbell bench press');delete EX_3D['flat-barbell-bench-press'];}", label: '3D viewer' },
 ];
 
 async function sheetTests(engine, tag) {
@@ -141,7 +142,7 @@ async function chartFailTests(engine, tag) {
 async function exImageTests(engine, tag) {
   const { browser, page, errors } = await boot(engine, 'en', { width: 375, height: 667 });
   const spriteReqs = [];
-  page.on('request', (req) => { if (/\/images\/exercises\/anim\//.test(req.url())) spriteReqs.push(req.url()); });
+  page.on('request', (req) => { if (/\/images\/exercises\/(anim\/|3d\/.*-24\.webp)/.test(req.url())) spriteReqs.push(req.url()); });
   const setup = `CFG.startingWeights='manual';ST.day='push';ST.exi=0;ST.t0=Date.now();ST.sd=[{ex:{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell',webp:true},sets:[{w:20,r:12,t:'w',done:false},{w:60,r:8,t:'x',done:false}],sugDone:true}];renderEx();ss('wo');`;
   await page.evaluate(setup);
   const first = await page.evaluate(() => {
@@ -168,13 +169,13 @@ async function exImageTests(engine, tag) {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => { const i = document.querySelector('#exinfo-pic .ex-img'); return i && i.complete && i.naturalWidth > 0; });
   await page.waitForFunction(() => {
-    const el = document.querySelector('#exinfo-pic .ex-loop[data-seq="n"]');
+    const el = document.querySelector('#exinfo-pic .ex-loop[data-seq="n"], #exinfo-pic .ex-loop[data-seq="m"]');
     return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
   }, null, { timeout: 3000 });
   const sheet = await page.evaluate(() => {
     const sh = document.getElementById('exinfo-sheet'), pic = document.getElementById('exinfo-pic'), list = document.getElementById('exinfo-list');
     const pb = pic ? pic.getBoundingClientRect() : null, lb = list ? list.getBoundingClientRect() : null;
-    const loop = pic && pic.querySelector('.ex-loop[data-seq="n"]');
+    const loop = pic && pic.querySelector('.ex-loop[data-seq="n"], .ex-loop[data-seq="m"]');
     return {
       open: sh && getComputedStyle(sh).display !== 'none',
       hasImgBox: !!(pic && pic.querySelector('.ex-imgbox')),
@@ -184,7 +185,7 @@ async function exImageTests(engine, tag) {
     };
   });
   check(`${tag} F18: How-to opens #exinfo-sheet with the picture above a non-empty step list`, sheet.open && sheet.hasImgBox && sheet.aboveList && sheet.steps > 0, sheet);
-  check(`${tag} F18: sprite loads and .ex-loop[data-seq="n"] is visible after opening the sheet`, spriteReqs.some((u) => /flat-barbell-bench-press\.webp/.test(u)) && sheet.spriteVisible, { spriteReqs, spriteVisible: sheet.spriteVisible });
+  check(`${tag} F18: sprite loads and .ex-loop is visible after opening the sheet`, spriteReqs.some((u) => /flat-barbell-bench-press(-24)?\.webp/.test(u)) && sheet.spriteVisible, { spriteReqs, spriteVisible: sheet.spriteVisible });
   await page.keyboard.press('Escape');
   const afterClose = await page.evaluate(() => ({
     picHtml: (document.getElementById('exinfo-pic') || {}).innerHTML || '',
@@ -1025,7 +1026,7 @@ async function howtoScrollTests(engine, tag) {
     await page.setViewportSize({ width: w, height: h });
     for (const view of ['demo', 'strip']) {
       await page.evaluate(() => showExInstructions('Barbell deadlift'));
-      await page.waitForFunction(() => { const l = document.querySelector('#exinfo-pic .ex-loop[data-seq="n"]'); return l && l.getBoundingClientRect().height > 0; }, null, { timeout: 5000 });
+      await page.waitForFunction(() => { const l = document.querySelector('#exinfo-pic .ex-loop[data-seq="n"], #exinfo-pic .ex-loop[data-seq="m"]'); return l && l.getBoundingClientRect().height > 0; }, null, { timeout: 5000 });
       if (view === 'strip') await page.click('#exinfo-pic .ex-loop-toggle');
       const r = await page.evaluate(() => {
         const sh = gid('exinfo-sheet'), box = gid('exinfo-scroll') || sh, pic = gid('exinfo-pic').querySelector('.ex-imgbox');
@@ -1124,11 +1125,58 @@ async function fitTests(engine, tag) {
   }
 }
 
+async function viewer3dTests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 360, height: 800 });
+  for (const width of [360, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    const btn = await page.evaluate(() => {
+      const had = !!EX_3D['flat-barbell-bench-press'];
+      if (!had) EX_3D['flat-barbell-bench-press'] = ['barbell-bench-press', 3.6, [1]];
+      const origSup = v3dSupported;
+      v3dSupported = () => true;
+      showExInstructions('Barbell bench press');
+      const b = document.querySelector('#exinfo-pic .v3d-open-btn');
+      const r = b ? b.getBoundingClientRect() : null;
+      const out = { exists: !!b, h: r ? Math.round(r.height) : 0, w: r ? Math.round(r.width) : 0 };
+      closeExInfo();
+      v3dSupported = origSup;
+      if (!had) delete EX_3D['flat-barbell-bench-press'];
+      return out;
+    });
+    check(`${tag} 3D viewer: Turn and zoom button is >= 44px high at ${width}px`, btn.exists && btn.h >= 44 && btn.w <= width, btn);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stack = await page.evaluate(() => {
+    const had = !!EX_3D['flat-barbell-bench-press'];
+    if (!had) EX_3D['flat-barbell-bench-press'] = ['barbell-bench-press', 3.6, [1]];
+    const origSup = v3dSupported;
+    v3dSupported = () => true;
+    showExInstructions('Barbell bench press');
+    const b = document.querySelector('#exinfo-pic .v3d-open-btn');
+    if (b) { b.focus(); b.click(); }
+    const open = getComputedStyle(gid('v3d-dialog')).display !== 'none';
+    const exOpen = getComputedStyle(gid('exinfo-sheet')).display !== 'none';
+    const exInert = gid('exinfo-sheet').hasAttribute('inert');
+    closeViewer3D();
+    const closed = getComputedStyle(gid('v3d-dialog')).display === 'none';
+    const backOnBtn = document.activeElement === b;
+    const exFreed = !gid('exinfo-sheet').hasAttribute('inert') && getComputedStyle(gid('exinfo-sheet')).display !== 'none';
+    closeExInfo();
+    v3dSupported = origSup;
+    if (!had) delete EX_3D['flat-barbell-bench-press'];
+    return { open, exOpen, exInert, closed, backOnBtn, exFreed };
+  });
+  check(`${tag} 3D viewer: opens and closes over #exinfo-sheet with focus return`, stack.open && stack.exOpen && stack.exInert && stack.closed && stack.backOnBtn && stack.exFreed, stack);
+  check(`${tag} 3D viewer: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
 const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
   await run(sheetTests, engine, tag);
+  await run(viewer3dTests, engine, tag);
   await run(chartFailTests, engine, tag);
   for (const lang of ['en', 'ja', 'ko']) await run(setRowTests, engine, tag, lang);
   await run(exImageTests, engine, tag);

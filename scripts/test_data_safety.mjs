@@ -900,7 +900,7 @@ async function main() {
   }));
   check('renames: every built-in exercise still has its image file', await r1.evaluate(async () => {
     const miss = [];
-    for (const n of Object.keys(EXPOOL)) { if (EXPOOL[n].custom) continue; const r = await fetch('images/exercises/' + exSlug(EX_OLD_NAME[n] || n) + (EXPOOL[n].webp ? '.webp' : '.png'), { method: 'HEAD' }); if (!r.ok) miss.push(n); }
+    for (const n of Object.keys(EXPOOL)) { if (EXPOOL[n].custom) continue; const r = await fetch(exImgSrc(exSlug(EX_OLD_NAME[n] || n), EXPOOL[n].webp), { method: 'HEAD' }); if (!r.ok) miss.push(n); }
     return miss.length ? miss.join(', ') : true;
   }) === true);
   await cR.close();

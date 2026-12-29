@@ -105,13 +105,18 @@ function saveMW(skip){
   processMWQueue();
 }
 function exSlug(name){return name.toLowerCase().replace(/\s+/g,'-');}
-function exImgSrc(slug,webp){return 'images/exercises/'+slug+(webp?'.webp':'.png')+(EX_IMG_REV[slug]?'?v='+EX_IMG_REV[slug]:'');}
+function exImgSrc(slug,webp){return webp&&EX_3D[slug]?'images/exercises/3d/'+slug+'.webp':'images/exercises/'+slug+(webp?'.webp':'.png')+(EX_IMG_REV[slug]?'?v='+EX_IMG_REV[slug]:'');}
 function exLoopSeq(slug){return EX_LOOP_OFF[slug]?'':(EX_LOOP[slug]||'p');}
 function loadExAnim(box){
   const loop=box.querySelector('.ex-loop[data-anim]');if(!loop)return;
   const src=loop.dataset.anim,img=new Image();delete loop.dataset.anim;
   // Keep the strip or its step loop until the sprite loads. Retry on the next expansion if it fails.
-  img.onload=()=>{loop.style.backgroundImage='url("'+src+'")';loop.dataset.seq='n';box.classList.add('ex-hasloop','ex-anim');};
+  img.onload=()=>{
+    loop.style.backgroundImage='url("'+src+'")';
+    if(loop.dataset.dur)loop.style.setProperty('--ex-dur',loop.dataset.dur);
+    loop.dataset.seq=loop.dataset.seq3d||'n';
+    loop.closest('.ex-imgbox').classList.add('ex-hasloop','ex-anim');
+  };
   img.onerror=()=>{loop.dataset.anim=src;};img.src=src;
 }
 const EX_LOOP_ICONS='<svg class="ex-ico-strip" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="5" height="14" rx="1"/><rect x="9.5" y="5" width="5" height="14" rx="1"/><rect x="16" y="5" width="5" height="14" rx="1"/></svg><svg class="ex-ico-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
@@ -120,7 +125,12 @@ function toggleExLoop(btn){const box=btn.closest('.ex-imgbox');EX_FLAT=box.class
 function exPictureHtml(ex){
   if(!ex)return '';
   const imgSlug=exSlug(EX_OLD_NAME[ex.name]||ex.name);
-  const builtIn=ex.webp&&!ex.custom,sq=builtIn?exLoopSeq(imgSlug):'',rev=builtIn?EX_ANIM[imgSlug]:undefined;
+  const builtIn=ex.webp&&!ex.custom;
+  if(builtIn&&EX_3D[imgSlug]){
+    const still=exImgSrc(imgSlug,true),anim='images/exercises/3d/'+imgSlug+'-24.webp',dur=EX_3D[imgSlug][1]+'s';
+    return '<div class="ex-imgbox'+(EX_FLAT?' ex-flat':'')+'"><img src="'+esc(still)+'" data-old="images/exercises/'+esc(imgSlug)+'.webp'+(EX_IMG_REV[imgSlug]?'?v='+EX_IMG_REV[imgSlug]:'')+'" alt="'+esc(ex.name)+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+',0)"><div class="ex-loop" data-seq="" data-seq3d="m" data-dur="'+esc(dur)+'" data-anim="'+esc(anim)+'" role="img" aria-label="'+esc(ex.name)+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button></div>';
+  }
+  const sq=builtIn?exLoopSeq(imgSlug):'',rev=builtIn?EX_ANIM[imgSlug]:undefined;
   const anim=Number.isInteger(rev)?'images/exercises/anim/'+imgSlug+'.webp'+(rev>0?'?v='+rev:''):'';
   return '<div class="ex-imgbox'+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(exImgSrc(imgSlug,ex.webp))+'" alt="'+esc(ex.name)+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(ex.custom?1:0)+')">'+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+esc(ex.name)+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
 }
@@ -140,6 +150,8 @@ function exImgFallback(img,yt,custom){
     img.replaceWith(a);
     return;
   }
+  // A phone that viewed the drawn picture before it was replaced still has it offline.
+  if(img.dataset.old){img.src=img.dataset.old;delete img.dataset.old;return;}
   const d=document.createElement('div');
   d.className='ex-img ex-img-fallback';
   d.innerHTML='<i class="ti ti-photo-off" style="font-size:30px" aria-hidden="true"></i><span style="font-size:12px;max-width:220px">'+t('img_unavailable_offline')+'</span>';

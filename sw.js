@@ -1,7 +1,7 @@
 // GainPath service worker — app-shell caching only. Bump CACHE_NAME whenever
 // SHELL_URLS/LIB_URLS or the caching logic below changes; activate() deletes
 // the app's own older caches (see ownsCache) and nothing else.
-const CACHE_NAME = 'gainpath-v59';
+const CACHE_NAME = 'gainpath-v60';
 // Exercise images (all .webp) are fetched the first time they are shown and kept
 // here. This cache is not tied to CACHE_NAME, so a release never makes phones
 // download them again, and install stays small (the shell, libraries and
@@ -39,7 +39,8 @@ function keepIfOk(req, res) {
 const LIB_URLS = [
   './vendor/chart-4.4.1.min.js',
   './vendor/jspdf-4.2.1.min.js',
-  './vendor/emailjs-browser-4.4.1.min.js'
+  './vendor/emailjs-browser-4.4.1.min.js',
+  './vendor/ttf-viewer-2.2.4.min.js'
 ];
 // The tutorial screenshots are lazy-loaded (they are not fetched until the
 // tutorial opens), so they are precached here, best-effort, to keep the tutorial
@@ -88,6 +89,7 @@ const SHELL_URLS = [
   './js/settings.js?v=2.16.0',
   './js/day-edit.js?v=2.16.0',
   './js/workout.js?v=2.16.0',
+  './js/viewer3d.js?v=2.16.0',
   './js/watch.js?v=2.16.0',
   './js/game.js?v=2.16.0',
   './js/climb.js?v=2.16.0',
@@ -148,8 +150,18 @@ self.addEventListener('fetch', (event) => {
   if (sameOrigin && req.destination === 'image') {
     event.respondWith(
       cachedResponse(req).then((cached) => cached || fetch(req).then((res) => {
-        const onDemand = url.pathname.includes('/images/exercises/') && url.pathname.endsWith('.webp');
-        if (res.ok) { const copy = res.clone(); caches.open(onDemand ? IMG_CACHE : CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {}); }
+        const onDemand = (url.pathname.includes('/images/exercises/') && url.pathname.endsWith('.webp')) || url.pathname.includes('/models/');
+        if (res.status === 200) { const copy = res.clone(); event.waitUntil(caches.open(onDemand ? IMG_CACHE : CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {})); }
+        return res;
+      }))
+    );
+    return;
+  }
+
+  if (sameOrigin && url.pathname.includes('/models/')) {
+    event.respondWith(
+      cachedResponse(req).then((cached) => cached || fetch(req).then((res) => {
+        if (res.status === 200) { const copy = res.clone(); event.waitUntil(caches.open(IMG_CACHE).then((c) => c.put(req, copy)).catch(() => {})); }
         return res;
       }))
     );

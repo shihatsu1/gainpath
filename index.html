@@ -111,10 +111,12 @@ body{background:var(--page-bg);min-height:100vh;min-height:100dvh;display:flex;j
 .ex-loop[data-seq=c]{animation-name:exl-c;animation-duration:2.4s}
 .ex-loop[data-seq=a]{animation-name:exl-a;animation-duration:2.4s}
 .ex-loop[data-seq=n]{aspect-ratio:2/3;background-size:1200% 100%;animation:exl-n 2.4s steps(12,jump-none) infinite}
+.ex-loop[data-seq=m]{aspect-ratio:2/3;background-size:2400% 100%;animation:exl-m var(--ex-dur,3.6s) steps(24,jump-none) infinite}
 @keyframes exl-p{0%{background-position:0 0}33.34%{background-position:50% 0}66.67%{background-position:100% 0}}
 @keyframes exl-c{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:100% 0}75%{background-position:50% 0}}
 @keyframes exl-a{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:0 0}75%{background-position:100% 0}}
 @keyframes exl-n{from{background-position:0 0}to{background-position:100% 0}}
+@keyframes exl-m{from{background-position:0 0}to{background-position:100% 0}}
 .ex-imgbox.ex-hasloop .ex-loop-toggle{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;top:6px;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:rgba(12,21,18,.78);color:var(--txt);cursor:pointer}
 .ex-loop-toggle .ex-ico-play{display:none}
 .ex-imgbox.ex-flat .ex-loop-toggle .ex-ico-strip{display:none}
@@ -148,6 +150,23 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 #exinfo-pic .ex-loop{height:min(240px,32vh)}
 #exinfo-pic .ex-img-fallback{min-height:min(140px,32vh);padding:8px}
 #exinfo-pic .ex-img{max-height:min(240px,32vh);object-fit:contain}
+@media(max-height:320px){#exinfo-pic .ex-img-fallback{min-height:0;padding:4px}#exinfo-pic .ex-img-fallback .ti{display:none}#exinfo-pic .v3d-open-btn{margin-bottom:4px}}
+#v3d-canvas:focus-visible{outline:3px solid #0C1512;outline-offset:-4px}
+.v3d-open-btn{width:100%;min-height:44px;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;font-size:13px;font-weight:600}
+.v3d-dialog{position:fixed;inset:0;z-index:960;display:none;flex-direction:column;background:#eee;color:#0C1512}
+.v3d-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(var(--sat) + 10px) 16px 8px;background:var(--bg);color:var(--txt);border-bottom:1px solid var(--bdr);flex-shrink:0}
+.v3d-title{font-family:var(--font-display);font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3d-stage{position:relative;flex:1 1 auto;min-height:0;background:#eee;display:flex;flex-direction:column}
+.v3d-hint{padding:8px 16px 0;font-size:12px;color:#43534b;flex-shrink:0}
+#v3d-canvas{flex:1 1 auto;width:100%;min-height:0;touch-action:none;display:block}
+.v3d-status-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;pointer-events:none;text-align:center}
+#v3d-status{font-size:14px;font-weight:600;color:#0C1512;background:rgba(238,238,238,.92);padding:8px 14px;border-radius:10px;display:none}
+#v3d-retry{pointer-events:auto;display:none}
+.v3d-ctl{background:var(--bg);color:var(--txt);border-top:1px solid var(--bdr);padding:12px 16px calc(12px + var(--sab));display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0}
+.v3d-ctl input[type=range]{flex:1 0 100%;height:32px;accent-color:var(--accent);font-size:16px}
+.v3d-ctl .bs{flex:1 1 auto;padding:8px 12px;font-size:13px;font-weight:600}
+.v3d-ctl .bs[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.v3d-credit{flex:1 0 100%;text-align:center;font-size:11px;color:var(--txt2);margin-top:2px}
 .cal-wrap{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow-sm)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-tit{font-size:15px;font-weight:600;color:var(--txt)}
@@ -1086,6 +1105,78 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
   </div>
   <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">TalktoFit 3D Exercises 2.2.4 — MIT</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">MIT License
+
+Copyright (c) 2026 Mustafa Cihat Aykaş
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">gym3d — MIT</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">MIT License
+
+Copyright (c) 2026 devteamdrew
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </div>
+  <div class="card" lang="en">
+    <div style="font-size:15px;font-weight:600;color:var(--txt)">three.js — MIT</div>
+    <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</pre>
+  </div>
+  <div class="card" lang="en">
     <div style="font-size:15px;font-weight:600;color:var(--txt)">Archivo — SIL Open Font License 1.1</div>
     <pre style="font-size:11px;color:var(--txt2);margin-top:8px;white-space:pre-wrap;font-family:'Space Mono',monospace;line-height:1.45">Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 (licence text below)</pre>
@@ -1645,6 +1736,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   <div id="exinfo-scroll" tabindex="0" role="region" aria-labelledby="exinfo-name"><ol id="exinfo-list" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px"></ol></div>
 </div>
 
+<!-- 3D EXERCISE VIEWER -->
+<div id="v3d-dialog" class="v3d-dialog" role="dialog" aria-modal="true" aria-labelledby="v3d-title" style="display:none">
+  <div class="v3d-head">
+    <div id="v3d-title" class="v3d-title"></div>
+    <button type="button" class="bg" onclick="closeViewer3D()" aria-label="Close" data-i18n-aria="aria_close" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="v3d-stage">
+    <p class="v3d-hint" data-i18n="v3d_hint">Drag to turn. Pinch to zoom. Move two fingers to shift the view.</p>
+    <canvas id="v3d-canvas" tabindex="0" onkeydown="v3dKey(event)" role="img" aria-label="3D exercise model"></canvas>
+    <div class="v3d-status-wrap">
+      <div id="v3d-status" role="status" aria-live="polite"></div>
+      <button type="button" id="v3d-retry" class="bp" onclick="v3dRetry()" data-i18n="v3d_retry">Retry</button>
+    </div>
+  </div>
+  <div class="v3d-ctl">
+    <input id="v3d-frame" type="range" min="0" value="0" aria-label="Position in the movement" data-i18n-aria="v3d_frame_aria" oninput="v3dSeek(this.value)">
+    <button type="button" id="v3d-play" class="bs" aria-pressed="true" onclick="v3dTogglePlay()" data-i18n="v3d_pause">Pause</button>
+    <button type="button" id="v3d-half" class="bs" aria-pressed="false" onclick="v3dToggleHalf()" data-i18n="v3d_half_speed">Half speed</button>
+    <button type="button" id="v3d-reset" class="bs" onclick="v3dResetView()" data-i18n="v3d_reset_view">Reset view</button>
+    <div class="v3d-credit" data-i18n="v3d_credit">3D by TalktoFit</div>
+  </div>
+</div>
+
 <!-- WHAT'S NEW -->
 <div id="ph-view" class="ph-view" role="dialog" aria-modal="true" aria-labelledby="ph-view-date" style="display:none">
   <div class="ph-view-top"><div id="ph-view-date"></div><button type="button" class="bg" onclick="closePhoto()" aria-label="Close" data-i18n-aria="aria_close"><i class="ti ti-x" style="font-size:20px" aria-hidden="true"></i></button></div>
@@ -1791,6 +1905,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 <script src="js/settings.js?v=2.16.0"></script>
 <script src="js/day-edit.js?v=2.16.0"></script>
 <script src="js/workout.js?v=2.16.0"></script>
+<script src="js/viewer3d.js?v=2.16.0"></script>
 <script src="js/watch.js?v=2.16.0"></script>
 <script src="js/game.js?v=2.16.0"></script>
 <script src="js/climb.js?v=2.16.0"></script>

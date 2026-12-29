@@ -42,6 +42,7 @@ const server = await new Promise((resolve) => {
     if (state.hang && u !== '/sw.js') { held.add(req); return; } // a network that accepts the connection and never answers (weak gym signal)
     if (state.down) return req.destroy(); // a dead network: connections drop, as they do offline
     if (u === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }); return res.end(state.sw); }
+    if (u === '/models/probe.bin.gz') { res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return res.end('model-probe'); }
     if (state.fail && (u === '/index.html' || u.startsWith('/js/') || u === '/probe-500.txt')) { res.writeHead(500); return res.end('server error'); }
     if (u === '/probe-500.txt') { res.writeHead(500); return res.end('server error'); }
     const f = path.join(ROOT, u === '/' ? '/index.html' : u);
@@ -110,17 +111,21 @@ async function run(engine, tag) {
   const rev = await page.evaluate(async () => {
     const load = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res('ok'); i.onerror = () => res('err'); i.src = u; });
     const c = await caches.open('gainpath-img-v1');
-    await c.put('/images/exercises/barbell-reverse-curl.webp', new Response('old-picture'));
-    const plain = await (await fetch('images/exercises/barbell-reverse-curl.webp')).text();
-    const anim = '/images/exercises/anim/flat-barbell-bench-press.webp';
-    const [loaded, animLoaded] = await Promise.all([load(exImgSrc('barbell-reverse-curl', true)), load(anim)]);
+    const slug = Object.keys(EX_IMG_REV).find((s) => EX_IMG_REV[s] === 1 && !EX_3D[s]);
+    await c.put(`/images/exercises/${slug}.webp`, new Response('old-picture'));
+    const plain = await (await fetch(`images/exercises/${slug}.webp`)).text();
+    const anim = (typeof EX_3D === 'object' && EX_3D['flat-barbell-bench-press']) ? '/images/exercises/3d/flat-barbell-bench-press-24.webp' : '/images/exercises/anim/flat-barbell-bench-press.webp';
+    const [loaded, animLoaded] = await Promise.all([load(exImgSrc(slug, true)), load(anim)]);
+    const modelRes = await fetch('/models/probe.bin.gz');
+    const modelText = await modelRes.text();
     const list = async () => (await c.keys()).map((k) => new URL(k.url).pathname + new URL(k.url).search);
     let keys = await list();
-    for (let i = 0; i < 30 && (!keys.some((k) => k.endsWith('?v=1')) || !keys.includes(anim)); i++) { await new Promise((r) => setTimeout(r, 100)); keys = await list(); } // the worker stores the copy after answering
-    return { plain, loaded, keys, src: exImgSrc('barbell-reverse-curl', true), anim, animLoaded };
+    for (let i = 0; i < 30 && (!keys.some((k) => k.endsWith('?v=1')) || !keys.includes(anim) || !keys.includes('/models/probe.bin.gz')); i++) { await new Promise((r) => setTimeout(r, 100)); keys = await list(); } // the worker stores the copy after answering
+    return { plain, loaded, keys, src: exImgSrc(slug, true), anim, animLoaded, modelText };
   });
-  check(`${tag} sw pictures: a versioned url skips the stale cached copy and is stored under its own key`, rev.plain === 'old-picture' && rev.loaded === 'ok' && rev.keys.includes('/images/exercises/barbell-reverse-curl.webp?v=1'), rev);
+  check(`${tag} sw pictures: a versioned url skips the stale cached copy and is stored under its own key`, rev.plain === 'old-picture' && rev.loaded === 'ok' && /\?v=1$/.test(rev.src) && rev.keys.includes('/' + rev.src), rev);
   check(`${tag} sw pictures: the sprite is cached on demand in the image cache`, !inst.urls.includes(rev.anim) && rev.animLoaded === 'ok' && rev.keys.includes(rev.anim), rev);
+  check(`${tag} sw models: a model file is cached on demand in the image cache`, !inst.urls.includes('/models/probe.bin.gz') && rev.modelText === 'model-probe' && rev.keys.includes('/models/probe.bin.gz'), rev);
   check(`${tag} sw update: the workout in progress is untouched`, await page.evaluate(() => ST.day === 'push' && ST.sd.length === 1 && ST.sd[0].sets[0].w === 60));
   const wipSaved = await page.evaluate(() => !!localStorage.getItem('gp_wip'));
   await page.evaluate(() => { finishWo(); submitFeel('good'); });
@@ -131,6 +136,8 @@ async function run(engine, tag) {
   state.down = true;
   const libs = await page.evaluate(async () => { try { await Promise.all([loadLib('chart'), loadLib('jspdf'), loadLib('emailjs')]); return { chart: typeof Chart, pdf: typeof window.jspdf, mail: typeof window.emailjs }; } catch (e) { return String(e); } });
   check(`${tag} sw update: charts, PDF and feedback libraries load from the cache with no network`, libs.chart === 'function' && libs.pdf === 'object' && libs.mail === 'object', libs);
+  const modelOffline = await page.evaluate(async () => { try { return await (await fetch('/models/probe.bin.gz')).text(); } catch (e) { return String(e); } });
+  check(`${tag} sw models: a cached model file works offline`, modelOffline === 'model-probe', modelOffline);
   state.down = false;
   state.down = true; // (Playwright's setOffline isn't honoured for service-worker fetches in WebKit)
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});

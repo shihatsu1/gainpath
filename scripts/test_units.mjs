@@ -28,7 +28,8 @@
 
 import { chromium } from './lib/browsers.mjs';
 import { createServer } from 'http';
-import { readFile, mkdir } from 'fs/promises';
+import { readFile, access, constants } from 'fs/promises';
+import { gunzipSync } from 'zlib';
 import { appSources } from './app_sources.mjs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -2185,20 +2186,92 @@ async function main() {
     const u = await page.evaluate(() => {
       const slugs = typeof EX_IMG_REV === 'object' ? Object.keys(EX_IMG_REV) : [];
       const own = new Set(Object.keys(EXPOOL).filter((n) => !EXPOOL[n].custom).map((n) => exSlug(EX_OLD_NAME[n] || n)));
+      const is3d = (s) => typeof EX_3D === 'object' && !!EX_3D[s];
+      const regenSlug = slugs.find((s) => EX_IMG_REV[s] === 1 && !is3d(s)) || 'barbell-reverse-curl';
+      const plainSlug = [...own].find((s) => !EX_IMG_REV[s] && !is3d(s)) || 'barbell-back-squat';
       return {
         n: slugs.length,
-        regen: typeof exImgSrc === 'function' ? exImgSrc('barbell-reverse-curl', true) : null,
-        plain: typeof exImgSrc === 'function' ? exImgSrc('barbell-back-squat', true) : null,
+        regen: typeof exImgSrc === 'function' ? exImgSrc(regenSlug, true) : null,
+        regenWant: 'images/exercises/' + regenSlug + '.webp?v=1',
+        plain: typeof exImgSrc === 'function' ? exImgSrc(plainSlug, true) : null,
+        plainWant: 'images/exercises/' + plainSlug + '.webp',
         png: typeof exImgSrc === 'function' ? exImgSrc('zz-no-such-exercise', false) : null,
         orphans: slugs.filter((s) => !own.has(s)),
+        ex3d: typeof EX_3D === 'object' ? EX_3D : {},
+        builtInSlugs: [...own],
       };
     });
     const pic = (name, actual, expected) => results.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
     pic('picture urls: regenerated pictures are all listed (206)', u.n, 206);
-    pic('picture urls: a regenerated picture carries ?v=<rev>', u.regen, 'images/exercises/barbell-reverse-curl.webp?v=1');
-    pic('picture urls: an untouched picture keeps its plain url', u.plain, 'images/exercises/barbell-back-squat.webp');
+    pic('picture urls: a regenerated picture carries ?v=<rev>', u.regen, u.regenWant);
+    pic('picture urls: an untouched picture keeps its plain url', u.plain, u.plainWant);
     pic('picture urls: a non-webp picture is plain too', u.png, 'images/exercises/zz-no-such-exercise.png');
     pic('picture urls: every listed slug is a built-in exercise picture', u.orphans, []);
+
+    // TalktoFit 3D checks (runs full asset verification once EX_3D is populated by scripts/anim/build_3d.mjs)
+    const ex3dKeys = Object.keys(u.ex3d);
+    const builtInSet = new Set(u.builtInSlugs);
+    pic('ex3d: every EX_3D slug belongs to a built-in exercise', ex3dKeys.filter((s) => !builtInSet.has(s)), []);
+    if (ex3dKeys.length > 0) {
+      const exists = async (p) => { try { await access(p, constants.F_OK); return true; } catch { return false; } };
+      const webpSize = (buf) => {
+        if (buf.length < 30 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return null;
+        const kind = buf.toString('ascii', 12, 16);
+        if (kind === 'VP8X') return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+        if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return { w: 1 + (b & 0x3fff), h: 1 + ((b >> 14) & 0x3fff) }; }
+        if (kind === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+        return null;
+      };
+      const readClipHdr = (buf) => {
+        if (buf.byteLength < 16 || buf.readUInt32BE(0) !== 0x54544631) return null;
+        const start = buf.readUInt32LE(4);
+        if (start < 16 || start % 16 !== 0 || start >= buf.byteLength) return null;
+        return JSON.parse(buf.subarray(8, start).toString('utf8'));
+      };
+      const missImg = [], missModel = [], oldLeft = [], badSize = [];
+      const checkedRigs = new Set(), checkedEq = new Set();
+      for (const slug of ex3dKeys) {
+        const [id] = u.ex3d[slug];
+        const still = path.join(ROOT, 'images', 'exercises', '3d', `${slug}.webp`);
+        const strip = path.join(ROOT, 'images', 'exercises', '3d', `${slug}-24.webp`);
+        if (!(await exists(still))) missImg.push(`still:${slug}`);
+        if (!(await exists(strip))) missImg.push(`strip:${slug}`);
+        else {
+          const sz = webpSize(await readFile(strip));
+          if (!sz || sz.w !== 7104 || sz.h !== 444) badSize.push({ slug, sz });
+        }
+        if (await exists(path.join(ROOT, 'images', 'exercises', `${slug}.webp`))) oldLeft.push(`still:${slug}`);
+        if (await exists(path.join(ROOT, 'images', 'exercises', 'anim', `${slug}.webp`))) oldLeft.push(`anim:${slug}`);
+        const clipPath = path.join(ROOT, 'models', 'clips', `${id}-male.bin.gz`);
+        if (!(await exists(clipPath))) { missModel.push(`clip:${id}`); continue; }
+        let hdr = null;
+        try { hdr = readClipHdr(gunzipSync(await readFile(clipPath))); } catch { missModel.push(`clip-corrupt:${id}`); continue; }
+        if (!hdr) { missModel.push(`clip-header:${id}`); continue; }
+        if (hdr.rig && !checkedRigs.has(hdr.rig)) {
+          checkedRigs.add(hdr.rig);
+          for (const ext of ['json', 'bin']) {
+            if (!(await exists(path.join(ROOT, 'models', 'rigs', `${hdr.rig}.${ext}.gz`)))) missModel.push(`rig:${hdr.rig}.${ext}`);
+          }
+        }
+        const eqNames = [];
+        if (hdr.prop) eqNames.push(hdr.prop);
+        if (hdr.stationary) eqNames.push(hdr.stationary);
+        if (Array.isArray(hdr.pieces)) hdr.pieces.forEach((p) => { if (p && p[0]) eqNames.push(p[0]); });
+        if (Array.isArray(hdr.rigid)) hdr.rigid.forEach((n) => { if (n) eqNames.push(n); });
+        for (const eq of eqNames) {
+          if (checkedEq.has(eq)) continue;
+          checkedEq.add(eq);
+          for (const ext of ['json', 'bin']) {
+            if (!(await exists(path.join(ROOT, 'models', 'equipment', `${eq}.${ext}.gz`)))) missModel.push(`equipment:${eq}.${ext}`);
+          }
+        }
+      }
+      if (!(await exists(path.join(ROOT, 'models', 'skins', 'male.jpg')))) missModel.push('skins/male.jpg');
+      pic('ex3d: every EX_3D still and 24-frame strip exists', missImg.slice(0, 20), []);
+      pic('ex3d: every 24-frame strip is 7104x444', badSize.slice(0, 20), []);
+      pic('ex3d: every EX_3D model file exists (clips, rigs, equipment, male skin)', missModel.slice(0, 20), []);
+      pic('ex3d: no old drawn picture or 12-frame strip left for EX_3D slugs', oldLeft.slice(0, 20), []);
+    }
   }
 
   // ── Picture loop. Approved sprites play 12 frames. The strip loops use p = 1-2-3,
@@ -2207,7 +2280,11 @@ async function main() {
     const L = await page.evaluate(() => {
       const own = new Set(Object.keys(EXPOOL).filter((n) => !EXPOOL[n].custom).map((n) => exSlug(EX_OLD_NAME[n] || n)));
       const listed = typeof EX_LOOP === 'object' ? Object.keys(EX_LOOP) : [];
-      const ex = EXPOOL['Barbell squat'], slug = exSlug(EX_OLD_NAME[ex.name] || ex.name);
+      const is3d = (s) => typeof EX_3D === 'object' && !!EX_3D[s];
+      const ex = Object.values(EXPOOL).find((e) => e.webp && !e.custom && !is3d(exSlug(EX_OLD_NAME[e.name] || e.name)) && !EX_LOOP_OFF[exSlug(EX_OLD_NAME[e.name] || e.name)]) || EXPOOL['Barbell squat'];
+      const slug = exSlug(EX_OLD_NAME[ex.name] || ex.name);
+      const animEx = Object.values(EXPOOL).find((e) => e.webp && !e.custom && !is3d(exSlug(EX_OLD_NAME[e.name] || e.name)) && Number.isInteger(EX_ANIM[exSlug(EX_OLD_NAME[e.name] || e.name)])) || EXPOOL['Barbell bench press'];
+      const animSlug = exSlug(EX_OLD_NAME[animEx.name] || animEx.name);
       const build = (lift = ex) => { ST.day = 'push'; ST.exi = 0; ST.sd = [{ ex: { ...lift }, sets: [{ w: 60, r: 8, t: 'x', done: false }], sugDone: true }]; showExInstructions(lift.name); };
       build();
       const box = document.querySelector('#exinfo-pic .ex-imgbox'), loop = box && box.querySelector('.ex-loop');
@@ -2217,15 +2294,18 @@ async function main() {
         hasLoop: !!loop, seq: loop && loop.getAttribute('data-seq'), want: typeof exLoopSeq === 'function' ? exLoopSeq(slug) : null,
         anim: loop ? getComputedStyle(loop).animationName : null,
         bg: loop ? loop.style.backgroundImage : null,
+        bgSlug: slug,
+        animSlug,
         toggles: box ? box.querySelectorAll('.ex-loop-toggle').length : 0,
         labelled: box ? [...box.querySelectorAll('.ex-loop-toggle')].every((b) => (b.getAttribute('aria-label') || '').trim().length > 3) : false,
       };
       const t = box && box.querySelector('.ex-loop-toggle'); if (t) { t.click(); info.afterToggle = document.querySelector('#exinfo-pic .ex-imgbox').classList.contains('ex-flat'); build(); info.persists = document.querySelector('#exinfo-pic .ex-imgbox').classList.contains('ex-flat'); document.querySelector('#exinfo-pic .ex-loop-toggle').click(); info.back = !document.querySelector('#exinfo-pic .ex-imgbox').classList.contains('ex-flat'); }
       const cust = { ...ex, name: 'My custom move', custom: true, webp: false }; ST.sd = [{ ex: cust, sets: [{ w: 1, r: 1, t: 'x', done: false }], sugDone: true }]; showExInstructions(cust.name);
       info.customHasLoop = !!document.querySelector('#exinfo-pic .ex-loop');
-      build(EXPOOL['Dumbbell seated overhead press']);
+      const offEx = Object.values(EXPOOL).find((e) => { const s = exSlug(EX_OLD_NAME[e.name] || e.name); return e.webp && !e.custom && !is3d(s) && !Number.isInteger(EX_ANIM[s]) && EX_LOOP_OFF[s]; });
+      info.offName = offEx ? offEx.name : ''; if (offEx) build(offEx);
       info.offHasLoop = !!document.querySelector('#exinfo-pic .ex-loop');
-      build(EXPOOL['Barbell bench press']);
+      build(animEx);
       return info;
     });
     const lp = (name, actual, expected) => results.push({ name, pass: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
@@ -2234,13 +2314,13 @@ async function main() {
     lp('loop: the c and a lists are long enough to be real (>300)', L.n > 300, true);
     lp('loop: an expanded built-in picture has a loop panel with its sequence', [L.hasLoop, L.seq === L.want], [true, true]);
     lp('loop: the loop animates (animation-name set)', /^exl-[pca]$/.test(L.anim || ''), true);
-    lp('loop: the loop panel draws the usual three-panel picture', /images\/exercises\/barbell-back-squat\.webp/.test(L.bg || ''), true);
+    lp('loop: the loop panel draws the usual three-panel picture', (L.bg || '').includes(`images/exercises/${L.bgSlug}.webp`), true);
     lp('loop: one labelled toggle, switches to the strip, is remembered next render, and switches back', [L.toggles, L.labelled, L.afterToggle, L.persists, L.back], [1, true, true, true, true]);
     lp('loop: a custom exercise has no loop', L.customHasLoop, false);
-    lp('loop: Dumbbell seated overhead press (uneven panels) has no loop', L.offHasLoop, false);
+    lp('loop: an uneven-panel exercise (EX_LOOP_OFF) has no loop', [!!L.offName, L.offHasLoop], [true, false]);
     const sprite = page.locator('#exinfo-pic .ex-loop[data-seq="n"]');
     const spriteStyle = await sprite.getAttribute('style', { timeout: 3000 }).catch(() => '');
-    lp('loop: bench press plays the approved sprite', /images\/exercises\/anim\/flat-barbell-bench-press\.webp["']?\)/.test(spriteStyle || ''), true);
+    lp('loop: an animated drawn lift plays its approved 12-frame sprite', (spriteStyle || '').includes(`images/exercises/anim/${L.animSlug}.webp`), true);
     await page.evaluate(() => closeExInfo());
   }
 

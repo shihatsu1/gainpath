@@ -418,6 +418,11 @@ svg.bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter
 .bdg-cell{background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
 .bdg-cell .bdg-wrap{width:100%;max-width:64px}
 .bdg-cell .bdg-nm{font-size:11px;line-height:1.25;font-weight:500;color:var(--txt2);text-align:center}
+.ch-sum{font-size:12px;color:var(--txt2);margin-top:8px;line-height:1.45}
+.bw-tiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.bw-tile{background:var(--bg2);border:1px solid var(--bdr);border-radius:8px;padding:6px 10px;min-width:68px;flex:1 1 0}
+.bw-tile-l{font-size:11px;color:var(--txt2);line-height:1.2}
+.bw-tile-v{font-size:14px;font-weight:600;color:var(--txt);margin-top:2px;font-variant-numeric:tabular-nums}
 .bdg-cell.locked .bdg-nm{color:var(--txt2)}
 .bdg-cell:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .bdg-unlock{display:flex;align-items:center;gap:12px;border:1.5px solid var(--accent);border-radius:14px;padding:12px 16px;margin-bottom:8px;background:var(--tint-green-1);animation:pr-stamp .18s ease-out}
@@ -721,6 +726,14 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
         <div><div style="font-size:13px;color:var(--txt2)" data-i18n="latest_label">Latest</div><div style="font-size:20px;font-weight:600;color:var(--txt)" id="bw-latest">—</div></div>
         <button class="bp" onclick="openLogBW()"><i class="ti ti-plus" aria-hidden="true"></i> <span data-i18n="log_weight_btn">Log weight</span></button>
       </div>
+      <div id="bw-tiles" class="bw-tiles" style="display:none"></div>
+      <select id="bw-metric" aria-label="Body measurement" data-i18n-aria="aria_bw_metric" onchange="pickBWMetric(this.value)" style="margin-bottom:10px">
+        <option value="w" data-i18n="bodyweight_title">Body weight</option>
+        <option value="fat" data-i18n="bw_fat_short">Body fat</option>
+        <option value="bmi" data-i18n="bw_bmi_label">BMI</option>
+        <option value="lean" data-i18n="bw_lean_label">Lean mass</option>
+        <option value="waist" data-i18n="bw_waist_short">Waist</option>
+      </select>
       <div class="rng" id="bw-rng" style="display:none"></div>
       <div style="background:var(--bg2);border-radius:10px;padding:16px;box-shadow:var(--shadow-sm)">
         <canvas id="bw-cv" height="140"></canvas>
@@ -731,11 +744,17 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <button type="button" id="bw-data-btn" class="bs ch-data-btn" style="display:none" onclick="openChartData('body')"><i class="ti ti-table" aria-hidden="true"></i> <span data-i18n="ch_show_data">Show data</span></button>
       <div id="bw-list" style="margin-top:10px"></div>
       <div id="bw-log-form" style="display:none;margin-top:16px;border-top:1px solid var(--bdr);padding-top:16px">
-        <label data-i18n="date_label">Date</label><input class="inp" type="date" id="bw-date">
-        <label data-i18n="weight_label">Weight (<span id="bw-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-w-inp">
-        <div id="bw-w-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
-        <label data-i18n="waist_label">Waist (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" id="bw-waist-inp">
-        <label data-i18n="arms_label">Arms (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" id="bw-arms-inp">
+        <label for="bw-date" data-i18n="date_label">Date</label><input class="inp" type="date" id="bw-date" onchange="onBWDateChange()">
+        <div class="g2" style="gap:8px;margin-bottom:0">
+          <div><label for="bw-w-inp" data-i18n="weight_label">Weight (<span id="bw-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-w-inp" oninput="maybeAutoBMI()"><div id="bw-w-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
+          <div><label for="bw-fat-inp" data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.1" min="3" max="70" id="bw-fat-inp"><div id="bw-fat-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
+          <div><label for="bw-bmi-inp"><span data-i18n="bw_bmi_label">BMI</span> <span id="bw-bmi-note" style="display:none;font-weight:400;font-size:11px;color:var(--txt3)" data-i18n="bw_calc_tag">(calculated)</span></label><input class="inp" type="number" inputmode="decimal" step="0.1" min="8" max="100" id="bw-bmi-inp" oninput="onBWBMIInput()"><div id="bw-bmi-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
+          <div><label for="bw-lean-inp"><span data-i18n="bw_lean_label">Lean mass</span> (<span id="bw-lean-unit">kg</span>)</label><input class="inp" type="number" inputmode="decimal" step="0.1" min="0" id="bw-lean-inp"><div id="bw-lean-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
+          <div><label for="bw-waist-inp" data-i18n="waist_label">Waist (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.5" min="30" max="250" id="bw-waist-inp"><div id="bw-waist-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div></div>
+          <div><label for="bw-arms-inp" data-i18n="arms_label">Arms (cm) <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" type="number" inputmode="decimal" step="0.5" min="0" id="bw-arms-inp"></div>
+        </div>
+        <label for="bw-ht-inp" data-i18n="bw_ht_short">Height (cm)</label><input class="inp" type="number" inputmode="numeric" step="0.5" min="100" max="250" id="bw-ht-inp" oninput="maybeAutoBMI()"><div id="bw-ht-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 8px"></div>
+        <div id="bw-arms-note" style="font-size:11px;color:var(--txt3);margin-bottom:8px" data-i18n="bw_arms_hint">Arms has no Apple Health type and stays in GainPath.</div>
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="bp" style="flex:1;justify-content:center" onclick="saveBWLog()" data-i18n="btn_save">Save</button>
           <button class="bg" onclick="closeLogBW()" data-i18n="btn_cancel">Cancel</button>
@@ -1062,6 +1081,16 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <button type="button" class="bs" id="hs-metrics-btn" style="flex-shrink:0;padding:8px 12px;font-size:13px" onclick="allowHealthMetrics()" data-i18n="health_metrics_allow_btn">Allow heart rate and calories</button>
     </div>
     <div id="hs-native-status" role="status" aria-live="polite" style="display:none;font-size:13px;color:var(--tint-amber-text);background:var(--tint-amber-1);border-radius:10px;padding:12px;margin-top:12px;line-height:1.5"></div>
+    <div style="border-top:1px solid var(--bdr);margin-top:16px;padding-top:16px">
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="health_body_label">Sync body measurements</div>
+          <div style="font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.45" data-i18n="health_body_intro">Two-way sync with Apple Health for weight, body fat, BMI, lean mass, waist and height. Existing values on both sides are matched the first time. Turning this off stops both directions and deletes nothing. Arms stays in GainPath only.</div>
+        </div>
+        <button class="toggle" id="stog-health-body" role="switch" aria-checked="false" onclick="setSettingHealthBody()"></button>
+      </div>
+      <div id="hs-body-status" role="status" aria-live="polite" style="display:none;font-size:13px;color:var(--tint-amber-text);background:var(--tint-amber-1);border-radius:10px;padding:12px;margin-top:12px;line-height:1.5"></div>
+    </div>
     <div style="border-top:1px solid var(--bdr);margin-top:16px;padding-top:16px">
       <div class="toggle-row">
         <div>
@@ -1487,6 +1516,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
       </div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
       <button class="bs" style="width:100%;font-size:13px;margin-top:8px" onclick="exportCSV()"><i class="ti ti-table" aria-hidden="true"></i> <span data-i18n="btn_export_csv">Export CSV (all sets)</span></button>
+      <button class="bs" style="width:100%;font-size:13px;margin-top:8px" onclick="exportBodyCSV()"><i class="ti ti-table" aria-hidden="true"></i> <span data-i18n="btn_export_body_csv">Export CSV (body measurements)</span></button>
       <button class="bs" id="undo-restore-btn" style="width:100%;font-size:13px;margin-top:8px;display:none" onclick="undoRestore()"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> <span data-i18n="btn_undo_restore">Undo last restore</span></button>
     </div>
     <div style="margin-top:16px;border-top:1px solid var(--bdr);padding-top:16px">

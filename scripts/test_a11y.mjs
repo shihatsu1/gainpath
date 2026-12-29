@@ -118,6 +118,23 @@ async function sheetTests(engine, tag) {
   check(`${tag} GP-07: Tab reaches Back up in the save alert while a sheet is open`, reachedBackup);
   // GP-08: the viewport does not turn off pinch zoom.
   check(`${tag} GP-08: viewport allows user zoom`, await page.evaluate(() => !/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/.test(document.querySelector('meta[name=viewport]').content)));
+  // T4: Log weight fields are all labelled and Climb > Body stays inside viewport width
+  await page.evaluate(() => { stab('ch'); chSeg('body'); openLogBW(); });
+  const bwA11y = await page.evaluate(() => {
+    const ids = ['bw-date', 'bw-w-inp', 'bw-fat-inp', 'bw-bmi-inp', 'bw-lean-inp', 'bw-waist-inp', 'bw-arms-inp', 'bw-ht-inp'];
+    const unnamed = ids.filter((id) => {
+      const el = document.getElementById(id);
+      if (!el) return true;
+      const lbl = document.querySelector(`label[for="${id}"]`);
+      return !((lbl && lbl.textContent.trim()) || el.getAttribute('aria-label'));
+    });
+    const hasPicker = !!document.getElementById('bw-metric') && !!document.getElementById('bw-metric').getAttribute('aria-label');
+    const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+    closeLogBW();
+    return { unnamed, hasPicker, overflow };
+  });
+  check(`${tag} T4: Log weight fields are named, chart picker is named, Climb > Body fits width`,
+    bwA11y.unnamed.length === 0 && bwA11y.hasPicker && !bwA11y.overflow, bwA11y);
   check(`${tag} GP-09: backup and feedback results are polite status regions`, await page.evaluate(() => ['ex-st', 'fb-status'].every((id) => gid(id).getAttribute('role') === 'status' && gid(id).getAttribute('aria-live') === 'polite')));
   check(`${tag} no page errors`, errors.length === 0, errors);
   await browser.close();
@@ -2264,7 +2281,15 @@ async function woFitTests(engine, tag) {
         const kept = await page.evaluate(() => ({ a: ST.sd[0].userNote, b: ST.sd[1].userNote || '', val: gid('ex-note-inp').value }));
         await page.evaluate(() => document.activeElement.blur());
         await page.waitForTimeout(50);
+        await page.waitForTimeout(350);
         const moved = await page.evaluate(() => gid('ex-note-inp').value);
+        // A tap on Done straight after typing must reach it (leaving the field must not redraw the sheet).
+        await page.evaluate(() => { openExNote(); });
+        await page.keyboard.type('Row note');
+        await page.locator('#exnotes-editor .bp').click();
+        const done = await page.evaluate(() => ({ open: getComputedStyle(gid('exnotes-sheet')).display !== 'none', b: ST.sd[1].userNote }));
+        check(`${tag} woFit: Done right after typing closes the sheet and keeps the note`, !done.open && done.b === 'Row note', done);
+        await page.evaluate(() => { ST.sd[1].userNote = ''; });
         await page.evaluate(() => { closeExNote(); ST.exi = 0; renderEx(); });
         const shown = await page.evaluate(() => document.querySelector('.wo-notice').textContent.includes('Slow down') || !!document.querySelector('.wo-notice-cnt'));
         check(`${tag} woFit: a note being typed stays with its exercise when the workout moves on`, kept.a === 'Slow down' && kept.b === '' && kept.val === 'Slow down' && moved === '' && shown, { kept, moved, shown });

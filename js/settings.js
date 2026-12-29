@@ -5,7 +5,7 @@ function openSettings(){
   const bwb=bwBounds(CFG.unit),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');
   gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}
   ['set-ht-err','set-bf-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
-  gid('set-ht').value=CFG.ht||'';gid('set-bf').value=CFG.bf||'';
+  gid('set-ht').value=CFG.ht||'';gid('set-bf').value=CFG.bf!=null?CFG.bf:'';
   gid('set-unit-lbl').textContent=CFG.unit;
   const _sr=(id,on)=>{const b=gid(id);if(b){b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}}};
   ['kg','lbs'].forEach(v=>_sr('sunit-'+v,CFG.unit===v));
@@ -142,6 +142,42 @@ function updateHealthUI(st){
   const mr=gid('hs-metrics-row');
   if(mr)mr.style.display=((CFG.healthSave||CFG.watchOn)&&!CFG.healthMetricsAsked)?'flex':'none';
 }
+function updateHealthBodyUI(st){
+  const b=gid('stog-health-body');
+  if(b){b.classList.toggle('on',!!CFG.healthBody);b.setAttribute('aria-checked',String(!!CFG.healthBody));}
+  const el=gid('hs-body-status');if(!el)return;
+  const msgs=[];
+  if(CFG.healthBody&&st){
+    if(st.status==='unavailable')msgs.push(t('health_status_unavailable'));
+    else if(st.writeDenied)msgs.push(t('health_body_write_denied'));
+    else if(st.emptyRead)msgs.push(t('health_body_read_hint'));
+    if(st.pending>0)msgs.push(t('health_body_pending').replace('{n}',String(st.pending)));
+  }
+  el.textContent=msgs.join(' ');
+  el.style.display=msgs.length?'block':'none';
+}
+async function setSettingHealthBody(){
+  if(!isNative())return;
+  const b=gid('stog-health-body');if(b)b.disabled=true;
+  try{
+    if(!CFG.healthBody){
+      const st=await healthPost({action:'bodyRequest'});
+      if(st&&st.status==='unavailable'){
+        CFG.healthBody=false;saveCFG();updateHealthBodyUI(st);return;
+      }
+      CFG.healthBody=true;saveCFG();
+      await healthPost({action:'bodySetEnabled',enabled:true});
+      updateHealthBodyUI(st);
+      if(typeof healthBodySync==='function')await healthBodySync('enable');
+    }else{
+      CFG.healthBody=false;saveCFG();
+      const st=await healthPost({action:'bodySetEnabled',enabled:false});
+      updateHealthBodyUI(st);
+    }
+  }finally{
+    if(b)b.disabled=false;
+  }
+}
 async function allowHealthMetrics(){
   if(!isNative())return;
   const btn=gid('hs-metrics-btn');if(btn)btn.disabled=true;
@@ -157,10 +193,14 @@ async function allowHealthMetrics(){
 async function renderHealthSettings(){
   if(!isNative())return;
   updateHealthUI(null);
+  updateHealthBodyUI(null);
   updateWatchUI(null);
   const st=await healthPost({action:'status'});
   if(st&&st.status==='unavailable'&&CFG.healthSave){CFG.healthSave=false;saveCFG();}
   updateHealthUI(st);
+  const bst=await healthPost({action:'bodyStatus'});
+  if(bst&&bst.status==='unavailable'&&CFG.healthBody){CFG.healthBody=false;saveCFG();}
+  updateHealthBodyUI(bst);
   renderWatchSettings();
 }
 function updateWatchUI(st){
@@ -292,11 +332,22 @@ function collectSettingsFields(){
   if(validateProfileBW(bwInp)){if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);}
   else{bwInp.value=curBW();}
   const htInp=gid('set-ht');
-  if(validateProfileHT(htInp)){CFG.ht=htInp.value===''?null:(parseFloat(htInp.value)||CFG.ht);}
-  else{htInp.value=CFG.ht||'';}
+  if(validateProfileHT(htInp)){
+    const nextHt=htInp.value===''?null:(parseFloat(htInp.value)||null);
+    if(nextHt!==(CFG.ht!=null?CFG.ht:null)){
+      if(typeof setBodyHeight==='function')setBodyHeight(nextHt);
+      else CFG.ht=nextHt;
+    }
+  }else{htInp.value=CFG.ht||'';}
   const bfInp=gid('set-bf');
-  if(validateProfileBF(bfInp)){CFG.bf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);}
-  else{bfInp.value=CFG.bf||'';}
+  if(validateProfileBF(bfInp)){
+    const nextBf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);
+    const curBfVal=CFG.bf!=null?CFG.bf:null;
+    if(nextBf!==curBfVal){
+      if(typeof setBodyFatProfile==='function')setBodyFatProfile(dkey(new Date()),nextBf);
+      else CFG.bf=nextBf;
+    }
+  }else{bfInp.value=CFG.bf!=null?CFG.bf:'';}
   const denoms=PLATES[CFG.unit]||PLATES.kg;const gymPlates={};
   denoms.forEach(d=>{if(gid('set-plate-'+d).classList.contains('on'))gymPlates[d]=1;});
   CFG.gymPlates=gymPlates;

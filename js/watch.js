@@ -204,6 +204,9 @@ function watchStrings(){
     next:t('next_set_label'),
     set_of:t('watch_set_of'),
     rate_q:t('ef_question'),
+    rate_title:t('watch_rate_title'),
+    reps_left:t('watch_reps_left'),
+    skip_rest_a11y:t('btn_skip_rest'),
     r5:t('rir_5plus'),
     r34:t('rir_3_4'),
     r12:t('rir_1_2'),
@@ -246,7 +249,19 @@ function watchStrings(){
     skip_btn:t('watch_skip'),
     skip_rating:t('btn_skip_rating'),
     dec_base:t('watch_dec_base'),
-    inc_base:t('watch_inc_base')
+    inc_base:t('watch_inc_base'),
+    paused:t('watch_paused'),
+    pause:t('watch_pause'),
+    resume:t('watch_resume'),
+    finish:t('watch_finish'),
+    cancel:t('watch_cancel'),
+    cancel_title:t('watch_cancel_title'),
+    cancel_lost_n:t('watch_cancel_lost_n'),
+    cancel_lost_1:t('watch_cancel_lost_1'),
+    cancel_confirm:t('watch_cancel_confirm'),
+    keep_training:t('watch_keep_training'),
+    sets_count:t('watch_sets_count'),
+    back:t('watch_back')
   };
 }
 function watchState(){
@@ -289,11 +304,15 @@ function watchState(){
     };
   });
   const retIdx=(ST.restEnd&&ST.restInfo&&ST.restInfo.ssReturn!=null)?sdIndexById(ST.restInfo.ssReturn):-1;
+  const pausedMs=(ST.pauses||[]).reduce((a,p)=>a+(p&&typeof p.ms==='number'&&isFinite(p.ms)?Math.max(0,p.ms):0),0);
   const state={
     v:2,
     wid:ST.wid,
     rev:WATCH_REV,
     startedAt:ST.t0||Date.now(),
+    paused:!!ST.paused,
+    pausedAt:ST.paused&&typeof ST.pausedAt==='number'?ST.pausedAt:null,
+    pausedMs,
     unit:CFG.unit,
     // resting before the next superset round: the exercise that comes after the rest
     exi:retIdx>=0?retIdx:ST.exi,
@@ -841,6 +860,35 @@ function watchApply(cmd){
     }
     if(ST.pendingRec)watchRebuildPending();
     markDone();return'ok';
+  }
+  if(cmd.kind==='pause'){
+    if(!ST.paused){
+      ST.pausedAt=at;
+      ST.es=woElapsed(at);
+      clearInterval(ST.et);ST.et=null;
+      ST.paused=true;
+      const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);
+      updWoPauseBtn();
+    }
+    markDone();return'ok';
+  }
+  if(cmd.kind==='resume'){
+    if(ST.paused){
+      const dur=typeof ST.pausedAt==='number'?Math.max(0,at-ST.pausedAt):Math.max(0,at-ST.t0-(ST.es||0)*1000);
+      if(!Array.isArray(ST.pauses))ST.pauses=[];
+      if(typeof ST.pausedAt==='number')ST.pauses.push({at:ST.pausedAt,ms:dur});
+      ST.t0=typeof ST.pausedAt==='number'?ST.t0+dur:at-(ST.es||0)*1000;
+      ST.pausedAt=null;ST.paused=false;
+      ST.es=Math.max(0,Math.floor((Date.now()-ST.t0)/1000));
+      const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);
+      if(!ST.pendingRec)startEtInterval();
+      updWoPauseBtn();
+    }
+    markDone();return'ok';
+  }
+  if(cmd.kind==='cancel'){
+    doCancelWorkout();
+    return'ok';
   }
   if(cmd.kind==='finish'){
     if(!ST.pendingRec)finishWo(at);

@@ -289,6 +289,16 @@ async function captureFlowFixtures(browser) {
       key: 'late_add',
       cfg: { warmup: false, prefSets: 1, prefReps: 8, setStyle: 'straight' },
       ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'pause_resume',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'cancel',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
     }
   ];
 
@@ -511,6 +521,21 @@ async function captureFlowFixtures(browser) {
         await send({ kind: 'rate', item: it.u, feel: 'good' });
         if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
         await send({ kind: 'add', ref: it.sets[0].u, secs: 15 });
+      } else if (spec.key === 'pause_resume') {
+        const it = ST.sd[0];
+        await send({ kind: 'pause' });
+        await send({ kind: 'pause' });
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: it.sets[0].w, r: it.sets[0].r });
+        await send({ kind: 'resume' });
+        await send({ kind: 'resume' });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: it.sets[1].w, r: it.sets[1].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'cancel') {
+        const it = ST.sd[0];
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: it.sets[0].w, r: it.sets[0].r });
+        await send({ kind: 'cancel' });
+        return out;
       } else {
         for (const it of items) {
           for (const s of it.sets) {
@@ -2689,6 +2714,137 @@ async function runEngine(engineName, launcher) {
         assert.equal(t.inWorkout, true, `${engineName}: workout running after start on tab ${tab}`);
       }
       assert.equal(res.runningPushed, true, `${engineName}: refusal while running pushes current workout state`);
+      await ctx.close();
+      passed++;
+    }
+
+    // Watch workout controls: pause/resume (late arrival, idempotent, during rest) & cancel (storage, history, sheet, pendingRec, stale after save, queue order)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(async () => {
+        // 1. Pause/resume with late arrival times: started 10 min ago, paused 3 min ago, resumed 1 min ago => 2 min not counted => ~8 min elapsed
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const now = Date.now();
+        ST.t0 = now - 600000;
+        ST.pauses = []; ST.paused = false; ST.pausedAt = null;
+        const pauseAt = now - 180000;
+        const resumeAt = now - 60000;
+        const wsBefore = watchState();
+        const rPause1 = watchApply({ id: 'pr-1', src: 'c', n: 1, wid: ST.wid, at: pauseAt, unit: 'kg', kind: 'pause' });
+        const wsPaused = watchState();
+        const rPause2 = watchApply({ id: 'pr-2', src: 'c', n: 2, wid: ST.wid, at: pauseAt + 10000, unit: 'kg', kind: 'pause' });
+        const pauseBtnWhilePaused = gid('wo-pause-icon') ? gid('wo-pause-icon').className : '';
+        const rResume1 = watchApply({ id: 'pr-3', src: 'c', n: 3, wid: ST.wid, at: resumeAt, unit: 'kg', kind: 'resume' });
+        const wsResumed = watchState();
+        const rResume2 = watchApply({ id: 'pr-4', src: 'c', n: 4, wid: ST.wid, at: resumeAt + 10000, unit: 'kg', kind: 'resume' });
+        const pauseBtnWhileRunning = gid('wo-pause-icon') ? gid('wo-pause-icon').className : '';
+        const elapsedAfterResume = woElapsed(now);
+        const pauseIntervalActive = !!ST.et;
+
+        // 2. Pause during a rest keeps rest running and lets sets still be logged
+        const it = ST.sd[0];
+        watchApply({ id: 'pr-5', src: 'c', n: 5, wid: ST.wid, at: now, unit: 'kg', kind: 'log', item: it.u, set: it.sets[0].u, w: 60, r: 8 });
+        const restEndBeforePause = ST.restEnd;
+        watchApply({ id: 'pr-6', src: 'c', n: 6, wid: ST.wid, at: now + 2000, unit: 'kg', kind: 'pause' });
+        const restStillRunning = ST.paused === true && ST.restEnd === restEndBeforePause;
+        watchApply({ id: 'pr-7', src: 'c', n: 7, wid: ST.wid, at: now + 4000, unit: 'kg', kind: 'log', item: it.u, set: it.sets[1].u, w: 60, r: 8 });
+        const loggedWhilePaused = it.sets[1].done === true;
+
+        // 3. Unknown command kind returns stale
+        const unknownRes = watchApply({ id: 'unk-1', src: 'c', n: 8, wid: ST.wid, at: now + 5000, unit: 'kg', kind: 'no_such_cmd' });
+
+        // 4. Cancel closes open cancel sheet, clears gp_wip, never touches history, navigates home, posts ended:cancelled, and makes queued commands behind it stale
+        const histBefore = ST.history.length;
+        const cancelWid = ST.wid;
+        openCancelWorkoutSheet();
+        const sheetWasOpen = gid('cancelwo-sheet').style.display === 'block';
+        window.__WATCH_EVENTS = [];
+        window.__WATCH_QUEUE = [
+          { id: 'c-1', src: 'c', n: 9, wid: cancelWid, at: now + 6000, unit: 'kg', kind: 'cancel' },
+          { id: 'c-2', src: 'c', n: 10, wid: cancelWid, at: now + 7000, unit: 'kg', kind: 'log', item: it.u, set: it.sets[0].u, w: 65, r: 10 }
+        ];
+        await window.gpWatchWake();
+        const afterCancel = {
+          day: ST.day,
+          wid: ST.wid,
+          scr: watchActiveScreen(),
+          wip: localStorage.getItem('gp_wip'),
+          histLen: ST.history.length,
+          sheetClosed: gid('cancelwo-sheet').style.display === 'none',
+          endedCancelled: window.__WATCH_EVENTS.some(e => e.action === 'ended' && e.wid === cancelWid && e.how === 'cancelled'),
+          ackedBoth: window.__WATCH_ACKED.includes('c-1') && window.__WATCH_ACKED.includes('c-2')
+        };
+
+        // 5. Cancel while overall rating (pendingRec) is pending
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, plannedSets: 1 }]);
+        const pendWid = ST.wid;
+        finishWoCore();
+        const wasPending = !!ST.pendingRec;
+        const pendCancelRes = watchApply({ id: 'cp-1', src: 'c2', n: 1, wid: pendWid, at: Date.now(), unit: 'kg', kind: 'cancel' });
+        const pendAfter = { wasPending, res: pendCancelRes, day: ST.day, pendingRec: ST.pendingRec, histLen: ST.history.length, scr: watchActiveScreen() };
+
+        // 6. Late cancel after workout was saved is stale and changes nothing
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, plannedSets: 1 }]);
+        const savedWid = ST.wid;
+        finishWoCore();
+        submitFeel('good', { fromWatch: true });
+        const histAfterSave = ST.history.length;
+        const lateCancelRes = watchApply({ id: 'cl-1', src: 'c3', n: 1, wid: savedWid, at: Date.now(), unit: 'kg', kind: 'cancel' });
+        const lateAfter = { res: lateCancelRes, histUnchanged: ST.history.length === histAfterSave, lastHow: watchFindLast(savedWid)?.how };
+
+        // 7. Cancel blocked ('later') by dayedit
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        openMidWorkoutEdit();
+        const blockedCancelRes = watchApply({ id: 'cb-1', src: 'c4', n: 1, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'cancel' });
+        closeDayEdit();
+
+        return {
+          wsBefore: { paused: wsBefore.paused, pausedAt: wsBefore.pausedAt, pausedMs: wsBefore.pausedMs },
+          rPause1, rPause2, rResume1, rResume2,
+          wsPaused: { paused: wsPaused.paused, pausedAt: wsPaused.pausedAt },
+          wsResumed: { paused: wsResumed.paused, pausedAt: wsResumed.pausedAt, pausedMs: wsResumed.pausedMs },
+          pauseBtnWhilePaused, pauseBtnWhileRunning, elapsedAfterResume, pauseIntervalActive,
+          restStillRunning, loggedWhilePaused, unknownRes,
+          histBefore, sheetWasOpen, afterCancel, pendAfter, lateAfter, blockedCancelRes
+        };
+      });
+
+      assert.deepEqual(res.wsBefore, { paused: false, pausedAt: null, pausedMs: 0 }, `${engineName}: initial watchState pause fields`);
+      assert.equal(res.rPause1, 'ok');
+      assert.equal(res.rPause2, 'ok');
+      assert.equal(res.rResume1, 'ok');
+      assert.equal(res.rResume2, 'ok');
+      assert.equal(res.wsPaused.paused, true, `${engineName}: watchState reports paused`);
+      assert.ok(typeof res.wsPaused.pausedAt === 'number', `${engineName}: watchState reports pausedAt`);
+      assert.equal(res.wsResumed.paused, false, `${engineName}: watchState reports resumed`);
+      assert.equal(res.wsResumed.pausedAt, null, `${engineName}: watchState clears pausedAt`);
+      assert.equal(res.wsResumed.pausedMs, 120000, `${engineName}: 2 min pause recorded despite late arrival`);
+      assert.ok(Math.abs(res.elapsedAfterResume - 480) <= 2, `${engineName}: elapsed should be ~480s, got ${res.elapsedAfterResume}`);
+      assert.ok(res.pauseBtnWhilePaused.includes('ti-player-play'), `${engineName}: iPhone pause icon flips to play`);
+      assert.ok(res.pauseBtnWhileRunning.includes('ti-player-pause'), `${engineName}: iPhone pause icon flips back to pause`);
+      assert.equal(res.pauseIntervalActive, true, `${engineName}: resume restarts elapsed interval`);
+      assert.equal(res.restStillRunning, true, `${engineName}: pause during rest keeps rest countdown running`);
+      assert.equal(res.loggedWhilePaused, true, `${engineName}: sets can still be logged while paused`);
+      assert.equal(res.unknownRes, 'stale', `${engineName}: unknown command kind returns stale`);
+      assert.equal(res.sheetWasOpen, true);
+      assert.equal(res.afterCancel.day, null);
+      assert.equal(res.afterCancel.wid, null);
+      assert.equal(res.afterCancel.scr, 'home');
+      assert.equal(res.afterCancel.wip, null);
+      assert.equal(res.afterCancel.histLen, res.histBefore, `${engineName}: cancel never touches history`);
+      assert.equal(res.afterCancel.sheetClosed, true, `${engineName}: cancel closes open cancel sheet`);
+      assert.equal(res.afterCancel.endedCancelled, true, `${engineName}: cancel posts ended:cancelled`);
+      assert.equal(res.afterCancel.ackedBoth, true, `${engineName}: commands behind cancel are stale and acked`);
+      assert.equal(res.pendAfter.wasPending, true);
+      assert.equal(res.pendAfter.res, 'ok');
+      assert.equal(res.pendAfter.day, null);
+      assert.equal(res.pendAfter.pendingRec, null);
+      assert.equal(res.pendAfter.scr, 'home');
+      assert.equal(res.pendAfter.histLen, res.histBefore, `${engineName}: cancel while pendingRec never touches history`);
+      assert.equal(res.lateAfter.res, 'stale', `${engineName}: late cancel after save returns stale`);
+      assert.equal(res.lateAfter.histUnchanged, true);
+      assert.equal(res.lateAfter.lastHow, 'saved');
+      assert.equal(res.blockedCancelRes, 'later', `${engineName}: cancel blocked by dayedit`);
       await ctx.close();
       passed++;
     }

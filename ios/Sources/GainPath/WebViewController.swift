@@ -56,6 +56,11 @@ final class GainPathWebViewController: UIViewController {
         )
         bridgeHandler.retryPendingEraseOnLaunch()
         bridgeHandler.flushHealthQueue()
+        bridgeHandler.registerBodyObserverCallback { [weak self] in
+            Task { @MainActor in
+                self?.webView?.evaluateJavaScript("window.gpHealthBodySync&&window.gpHealthBodySync('observer');", completionHandler: nil)
+            }
+        }
 
         let weakProxy = WeakScriptMessageHandler(delegate: bridgeHandler)
         for name in BridgeHandler.handlerNames {
@@ -122,6 +127,7 @@ final class GainPathWebViewController: UIViewController {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.bridgeHandler?.flushHealthQueue()
+                self?.webView?.evaluateJavaScript("window.gpHealthBodySync&&window.gpHealthBodySync('active');", completionHandler: nil)
             }
         }
 

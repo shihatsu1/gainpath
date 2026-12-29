@@ -31,7 +31,7 @@ const server = await new Promise((resolve) => {
 
 // Words that are allowed to stay in English: brands, units, file formats and
 // the names of other products the UI points at.
-const ALLOW_WORDS = ['English', 'GainPath', 'Plate', 'Stack', 'kg', 'lbs', 'lb', 'RIR', 'PDF', 'CSV', 'JSON', 'iOS', 'iPhone', 'iPad', 'Android', 'Safari', 'Chrome', 'Apple', 'Google', 'Garmin', 'Fitbit', 'Shortcuts', 'YouTube', 'EmailJS', 'Chart', 'PRs', 'Wi', 'Fi', 'Hz', 'min', 'sec', 'cm', 'ft', 'kcal', 'bpm', 'URL', 'ID', 'OK', 'WIP'];
+const ALLOW_WORDS = ['English', 'BMI', 'GainPath', 'Plate', 'Stack', 'kg', 'lbs', 'lb', 'RIR', 'PDF', 'CSV', 'JSON', 'iOS', 'iPhone', 'iPad', 'Android', 'Safari', 'Chrome', 'Apple', 'Google', 'Garmin', 'Fitbit', 'Shortcuts', 'YouTube', 'EmailJS', 'Chart', 'PRs', 'Wi', 'Fi', 'Hz', 'min', 'sec', 'cm', 'ft', 'kcal', 'bpm', 'URL', 'ID', 'OK', 'WIP'];
 const CFG0 = { name: 'I18n Test', firstName: 'I', sex: 'male', setup: true, unit: 'kg', exp: 'intermediate', goal: 'definition', split: 'pplul', freq: 5, warmup: true, wuReps: 12, prefReps: 10, prefRest: 90, prefSets: 3, startingWeights: 'manual', keyLifts: {}, lastSeenVersion: '9.9.9', tutorialSeen: true, badgesIntroSeen: true };
 
 // Runs in the page: every visible text node and text-bearing attribute that is English.

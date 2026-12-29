@@ -2,7 +2,42 @@
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
 // ═══ DATA SAFETY: backups, restore, storage protection, iOS eviction warning ═══
-function backupPayload(){return{cfg:CFG,history:ST.history,prs:ST.prs,mw:ST.mw,bw:ST.bw,exported:new Date().toISOString(),version:'2.0'};}
+const VALID_BW_SRC={me:1,calc:1,hk:1};
+const BW_SRC_FIELDS=['w','fat','bmi','lean','waist','arms'];
+function cleanBWSrc(src){
+  if(!isPlainObj(src))return null;
+  const s={};
+  BW_SRC_FIELDS.forEach(f=>{if(VALID_BW_SRC[src[f]])s[f]=src[f];});
+  return Object.keys(s).length?s:null;
+}
+function cleanBWForExport(bw){
+  return(bw||[]).map(e=>{
+    if(!isPlainObj(e))return e;
+    const o={};
+    ['dk','date','w','waist','arms','fat','bmi','lean'].forEach(k=>{if(e[k]!==undefined)o[k]=e[k];});
+    const src=cleanBWSrc(e.src);
+    if(src)o.src=src;
+    return o;
+  });
+}
+function markHealthBodyRescan(bw){
+  let raw=null;try{raw=localStorage.getItem('gp_hk_body');}catch(e){}
+  let p={};try{p=raw?JSON.parse(raw):{};}catch(e){p={};}
+  if(!isPlainObj(p))p={};
+  const tb=isPlainObj(p.tombstones)?p.tombstones:{};
+  const days=new Set((bw||[]).map(e=>e&&e.dk).filter(Boolean));
+  if(days.size){
+    Object.keys(tb).forEach(k=>{
+      const i=k.indexOf(':');
+      if(i>0&&days.has(k.slice(i+1)))delete tb[k];
+    });
+  }
+  p.anchors={};
+  p.tombstones=tb;
+  p.rescan=true;
+  try{lsSave('gp_hk_body',JSON.stringify(p));}catch(e){}
+}
+function backupPayload(){return{cfg:CFG,history:ST.history,prs:ST.prs,mw:ST.mw,bw:cleanBWForExport(ST.bw),exported:new Date().toISOString(),version:'2.0'};}
 function isMobileUA(){return /iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 // The backup is built from memory, so it still works when saving is failing.
@@ -23,6 +58,16 @@ async function exportData(){
   renderHomeBanners();renderBackupStatus();track('data_exported');
 }
 function csvEscape(v){const s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function exportBodyCSV(){
+  const rows=[['Date','Weight ('+CFG.unit+')','Body fat (%)','BMI','Lean mass ('+CFG.unit+')','Waist (cm)','Arms (cm)']];
+  (ST.bw||[]).slice().sort((a,b)=>String(a.dk||'').localeCompare(String(b.dk||''))).forEach(e=>{
+    rows.push([e.dk||e.date||'',e.w!=null?e.w:'',e.fat!=null?e.fat:'',e.bmi!=null?e.bmi:'',e.lean!=null?e.lean:'',e.waist!=null?e.waist:'',e.arms!=null?e.arms:'']);
+  });
+  const csv=rows.map(r=>r.map(csvEscape).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='gainpath-body.csv';a.click();URL.revokeObjectURL(url);
+  const st=gid('ex-st');if(st){st.textContent=t('ds_csv_downloaded');setTimeout(()=>{st.textContent='';},4000);}
+  track('data_exported');
+}
 function exportCSV(){
   const rows=[['Date','Day','Exercise','Set','Weight ('+CFG.unit+')','Reps','Feel']];
   ST.history.forEach(h=>{
@@ -66,7 +111,7 @@ function validateBackup(data){
     h.exercises.forEach((e,j)=>{if(!isO(e)||typeof e.name!=='string'||(e.sets!==undefined&&!Array.isArray(e.sets)))bad('history['+i+'].exercises['+j+']');
       (e.sets||[]).forEach(x=>{if(!isO(x))bad('history['+i+'] set');});});
   });
-  (data.bw||[]).forEach((e,i)=>{if(isO(e)&&e.w!==undefined&&e.w!==null&&typeof e.w!=='number')bad('bw['+i+']');});
+  (data.bw||[]).forEach((e,i)=>{if(!isO(e))return;['w','waist','arms','fat','bmi','lean'].forEach(k=>{if(e[k]!==undefined&&e[k]!==null&&typeof e[k]!=='number')bad('bw['+i+'].'+k);});if(e.src!==undefined){const s=cleanBWSrc(e.src);if(s)e.src=s;else delete e.src;}});
   const c=data.cfg;
   if(c){
     if(c.customProgram!==undefined&&c.customProgram!==null){
@@ -91,12 +136,13 @@ function applyBackup(data,hasPre){
   const snap=JSON.parse(JSON.stringify({CFG,h:ST.history,p:ST.prs,mw:ST.mw,bw:ST.bw,b:ST.badges||{}}));
   localStorage.setItem('gp_restore_pending',hasPre?'pre':'nopre'); // can't be stored -> throws before anything changes
   try{
-    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deloadDk:null,deletedCustom:[],badgeRoster:0,...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut','healthSave','healthSince','healthMetricsAsked','watchOn'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut or turn on Health saving
+    if(data.cfg){const c={dayPlan:{},syncDismiss:{},deloadActive:false,deloadDk:null,deletedCustom:[],badgeRoster:0,...data.cfg};['healthSync','healthSyncStartShortcut','healthSyncEndShortcut','healthSave','healthSince','healthMetricsAsked','healthBody','watchOn'].forEach(k=>delete c[k]);CFG=Object.assign(CFG,c);} // Health sync stays this phone's own choice: a file can't make it run a Shortcut or turn on Health saving
     if(data.history)ST.history=data.history.filter(h=>isPlainObj(h));
     if(data.prs)ST.prs=data.prs;if(data.mw){ST.mw=data.mw;migrateMW();}
     if(data.bw)ST.bw=data.bw.filter(e=>isPlainObj(e));
     clampHistoryCounters();tidyCFG();stampPlans();syncProgramMeta();migrateDkTz();migrateExNames();mergeCustomExercises();syncBW(true);recomputePRs();recomputeBadges();
     if(!(saveCFG()&&saveData()))throw new Error('restore could not be stored');
+    markHealthBodyRescan(ST.bw);
     accentColor();
     try{localStorage.removeItem('gp_restore_pending');}catch(e){}
   }catch(e){
@@ -122,7 +168,7 @@ function restoreReconcile(){
     catch(e){console.warn('[GainPath] could not undo an unfinished restore:',e&&e.message);RESTORE_STUCK=true;return false;}
   }
   try{localStorage.removeItem('gp_restore_pending');}catch(e){RESTORE_STUCK=true;return false;}
-  if(pre)RESTORE_UNDONE=true;else RESTORE_PARTIAL=true;return true;
+  if(pre){markHealthBodyRescan(pre.bw);RESTORE_UNDONE=true;}else RESTORE_PARTIAL=true;return true;
 }
 // Set when an unfinished restore could not be undone: this launch reads the data but writes nothing
 // (a later save would make the mix permanent); the next launch tries again.

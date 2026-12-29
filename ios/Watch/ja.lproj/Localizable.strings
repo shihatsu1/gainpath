@@ -52,3 +52,22 @@
 "suggested_badge" = "おすすめ";
 "exercises_count" = "%d種目";
 "done_button" = "完了";
+"rate_title" = "最終セットの評価";
+"reps_left" = "残り回数";
+"skip_rating" = "スキップ";
+"skip_rest_a11y" = "休憩をスキップ";
+"set_of_superset_a11y" = "セット %d / %d、スーパーセット %d / %d";
+"paused_badge" = "一時停止中";
+"pause_button" = "一時停止";
+"resume_button" = "再開";
+"finish_short" = "終了";
+"cancel_short" = "中止";
+"cancel_confirm_title" = "ワークアウトを中止しますか？";
+"cancel_lost_n" = "記録した%dセットが失われます";
+"cancel_lost_1" = "記録した1セットが失われます";
+"cancel_confirm_button" = "ワークアウトを中止";
+"keep_training" = "続ける";
+"sets_count_format" = "%1$d / %2$dセット";
+"back_button" = "戻る";
+
+"workout_controls" = "ワークアウトの操作";

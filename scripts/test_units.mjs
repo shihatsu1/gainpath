@@ -3282,6 +3282,147 @@ return out; });
 
     await ctx.close();
   }
+  // T4: body measurements & two-way Apple Health sync rules (pure JS in browser)
+  {
+    const t4 = await page.evaluate(() => {
+      const out = {};
+      // 1. Entry without weight: curBW, syncBW, recomputeBadges ignore missing w
+      const origBW = ST.bw, origCfgBW = CFG.bw, origCfgBF = CFG.bf, origCfgHT = CFG.ht, origUnit = CFG.unit;
+      try {
+        CFG.unit = 'kg'; CFG.bw = 70; CFG.bf = 20; CFG.ht = 175;
+        ST.bw = [
+          { dk: '2026-12-01', date: 'Dec 1, 2026', w: 72.5, fat: 16.2, lean: 60.8, waist: 80, arms: null },
+          { dk: '2026-12-05', date: 'Dec 5, 2026', w: null, fat: 15.8, waist: 79, arms: null }
+        ];
+        syncBW(true);
+        out.curBWMissingW = curBW() === 72.5 && CFG.bw === 72.5 && CFG.bf === 15.8;
+
+        // 2. Old CFG.bf without any fat entry stays untouched
+        ST.bw = [{ dk: '2026-12-01', date: 'Dec 1, 2026', w: 72.5 }];
+        CFG.bf = 19.5;
+        syncBW(true);
+        out.oldBfKept = CFG.bf === 19.5;
+
+        // 3. calcBMI & unit conversion (lean converts like w, waist stays cm)
+        out.bmi = calcBMI(75, 175, 'kg') === 24.5;
+        ST.bw = [{ dk: '2026-12-01', date: 'Dec 1, 2026', w: 80, lean: 64, waist: 82, fat: 20, bmi: 26.1 }];
+        convertUnitData('kg', 'lbs');
+        const converted = ST.bw[0];
+        out.leanConverted = converted.w === 176.4 && converted.lean === 141.1 && converted.waist === 82 && converted.fat === 20;
+        convertUnitData('lbs', 'kg');
+        out.leanRoundTrip = ST.bw[0].w === 80 && ST.bw[0].lean === 64;
+
+        // 4. Health -> GainPath: old entry without at stays (user wins); empty field fills; newer HK replaces older HK
+        const hk0 = { anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null };
+        const baseBW = [{ dk: '2026-12-10', date: 'Dec 10, 2026', w: 75, waist: null, arms: null }];
+        const r1 = applyHealthBodyDelta(baseBW, { unit: 'kg', bw: 75, bf: null, ht: null }, hk0, {
+          updates: [
+            { field: 'w', dk: '2026-12-10', value: 80, at: 9999999, uuid: 'u-old-skip' },
+            { field: 'fat', dk: '2026-12-10', value: 17.5, at: 1000, uuid: 'u-fat-1' },
+            { field: 'ht', dk: '2026-12-10', value: 178, at: 1000, uuid: 'u-ht-1' }
+          ]
+        }, 'kg', 2000);
+        out.oldEntryProtected = r1.bw[0].w === 75 && r1.bw[0].fat === 17.5 && r1.cfg.ht === 178;
+
+        // 5. No echo loop: HK-sourced field is never pushed back to Health
+        const pushes = collectBodyPushes(r1.bw, r1.cfg, r1.hkState, 'kg', 2000, new Set());
+        out.noEcho = !pushes.some(p => p.field === 'fat' || p.field === 'ht') && pushes.some(p => p.field === 'w');
+
+        // 6. Round-trip tolerance 0.05 kg causes no spurious change
+        const rSame = applyHealthBodyDelta(r1.bw, r1.cfg, r1.hkState, {
+          updates: [{ field: 'fat', dk: '2026-12-10', value: 17.52, at: 5000, uuid: 'u-fat-1' }]
+        }, 'kg', 6000);
+        out.toleranceNoOp = rSame.changed === false;
+
+        // 7. Tombstone blocks same uuid, allows new uuid
+        const hkTb = JSON.parse(JSON.stringify(r1.hkState));
+        addBodyTombstone(hkTb, 'fat', '2026-12-10', ['u-fat-1'], 3000);
+        const bwDel = [{ dk: '2026-12-10', date: 'Dec 10, 2026', w: 75 }];
+        const rTbSame = applyHealthBodyDelta(bwDel, r1.cfg, hkTb, {
+          updates: [{ field: 'fat', dk: '2026-12-10', value: 17.5, at: 4000, uuid: 'u-fat-1' }]
+        }, 'kg', 5000);
+        const rTbNew = applyHealthBodyDelta(bwDel, r1.cfg, hkTb, {
+          updates: [{ field: 'fat', dk: '2026-12-10', value: 17.2, at: 6000, uuid: 'u-fat-2' }]
+        }, 'kg', 7000);
+        out.tombstoneWorks = rTbSame.bw[0].fat === undefined && rTbNew.bw[0].fat === 17.2;
+
+        // 8. Delete in Health removes only HK-sourced value; user value stays
+        const rDel = applyHealthBodyDelta(r1.bw, r1.cfg, r1.hkState, {
+          deletedUuids: ['u-fat-1', 'u-ht-1']
+        }, 'kg', 8000);
+        out.hkDeleteRemovesOnlyHK = rDel.bw[0].fat === undefined && rDel.bw[0].w === 75 && rDel.cfg.ht === null;
+
+        // 9. Calculated BMI skipped when Health has foreign BMI that day
+        const bwCalc = [{ dk: '2026-12-11', date: 'Dec 11, 2026', w: 75, bmi: 24.5, src: { w: 'me', bmi: 'calc' }, at: { w: 1000, bmi: 1000 } }];
+        const pSkip = collectBodyPushes(bwCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', 2000, new Set(['2026-12-11']));
+        const pAllow = collectBodyPushes(bwCalc, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', 2000, new Set());
+        out.calcBMIRule = !pSkip.some(p => p.field === 'bmi') && pAllow.some(p => p.field === 'bmi');
+
+        // 10. Post-Reset ownSamples recovered as user's own when day/field is empty
+        const rOwn = applyHealthBodyDelta([], { unit: 'kg', bw: 70, bf: null, ht: null }, hk0, {
+          ownSamples: [{ field: 'w', dk: '2026-12-12', value: 73.4, at: 5000, uuid: 'own-1' }]
+        }, 'kg', 6000);
+        out.ownRecovered = rOwn.bw.length === 1 && rOwn.bw[0].w === 73.4 && rOwn.bw[0].src.w === 'me';
+
+        // 11. Sample time: past day uses local 12:00, never in future; ver carries edit time (1 without at)
+        const nowT = new Date('2026-12-29T10:00:00').getTime();
+        const pastT = bodySampleTime('2026-12-20', nowT, nowT);
+        const futT = bodySampleTime('2026-12-29', nowT + 600000, nowT);
+        out.sampleTimeRule = new Date(pastT).getHours() === 12 && futT === nowT;
+        const pVer = buildBodyPush('w', '2026-12-20', 75, 1700000123456, 'kg', nowT);
+        const pNoAt = buildBodyPush('w', '2026-12-20', 75, undefined, 'kg', nowT);
+        out.syncVersionSeparate = pVer.ver === 1700000123456 && pVer.at !== pVer.ver && pNoAt.ver === 1;
+
+        // 12. Mass 3-decimal kg converts to lbs with one rounding (81.828 kg -> 180.4 lb)
+        out.massPrecisionLbs = bodyFromKg(81.828, 'lbs') === 180.4;
+
+        // 13. affectedDeletedBodyDays picks only currently stored HK-sourced field+day
+        const aff = affectedDeletedBodyDays(
+          [
+            { dk: '2026-12-10', w: 75, fat: 16, src: { w: 'me', fat: 'hk' }, uuid: { w: 'u-me', fat: 'u-hk' } },
+            { dk: '2026-12-11', w: 76, src: { w: 'hk' }, uuid: { w: 'u-cur' } }
+          ],
+          { htMeta: { src: 'hk', at: nowT, uuid: 'u-ht', dk: '2026-12-12' } },
+          ['u-me', 'u-hk', 'u-old-replaced', 'u-ht']
+        );
+        out.affectedDaysRule = aff.length === 2 &&
+          aff.some(x => x.field === 'fat' && x.dk === '2026-12-10') &&
+          aff.some(x => x.field === 'ht' && x.dk === '2026-12-12');
+
+        // 14. src:'hk' without at may always be replaced by Health and is never pushed back
+        const bwHkNoAt = [{ dk: '2026-12-13', date: 'Dec 13, 2026', w: 75, src: { w: 'hk' } }];
+        const rHkRep = applyHealthBodyDelta(bwHkNoAt, { unit: 'kg', bw: 75, bf: null, ht: null }, hk0, {
+          updates: [{ field: 'w', dk: '2026-12-13', value: 74.2, at: 5000, uuid: 'u-hk-new' }]
+        }, 'kg', 6000);
+        const pHkNoPush = collectBodyPushes(bwHkNoAt, { unit: 'kg', ht: null }, { deletedOwn: {}, htMeta: null }, 'kg', 6000);
+        out.hkNoAtReplaceable = rHkRep.bw[0].w === 74.2 && rHkRep.bw[0].uuid.w === 'u-hk-new' && pHkNoPush.length === 0;
+
+        // 15. Calculated BMI gets isCalc flag; recomputes when weight changes from Health
+        const pCalcFlag = buildBodyPush('bmi', '2026-12-11', 24.5, 1000, 'kg', 2000, true);
+        const bwCalcH = [{ dk: '2026-12-14', date: 'Dec 14, 2026', w: 75, bmi: 24.5, src: { w: 'hk', bmi: 'calc' }, at: { w: 1000, bmi: 1000 }, uuid: { w: 'uw-1' } }];
+        const rCalcH = applyHealthBodyDelta(bwCalcH, { unit: 'kg', bw: 75, bf: null, ht: 175 }, hk0, {
+          updates: [{ field: 'w', dk: '2026-12-14', value: 80, at: 2000, uuid: 'uw-2' }]
+        }, 'kg', 3000);
+        out.calcBMIRecomputeOnHK = pCalcFlag.isCalc === true && rCalcH.bw[0].w === 80 && rCalcH.bw[0].bmi === 26.1 && rCalcH.bw[0].src.bmi === 'calc';
+
+        // 16. bwAt skips entries without weight instead of resetting to null / curBW
+        ST.bw = [
+          { dk: '2026-12-01', date: 'Dec 1, 2026', w: 72.5 },
+          { dk: '2026-12-05', date: 'Dec 5, 2026', fat: 15.2 },
+          { dk: '2026-12-20', date: 'Dec 20, 2026', w: 80 }
+        ];
+        CFG.bw = 80;
+        out.bwAtSkipsEmptyW = bwAt('2026-12-06') === 72.5;
+      } finally {
+        ST.bw = origBW; CFG.bw = origCfgBW; CFG.bf = origCfgBF; CFG.ht = origCfgHT; CFG.unit = origUnit;
+      }
+      return out;
+    });
+    for (const [k, v] of Object.entries(t4)) {
+      results.push({ name: `T4: ${k}`, pass: v === true, actual: v, expected: true });
+    }
+  }
+
   await browser.close();
   server.close();
 

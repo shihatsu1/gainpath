@@ -11,6 +11,7 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
     private let presentationCoordinator: PresentationCoordinator
     private let backupStore: BackupStore
     private let healthStore: HealthStore
+    private let healthBodyStore: HealthBodyStore
     private let watchLink: WatchLink
     private let notifications: NotificationManager
     private var saveGeneration: UInt64 = 0
@@ -32,6 +33,7 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         presentationCoordinator: PresentationCoordinator,
         backupStore: BackupStore = BackupStore(),
         healthStore: HealthStore = HealthStore(),
+        healthBodyStore: HealthBodyStore = HealthBodyStore(),
         watchLink: WatchLink = .shared,
         notifications: NotificationManager = .shared
     ) {
@@ -39,6 +41,7 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         self.presentationCoordinator = presentationCoordinator
         self.backupStore = backupStore
         self.healthStore = healthStore
+        self.healthBodyStore = healthBodyStore
         self.watchLink = watchLink
         self.notifications = notifications
         super.init()
@@ -53,6 +56,14 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
     func flushHealthQueue() {
         Task {
             await healthStore.flush()
+            await healthBodyStore.flush()
+            await healthBodyStore.startObserversIfEnabled()
+        }
+    }
+
+    func registerBodyObserverCallback(_ cb: @escaping @Sendable () -> Void) {
+        Task {
+            await healthBodyStore.registerObserverCallback(cb)
         }
     }
 
@@ -432,6 +443,139 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
                 ]
                 replyHandler(reply, nil)
             }
+        } else if action == "bodyStatus" {
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                let st = await bodyStore.status()
+                replyHandler([
+                    "status": st.status,
+                    "enabled": st.enabled,
+                    "writeDenied": st.writeDenied,
+                    "pending": st.pending,
+                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                ], nil)
+            }
+        } else if action == "bodyRequest" {
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                let st = await bodyStore.requestAuthorization()
+                replyHandler([
+                    "status": st.status,
+                    "enabled": st.enabled,
+                    "writeDenied": st.writeDenied,
+                    "pending": st.pending,
+                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                ], nil)
+            }
+        } else if action == "bodySetEnabled" {
+            let enabled = body["enabled"] as? Bool ?? false
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                let st = await bodyStore.setEnabled(enabled)
+                replyHandler([
+                    "ok": true,
+                    "status": st.status,
+                    "enabled": st.enabled,
+                    "writeDenied": st.writeDenied,
+                    "pending": st.pending,
+                    "lastError": st.lastError.map { $0 as Any } ?? NSNull()
+                ], nil)
+            }
+        } else if action == "bodyPull" {
+            let anchors = (body["anchors"] as? [String: String]) ?? [:]
+            let rescan = body["rescan"] as? Bool ?? false
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                let p = await bodyStore.pull(clientAnchors: anchors, rescan: rescan)
+                let mapSample: (HealthBodyCore.BodySample) -> [String: Any] = { s in
+                    [
+                        "type": s.type,
+                        "field": s.field,
+                        "dk": s.dk,
+                        "value": s.value,
+                        "at": s.at,
+                        "uuid": s.uuid
+                    ]
+                }
+                let ownDel = p.ownDeletedKeys.map { ["field": $0.field, "dk": $0.dk, "uuid": $0.uuid] }
+                replyHandler([
+                    "ok": p.ok,
+                    "status": p.status,
+                    "writeDenied": p.writeDenied,
+                    "emptyRead": p.emptyRead,
+                    "pending": p.pending,
+                    "updates": p.updates.map(mapSample),
+                    "ownSamples": p.ownSamples.map(mapSample),
+                    "deletedUuids": p.deletedUuids,
+                    "ownDeletedKeys": ownDel,
+                    "nextAnchors": p.nextAnchors
+                ], nil)
+            }
+        } else if action == "bodyDay" {
+            let raw = (body["items"] as? [[String: Any]]) ?? []
+            let reqs: [HealthBodyStore.DayRequest] = raw.compactMap { d in
+                guard let field = d["field"] as? String,
+                      let dk = d["dk"] as? String else { return nil }
+                return HealthBodyStore.DayRequest(field: field, dk: dk)
+            }
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                let res = await bodyStore.newestForeign(for: reqs)
+                let mapSample: (HealthBodyCore.BodySample) -> [String: Any] = { s in
+                    [
+                        "type": s.type,
+                        "field": s.field,
+                        "dk": s.dk,
+                        "value": s.value,
+                        "at": s.at,
+                        "uuid": s.uuid
+                    ]
+                }
+                replyHandler([
+                    "ok": res.ok,
+                    "replacements": res.samples.map(mapSample)
+                ], nil)
+            }
+        } else if action == "bodyAckAnchors" {
+            let anchors = (body["anchors"] as? [String: String]) ?? [:]
+            let removeOwnUuids = (body["removeOwnUuids"] as? [String]) ?? []
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                let ok = await bodyStore.ackAnchors(anchors, removeOwnUuids: removeOwnUuids)
+                replyHandler(["ok": ok], nil)
+            }
+        } else if action == "bodyPush" {
+            let raw = (body["items"] as? [[String: Any]]) ?? []
+            let items: [HealthBodyStore.PushItem] = raw.compactMap { d in
+                guard let type = d["type"] as? String,
+                      let field = d["field"] as? String,
+                      let dk = d["dk"] as? String,
+                      let val = (d["value"] as? NSNumber)?.doubleValue,
+                      let at = (d["at"] as? NSNumber)?.doubleValue,
+                      let syncId = d["syncId"] as? String else { return nil }
+                let ver = (d["ver"] as? NSNumber)?.doubleValue ?? 1
+                let isCalc = d["isCalc"] as? Bool
+                return HealthBodyStore.PushItem(type: type, field: field, dk: dk, value: val, at: at, ver: ver, syncId: syncId, isCalc: isCalc)
+            }
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                await bodyStore.enqueueUpserts(items)
+                replyHandler(["ok": true], nil)
+            }
+        } else if action == "bodyDelete" {
+            let raw = (body["items"] as? [[String: Any]]) ?? []
+            let items: [HealthBodyStore.DeleteItem] = raw.compactMap { d in
+                guard let type = d["type"] as? String,
+                      let field = d["field"] as? String,
+                      let dk = d["dk"] as? String,
+                      let syncId = d["syncId"] as? String else { return nil }
+                return HealthBodyStore.DeleteItem(type: type, field: field, dk: dk, syncId: syncId)
+            }
+            let bodyStore = healthBodyStore
+            Task { @MainActor in
+                await bodyStore.enqueueDeletes(items)
+                replyHandler(["ok": true], nil)
+            }
         } else {
             replyHandler(["ok": false, "reason": "unknownAction"], nil)
         }
@@ -494,12 +638,14 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         UIApplication.shared.isIdleTimerDisabled = false
         let store = backupStore
         let health = healthStore
+        let healthBody = healthBodyStore
         let watch = watchLink
         Task { @MainActor in
             let backupResult = await store.eraseAll(minGeneration: resetGen)
             let healthResult = await health.eraseAll()
+            let bodyResult = await healthBody.eraseAll()
             let watchResult = await watch.eraseInbox()
-            if backupResult.ok && healthResult.ok && watchResult.ok {
+            if backupResult.ok && healthResult.ok && bodyResult.ok && watchResult.ok {
                 let resetOk = await watch.pushReset()
                 if resetOk {
                     replyHandler(["ok": true], nil)
@@ -507,7 +653,7 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
                     replyHandler(["ok": false, "error": "Could not save watch reset state"], nil)
                 }
             } else {
-                let msg = backupResult.error ?? healthResult.error ?? watchResult.error ?? "Erase failed"
+                let msg = backupResult.error ?? healthResult.error ?? bodyResult.error ?? watchResult.error ?? "Erase failed"
                 replyHandler(["ok": false, "error": msg], nil)
             }
         }

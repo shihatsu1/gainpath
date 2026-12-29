@@ -335,6 +335,9 @@ public struct WatchState: Codable, Sendable, Equatable {
     public var wid: String
     public var rev: Int
     public var startedAt: Double
+    public var paused: Bool
+    public var pausedAt: Double?
+    public var pausedMs: Double
     public var unit: String
     public var exi: Int
     /// nil | "phone"
@@ -359,12 +362,18 @@ public struct WatchState: Codable, Sendable, Equatable {
     /// Local overlay flag set after the last `ask` machine weight is answered on the watch.
     /// Not part of the iPhone -> watch wire format.
     public var waitingBase: Bool
+    /// Local overlay flag set when a `cancel` command has been applied on the watch.
+    /// Not part of the iPhone -> watch wire format.
+    public var cancelled: Bool
 
     public init(
         v: Int = WatchState.supportedVersion,
         wid: String = "",
         rev: Int = 0,
         startedAt: Double = 0,
+        paused: Bool = false,
+        pausedAt: Double? = nil,
+        pausedMs: Double = 0,
         unit: String = "kg",
         exi: Int = 0,
         block: String? = nil,
@@ -380,12 +389,16 @@ public struct WatchState: Codable, Sendable, Equatable {
         str: [String: String] = [:],
         items: [WatchItem] = [],
         finished: Bool = false,
-        waitingBase: Bool = false
+        waitingBase: Bool = false,
+        cancelled: Bool = false
     ) {
         self.v = v
         self.wid = wid
         self.rev = rev
         self.startedAt = startedAt
+        self.paused = paused
+        self.pausedAt = pausedAt
+        self.pausedMs = pausedMs
         self.unit = unit
         self.exi = exi
         self.block = block
@@ -402,10 +415,11 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.items = items
         self.finished = finished
         self.waitingBase = waitingBase
+        self.cancelled = cancelled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case v, wid, rev, startedAt, unit, exi, block, restRef, restStart, restEnd, restTotal, pending, health, done, ask, rest, str, items
+        case v, wid, rev, startedAt, paused, pausedAt, pausedMs, unit, exi, block, restRef, restStart, restEnd, restTotal, pending, health, done, ask, rest, str, items
     }
 
     public init(from decoder: Decoder) throws {
@@ -414,6 +428,9 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.wid = (try? c.decode(String.self, forKey: .wid)) ?? ""
         self.rev = WatchDone.decodeInt(c, forKey: .rev) ?? 0
         self.startedAt = (try? c.decode(Double.self, forKey: .startedAt)) ?? 0
+        self.paused = (try? c.decode(Bool.self, forKey: .paused)) ?? false
+        self.pausedAt = try? c.decodeIfPresent(Double.self, forKey: .pausedAt)
+        self.pausedMs = (try? c.decode(Double.self, forKey: .pausedMs)) ?? 0
         self.unit = (try? c.decode(String.self, forKey: .unit)) ?? "kg"
         self.exi = WatchDone.decodeInt(c, forKey: .exi) ?? 0
         self.block = try? c.decodeIfPresent(String.self, forKey: .block)
@@ -430,6 +447,7 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.items = (try? c.decode([WatchItem].self, forKey: .items)) ?? []
         self.finished = false
         self.waitingBase = false
+        self.cancelled = false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -438,6 +456,9 @@ public struct WatchState: Codable, Sendable, Equatable {
         try c.encode(wid, forKey: .wid)
         try c.encode(rev, forKey: .rev)
         try c.encode(startedAt, forKey: .startedAt)
+        try c.encode(paused, forKey: .paused)
+        try c.encodeIfPresent(pausedAt, forKey: .pausedAt)
+        try c.encode(pausedMs, forKey: .pausedMs)
         try c.encode(unit, forKey: .unit)
         try c.encode(exi, forKey: .exi)
         try c.encodeIfPresent(block, forKey: .block)
@@ -479,7 +500,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     public var wid: String
     /// Tap time in epoch milliseconds.
     public var at: Double
-    /// "log" | "rate" | "skip" | "add" | "first" | "base" | "finish"
+    /// "log" | "rate" | "skip" | "add" | "first" | "base" | "finish" | "pause" | "resume" | "cancel"
     public var kind: String
     public var unit: String
     /// Reset generation issued by the iPhone.
@@ -724,6 +745,42 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         kcal: Double? = nil
     ) -> WatchCommand {
         WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "finish", unit: unit, gen: gen, feel: feel, kcal: kcal)
+    }
+
+    public static func pause(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "pause", unit: unit, gen: gen)
+    }
+
+    public static func resume(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "resume", unit: unit, gen: gen)
+    }
+
+    public static func cancel(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "cancel", unit: unit, gen: gen)
     }
 }
 

@@ -1,69 +1,118 @@
 import SwiftUI
 
-private let gpBackground = Color(red: 12.0 / 255.0, green: 21.0 / 255.0, blue: 18.0 / 255.0)
-private let gpSurface = Color(red: 22.0 / 255.0, green: 34.0 / 255.0, blue: 30.0 / 255.0)
-private let gpLime = Color(red: 198.0 / 255.0, green: 242.0 / 255.0, blue: 78.0 / 255.0)
-private let gpInk = Color(red: 12.0 / 255.0, green: 21.0 / 255.0, blue: 18.0 / 255.0)
-private let gpMuted = Color(white: 0.72)
-
-private struct FeelOption: Identifiable {
-    let id: String
-    let labelKey: String
-    let fallback: String
-}
-
-private let rirOptions: [FeelOption] = [
-    FeelOption(id: "easy", labelKey: "r5", fallback: "feel_easy"),
-    FeelOption(id: "good", labelKey: "r34", fallback: "feel_good"),
-    FeelOption(id: "hard", labelKey: "r12", fallback: "feel_hard"),
-    FeelOption(id: "max", labelKey: "r0", fallback: "feel_max")
-]
-
-private let overallOptions: [FeelOption] = [
-    FeelOption(id: "easy", labelKey: "o_easy", fallback: "ov_easy"),
-    FeelOption(id: "good", labelKey: "o_good", fallback: "ov_good"),
-    FeelOption(id: "hard", labelKey: "o_hard", fallback: "ov_hard"),
-    FeelOption(id: "max", labelKey: "o_max", fallback: "ov_max")
-]
-
 struct ContentView: View {
     @ObservedObject var store: WatchStore
+    @State private var page: Int = 0
+    @State private var showCancelConfirm: Bool = false
+    @State private var showFinishRating: Bool = false
+
+    private var isWorkoutRunning: Bool {
+        switch store.screen {
+        case .waiting, .finished:
+            return false
+        default:
+            return !store.unsupportedVersion
+        }
+    }
+
+    private var currentViewID: String {
+        WatchFlow.screenIdentity(for: store.screen, wid: store.viewState.wid)
+    }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            gpBackground.ignoresSafeArea()
+        Stage {
+            ZStack(alignment: .top) {
+                if store.unsupportedVersion {
+                    StatusMessageView(
+                        icon: "arrow.triangle.2.circlepath",
+                        title: NSLocalizedString("update_gainpath", comment: ""),
+                        subtitle: nil
+                    )
+                } else if isWorkoutRunning {
+                    ZStack {
+                        SidePager(page: $page) {
+                            screenBody
+                        } side: {
+                            ControlsView(
+                                store: store,
+                                onFinish: { showFinishRating = true },
+                                onCancel: { showCancelConfirm = true }
+                            )
+                        }
+                        .opacity(showCancelConfirm || showFinishRating ? 0 : 1)
+                        .allowsHitTesting(!showCancelConfirm && !showFinishRating)
 
-            if store.unsupportedVersion {
-                VStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.title3)
-                        .foregroundStyle(gpLime)
-                    Text(NSLocalizedString("update_gainpath", comment: ""))
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
+                        if showCancelConfirm {
+                            CancelConfirmView(
+                                store: store,
+                                onConfirm: {
+                                    showCancelConfirm = false
+                                    page = 0
+                                    store.cancelWorkout()
+                                },
+                                onKeep: {
+                                    showCancelConfirm = false
+                                    page = 0
+                                }
+                            )
+                            .background(GPTheme.background)
+                        } else if showFinishRating {
+                            OverallRatingView(
+                                store: store,
+                                onBack: {
+                                    showFinishRating = false
+                                    page = -1
+                                }
+                            ) { feel in
+                                showFinishRating = false
+                                page = 0
+                                store.finishWorkout(feel: feel)
+                            }
+                            .background(GPTheme.background)
+                        }
+                    }
+                } else {
+                    screenBody
                 }
-                .padding()
-            } else {
-                screenBody
-            }
 
-            if let saveError = store.saveError {
-                Text(saveError)
-                    .font(.caption2)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 6))
-                    .padding(.bottom, 2)
-                    .allowsHitTesting(false)
+                if let saveError = store.saveError {
+                    Text(saveError)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.45)
+                        .allowsTightening(true)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.red.opacity(0.9), in: Capsule())
+                        .padding(.top, 2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .foregroundStyle(.white)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onChange(of: currentViewID) { _, _ in
+            page = 0
+            showCancelConfirm = false
+            showFinishRating = false
+        }
+        .onChange(of: store.controlsReturnTick) { _, _ in
+            page = 0
+        }
+        .onChange(of: isWorkoutRunning) { _, running in
+            if !running {
+                page = 0
+                showCancelConfirm = false
+                showFinishRating = false
             }
         }
-        .foregroundStyle(.white)
     }
 
     @ViewBuilder
     private var screenBody: some View {
-        let viewID = WatchFlow.screenIdentity(for: store.screen, wid: store.viewState.wid)
+        let viewID = currentViewID
         switch store.screen {
         case .waiting:
             StartDayView(store: store)
@@ -104,164 +153,286 @@ struct ContentView: View {
             )
             .id(viewID)
         case .rate(let item):
-            RateView(
-                store: store,
-                title: item.name,
-                prompt: store.label("rate_q", fallback: "rate_prompt"),
-                options: rirOptions,
-                onSelect: { feel in store.rateItem(item, feel: feel) },
-                onSkip: { store.rateItem(item, feel: nil) }
-            )
-            .id(viewID)
+            StandaloneLastSetRatingView(store: store, item: item)
+                .id(viewID)
         case .overall:
-            RateView(
-                store: store,
-                title: store.label("overall_title", fallback: "overall_title"),
-                prompt: store.label("overall_q", fallback: "overall_prompt"),
-                options: overallOptions,
-                onSelect: { feel in store.finishWorkout(feel: feel) }
-            )
-            .id(viewID)
-        case .finished:
-            VStack(spacing: 10) {
-                StatusMessageView(
-                    icon: "checkmark.circle.fill",
-                    title: store.isConfirmedSaved
-                        ? store.label("saved", fallback: "saved_confirmed")
-                        : store.label("saved_on_watch", fallback: "saved_on_watch"),
-                    subtitle: nil
-                )
-                watchPrimaryButton(
-                    title: store.startLabel("done", fallback: "done_button"),
-                    height: 40,
-                    disabled: false
-                ) {
-                    store.dismissFinished()
-                }
-                .padding(.horizontal, 8)
+            OverallRatingView(store: store) { feel in
+                store.finishWorkout(feel: feel)
             }
             .id(viewID)
+        case .finished:
+            FinishedView(store: store)
+                .id(viewID)
         }
     }
 }
 
+// MARK: - Standalone last set rating (when no rest is running)
+
+private struct StandaloneLastSetRatingView: View {
+    @ObservedObject var store: WatchStore
+    let item: WatchItem
+
+    @State private var locked = true
+    @State private var hasAppeared = false
+
+    var body: some View {
+        LastSetRatingView(
+            store: store,
+            item: item,
+            restUntil: nil,
+            isLocked: locked,
+            onSelect: { feel in
+                guard !locked else { return }
+                locked = true
+                store.rateItem(item, feel: feel)
+            },
+            onSkip: {
+                guard !locked else { return }
+                locked = true
+                store.rateItem(item, feel: nil)
+            }
+        )
+        .onAppear { locked = true }
+        .task(id: locked) {
+            guard locked else { return }
+            let delay: Duration = hasAppeared ? .seconds(2) : .milliseconds(700)
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            hasAppeared = true
+            locked = false
+        }
+        .onChange(of: store.saveErrorCount) { _, _ in
+            locked = false
+        }
+    }
+}
+
+// MARK: - Finished screen
+
+private struct FinishedView: View {
+    @ObservedObject var store: WatchStore
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    private var summarySets: [WatchSet] {
+        if let first = store.viewState.items.first, !first.sets.isEmpty {
+            return first.sets
+        }
+        return (0..<4).map { WatchSet(u: "fin-\($0)", t: "x", w: 0, r: 0, done: true) }
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            VStack(spacing: 10) {
+                Spacer(minLength: 0)
+
+                PlateBar(
+                    sets: summarySets,
+                    currentSetID: nil,
+                    allDone: true
+                )
+                .padding(.horizontal, 16)
+
+                Text(
+                    store.isConfirmedSaved
+                        ? store.label("saved", fallback: "saved_confirmed")
+                        : store.label("saved_on_watch", fallback: "saved_on_watch")
+                )
+                .font(
+                    store.isConfirmedSaved
+                        ? .system(size: 28, weight: .black).width(.compressed)
+                        : .system(size: 14, weight: .semibold).width(.condensed)
+                )
+                .foregroundStyle(isLuminanceReduced ? .white.opacity(0.65) : .white)
+                .lineLimit(store.isConfirmedSaved ? 1 : 3)
+                .minimumScaleFactor(0.45)
+                .allowsTightening(true)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 10)
+
+                Spacer(minLength: 0)
+
+                BottomBarButton(
+                    title: store.startLabel("done", fallback: "done_button"),
+                    screenWidth: geo.size.width
+                ) {
+                    store.dismissFinished()
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+}
+
+// MARK: - Start day picker & connection states
+
 private struct StartDayView: View {
     @ObservedObject var store: WatchStore
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         switch store.startPhase {
         case .loading:
-            VStack(spacing: 8) {
-                ProgressView()
-                    .tint(gpLime)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView()
+                .tint(isLuminanceReduced ? GPTheme.quiet.opacity(0.5) : GPTheme.lime)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .list(let days, _):
+            let ordered = days.sorted { $0.sug && !$1.sug }
             ScrollView {
-                VStack(spacing: 6) {
-                    ForEach(days) { day in
-                        Button {
-                            store.startWorkoutDay(day)
-                        } label: {
-                            HStack(spacing: 6) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 5) {
-                                        Text(day.name)
-                                            .font(.headline)
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.8)
-                                            .foregroundStyle(.white)
-                                        if day.sug {
-                                            Text(store.startLabel("suggested", fallback: "suggested_badge"))
-                                                .font(.caption2.weight(.semibold))
-                                                .foregroundStyle(gpInk)
-                                                .padding(.horizontal, 5)
-                                                .padding(.vertical, 1)
-                                                .background(gpLime, in: Capsule())
-                                        }
-                                    }
-                                    Text(exerciseCountText(day.n))
-                                        .font(.caption2)
-                                        .foregroundStyle(gpMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 0)
-                                Image(systemName: "play.fill")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(day.sug ? gpLime : gpMuted)
-                                    .accessibilityHidden(true)
+                VStack(spacing: 0) {
+                    ForEach(Array(ordered.enumerated()), id: \.element.id) { idx, day in
+                        if day.sug {
+                            suggestedDayBlock(day)
+                                .padding(.bottom, 6)
+                        } else {
+                            if idx > 0 && !(ordered[idx - 1].sug) {
+                                Rectangle()
+                                    .fill(GPTheme.hairline)
+                                    .frame(height: 1)
+                                    .padding(.horizontal, 6)
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                            .background(gpSurface, in: RoundedRectangle(cornerRadius: 10))
-                            .contentShape(Rectangle())
+                            plainDayRow(day)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 4)
                 .padding(.vertical, 4)
             }
         case .closed:
-            VStack(spacing: 10) {
-                Image(systemName: "iphone")
-                    .font(.title3)
-                    .foregroundStyle(gpLime)
-                    .accessibilityHidden(true)
-                Text(store.startLabel("open_phone", fallback: "open_phone"))
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.8)
-                watchPrimaryButton(
-                    title: store.startLabel("retry", fallback: "retry_button"),
-                    height: 40,
-                    disabled: false
-                ) {
-                    store.retryStartDays()
+            GeometryReader { geo in
+                VStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    Image(systemName: "iphone")
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.6) : GPTheme.lime)
+                        .accessibilityHidden(true)
+                    Text(store.startLabel("open_phone", fallback: "open_phone"))
+                        .font(.system(size: 16, weight: .bold).width(.condensed))
+                        .foregroundStyle(isLuminanceReduced ? .white.opacity(0.65) : .white)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.45)
+                        .allowsTightening(true)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 10)
+                    Spacer(minLength: 0)
+                    BottomBarButton(
+                        title: store.startLabel("retry", fallback: "retry_button"),
+                        screenWidth: geo.size.width
+                    ) {
+                        store.retryStartDays()
+                    }
                 }
-            }
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: geo.size.width, height: geo.size.height)
+                }
         case .starting(let day):
-            VStack(spacing: 8) {
-                ProgressView()
-                    .tint(gpLime)
-                Text(store.startLabel("starting", fallback: "starting_workout"))
-                    .font(.headline)
+            VStack(spacing: 10) {
                 Text(day.name)
-                    .font(.footnote)
-                    .foregroundStyle(gpMuted)
+                    .font(.system(size: 24, weight: .black).width(.compressed))
+                    .foregroundStyle(isLuminanceReduced ? .white.opacity(0.65) : .white)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
                     .multilineTextAlignment(.center)
+                ProgressView()
+                    .tint(isLuminanceReduced ? GPTheme.quiet.opacity(0.5) : GPTheme.lime)
             }
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .refused(let why, _):
-            VStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.title3)
-                    .foregroundStyle(gpLime)
-                    .accessibilityHidden(true)
-                Text(
-                    why == "not_saved"
-                        ? store.label("not_saved", fallback: "not_saved_try_again")
-                        : store.startLabel("refused", fallback: "refused_busy")
-                )
-                .font(.footnote.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.8)
-                watchPrimaryButton(
-                    title: store.startLabel("retry", fallback: "retry_button"),
-                    height: 40,
-                    disabled: false
-                ) {
-                    store.retryStartDays()
+            GeometryReader { geo in
+                VStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.6) : GPTheme.lime)
+                        .accessibilityHidden(true)
+                    Text(
+                        why == "not_saved"
+                            ? store.label("not_saved", fallback: "not_saved_try_again")
+                            : store.startLabel("refused", fallback: "refused_busy")
+                    )
+                    .font(.system(size: 14, weight: .semibold).width(.condensed))
+                    .foregroundStyle(isLuminanceReduced ? .white.opacity(0.65) : .white)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 10)
+                    Spacer(minLength: 0)
+                    BottomBarButton(
+                        title: store.startLabel("retry", fallback: "retry_button"),
+                        screenWidth: geo.size.width
+                    ) {
+                        store.retryStartDays()
+                    }
                 }
-            }
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: geo.size.width, height: geo.size.height)
+                }
         }
+    }
+
+    private func suggestedDayBlock(_ day: WatchDay) -> some View {
+        Button {
+            store.startWorkoutDay(day)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(day.name)
+                    .font(.system(size: 24, weight: .black).width(.compressed))
+                    .foregroundStyle(isLuminanceReduced ? .white.opacity(0.75) : GPTheme.ink)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .multilineTextAlignment(.leading)
+
+                Text(exerciseCountText(day.n))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.6) : GPTheme.ink.opacity(0.75))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isLuminanceReduced ? Color.clear : GPTheme.lime)
+                    .overlay {
+                        if isLuminanceReduced {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(GPTheme.quiet.opacity(0.4), lineWidth: 1.5)
+                        }
+                    }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TapStyle())
+    }
+
+    private func plainDayRow(_ day: WatchDay) -> some View {
+        Button {
+            store.startWorkoutDay(day)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(day.name)
+                    .font(.system(size: 18, weight: .bold).width(.condensed))
+                    .foregroundStyle(isLuminanceReduced ? .white.opacity(0.6) : .white)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text("\(day.n)")
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundStyle(GPTheme.quiet.opacity(isLuminanceReduced ? 0.45 : 0.85))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TapStyle())
     }
 
     private func exerciseCountText(_ n: Int) -> String {
@@ -272,195 +443,7 @@ private struct StartDayView: View {
     }
 }
 
-private struct WatchPendingIcon: View {
-    @ObservedObject var store: WatchStore
-
-    var body: some View {
-        if store.pendingCount > 0 {
-            Image(systemName: "icloud.slash")
-                .font(.caption2)
-                .foregroundStyle(gpLime)
-                .accessibilityLabel(
-                    store.formatLabel(
-                        "pending_a11y",
-                        fallback: "pending_sync_a11y",
-                        args: ["n": String(store.pendingCount)]
-                    ).replacingOccurrences(of: "%d", with: String(store.pendingCount))
-                )
-        }
-    }
-}
-
-private struct StatusMessageView: View {
-    let icon: String
-    let title: String
-    let subtitle: String?
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(gpLime)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.8)
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(gpMuted)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// Plain-styled primary lime button without the extra padding `.borderedProminent` adds.
-@MainActor
-private func watchPrimaryButton(
-    title: String,
-    height: CGFloat,
-    disabled: Bool,
-    accessibilityLabel: String? = nil,
-    action: @escaping () -> Void
-) -> some View {
-    Button(action: action) {
-        Text(title)
-            .font(.headline)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .foregroundStyle(gpInk)
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-            .background(
-                gpLime.opacity(disabled ? 0.5 : 1.0),
-                in: RoundedRectangle(cornerRadius: min(12, height / 2))
-            )
-            .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .accessibilityLabel(accessibilityLabel ?? title)
-}
-
-@MainActor
-private func watchSecondaryButton(
-    title: String,
-    height: CGFloat,
-    disabled: Bool = false,
-    accessibilityLabel: String? = nil,
-    font: Font = .footnote.weight(.semibold),
-    action: @escaping () -> Void
-) -> some View {
-    Button(action: action) {
-        Text(title)
-            .font(font)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .foregroundStyle(.white.opacity(disabled ? 0.5 : 1.0))
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-            .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .accessibilityLabel(accessibilityLabel ?? title)
-}
-
-@MainActor
-private func watchStepperButton(
-    systemName: String,
-    label: String,
-    height: CGFloat,
-    action: @escaping () -> Void
-) -> some View {
-    Button(action: action) {
-        Image(systemName: systemName)
-            .font(.caption.weight(.bold))
-            .frame(width: 44, height: height)
-            .background(gpSurface, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .frame(minWidth: 44, minHeight: height)
-    .accessibilityLabel(label)
-}
-
-private func watchGroupPositionText(item: WatchItem, items: [WatchItem]) -> String? {
-    guard let g = item.g, let ge = item.ge, ge > g,
-          let idx = items.firstIndex(where: { $0.u == item.u }),
-          idx >= g, idx <= ge else {
-        return nil
-    }
-    return "\(idx - g + 1)/\(ge - g + 1)"
-}
-
-private func watchSpokenDuration(_ seconds: Int) -> String {
-    let clamped = max(0, seconds)
-    let formatter = DateComponentsFormatter()
-    formatter.allowedUnits = clamped >= 60 ? [.minute, .second] : [.second]
-    formatter.unitsStyle = .full
-    formatter.zeroFormattingBehavior = .dropLeading
-    return formatter.string(from: TimeInterval(clamped)) ?? watchFormatDuration(clamped)
-}
-
-private func watchFormatDuration(_ seconds: Int) -> String {
-    let s = max(0, seconds)
-    return String(format: "%d:%02d", s / 60, s % 60)
-}
-
-private func watchFormatNumber(_ value: Double) -> String {
-    if value.rounded() == value {
-        return String(Int(value))
-    }
-    return String(format: "%.1f", value)
-}
-
-private func watchClamp(_ value: CGFloat, _ lower: CGFloat, _ upper: CGFloat) -> CGFloat {
-    min(max(value, lower), upper)
-}
-
-@MainActor
-private func watchRatingGrid(
-    store: WatchStore,
-    options: [FeelOption],
-    rowHeight: CGFloat,
-    spacing: CGFloat,
-    disabled: Bool,
-    onSelect: @escaping (String) -> Void
-) -> some View {
-    VStack(spacing: spacing) {
-        HStack(spacing: spacing) {
-            ForEach(Array(options.prefix(2))) { option in
-                watchSecondaryButton(
-                    title: store.label(option.labelKey, fallback: option.fallback),
-                    height: rowHeight,
-                    disabled: disabled
-                ) {
-                    onSelect(option.id)
-                }
-            }
-        }
-        if options.count > 2 {
-            HStack(spacing: spacing) {
-                ForEach(Array(options.dropFirst(2).prefix(2))) { option in
-                    watchSecondaryButton(
-                        title: store.label(option.labelKey, fallback: option.fallback),
-                        height: rowHeight,
-                        disabled: disabled
-                    ) {
-                        onSelect(option.id)
-                    }
-                }
-            }
-        }
-    }
-}
+// MARK: - Set entry screen (name, PlateBar, dual vertical drums, bottom Log bar)
 
 private struct SetEntryView: View {
     @ObservedObject var store: WatchStore
@@ -472,55 +455,18 @@ private struct SetEntryView: View {
         case reps
     }
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @FocusState private var focused: Field?
     @State private var draft = WatchFlow.SetDraft(shownWeight: 0, opts: [], reps: 0, unit: "kg")
-    @State private var crownWeight: Double = 0
-    @State private var crownReps: Double = 0
-    @State private var syncingDraft: Bool = false
+    @State private var weightIndex: Int = 0
+    @State private var repsValue: Int = 0
+    @State private var focused: Field = .weight
     @State private var logLocked: Bool = true
     @State private var hasAppeared: Bool = false
 
-    private var isA11y: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var useTileLayout: Bool {
-        dynamicTypeSize >= .xxLarge && !isA11y
-    }
-
     private var shownWeight: Double {
         if !item.opts.isEmpty {
-            return item.opts[min(max(0, draft.weightIndex), item.opts.count - 1)]
+            return item.opts[min(max(0, weightIndex), item.opts.count - 1)]
         }
         return max(0, set.w - item.base)
-    }
-
-    private var setNumberText: String {
-        let idx = (item.sets.firstIndex(where: { $0.u == set.u }) ?? 0) + 1
-        let total = item.sets.count
-        let raw = store.formatLabel(
-            "set_of",
-            fallback: "set_progress",
-            args: ["i": String(idx), "n": String(total)]
-        )
-        var parts: [String] = [
-            raw.contains("%d")
-                ? String(format: NSLocalizedString("set_progress", comment: ""), idx, total)
-                : raw
-        ]
-        if let grp = watchGroupPositionText(item: item, items: store.viewState.items) {
-            parts.append(grp)
-        }
-        if let hr = store.workout.heartRateBPM {
-            let hrText = store.formatLabel("bpm", fallback: "hr_format", args: ["n": String(Int(hr.rounded()))])
-            parts.append(
-                hrText.contains("%d")
-                    ? String(format: NSLocalizedString("hr_format", comment: ""), Int(hr.rounded()))
-                    : hrText
-            )
-        }
-        return parts.joined(separator: " · ")
     }
 
     private var weightDisplay: String {
@@ -536,70 +482,98 @@ private struct SetEntryView: View {
     }
 
     var body: some View {
-        Group {
-            if isA11y {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        headerContent(multiline: true)
-                        stepperControls(rowHeight: 44)
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 6)
-                }
-                .safeAreaInset(edge: .bottom) {
-                    logButton(height: 44)
-                        .padding(.horizontal, 4)
-                        .padding(.top, 4)
-                        .background(gpBackground.opacity(0.95))
-                }
-            } else if useTileLayout {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let spacing: CGFloat = 4
-                    let headerReserve: CGFloat = 40
-                    let btnH = watchClamp((h - headerReserve - spacing * 2) * 0.42, 40, 46)
-                    let tileH = watchClamp(h - headerReserve - btnH - spacing * 2, 44, 72)
+        GeometryReader { geo in
+            let numeralSize = GPTheme.dualDrumSize(for: geo.size.width)
 
-                    VStack(spacing: spacing) {
-                        headerContent(multiline: false)
-                        Spacer(minLength: 0)
-                        tileControls(tileHeight: tileH)
-                        Spacer(minLength: 0)
-                        logButton(height: btnH)
-                    }
-                    .padding(.horizontal, 4)
-                    .frame(width: geo.size.width, height: geo.size.height)
-                }
-            } else {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let spacing: CGFloat = 3
-                    let headerReserve: CGFloat = 34
-                    let avail = max(0, h - headerReserve - spacing * 4)
-                    let unit = avail / 3.15
-                    let rowH = watchClamp(unit, 34, 44)
-                    let btnH = watchClamp(unit * 1.15, 40, 46)
+            VStack(spacing: 4) {
+                ExerciseNameHeader(name: item.name, size: 15)
+                    .padding(.horizontal, 6)
 
-                    VStack(spacing: spacing) {
-                        headerContent(multiline: false)
-                        Spacer(minLength: 0)
-                        stepperControls(rowHeight: rowH)
-                        Spacer(minLength: 0)
-                        logButton(height: btnH)
+                PlateBar(
+                    sets: item.sets,
+                    currentSetID: set.u,
+                    supersetPosition: watchGroupPosition(item: item, items: store.viewState.items)
+                )
+                .padding(.horizontal, 10)
+
+                HStack(spacing: 0) {
+                    if item.opts.isEmpty {
+                        Text(set.wl ?? watchFormatNumber(shownWeight))
+                            .font(.system(size: numeralSize * 0.85, weight: .black).width(.compressed).monospacedDigit())
+                            .foregroundStyle(GPTheme.quiet)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.45)
+                            .allowsTightening(true)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityLabel(weightA11y)
+                    } else {
+                        Drum(
+                            count: item.opts.count,
+                            label: { idx in watchFormatNumber(item.opts[idx]) },
+                            index: $weightIndex,
+                            isFocused: focused == .weight,
+                            unit: store.viewState.unit,
+                            accessibilityLabel: store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": ""]).replacingOccurrences(of: "%@", with: "").trimmingCharacters(in: .whitespaces),
+                            accessibilityValue: { idx in "\(watchFormatNumber(item.opts[idx])) \(store.viewState.unit)" },
+                            numeralSize: numeralSize,
+                            onFocus: { focused = .weight },
+                            onUserChange: { newIdx in
+                                draft.touchWeight(index: newIdx)
+                            }
+                        )
                     }
-                    .padding(.horizontal, 4)
-                    .frame(width: geo.size.width, height: geo.size.height)
+
+                    Text("×")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(GPTheme.quiet.opacity(0.65))
+                        .padding(.horizontal, 2)
+                        .accessibilityHidden(true)
+
+                    Drum(
+                        count: 101,
+                        label: { "\($0)" },
+                        index: $repsValue,
+                        isFocused: focused == .reps,
+                        unit: store.label("reps", fallback: "reps_short"),
+                        accessibilityLabel: store.label("reps", fallback: "reps_short"),
+                        numeralSize: numeralSize,
+                        onFocus: { focused = .reps },
+                        onUserChange: { newReps in
+                            draft.touchReps(newReps)
+                        }
+                    )
+                }
+                .padding(.horizontal, 4)
+                .layoutPriority(1)
+
+                BottomBarButton(
+                    title: store.label("log", fallback: "log_button"),
+                    disabled: logLocked,
+                    screenWidth: geo.size.width
+                ) {
+                    guard !logLocked else { return }
+                    logLocked = true
+                    let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
+                    store.logSet(item: item, set: set, weight: storedWeight, reps: draft.reps)
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .corner {
+            HeartRateBadge(store: store)
         }
         .onAppear {
-            initializeValues()
+            let initialShown = set.w - item.base
+            draft = WatchFlow.SetDraft(shownWeight: initialShown, opts: item.opts, reps: set.r, unit: store.viewState.unit)
+            weightIndex = draft.weightIndex
+            repsValue = draft.reps
+            focused = item.opts.isEmpty ? .reps : .weight
             logLocked = true
         }
         .task(id: logLocked) {
             guard logLocked else { return }
-            let delay: UInt64 = hasAppeared ? 2_000_000_000 : 700_000_000
-            try? await Task.sleep(nanoseconds: delay)
+            let delay: Duration = hasAppeared ? .seconds(2) : .milliseconds(700)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             hasAppeared = true
             logLocked = false
@@ -613,291 +587,15 @@ private struct SetEntryView: View {
         }
     }
 
-    @ViewBuilder
-    private func headerContent(multiline: Bool) -> some View {
-        VStack(spacing: 1) {
-            Text(item.name)
-                .font(.caption.weight(.semibold))
-                .lineLimit(multiline ? 2 : 1)
-                .minimumScaleFactor(0.75)
-                .truncationMode(.middle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(item.name)
-
-            HStack(spacing: 3) {
-                Text(setNumberText)
-                    .font(.caption2)
-                    .foregroundStyle(gpMuted)
-                    .lineLimit(multiline ? nil : 1)
-                    .minimumScaleFactor(multiline ? 1.0 : 0.72)
-                    .multilineTextAlignment(.center)
-                WatchPendingIcon(store: store)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func stepperControls(rowHeight: CGFloat) -> some View {
-        if item.opts.isEmpty {
-            Text(weightDisplay)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(gpMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity)
-                .frame(height: rowHeight)
-                .accessibilityLabel(weightA11y)
-        } else {
-            valueStepperRow(
-                value: weightDisplay,
-                isFocused: focused == .weight,
-                rowHeight: rowHeight,
-                minusLabel: store.label("dec_w", fallback: "decrease_weight"),
-                plusLabel: store.label("inc_w", fallback: "increase_weight"),
-                valueA11y: weightA11y,
-                onFocus: { focused = .weight },
-                onMinus: { stepWeight(-1) },
-                onPlus: { stepWeight(1) }
-            )
-            .focusable()
-            .focused($focused, equals: .weight)
-            .digitalCrownRotation(
-                $crownWeight,
-                from: 0,
-                through: Double(max(0, item.opts.count - 1)),
-                by: 1,
-                sensitivity: .medium,
-                isContinuous: false,
-                isHapticFeedbackEnabled: true
-            )
-            .onChange(of: crownWeight) { _, newValue in
-                guard !syncingDraft else { return }
-                draft.touchWeight(index: Int(newValue.rounded()))
-            }
-        }
-
-        valueStepperRow(
-            value: "\(draft.reps) \(store.label("reps", fallback: "reps_short"))",
-            isFocused: focused == .reps,
-            rowHeight: rowHeight,
-            minusLabel: store.label("dec_r", fallback: "decrease_reps"),
-            plusLabel: store.label("inc_r", fallback: "increase_reps"),
-            valueA11y: nil,
-            onFocus: { focused = .reps },
-            onMinus: { stepReps(-1) },
-            onPlus: { stepReps(1) }
-        )
-        .focusable()
-        .focused($focused, equals: .reps)
-        .digitalCrownRotation(
-            $crownReps,
-            from: 0,
-            through: 100,
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownReps) { _, newValue in
-            guard !syncingDraft else { return }
-            draft.touchReps(Int(newValue.rounded()))
-        }
-    }
-
-    @ViewBuilder
-    private func tileControls(tileHeight: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            if item.opts.isEmpty {
-                Text(weightDisplay)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(gpMuted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: tileHeight)
-                    .background(gpSurface, in: RoundedRectangle(cornerRadius: 10))
-                    .accessibilityLabel(weightA11y)
-            } else {
-                Button { focused = .weight } label: {
-                    Text(weightDisplay)
-                        .font(.footnote.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: tileHeight)
-                }
-                .buttonStyle(.plain)
-                .background {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(gpSurface)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(focused == .weight ? gpLime : Color.clear, lineWidth: 1.5)
-                        }
-                }
-                .focusable()
-                .focused($focused, equals: .weight)
-                .digitalCrownRotation(
-                    $crownWeight,
-                    from: 0,
-                    through: Double(max(0, item.opts.count - 1)),
-                    by: 1,
-                    sensitivity: .medium,
-                    isContinuous: false,
-                    isHapticFeedbackEnabled: true
-                )
-                .onChange(of: crownWeight) { _, newValue in
-                    guard !syncingDraft else { return }
-                    draft.touchWeight(index: Int(newValue.rounded()))
-                }
-                .accessibilityLabel(weightA11y)
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: stepWeight(1)
-                    case .decrement: stepWeight(-1)
-                    @unknown default: break
-                    }
-                }
-            }
-
-            Button { focused = .reps } label: {
-                Text("\(draft.reps) \(store.label("reps", fallback: "reps_short"))")
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: tileHeight)
-            }
-            .buttonStyle(.plain)
-            .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(gpSurface)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(focused == .reps ? gpLime : Color.clear, lineWidth: 1.5)
-                    }
-            }
-            .focusable()
-            .focused($focused, equals: .reps)
-            .digitalCrownRotation(
-                $crownReps,
-                from: 0,
-                through: 100,
-                by: 1,
-                sensitivity: .medium,
-                isContinuous: false,
-                isHapticFeedbackEnabled: true
-            )
-            .onChange(of: crownReps) { _, newValue in
-                guard !syncingDraft else { return }
-                draft.touchReps(Int(newValue.rounded()))
-            }
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: stepReps(1)
-                case .decrement: stepReps(-1)
-                @unknown default: break
-                }
-            }
-        }
-    }
-
-    private func logButton(height: CGFloat) -> some View {
-        watchPrimaryButton(
-            title: store.label("log", fallback: "log_button"),
-            height: height,
-            disabled: logLocked
-        ) {
-            guard !logLocked else { return }
-            logLocked = true
-            let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-            store.logSet(item: item, set: set, weight: storedWeight, reps: draft.reps)
-        }
-    }
-
-    private func valueStepperRow(
-        value: String,
-        isFocused: Bool,
-        rowHeight: CGFloat,
-        minusLabel: String,
-        plusLabel: String,
-        valueA11y: String?,
-        onFocus: @escaping () -> Void,
-        onMinus: @escaping () -> Void,
-        onPlus: @escaping () -> Void
-    ) -> some View {
-        HStack(spacing: 4) {
-            watchStepperButton(systemName: "minus", label: minusLabel, height: rowHeight, action: onMinus)
-
-            Button(action: onFocus) {
-                Text(value)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: rowHeight)
-            }
-            .buttonStyle(.plain)
-            .background {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(gpSurface)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(isFocused ? gpLime : Color.clear, lineWidth: 1.5)
-                    }
-            }
-            .accessibilityLabel(valueA11y ?? value)
-
-            watchStepperButton(systemName: "plus", label: plusLabel, height: rowHeight, action: onPlus)
-        }
-    }
-
-    private func initializeValues() {
-        syncingDraft = true
-        let initialShown = set.w - item.base
-        draft = WatchFlow.SetDraft(shownWeight: initialShown, opts: item.opts, reps: set.r, unit: store.viewState.unit)
-        crownWeight = Double(draft.weightIndex)
-        crownReps = Double(draft.reps)
-        focused = item.opts.isEmpty ? .reps : .weight
-        Task { @MainActor in
-            syncingDraft = false
-        }
-    }
-
     private func syncDraftFromServer() {
-        syncingDraft = true
         let shown = set.w - item.base
         draft.syncFromServer(shownWeight: shown, opts: item.opts, reps: set.r, unit: store.viewState.unit)
-        crownWeight = Double(draft.weightIndex)
-        crownReps = Double(draft.reps)
-        Task { @MainActor in
-            syncingDraft = false
-        }
-    }
-
-    private func stepWeight(_ delta: Int) {
-        guard !item.opts.isEmpty else { return }
-        focused = .weight
-        syncingDraft = true
-        draft.touchWeight(index: draft.weightIndex + delta)
-        crownWeight = Double(draft.weightIndex)
-        Task { @MainActor in
-            syncingDraft = false
-        }
-    }
-
-    private func stepReps(_ delta: Int) {
-        focused = .reps
-        syncingDraft = true
-        draft.touchReps(draft.reps + delta)
-        crownReps = Double(draft.reps)
-        Task { @MainActor in
-            syncingDraft = false
-        }
+        weightIndex = draft.weightIndex
+        repsValue = draft.reps
     }
 }
+
+// MARK: - Timed hold screen (Idle, Running with edge ring, Stopped with drum)
 
 private struct HoldEntryView: View {
     @ObservedObject var store: WatchStore
@@ -909,26 +607,15 @@ private struct HoldEntryView: View {
         case secs
     }
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @FocusState private var focused: Field?
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @State private var displayOpts: [Double] = []
     @State private var weightIndex: Int = 0
+    @State private var secsIndex: Int = 0
     @State private var selectedWeight: Double?
     @State private var selectedWeightUnit: String?
-    @State private var crownWeight: Double = 0
-    @State private var crownSecs: Double = 1
-    @State private var lastSentCrownSecs: Int?
-    @State private var syncing: Bool = false
+    @State private var focused: Field = .secs
     @State private var actionLocked: Bool = true
     @State private var hasAppeared: Bool = false
-
-    private var isA11y: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var useTileLayout: Bool {
-        dynamicTypeSize >= .xxLarge && !isA11y
-    }
 
     private var shownOpts: [Double] {
         item.opts.isEmpty ? [] : (displayOpts.isEmpty ? item.opts : displayOpts)
@@ -939,9 +626,7 @@ private struct HoldEntryView: View {
         return t
     }
 
-    private var isRunning: Bool {
-        activeTimer?.startedAt != nil
-    }
+    private var isRunning: Bool { activeTimer?.startedAt != nil }
 
     private var stoppedSecs: Int? {
         guard !isRunning else { return nil }
@@ -956,544 +641,288 @@ private struct HoldEntryView: View {
         return max(0, set.w - item.base)
     }
 
-    private var weightDisplay: String {
-        if let wl = set.wl, !wl.isEmpty {
-            return wl
-        }
-        return "\(watchFormatNumber(shownWeight)) \(store.viewState.unit)"
+    private var bestLine: String? {
+        guard let best = item.best, best > 0 else { return nil }
+        let fmt = watchFormatDuration(best)
+        return store.formatLabel("hold_best", fallback: "hold_best", args: ["t": fmt])
+            .replacingOccurrences(of: "%@", with: fmt)
     }
 
-    private var weightA11y: String {
-        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-            .replacingOccurrences(of: "%@", with: weightDisplay)
-    }
-
-    private var setNumberText: String {
-        let idx = (item.sets.firstIndex(where: { $0.u == set.u }) ?? 0) + 1
-        let total = item.sets.count
-        let raw = store.formatLabel(
-            "set_of",
-            fallback: "set_progress",
-            args: ["i": String(idx), "n": String(total)]
-        )
-        var parts: [String] = [
-            raw.contains("%d")
-                ? String(format: NSLocalizedString("set_progress", comment: ""), idx, total)
-                : raw
-        ]
-        if let grp = watchGroupPositionText(item: item, items: store.viewState.items) {
-            parts.append(grp)
-        }
-        if let best = item.best, best > 0 {
-            let bestFmt = watchFormatDuration(best)
-            let bRaw = store.formatLabel("hold_best", fallback: "hold_best", args: ["t": bestFmt])
-                .replacingOccurrences(of: "%@", with: bestFmt)
-            parts.append(bRaw)
-        }
-        return parts.joined(separator: " · ")
+    private var targetSecs: Int {
+        if let best = item.best, best > 0 { return best }
+        return 60
     }
 
     var body: some View {
         Group {
             if let startedAt = activeTimer?.startedAt {
-                TimelineView(.periodic(from: .now, by: 0.25)) { context in
-                    let elapsed = max(0, Int(floor(context.date.timeIntervalSince1970 - startedAt / 1000.0)))
-                    let timerText = Text(watchFormatDuration(elapsed))
-                        .font(.system(.title, design: .monospaced).weight(.bold))
-                        .foregroundStyle(gpLime)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
-                        .accessibilityValue(watchSpokenDuration(elapsed))
-                        .onChange(of: elapsed) { _, secs in
-                            if let best = item.best, best > 0, secs > best, activeTimer?.bestAlerted != true {
-                                store.markHoldBestAlerted(item: item, set: set)
-                            }
-                        }
-
-                    let makeStopButton: (CGFloat) -> AnyView = { btnH in
-                        AnyView(watchPrimaryButton(
-                            title: store.label("hold_stop", fallback: "hold_stop"),
-                            height: btnH,
-                            disabled: actionLocked
-                        ) {
-                            guard !actionLocked else { return }
-                            actionLocked = true
-                            let nowSecs = WatchFlow.clampHoldSeconds(Int(round(Date().timeIntervalSince1970 - startedAt / 1000.0)))
-                            store.stopHold(item: item, set: set, secs: nowSecs, weight: item.opts.isEmpty ? nil : shownWeight) {
-                                syncing = true
-                                crownSecs = Double(nowSecs)
-                                lastSentCrownSecs = nowSecs
-                                focused = .secs
-                                Task { @MainActor in syncing = false }
-                            }
-                        })
-                    }
-
-                    if isA11y {
-                        ScrollView {
-                            VStack(spacing: 6) {
-                                holdHeader(multiline: true)
-                                timerText
-                            }
-                            .padding(.horizontal, 4)
-                            .padding(.bottom, 6)
-                        }
-                        .safeAreaInset(edge: .bottom) {
-                            makeStopButton(44)
-                                .padding(.horizontal, 4)
-                                .padding(.top, 4)
-                                .background(gpBackground.opacity(0.95))
-                        }
-                    } else {
-                        GeometryReader { geo in
-                            let btnH = watchClamp(geo.size.height * 0.28, 40, 46)
-                            VStack(spacing: 4) {
-                                holdHeader(multiline: false)
-                                Spacer(minLength: 0)
-                                timerText
-                                Spacer(minLength: 0)
-                                makeStopButton(btnH)
-                            }
-                            .padding(.horizontal, 4)
-                            .frame(width: geo.size.width, height: geo.size.height)
-                        }
-                    }
-                }
+                runningView(startedAt: startedAt)
             } else if let secs = stoppedSecs {
-                let makeLogBtn: (CGFloat) -> AnyView = { h in
-                    AnyView(watchPrimaryButton(
-                        title: store.label("log", fallback: "log_button"),
-                        height: h,
-                        disabled: actionLocked || secs < 1
-                    ) {
-                        guard !actionLocked, secs >= 1 else { return }
-                        actionLocked = true
-                        let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
-                        store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: secs)
-                    })
-                }
-                let makeAgainBtn: (CGFloat) -> AnyView = { h in
-                    AnyView(watchSecondaryButton(
-                        title: store.label("hold_again", fallback: "hold_again"),
-                        height: h,
-                        disabled: actionLocked
-                    ) {
-                        guard !actionLocked else { return }
-                        actionLocked = true
-                        store.resetHold(item: item, set: set)
-                    })
-                }
-
-                if isA11y {
-                    ScrollView {
-                        VStack(spacing: 6) {
-                            holdHeader(multiline: true)
-                            holdWeightRow(rowHeight: 44)
-                            holdSecsRow(secs: secs, rowHeight: 44)
-                            makeAgainBtn(44)
-                        }
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 6)
-                    }
-                    .safeAreaInset(edge: .bottom) {
-                        makeLogBtn(44)
-                            .padding(.horizontal, 4)
-                            .padding(.top, 4)
-                            .background(gpBackground.opacity(0.95))
-                    }
-                } else if useTileLayout {
-                    GeometryReader { geo in
-                        let h = geo.size.height
-                        let spacing: CGFloat = 4
-                        let headerReserve: CGFloat = 38
-                        let btnH = watchClamp((h - headerReserve - spacing * 2) * 0.42, 40, 46)
-                        let tileH = watchClamp(h - headerReserve - btnH - spacing * 2, 44, 68)
-
-                        VStack(spacing: spacing) {
-                            holdHeader(multiline: false)
-                            Spacer(minLength: 0)
-                            HStack(spacing: 4) {
-                                if !item.opts.isEmpty {
-                                    holdWeightTile(height: tileH)
-                                }
-                                holdSecsTile(secs: secs, height: tileH)
-                            }
-                            Spacer(minLength: 0)
-                            HStack(spacing: 4) {
-                                makeAgainBtn(btnH)
-                                makeLogBtn(btnH)
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    }
-                } else {
-                    GeometryReader { geo in
-                        let h = geo.size.height
-                        let spacing: CGFloat = 3
-                        let headerReserve: CGFloat = 34
-                        let hasWeightRow = !item.opts.isEmpty
-                        let rows: CGFloat = hasWeightRow ? 2 : 1
-                        let avail = max(0, h - headerReserve - spacing * (rows + 2))
-                        let unit = avail / (rows + 1.15)
-                        let rowH = watchClamp(unit, 34, 44)
-                        let btnH = watchClamp(unit * 1.15, 40, 46)
-
-                        VStack(spacing: spacing) {
-                            holdHeader(multiline: false)
-                            Spacer(minLength: 0)
-                            if hasWeightRow {
-                                holdWeightRow(rowHeight: rowH)
-                            }
-                            holdSecsRow(secs: secs, rowHeight: rowH)
-                            Spacer(minLength: 0)
-                            HStack(spacing: 4) {
-                                makeAgainBtn(btnH)
-                                makeLogBtn(btnH)
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    }
-                }
+                stoppedView(secs: secs)
             } else {
-                let makeStartBtn: (CGFloat) -> AnyView = { h in
-                    AnyView(watchPrimaryButton(
-                        title: store.label("hold_start", fallback: "hold_start"),
-                        height: h,
-                        disabled: actionLocked || store.isSavingHold || isRunning
-                    ) {
-                        guard !actionLocked, !store.isSavingHold, !isRunning else { return }
-                        actionLocked = true
-                        store.startHold(item: item, set: set, weight: item.opts.isEmpty ? nil : shownWeight)
-                    })
-                }
-
-                if isA11y {
-                    ScrollView {
-                        VStack(spacing: 6) {
-                            holdHeader(multiline: true)
-                            holdWeightRow(rowHeight: 44)
-                        }
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 6)
-                    }
-                    .safeAreaInset(edge: .bottom) {
-                        makeStartBtn(44)
-                            .padding(.horizontal, 4)
-                            .padding(.top, 4)
-                            .background(gpBackground.opacity(0.95))
-                    }
-                } else {
-                    GeometryReader { geo in
-                        let h = geo.size.height
-                        let spacing: CGFloat = 4
-                        let rowH = watchClamp(h * 0.28, 34, 44)
-                        let btnH = watchClamp(h * 0.28, 40, 46)
-
-                        VStack(spacing: spacing) {
-                            holdHeader(multiline: false)
-                            Spacer(minLength: 0)
-                            if !item.opts.isEmpty {
-                                if useTileLayout {
-                                    holdWeightTile(height: watchClamp(rowH + 12, 44, 62))
-                                } else {
-                                    holdWeightRow(rowHeight: rowH)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            makeStartBtn(btnH)
-                        }
-                        .padding(.horizontal, 4)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    }
-                }
+                idleView
             }
         }
+        .corner {
+            HeartRateBadge(store: store)
+        }
         .onAppear {
-            syncing = true
             reconcileWeight(savedWeight: activeTimer?.weight, savedUnit: activeTimer?.unit)
             if let s = stoppedSecs {
-                let clamped = WatchFlow.clampHoldSeconds(s)
-                crownSecs = Double(clamped)
-                lastSentCrownSecs = clamped
+                secsIndex = WatchFlow.clampHoldSeconds(s) - 1
                 focused = .secs
             } else {
-                lastSentCrownSecs = nil
-                focused = item.opts.isEmpty ? nil : .weight
+                focused = item.opts.isEmpty ? .secs : .weight
             }
-            Task { @MainActor in syncing = false }
             actionLocked = true
         }
         .task(id: actionLocked) {
             guard actionLocked else { return }
-            let delay: UInt64 = hasAppeared ? 2_000_000_000 : 700_000_000
-            try? await Task.sleep(nanoseconds: delay)
+            let delay: Duration = hasAppeared ? .seconds(2) : .milliseconds(700)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             hasAppeared = true
             actionLocked = false
         }
         .onChange(of: set.w) { _, _ in
-            syncing = true
             reconcileWeight(savedWeight: selectedWeight ?? activeTimer?.weight, savedUnit: selectedWeightUnit ?? activeTimer?.unit)
-            Task { @MainActor in syncing = false }
         }
         .onChange(of: item.opts) { _, _ in
-            syncing = true
             reconcileWeight(savedWeight: selectedWeight ?? activeTimer?.weight, savedUnit: selectedWeightUnit ?? activeTimer?.unit)
-            Task { @MainActor in syncing = false }
         }
         .onChange(of: store.viewState.unit) { _, _ in
-            syncing = true
             reconcileWeight(savedWeight: selectedWeight ?? activeTimer?.weight, savedUnit: selectedWeightUnit ?? activeTimer?.unit)
-            Task { @MainActor in syncing = false }
         }
         .onChange(of: stoppedSecs) { _, newSecs in
             guard let s = newSecs else { return }
-            syncing = true
-            crownSecs = Double(WatchFlow.clampHoldSeconds(s))
-            Task { @MainActor in syncing = false }
+            secsIndex = WatchFlow.clampHoldSeconds(s) - 1
         }
         .onChange(of: store.saveErrorCount) { _, _ in
             actionLocked = false
-            syncing = true
             reconcileWeight(savedWeight: activeTimer?.weight, savedUnit: activeTimer?.unit)
             if let s = stoppedSecs {
-                let clamped = WatchFlow.clampHoldSeconds(s)
-                crownSecs = Double(clamped)
-                lastSentCrownSecs = clamped
-            } else {
-                lastSentCrownSecs = nil
-            }
-            Task { @MainActor in syncing = false }
-        }
-    }
-
-    @ViewBuilder
-    private func holdHeader(multiline: Bool) -> some View {
-        VStack(spacing: 1) {
-            Text(item.name)
-                .font(.caption.weight(.semibold))
-                .lineLimit(multiline ? 2 : 1)
-                .minimumScaleFactor(0.75)
-                .truncationMode(.middle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(item.name)
-
-            HStack(spacing: 3) {
-                Text(setNumberText)
-                    .font(.caption2)
-                    .foregroundStyle(gpMuted)
-                    .lineLimit(multiline ? nil : 1)
-                    .minimumScaleFactor(multiline ? 1.0 : 0.72)
-                    .multilineTextAlignment(.center)
-                WatchPendingIcon(store: store)
+                secsIndex = WatchFlow.clampHoldSeconds(s) - 1
             }
         }
     }
 
-    @ViewBuilder
-    private func holdWeightRow(rowHeight: CGFloat) -> some View {
-        if !item.opts.isEmpty && !isRunning {
-            HStack(spacing: 4) {
-                watchStepperButton(
-                    systemName: "minus",
-                    label: store.label("dec_w", fallback: "decrease_weight"),
-                    height: rowHeight
-                ) { stepWeight(-1) }
+    private var idleView: some View {
+        GeometryReader { geo in
+            VStack(spacing: 4) {
+                ExerciseNameHeader(name: item.name, size: 15)
+                    .padding(.horizontal, 6)
 
-                Button { focused = .weight } label: {
-                    Text(weightDisplay)
-                        .font(.subheadline.weight(.semibold))
+                PlateBar(
+                    sets: item.sets,
+                    currentSetID: set.u,
+                    supersetPosition: watchGroupPosition(item: item, items: store.viewState.items)
+                )
+                .padding(.horizontal, 10)
+
+                if let bestLine {
+                    Text(bestLine)
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(GPTheme.quiet)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: rowHeight)
+                        .minimumScaleFactor(0.45)
+                        .allowsTightening(true)
                 }
-                .buttonStyle(.plain)
-                .background {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(gpSurface)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(focused == .weight ? gpLime : Color.clear, lineWidth: 1.5)
-                        }
-                }
-                .accessibilityLabel(weightA11y)
 
-                watchStepperButton(
-                    systemName: "plus",
-                    label: store.label("inc_w", fallback: "increase_weight"),
-                    height: rowHeight
-                ) { stepWeight(1) }
-            }
-            .focusable()
-            .focused($focused, equals: .weight)
-            .digitalCrownRotation(
-                $crownWeight,
-                from: 0,
-                through: Double(max(0, shownOpts.count - 1)),
-                by: 1,
-                sensitivity: .medium,
-                isContinuous: false,
-                isHapticFeedbackEnabled: true
-            )
-            .onChange(of: crownWeight) { _, newValue in
-                guard !syncing else { return }
-                let opts = shownOpts
-                setWeightIndex(min(max(0, Int(newValue.rounded())), max(0, opts.count - 1)))
-            }
-        }
-    }
+                Spacer(minLength: 0)
 
-    private func holdWeightTile(height: CGFloat) -> some View {
-        Button { focused = .weight } label: {
-            Text(weightDisplay)
-                .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-        }
-        .buttonStyle(.plain)
-        .background {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(gpSurface)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(focused == .weight ? gpLime : Color.clear, lineWidth: 1.5)
-                }
-        }
-        .focusable()
-        .focused($focused, equals: .weight)
-        .digitalCrownRotation(
-            $crownWeight,
-            from: 0,
-            through: Double(max(0, shownOpts.count - 1)),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownWeight) { _, newValue in
-            guard !syncing else { return }
-            let opts = shownOpts
-            setWeightIndex(min(max(0, Int(newValue.rounded())), max(0, opts.count - 1)))
-        }
-        .accessibilityLabel(weightA11y)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: stepWeight(1)
-            case .decrement: stepWeight(-1)
-            @unknown default: break
-            }
-        }
-    }
+                if !item.opts.isEmpty {
+                    Drum(
+                        count: shownOpts.count,
+                        label: { idx in watchFormatNumber(shownOpts[idx]) },
+                        index: $weightIndex,
+                        isFocused: true,
+                        unit: store.viewState.unit,
+                        accessibilityLabel: store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": ""]).replacingOccurrences(of: "%@", with: "").trimmingCharacters(in: .whitespaces),
+                        accessibilityValue: { idx in "\(watchFormatNumber(shownOpts[idx])) \(store.viewState.unit)" },
+                        numeralSize: 48,
+                        onFocus: { focused = .weight },
+                        onUserChange: { newIdx in applyWeightIndex(newIdx) }
+                    )
+                    .layoutPriority(1)
 
-    private func holdSecsRow(secs: Int, rowHeight: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            watchStepperButton(
-                systemName: "minus",
-                label: store.label("dec_s", fallback: "decrease_seconds"),
-                height: rowHeight
-            ) { stepSecs(-1) }
-
-            Button { focused = .secs } label: {
-                Text(watchFormatDuration(secs))
-                    .font(.system(.title3, design: .monospaced).weight(.bold))
-                    .foregroundStyle(gpLime)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: rowHeight)
-            }
-            .buttonStyle(.plain)
-            .background {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(gpSurface)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(focused == .secs ? gpLime : Color.clear, lineWidth: 1.5)
+                    BottomBarButton(
+                        title: store.label("hold_start", fallback: "hold_start"),
+                        disabled: actionLocked || store.isSavingHold || isRunning,
+                        screenWidth: geo.size.width
+                    ) {
+                        startHoldTapped()
                     }
-            }
-            .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
-            .accessibilityValue(watchSpokenDuration(secs))
+                } else {
+                    Button {
+                        SwipeGuard.press(startHoldTapped)
+                    } label: {
+                        Text(store.label("hold_start", fallback: "hold_start"))
+                            .font(.system(size: 20, weight: .black).width(.condensed))
+                            .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.7) : GPTheme.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.45)
+                            .allowsTightening(true)
+                            .frame(width: 96, height: 96)
+                            .background {
+                                Circle()
+                                    .fill(isLuminanceReduced ? Color.clear : GPTheme.lime.opacity(actionLocked || store.isSavingHold ? 0.42 : 1.0))
+                                    .overlay {
+                                        if isLuminanceReduced {
+                                            Circle().stroke(GPTheme.quiet.opacity(0.4), lineWidth: 1.5)
+                                        }
+                                    }
+                            }
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(TapStyle())
+                    .disabled(actionLocked || store.isSavingHold || isRunning)
 
-            watchStepperButton(
-                systemName: "plus",
-                label: store.label("inc_s", fallback: "increase_seconds"),
-                height: rowHeight
-            ) { stepSecs(1) }
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .focusable()
-        .focused($focused, equals: .secs)
-        .digitalCrownRotation(
-            $crownSecs,
-            from: 1,
-            through: Double(WatchFlow.maxHoldSeconds),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownSecs) { _, newValue in
-            guard !syncing else { return }
-            if let clamped = WatchFlow.crownHoldEdit(newValue: newValue, lastSent: lastSentCrownSecs) {
-                lastSentCrownSecs = clamped
-                store.adjustHold(item: item, set: set, secs: clamped, weight: item.opts.isEmpty ? nil : shownWeight)
+    }
+
+    private func runningView(startedAt: Double) -> some View {
+        TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 0.25)) { context in
+            let elapsedRaw = max(0, context.date.timeIntervalSince1970 - startedAt / 1000.0)
+            let elapsed = Int(floor(elapsedRaw))
+            let progress = min(1.0, elapsedRaw / Double(max(1, targetSecs)))
+            let reachedBest = elapsedRaw >= Double(max(1, targetSecs))
+
+            GeometryReader { geo in
+                let edgeR = GPTheme.bottomCornerRadius(for: geo.size.width)
+                let ringShape = RoundedRectangle(cornerRadius: edgeR, style: .continuous)
+
+                ZStack {
+                    // Lime progress ring around the display edge.
+                    if !isLuminanceReduced {
+                        ringShape
+                            .trim(from: 0, to: CGFloat(progress))
+                            .stroke(GPTheme.lime, style: StrokeStyle(lineWidth: reachedBest ? 4 : 3, lineCap: .round))
+                            .shadow(color: reachedBest ? GPTheme.lime.opacity(0.75) : .clear, radius: reachedBest ? 6 : 0)
+                            .padding(1.5)
+                            .ignoresSafeArea()
+                    }
+
+                    VStack(spacing: 4) {
+                        Spacer(minLength: 0)
+
+                        Text(isLuminanceReduced ? "\(elapsed / 60):--" : watchFormatDuration(elapsed))
+                            .font(.system(size: geo.size.width >= 188 ? 64 : 58, weight: .black).width(.compressed).monospacedDigit())
+                            .foregroundStyle(isLuminanceReduced ? .white.opacity(0.6) : (reachedBest ? GPTheme.lime : .white))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.45)
+                            .allowsTightening(true)
+                            .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
+                            .accessibilityValue(watchSpokenDuration(elapsed))
+                            .onChange(of: elapsed) { _, secs in
+                                if let best = item.best, best > 0, secs > best, activeTimer?.bestAlerted != true {
+                                    store.markHoldBestAlerted(item: item, set: set)
+                                }
+                            }
+
+                        Spacer(minLength: 0)
+
+                        BottomBarButton(
+                            title: store.label("hold_stop", fallback: "hold_stop"),
+                            disabled: actionLocked,
+                            screenWidth: geo.size.width
+                        ) {
+                            guard !actionLocked else { return }
+                            actionLocked = true
+                            let nowSecs = WatchFlow.clampHoldSeconds(Int(round(Date().timeIntervalSince1970 - startedAt / 1000.0)))
+                            store.stopHold(item: item, set: set, secs: nowSecs, weight: item.opts.isEmpty ? nil : shownWeight) {
+                                secsIndex = nowSecs - 1
+                                focused = .secs
+                            }
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                        }
             }
         }
     }
 
-    private func holdSecsTile(secs: Int, height: CGFloat) -> some View {
-        Button { focused = .secs } label: {
-            Text(watchFormatDuration(secs))
-                .font(.system(.footnote, design: .monospaced).weight(.bold))
-                .foregroundStyle(gpLime)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-        }
-        .buttonStyle(.plain)
-        .background {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(gpSurface)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(focused == .secs ? gpLime : Color.clear, lineWidth: 1.5)
+    private func stoppedView(secs: Int) -> some View {
+        GeometryReader { geo in
+            let hasOpts = !item.opts.isEmpty
+            let numeralSize = hasOpts ? GPTheme.dualDrumSize(for: geo.size.width) : 48
+
+            VStack(spacing: 4) {
+                ExerciseNameHeader(name: item.name, size: 15)
+                    .padding(.horizontal, 6)
+
+                PlateBar(
+                    sets: item.sets,
+                    currentSetID: set.u,
+                    supersetPosition: watchGroupPosition(item: item, items: store.viewState.items)
+                )
+                .padding(.horizontal, 10)
+
+                HStack(spacing: 4) {
+                    if hasOpts {
+                        Drum(
+                            count: shownOpts.count,
+                            label: { idx in watchFormatNumber(shownOpts[idx]) },
+                            index: $weightIndex,
+                            isFocused: focused == .weight,
+                            unit: store.viewState.unit,
+                            accessibilityLabel: store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": ""]).replacingOccurrences(of: "%@", with: "").trimmingCharacters(in: .whitespaces),
+                            accessibilityValue: { idx in "\(watchFormatNumber(shownOpts[idx])) \(store.viewState.unit)" },
+                            numeralSize: numeralSize,
+                            onFocus: { focused = .weight },
+                            onUserChange: { newIdx in applyWeightIndex(newIdx) }
+                        )
+                    }
+
+                    Drum(
+                        count: WatchFlow.maxHoldSeconds,
+                        label: { idx in watchFormatDuration(idx + 1) },
+                        index: $secsIndex,
+                        isFocused: focused == .secs || !hasOpts,
+                        unit: "",
+                        accessibilityLabel: store.label("hold_timer_a11y", fallback: "hold_timer_a11y"),
+                        accessibilityValue: { idx in watchSpokenDuration(idx + 1) },
+                        numeralSize: numeralSize,
+                        onFocus: { focused = .secs },
+                        onUserChange: { newIdx in
+                            let newSecs = WatchFlow.clampHoldSeconds(newIdx + 1)
+                            store.adjustHold(item: item, set: set, secs: newSecs, weight: item.opts.isEmpty ? nil : shownWeight)
+                        }
+                    )
                 }
-        }
-        .focusable()
-        .focused($focused, equals: .secs)
-        .digitalCrownRotation(
-            $crownSecs,
-            from: 1,
-            through: Double(WatchFlow.maxHoldSeconds),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownSecs) { _, newValue in
-            guard !syncing else { return }
-            if let clamped = WatchFlow.crownHoldEdit(newValue: newValue, lastSent: lastSentCrownSecs) {
-                lastSentCrownSecs = clamped
-                store.adjustHold(item: item, set: set, secs: clamped, weight: item.opts.isEmpty ? nil : shownWeight)
+                .padding(.horizontal, 4)
+                .layoutPriority(1)
+
+                BottomBarButton(
+                    title: store.label("log", fallback: "log_button"),
+                    disabled: actionLocked || secs < 1,
+                    screenWidth: geo.size.width,
+                    leadingIcon: "arrow.counterclockwise",
+                    leadingLabel: store.label("hold_again", fallback: "hold_again"),
+                    leadingDisabled: actionLocked,
+                    leadingAction: {
+                        guard !actionLocked else { return }
+                        actionLocked = true
+                        store.resetHold(item: item, set: set)
+                    }
+                ) {
+                    guard !actionLocked, secs >= 1 else { return }
+                    actionLocked = true
+                    let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
+                    store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: secs)
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
-        .accessibilityValue(watchSpokenDuration(secs))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: stepSecs(1)
-            case .decrement: stepSecs(-1)
-            @unknown default: break
-            }
-        }
+    }
+
+    private func startHoldTapped() {
+        guard !actionLocked, !store.isSavingHold, !isRunning else { return }
+        actionLocked = true
+        store.startHold(item: item, set: set, weight: item.opts.isEmpty ? nil : shownWeight)
     }
 
     private func reconcileWeight(savedWeight: Double?, savedUnit: String?) {
@@ -1506,12 +935,11 @@ private struct HoldEntryView: View {
         )
         displayOpts = sel.options
         weightIndex = sel.index
-        crownWeight = Double(sel.index)
         selectedWeight = savedWeight == nil ? nil : sel.weight
         selectedWeightUnit = savedWeight == nil ? nil : sel.unit
     }
 
-    private func setWeightIndex(_ nextIdx: Int) {
+    private func applyWeightIndex(_ nextIdx: Int) {
         let opts = shownOpts
         guard !opts.isEmpty else { return }
         let clamped = min(max(0, nextIdx), opts.count - 1)
@@ -1525,117 +953,84 @@ private struct HoldEntryView: View {
         )
         displayOpts = sel.options
         weightIndex = sel.index
-        crownWeight = Double(sel.index)
         selectedWeight = sel.weight
         selectedWeightUnit = sel.unit
         store.updateHoldWeight(item: item, set: set, weight: w)
     }
-
-    private func stepWeight(_ delta: Int) {
-        guard !shownOpts.isEmpty else { return }
-        focused = .weight
-        syncing = true
-        setWeightIndex(weightIndex + delta)
-        Task { @MainActor in syncing = false }
-    }
-
-    private func stepSecs(_ delta: Int) {
-        focused = .secs
-        lastSentCrownSecs = nil
-        store.stepHold(item: item, set: set, delta: delta, weight: item.opts.isEmpty ? nil : shownWeight)
-    }
 }
+
+// MARK: - First weight setup
 
 private struct FirstWeightView: View {
     @ObservedObject var store: WatchStore
     let item: WatchItem
     let first: WatchFirstSetup
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draft = WatchFlow.FirstWeightDraft(def: 0, opts: [], unit: "kg")
-    @State private var crownIndex: Double = 0
-    @State private var syncing: Bool = false
+    @State private var selectedIndex: Int = 0
     @State private var locked: Bool = true
     @State private var hasAppeared: Bool = false
-    @FocusState private var focused: Bool
-
-    private var isA11y: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var useTileLayout: Bool {
-        dynamicTypeSize >= .xxLarge && !isA11y
-    }
 
     private var options: [Double] {
         draft.options.isEmpty ? [first.def] : draft.options
     }
 
-    private var currentWeight: Double {
-        draft.weight
-    }
-
-    private var weightDisplay: String {
-        "\(watchFormatNumber(currentWeight)) \(store.viewState.unit)"
-    }
-
-    private var weightA11y: String {
-        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-            .replacingOccurrences(of: "%@", with: weightDisplay)
-    }
-
     var body: some View {
-        Group {
-            if isA11y {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        header(multiline: true)
-                        pickerRow(height: 44)
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 6)
-                }
-                .safeAreaInset(edge: .bottom) {
-                    saveButton(height: 44)
-                        .padding(.horizontal, 4)
-                        .padding(.top, 4)
-                        .background(gpBackground.opacity(0.95))
-                }
-            } else {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let spacing: CGFloat = 4
-                    let rowH = watchClamp(h * 0.28, 34, 44)
-                    let btnH = watchClamp(h * 0.28, 40, 46)
+        GeometryReader { geo in
+            VStack(spacing: 2) {
+                ExerciseNameHeader(name: item.name, size: 15)
+                    .padding(.horizontal, 6)
 
-                    VStack(spacing: spacing) {
-                        header(multiline: false)
-                        Spacer(minLength: 0)
-                        if useTileLayout {
-                            pickerTile(height: watchClamp(rowH + 10, 44, 62))
-                        } else {
-                            pickerRow(height: rowH)
-                        }
-                        Spacer(minLength: 0)
-                        saveButton(height: btnH)
+                Text(store.label("first_title", fallback: "first_title"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(GPTheme.quiet)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Drum(
+                    count: options.count,
+                    label: { idx in watchFormatNumber(options[idx]) },
+                    index: $selectedIndex,
+                    isFocused: true,
+                    unit: store.viewState.unit,
+                    accessibilityLabel: store.label("first_title", fallback: "first_title"),
+                    accessibilityValue: { idx in "\(watchFormatNumber(options[idx])) \(store.viewState.unit)" },
+                    numeralSize: 50,
+                    onUserChange: { newIdx in
+                        draft.select(index: newIdx)
                     }
-                    .padding(.horizontal, 4)
-                    .frame(width: geo.size.width, height: geo.size.height)
+                )
+                .layoutPriority(1)
+
+                BottomBarButton(
+                    title: store.label("save", fallback: "save_button"),
+                    disabled: locked,
+                    screenWidth: geo.size.width
+                ) {
+                    guard !locked else { return }
+                    locked = true
+                    let shownUnit = draft.unit
+                    let shownWeight = draft.weight
+                    let shownSets = WatchFlow.firstSets(from: first, weight: shownWeight)
+                    store.saveFirstWeight(item: item, weight: shownWeight, unit: shownUnit, sets: shownSets)
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .corner {
+            HeartRateBadge(store: store)
         }
         .onAppear {
-            syncing = true
             draft = WatchFlow.FirstWeightDraft(def: first.def, opts: first.opts, unit: store.viewState.unit)
-            crownIndex = Double(draft.index)
-            focused = true
-            Task { @MainActor in syncing = false }
+            selectedIndex = draft.index
             locked = true
         }
         .task(id: locked) {
             guard locked else { return }
-            let delay: UInt64 = hasAppeared ? 2_000_000_000 : 700_000_000
-            try? await Task.sleep(nanoseconds: delay)
+            let delay: Duration = hasAppeared ? .seconds(2) : .milliseconds(700)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             hasAppeared = true
             locked = false
@@ -1649,745 +1044,99 @@ private struct FirstWeightView: View {
         }
     }
 
-    private func header(multiline: Bool) -> some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 3) {
-                Text(store.label("first_title", fallback: "first_title"))
-                    .font(.caption2)
-                    .foregroundStyle(gpMuted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(multiline ? nil : 1)
-                WatchPendingIcon(store: store)
-            }
-            Text(item.name)
-                .font(.footnote.weight(.semibold))
-                .lineLimit(multiline ? 2 : 1)
-                .minimumScaleFactor(0.75)
-                .truncationMode(.middle)
-                .multilineTextAlignment(.center)
-                .accessibilityLabel(item.name)
-        }
-    }
-
-    private func pickerRow(height: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            watchStepperButton(
-                systemName: "minus",
-                label: store.label("dec_w", fallback: "decrease_weight"),
-                height: height
-            ) { step(-1) }
-
-            Text(weightDisplay)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.68)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .background {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(gpSurface)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
-                        }
-                }
-                .accessibilityLabel(weightA11y)
-
-            watchStepperButton(
-                systemName: "plus",
-                label: store.label("inc_w", fallback: "increase_weight"),
-                height: height
-            ) { step(1) }
-        }
-        .focusable()
-        .focused($focused)
-        .digitalCrownRotation(
-            $crownIndex,
-            from: 0,
-            through: Double(max(0, options.count - 1)),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownIndex) { _, newValue in
-            guard !syncing else { return }
-            draft.select(index: Int(newValue.rounded()))
-        }
-    }
-
-    private func pickerTile(height: CGFloat) -> some View {
-        Button { focused = true } label: {
-            Text(weightDisplay)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-        }
-        .buttonStyle(.plain)
-        .background {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(gpSurface)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
-                }
-        }
-        .focusable()
-        .focused($focused)
-        .digitalCrownRotation(
-            $crownIndex,
-            from: 0,
-            through: Double(max(0, options.count - 1)),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownIndex) { _, newValue in
-            guard !syncing else { return }
-            draft.select(index: Int(newValue.rounded()))
-        }
-        .accessibilityLabel(weightA11y)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: step(1)
-            case .decrement: step(-1)
-            @unknown default: break
-            }
-        }
-    }
-
-    private func saveButton(height: CGFloat) -> some View {
-        watchPrimaryButton(
-            title: store.label("save", fallback: "save_button"),
-            height: height,
-            disabled: locked
-        ) {
-            guard !locked else { return }
-            locked = true
-            let shownUnit = draft.unit
-            let shownWeight = currentWeight
-            let shownSets = WatchFlow.firstSets(from: first, weight: shownWeight)
-            store.saveFirstWeight(item: item, weight: shownWeight, unit: shownUnit, sets: shownSets)
-        }
-    }
-
     private func syncFromSource() {
-        syncing = true
         draft.sync(
             def: first.def,
             opts: first.opts,
             unit: store.viewState.unit,
             availableSetKeys: Array(first.sets.keys)
         )
-        crownIndex = Double(draft.index)
-        Task { @MainActor in syncing = false }
-    }
-
-    private func step(_ delta: Int) {
-        syncing = true
-        draft.select(index: draft.index + delta)
-        crownIndex = Double(draft.index)
-        Task { @MainActor in syncing = false }
+        selectedIndex = draft.index
     }
 }
+
+// MARK: - Empty machine weight
 
 private struct MachineBaseView: View {
     @ObservedObject var store: WatchStore
     let machine: WatchMachineAsk
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draft = WatchFlow.MachineBaseDraft(initial: 0, unit: "kg")
-    @State private var crownValue: Double = 0
-    @State private var syncing: Bool = false
+    @State private var value: Int = 0
     @State private var locked: Bool = true
     @State private var hasAppeared: Bool = false
-    @FocusState private var focused: Bool
-
-    private var isA11y: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var useTileLayout: Bool {
-        dynamicTypeSize >= .xxLarge && !isA11y
-    }
-
-    private var weightDisplay: String {
-        "\(draft.value) \(store.viewState.unit)"
-    }
-
-    private var weightA11y: String {
-        store.formatLabel("weight_a11y", fallback: "weight_a11y", args: ["w": weightDisplay])
-            .replacingOccurrences(of: "%@", with: weightDisplay)
-    }
 
     var body: some View {
-        Group {
-            if isA11y {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        header(multiline: true)
-                        pickerRow(height: 44)
-                        skipButton(height: 44)
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 6)
-                }
-                .safeAreaInset(edge: .bottom) {
-                    saveButton(height: 44)
-                        .padding(.horizontal, 4)
-                        .padding(.top, 4)
-                        .background(gpBackground.opacity(0.95))
-                }
-            } else {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let spacing: CGFloat = 4
-                    let rowH = watchClamp(h * 0.28, 34, 44)
-                    let btnH = watchClamp(h * 0.28, 40, 46)
+        GeometryReader { geo in
+            VStack(spacing: 2) {
+                ExerciseNameHeader(name: machine.name, size: 15)
+                    .padding(.horizontal, 6)
 
-                    VStack(spacing: spacing) {
-                        header(multiline: false)
-                        Spacer(minLength: 0)
-                        if useTileLayout {
-                            pickerTile(height: watchClamp(rowH + 10, 44, 62))
-                        } else {
-                            pickerRow(height: rowH)
-                        }
-                        Spacer(minLength: 0)
-                        HStack(spacing: 4) {
-                            skipButton(height: btnH)
-                            saveButton(height: btnH)
-                        }
+                Text(store.label("base_title", fallback: "base_title"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(GPTheme.quiet)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Drum(
+                    count: WatchFlow.maxMachineBaseWeight + 1,
+                    label: { "\($0)" },
+                    index: $value,
+                    isFocused: true,
+                    unit: store.viewState.unit,
+                    accessibilityLabel: store.label("base_title", fallback: "base_title"),
+                    accessibilityValue: { idx in "\(idx) \(store.viewState.unit)" },
+                    numeralSize: 50,
+                    onUserChange: { newVal in
+                        draft.set(newVal)
                     }
-                    .padding(.horizontal, 4)
-                    .frame(width: geo.size.width, height: geo.size.height)
+                )
+                .layoutPriority(1)
+
+                BottomBarButton(
+                    title: store.label("save", fallback: "save_button"),
+                    disabled: locked,
+                    screenWidth: geo.size.width,
+                    leadingIcon: "xmark",
+                    leadingLabel: store.label("skip_btn", fallback: "skip_button"),
+                    leadingDisabled: locked,
+                    leadingAction: {
+                        guard !locked else { return }
+                        locked = true
+                        store.saveBaseWeight(machine: machine, weight: 0)
+                    }
+                ) {
+                    guard !locked else { return }
+                    locked = true
+                    store.saveBaseWeight(machine: machine, weight: Double(draft.value))
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .corner {
+            HeartRateBadge(store: store)
         }
         .onAppear {
-            syncing = true
             draft = WatchFlow.MachineBaseDraft(initial: 0, unit: store.viewState.unit)
-            crownValue = 0
-            focused = true
-            Task { @MainActor in syncing = false }
+            value = draft.value
             locked = true
         }
         .task(id: locked) {
             guard locked else { return }
-            let delay: UInt64 = hasAppeared ? 2_000_000_000 : 700_000_000
-            try? await Task.sleep(nanoseconds: delay)
+            let delay: Duration = hasAppeared ? .seconds(2) : .milliseconds(700)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             hasAppeared = true
             locked = false
         }
         .onChange(of: store.viewState.unit) { _, newUnit in
-            syncing = true
             draft.sync(unit: newUnit)
-            crownValue = Double(draft.value)
-            Task { @MainActor in syncing = false }
+            value = draft.value
         }
         .onChange(of: store.saveErrorCount) { _, _ in
             locked = false
         }
-    }
-
-    private func header(multiline: Bool) -> some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 3) {
-                Text(store.label("base_title", fallback: "base_title"))
-                    .font(.caption2)
-                    .foregroundStyle(gpMuted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(multiline ? nil : 1)
-                WatchPendingIcon(store: store)
-            }
-            Text(machine.name)
-                .font(.footnote.weight(.semibold))
-                .lineLimit(multiline ? 2 : 1)
-                .minimumScaleFactor(0.75)
-                .truncationMode(.middle)
-                .multilineTextAlignment(.center)
-                .accessibilityLabel(machine.name)
-        }
-    }
-
-    private func pickerRow(height: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            watchStepperButton(
-                systemName: "minus",
-                label: store.label("dec_base", fallback: "decrease_base"),
-                height: height
-            ) { step(-1) }
-
-            Text(weightDisplay)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.68)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .background {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(gpSurface)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
-                        }
-                }
-                .accessibilityLabel(weightA11y)
-
-            watchStepperButton(
-                systemName: "plus",
-                label: store.label("inc_base", fallback: "increase_base"),
-                height: height
-            ) { step(1) }
-        }
-        .focusable()
-        .focused($focused)
-        .digitalCrownRotation(
-            $crownValue,
-            from: 0,
-            through: Double(WatchFlow.maxMachineBaseWeight),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownValue) { _, newValue in
-            guard !syncing else { return }
-            draft.set(Int(newValue.rounded()))
-        }
-    }
-
-    private func pickerTile(height: CGFloat) -> some View {
-        Button { focused = true } label: {
-            Text(weightDisplay)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-        }
-        .buttonStyle(.plain)
-        .background {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(gpSurface)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(focused ? gpLime : Color.clear, lineWidth: 1.5)
-                }
-        }
-        .focusable()
-        .focused($focused)
-        .digitalCrownRotation(
-            $crownValue,
-            from: 0,
-            through: Double(WatchFlow.maxMachineBaseWeight),
-            by: 1,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onChange(of: crownValue) { _, newValue in
-            guard !syncing else { return }
-            draft.set(Int(newValue.rounded()))
-        }
-        .accessibilityLabel(weightA11y)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: step(1)
-            case .decrement: step(-1)
-            @unknown default: break
-            }
-        }
-    }
-
-    private func skipButton(height: CGFloat) -> some View {
-        watchSecondaryButton(
-            title: store.label("skip_btn", fallback: "skip_button"),
-            height: height,
-            disabled: locked
-        ) {
-            guard !locked else { return }
-            locked = true
-            store.saveBaseWeight(machine: machine, weight: 0)
-        }
-    }
-
-    private func saveButton(height: CGFloat) -> some View {
-        watchPrimaryButton(
-            title: store.label("save", fallback: "save_button"),
-            height: height,
-            disabled: locked
-        ) {
-            guard !locked else { return }
-            locked = true
-            store.saveBaseWeight(machine: machine, weight: Double(draft.value))
-        }
-    }
-
-    private func step(_ delta: Int) {
-        syncing = true
-        draft.set(draft.value + delta)
-        crownValue = Double(draft.value)
-        Task { @MainActor in syncing = false }
-    }
-}
-
-private struct RestTimerView: View {
-    @ObservedObject var store: WatchStore
-    let until: Double
-    let ref: String
-    let rateItem: WatchItem?
-    let next: WatchFlow.NextTarget?
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var ratingLocked = false
-
-    private var isA11y: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var endDate: Date {
-        Date(timeIntervalSince1970: until / 1000.0)
-    }
-
-    private var nextLine: String? {
-        guard let next else { return nil }
-        switch next {
-        case .set(let itemName, let setNumber, let totalSets, _):
-            let raw = store.formatLabel(
-                "next_set",
-                fallback: "next_set_format",
-                args: ["name": itemName, "i": String(setNumber), "n": String(totalSets)]
-            )
-            return raw.contains("%@")
-                ? String(format: NSLocalizedString("next_set_format", comment: ""), itemName, setNumber, totalSets)
-                : raw
-        case .exercise(let name):
-            let raw = store.formatLabel("next_ex", fallback: "next_exercise_format", args: ["name": name])
-            return raw.contains("%@")
-                ? String(format: NSLocalizedString("next_exercise_format", comment: ""), name)
-                : raw
-        case .rate(let itemName):
-            return itemName
-        case .overall:
-            return store.label("overall_title", fallback: "overall_title")
-        }
-    }
-
-    var body: some View {
-        Group {
-            if isA11y {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        HStack(spacing: 3) {
-                            Text(store.label("rest", fallback: "rest_title"))
-                                .font(.caption2)
-                                .foregroundStyle(gpMuted)
-                            WatchPendingIcon(store: store)
-                        }
-                        timerText(font: .system(.title, design: .monospaced).weight(.bold))
-                        HStack(spacing: 4) {
-                            plus15Button(height: 40)
-                            skipRestButton(height: 40)
-                        }
-                        if let rateItem {
-                            rateHeader(rateItem, multiline: true)
-                            watchRatingGrid(
-                                store: store,
-                                options: rirOptions,
-                                rowHeight: 40,
-                                spacing: 4,
-                                disabled: ratingLocked
-                            ) { feel in
-                                submitRating(rateItem, feel: feel)
-                            }
-                            skipRatingButton(rateItem, height: 32)
-                        } else if let nextLine {
-                            nextText(nextLine, multiline: true)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                }
-            } else {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let spacing: CGFloat = 3
-                    let topH = watchClamp(h * 0.22, 34, 40)
-
-                    if let rateItem {
-                        let avail = max(0, h - topH - 18 - spacing * 4)
-                        let gridRowH = watchClamp(avail * 0.37, 28, 38)
-                        let skipH = watchClamp(avail * 0.24, 24, 28)
-
-                        VStack(spacing: spacing) {
-                            topBar(height: topH)
-                            rateHeader(rateItem, multiline: false)
-                            watchRatingGrid(
-                                store: store,
-                                options: rirOptions,
-                                rowHeight: gridRowH,
-                                spacing: spacing,
-                                disabled: ratingLocked
-                            ) { feel in
-                                submitRating(rateItem, feel: feel)
-                            }
-                            skipRatingButton(rateItem, height: skipH)
-                        }
-                        .padding(.horizontal, 4)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    } else {
-                        VStack(spacing: 6) {
-                            HStack(spacing: 3) {
-                                Text(store.label("rest", fallback: "rest_title"))
-                                    .font(.caption2)
-                                    .foregroundStyle(gpMuted)
-                                WatchPendingIcon(store: store)
-                            }
-                            Spacer(minLength: 0)
-                            topBar(height: watchClamp(h * 0.26, 38, 46))
-                            Spacer(minLength: 0)
-                            if let nextLine {
-                                nextText(nextLine, multiline: false)
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    }
-                }
-            }
-        }
-        .task(id: until) {
-            let delay = endDate.timeIntervalSinceNow
-            if delay > 0 {
-                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-            }
-            guard !Task.isCancelled else { return }
-            store.reconcileRestNow()
-        }
-        .task(id: ratingLocked) {
-            guard ratingLocked else { return }
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard !Task.isCancelled else { return }
-            ratingLocked = false
-        }
-        .onChange(of: rateItem?.u) { _, _ in
-            ratingLocked = false
-        }
-        .onChange(of: store.saveErrorCount) { _, _ in
-            ratingLocked = false
-        }
-    }
-
-    private func topBar(height: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            timerText(font: .system(.title3, design: .monospaced).weight(.bold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
-            plus15Button(height: height)
-                .frame(width: 48)
-            skipRestButton(height: height)
-                .frame(minWidth: 48, maxWidth: 62)
-        }
-    }
-
-    private func timerText(font: Font) -> some View {
-        TimelineView(.periodic(from: .now, by: 1.0)) { context in
-            let remainingSecs = max(0, Int(ceil(endDate.timeIntervalSince(context.date))))
-            Text(timerInterval: context.date...max(context.date, endDate), countsDown: true)
-                .font(font)
-                .foregroundStyle(gpLime)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .accessibilityLabel(store.label("rest_timer_a11y", fallback: "rest_timer_a11y"))
-                .accessibilityValue(watchSpokenDuration(remainingSecs))
-        }
-    }
-
-    private func plus15Button(height: CGFloat) -> some View {
-        watchSecondaryButton(
-            title: store.label("plus15", fallback: "add_15s"),
-            height: height,
-            accessibilityLabel: store.label("add15_a11y", fallback: "add_15s_a11y")
-        ) {
-            store.addRest(ref: ref, secs: 15)
-        }
-    }
-
-    private func skipRestButton(height: CGFloat) -> some View {
-        watchPrimaryButton(
-            title: store.label("skip", fallback: "skip_button"),
-            height: height,
-            disabled: false
-        ) {
-            store.skipRest(ref: ref)
-        }
-    }
-
-    private func rateHeader(_ item: WatchItem, multiline: Bool) -> some View {
-        HStack(spacing: 3) {
-            Text(item.name)
-                .font(.caption.weight(.semibold))
-                .lineLimit(multiline ? 2 : 1)
-                .minimumScaleFactor(0.75)
-                .truncationMode(.middle)
-                .multilineTextAlignment(.center)
-            WatchPendingIcon(store: store)
-        }
-    }
-
-    private func skipRatingButton(_ item: WatchItem, height: CGFloat) -> some View {
-        watchSecondaryButton(
-            title: store.label("skip_rating", fallback: "skip_rating"),
-            height: height,
-            disabled: ratingLocked,
-            font: .caption2.weight(.semibold)
-        ) {
-            submitRating(item, feel: nil)
-        }
-    }
-
-    private func nextText(_ text: String, multiline: Bool) -> some View {
-        Text(text)
-            .font(.caption2)
-            .foregroundStyle(gpMuted)
-            .lineLimit(multiline ? 3 : 2)
-            .minimumScaleFactor(0.78)
-            .multilineTextAlignment(.center)
-    }
-
-    private func submitRating(_ item: WatchItem, feel: String?) {
-        guard !ratingLocked else { return }
-        ratingLocked = true
-        store.rateItem(item, feel: feel)
-    }
-}
-
-private struct RateView: View {
-    @ObservedObject var store: WatchStore
-    let title: String
-    let prompt: String
-    let options: [FeelOption]
-    let onSelect: (String) -> Void
-    var onSkip: (() -> Void)? = nil
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var locked = true
-    @State private var hasAppeared = false
-
-    private var isA11y: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
-
-    var body: some View {
-        Group {
-            if isA11y {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        header(multiline: true)
-                        watchRatingGrid(
-                            store: store,
-                            options: options,
-                            rowHeight: 42,
-                            spacing: 4,
-                            disabled: locked
-                        ) { feel in
-                            select(feel)
-                        }
-                        if let onSkip {
-                            skipButton(height: 36, action: onSkip)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                }
-            } else {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let spacing: CGFloat = 3
-                    let headerReserve: CGFloat = 34
-                    let hasSkip = (onSkip != nil)
-                    let avail = max(0, h - headerReserve - spacing * (hasSkip ? 4 : 3))
-                    let rowH = watchClamp(avail * (hasSkip ? 0.37 : 0.46), 34, 44)
-                    let skipH = watchClamp(avail * 0.24, 26, 32)
-
-                    VStack(spacing: spacing) {
-                        header(multiline: false)
-                        Spacer(minLength: 0)
-                        watchRatingGrid(
-                            store: store,
-                            options: options,
-                            rowHeight: rowH,
-                            spacing: spacing,
-                            disabled: locked
-                        ) { feel in
-                            select(feel)
-                        }
-                        if let onSkip {
-                            skipButton(height: skipH, action: onSkip)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .frame(width: geo.size.width, height: geo.size.height)
-                }
-            }
-        }
-        .onAppear {
-            locked = true
-        }
-        .task(id: locked) {
-            guard locked else { return }
-            let delay: UInt64 = hasAppeared ? 2_000_000_000 : 700_000_000
-            try? await Task.sleep(nanoseconds: delay)
-            guard !Task.isCancelled else { return }
-            hasAppeared = true
-            locked = false
-        }
-        .onChange(of: store.saveErrorCount) { _, _ in
-            locked = false
-        }
-    }
-
-    private func header(multiline: Bool) -> some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 3) {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(multiline ? 2 : 1)
-                    .minimumScaleFactor(0.75)
-                    .truncationMode(.middle)
-                    .multilineTextAlignment(.center)
-                WatchPendingIcon(store: store)
-            }
-            Text(prompt)
-                .font(.caption2)
-                .foregroundStyle(gpMuted)
-                .lineLimit(multiline ? nil : 1)
-                .minimumScaleFactor(0.75)
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    private func skipButton(height: CGFloat, action: @escaping () -> Void) -> some View {
-        watchSecondaryButton(
-            title: store.label("skip_rating", fallback: "skip_rating"),
-            height: height,
-            disabled: locked,
-            font: .caption2.weight(.semibold)
-        ) {
-            guard !locked else { return }
-            locked = true
-            action()
-        }
-    }
-
-    private func select(_ feel: String) {
-        guard !locked else { return }
-        locked = true
-        onSelect(feel)
     }
 }

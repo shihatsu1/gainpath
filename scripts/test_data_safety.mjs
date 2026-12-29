@@ -1135,6 +1135,86 @@ async function main() {
     });
     check('gp_done: single record stays object, multiple stored as array, settlePendingDone saves all and clears',
       dRes.oneObj && dRes.twoArr && dRes.added === 2 && dRes.cleared, dRes);
+
+    // T4: backup keeps src ('me'|'calc'|'hk') only, strips uuid/at, never restores healthBody,
+    // sets rescan flag on restore/undo/reconcile, blocks Health queues on failed save, placeholder weight
+    const t4Res = await pDone.evaluate(() => {
+      CFG.healthBody = false;
+      ST.bw = [{
+        dk: '2026-12-28', date: 'Dec 28, 2026', w: 74, fat: 16.5, bmi: 24.2, lean: 61.8, waist: 81, arms: 36,
+        src: { w: 'me', fat: 'hk', bmi: 'calc' }, at: { w: 1000, fat: 2000 }, uuid: { fat: 'hk-uuid-1' }
+      }];
+      const exported = backupPayload();
+      const bw0 = exported.bw[0];
+      const srcOnlyNoMeta = bw0.fat === 16.5 && bw0.bmi === 24.2 && bw0.lean === 61.8 && bw0.waist === 81 && bw0.arms === 36 &&
+        bw0.src && bw0.src.w === 'me' && bw0.src.fat === 'hk' && bw0.src.bmi === 'calc' &&
+        bw0.at === undefined && bw0.uuid === undefined;
+
+      // validateBackup keeps valid src and drops invalid keys/values
+      const badSrcBackup = JSON.parse(JSON.stringify(exported));
+      badSrcBackup.bw[0].src = { w: 'hk', fat: 'bogus', extra: 'me' };
+      const vOk = validateBackup(badSrcBackup);
+      const validateCleansSrc = vOk.bw[0].src.w === 'hk' && vOk.bw[0].src.fat === undefined && vOk.bw[0].src.extra === undefined;
+
+      // Seed gp_hk_body with anchors and two tombstones (one for restored day, one for another day)
+      localStorage.setItem('gp_hk_body', JSON.stringify({
+        anchors: { bodyMass: 'a1' },
+        tombstones: { 'fat:2026-12-28': { uuids: ['u1'], at: 1 }, 'fat:2026-12-01': { uuids: ['u2'], at: 1 } },
+        deletedOwn: {}, htMeta: null, rescan: false
+      }));
+
+      // Restoring a backup with healthBody:true leaves it off and sets rescan, clearing restored day tombstone
+      applyBackup({ cfg: { setup: true, unit: 'kg', healthBody: true }, history: [], bw: exported.bw }, false);
+      const hkAfterRestore = JSON.parse(localStorage.getItem('gp_hk_body') || '{}');
+      const healthBodyStripped = CFG.healthBody === false && ST.bw[0].fat === 16.5 && ST.bw[0].lean === 61.8 && ST.bw[0].src.fat === 'hk';
+      const rescanAfterRestore = hkAfterRestore.rescan === true && Object.keys(hkAfterRestore.anchors || {}).length === 0 &&
+        !hkAfterRestore.tombstones['fat:2026-12-28'] && !!hkAfterRestore.tombstones['fat:2026-12-01'];
+
+      // restoreReconcile sets rescan too
+      localStorage.setItem('gp_hk_body', JSON.stringify({ anchors: { bodyMass: 'a2' }, tombstones: { 'w:2026-12-28': { uuids: ['u3'], at: 1 } }, rescan: false }));
+      localStorage.setItem('gp_pre_restore', JSON.stringify(backupPayload()));
+      localStorage.setItem('gp_restore_pending', 'pre');
+      const recActed = restoreReconcile();
+      const hkAfterRec = JSON.parse(localStorage.getItem('gp_hk_body') || '{}');
+      const rescanAfterRec = recActed && hkAfterRec.rescan === true && !hkAfterRec.tombstones['w:2026-12-28'];
+
+      // Log weight form keeps untouched waist/arms/fat when saving only a new weight; empty day uses placeholder
+      stab('ch'); chSeg('body'); openLogBW();
+      const newDayPlaceholder = gid('bw-w-inp').value === '' && gid('bw-w-inp').placeholder === String(curBW());
+      gid('bw-date').value = '2026-12-28'; onBWDateChange();
+      gid('bw-w-inp').value = '74.5';
+      saveBWLog();
+      const after = ST.bw.find(e => e.dk === '2026-12-28');
+      const untouchedKept = after && after.w === 74.5 && after.waist === 81 && after.arms === 36 && after.fat === 16.5;
+
+      // Failed saveData() must not queue Health pushes or deletes
+      const origSave = window.saveData, origPost = window.healthPost, origNat = window.GP_NATIVE, origConf = window.confirm;
+      const queued = [];
+      window.saveData = () => false;
+      window.healthPost = (p) => { queued.push(p); return Promise.resolve({ ok: true }); };
+      window.GP_NATIVE = true;
+      window.confirm = () => true;
+      CFG.healthBody = true;
+      try {
+        setWeighIn('2026-12-28', 75);
+        setBodyFatProfile('2026-12-28', 15);
+        deleteBWLog('2026-12-28');
+        openLogBW(); gid('bw-date').value = '2026-12-29'; onBWDateChange(); gid('bw-w-inp').value = '75.5'; saveBWLog();
+      } finally {
+        window.saveData = origSave; window.healthPost = origPost; window.GP_NATIVE = origNat; window.confirm = origConf; CFG.healthBody = false;
+      }
+      const noQueueOnFail = queued.length === 0;
+
+      // Body CSV contains new columns
+      const origCreate = URL.createObjectURL; let csvBlob = null;
+      URL.createObjectURL = (b) => { csvBlob = b; return 'blob:test'; };
+      try { exportBodyCSV(); } finally { URL.createObjectURL = origCreate; }
+      return { srcOnlyNoMeta, validateCleansSrc, healthBodyStripped, rescanAfterRestore, rescanAfterRec, newDayPlaceholder, untouchedKept, noQueueOnFail, hasCsv: !!csvBlob };
+    });
+    check('T4: backup src/rescan/validateBackup, placeholder weight, untouched fields, failed save blocks Health queue',
+      t4Res.srcOnlyNoMeta && t4Res.validateCleansSrc && t4Res.healthBodyStripped && t4Res.rescanAfterRestore && t4Res.rescanAfterRec &&
+      t4Res.newDayPlaceholder && t4Res.untouchedKept && t4Res.noQueueOnFail && t4Res.hasCsv, t4Res);
+
     await cDone.close();
     await bd.close();
   }

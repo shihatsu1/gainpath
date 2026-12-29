@@ -28,7 +28,7 @@ function startApp(){
 try{
   if(!analyticsOn())dropAnonId();
   requestPersist();window.UPGRADE216=idbInit().then(upgrade216);applyTheme();applyLang();OB.step=1;obDots();
-  settlePendingDone();healthResend();
+  settlePendingDone();healthResend();try{if(typeof healthBodySync==='function')healthBodySync('launch');}catch(e){}
   if(CFG.setup){
     accentColor();
     if(!restoreInProgress()){

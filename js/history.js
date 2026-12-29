@@ -579,7 +579,7 @@ function recomputeBadges(){
       });
     });
     a.sessPRs=sessBeat.size;
-    const bwe=bw.filter(e=>e.dk<=h.dk).pop();
+    const bwe=bw.filter(e=>e.dk<=h.dk&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0).pop();
     a.bw=bwe?bwe.w:null;
     a.streak=streakEndingAt(a.weekDays,a.wk,false);
     BADGES.forEach(b=>{if(!earned[b.id]&&b.cond(a))earned[b.id]={dk:h.dk};});

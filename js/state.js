@@ -7,14 +7,14 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   restDays:[],restWeeks:[],
   wakeLock:false,
   healthSync:false,healthSyncStartShortcut:'GainPath Start Workout',healthSyncEndShortcut:'GainPath End Workout',
-  healthSave:false,healthSince:0,healthMetricsAsked:false,watchOn:false,
+  healthSave:false,healthSince:0,healthMetricsAsked:false,healthBody:false,watchOn:false,
   leadEmail:'',leadSubmitted:false,
   lastSeenVersion:'0',tutorialSeen:false,badgesIntroSeen:false,badgeRoster:0,
   exportedAtHistoryLen:0,backupNudgeDismissedAtLen:0,
   syncDismiss:{},deloadActive:false,deloadDk:null,
   deloadDismissedAtLen:-99};
 let _ST_EXI=0;
-let ST={day:null,wid:null,watchDone:null,get exi(){return _ST_EXI;},set exi(v){if(v!==_ST_EXI&&typeof finishRunningHold==='function'){const next=Array.isArray(ST.sd)?ST.sd[v]:null;if(!(HOLD_ITEM_U&&next&&next.u===HOLD_ITEM_U))finishRunningHold();}_ST_EXI=v;},sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,editKeepBoundaryLink:false,plateIdx:null,bw:[],bwChart:null,manualFeelId:null,editProg:false,progDraft:null,restRated:false,calMonth:null,woScreen:null};
+let ST={day:null,wid:null,watchDone:null,get exi(){return _ST_EXI;},set exi(v){if(v!==_ST_EXI&&typeof finishRunningHold==='function'){const next=Array.isArray(ST.sd)?ST.sd[v]:null;if(!(HOLD_ITEM_U&&next&&next.u===HOLD_ITEM_U))finishRunningHold();}_ST_EXI=v;},sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',bwMetric:'w',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,editKeepBoundaryLink:false,plateIdx:null,bw:[],bwChart:null,manualFeelId:null,editProg:false,progDraft:null,restRated:false,calMonth:null,woScreen:null};
 let HOLD_TIMER=null,HOLD_START=null,HOLD_IDX=null,HOLD_ITEM_U=null,HOLD_SET_U=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
 function clearHoldTimer(){
   clearInterval(HOLD_TIMER);HOLD_TIMER=null;HOLD_IDX=null;HOLD_ITEM_U=null;HOLD_SET_U=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
@@ -45,7 +45,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&ST.day&&CFG.wakeLock&&!wakeLockSentinel)requestWakeLock();
   // Left open overnight, Home would still say yesterday's deload is on.
   if(document.visibilityState==='visible'&&!deloadOn()&&document.querySelector('#prt-h [onclick="endDeload()"]'))renderHomeBanners();
-  if(document.visibilityState==='visible'){try{if(typeof watchWake==='function')watchWake();}catch(e){}}
+  if(document.visibilityState==='visible'){try{if(typeof watchWake==='function')watchWake();}catch(e){}try{if(typeof healthBodySync==='function')healthBodySync('active');}catch(e){}}
 });
 
 // ═══ APPLE WATCH SYNC (via Shortcuts — GainPath has no direct HealthKit access) ═══

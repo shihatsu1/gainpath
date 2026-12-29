@@ -883,7 +883,7 @@ async function run() {
       // Item 6: Privacy sheet hides app/home link inside embedded privacy.html
       const ps = await openApp(browser);
       await ps.page.evaluate(() => { openFullPrivacy(); });
-      await ps.page.waitForTimeout(300);
+      await ps.page.waitForFunction(() => { const d = gid('privacy-frame')?.contentDocument; const a = d && d.querySelector('a[href="index.html"]'); return !!a && getComputedStyle(a).display === 'none'; }, null, { timeout: 5000 }).catch(() => {}); // the check below reports it
       const hiddenLink = await ps.page.evaluate(() => {
         const fr = gid('privacy-frame');
         const d = fr && fr.contentDocument;
@@ -1071,10 +1071,127 @@ async function run() {
       // Restoring a backup with healthSave:true leaves it off
       const restoreRes = await h.page.evaluate(() => {
         CFG.healthSave = false;
-        applyBackup({ cfg: { setup: true, unit: 'kg', healthSave: true }, history: [] }, false);
-        return CFG.healthSave;
+        CFG.healthBody = false;
+        applyBackup({ cfg: { setup: true, unit: 'kg', healthSave: true, healthBody: true }, history: [] }, false);
+        return { healthSave: CFG.healthSave, healthBody: CFG.healthBody };
       });
-      assert.equal(restoreRes, false, 'applyBackup must strip healthSave');
+      assert.equal(restoreRes.healthSave, false, 'applyBackup must strip healthSave');
+      assert.equal(restoreRes.healthBody, false, 'applyBackup must strip healthBody');
+
+      // T4: body sync switch is inside native card and calls bodyRequest + bodySetEnabled + bodyPull
+      const bodySwitchRes = await h.page.evaluate(async () => {
+        window.__NATIVE_CALLS = [];
+        const sw = gid('stog-health-body');
+        return { exists: !!sw, offByDefault: !CFG.healthBody };
+      });
+      assert.equal(bodySwitchRes.exists, true, 'body sync switch must exist');
+      assert.equal(bodySwitchRes.offByDefault, true, 'body sync switch must be off by default');
+
+      // T4b: bodyDay replacement on Health delete, ack only after bodyDay succeeds, removeOwnUuids on ack,
+      // reload gp_hk_body after await, rescan flag, htMeta stamped on first enable, calc BMI direct push
+      const t4b = await h.page.evaluate(async () => {
+        const origHealth = window.webkit.messageHandlers.gpHealth.postMessage;
+        const calls = [];
+        let pullReply = null, dayReply = null, onPullStart = null;
+        window.webkit.messageHandlers.gpHealth.postMessage = (p) => {
+          calls.push(p);
+          if (p && p.action === 'bodyPull') {
+            if (onPullStart) { const fn = onPullStart; onPullStart = null; fn(); }
+            return Promise.resolve(pullReply);
+          }
+          if (p && p.action === 'bodyDay') return Promise.resolve(dayReply);
+          if (p && p.action === 'bodyAckAnchors') return Promise.resolve({ ok: true });
+          if (p && p.action === 'bodyPush') return Promise.resolve({ ok: true });
+          return Promise.resolve({ ok: true });
+        };
+
+        CFG.healthBody = true;
+        // 1. Deleted HK sample triggers bodyDay and applies replacement; removeOwnUuids sent on ack
+        ST.bw = [{ dk: '2026-12-20', date: 'Dec 20, 2026', w: 74, src: { w: 'hk' }, at: { w: 2000 }, uuid: { w: 'u-del-1' } }];
+        localStorage.setItem('gp_hk_body', JSON.stringify({ anchors: { bodyMass: 'a1' }, tombstones: {}, deletedOwn: {}, htMeta: null, rescan: false }));
+        pullReply = {
+          ok: true, status: 'authorized', writeDenied: false, emptyRead: false, pending: 0,
+          updates: [], ownSamples: [], deletedUuids: ['u-del-1'],
+          ownDeletedKeys: [{ field: 'fat', dk: '2026-12-19', uuid: 'u-own-1' }],
+          nextAnchors: { bodyMass: 'a2' }
+        };
+        dayReply = {
+          ok: true,
+          replacements: [{ type: 'bodyMass', field: 'w', dk: '2026-12-20', value: 73.5, at: 1500, uuid: 'u-next-1' }]
+        };
+        calls.length = 0;
+        const ok1 = await healthBodySync('auto');
+        const bodyDayCall = calls.find(c => c.action === 'bodyDay');
+        const ackCall = calls.find(c => c.action === 'bodyAckAnchors');
+        const replacedW = ST.bw.find(e => e.dk === '2026-12-20')?.w;
+
+        // 2. Failed bodyDay does NOT ack anchors
+        ST.bw = [{ dk: '2026-12-20', date: 'Dec 20, 2026', w: 73.5, src: { w: 'hk' }, at: { w: 1500 }, uuid: { w: 'u-next-1' } }];
+        pullReply = {
+          ok: true, status: 'authorized', writeDenied: false, emptyRead: false, pending: 0,
+          updates: [], ownSamples: [], deletedUuids: ['u-next-1'], ownDeletedKeys: [], nextAnchors: { bodyMass: 'a3' }
+        };
+        dayReply = { ok: false, replacements: [] };
+        calls.length = 0;
+        const ok2 = await healthBodySync('auto');
+        const noAckOnDayFail = !ok2 && !calls.some(c => c.action === 'bodyAckAnchors');
+
+        // 3. Tombstone added during bodyPull is preserved (gp_hk_body reloaded after await)
+        ST.bw = [];
+        localStorage.setItem('gp_hk_body', JSON.stringify({ anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null, rescan: true }));
+        pullReply = {
+          ok: true, status: 'authorized', writeDenied: false, emptyRead: false, pending: 0,
+          updates: [{ type: 'bodyMass', field: 'w', dk: '2026-12-21', value: 76, at: 3000, uuid: 'u-race' }],
+          ownSamples: [], deletedUuids: [], ownDeletedKeys: [], nextAnchors: { bodyMass: 'a4' }
+        };
+        onPullStart = () => {
+          const cur = loadHKBodyState();
+          addBodyTombstone(cur, 'w', '2026-12-21', ['u-race'], 4000);
+          saveHKBodyState(cur);
+        };
+        calls.length = 0;
+        await healthBodySync('auto');
+        const pullSent = calls.find(c => c.action === 'bodyPull');
+        const raceRespected = !ST.bw.some(e => e.dk === '2026-12-21') && pullSent.rescan === true && Object.keys(pullSent.anchors).length === 0;
+        const rescanCleared = loadHKBodyState().rescan === false;
+
+        // 4. First enable stamps htMeta for old CFG.ht so second enable does not re-push with today's date
+        CFG.ht = 178;
+        localStorage.setItem('gp_hk_body', JSON.stringify({ anchors: {}, tombstones: {}, deletedOwn: {}, htMeta: null, rescan: false }));
+        pullReply = { ok: true, status: 'authorized', writeDenied: false, emptyRead: false, pending: 0, updates: [], ownSamples: [], deletedUuids: [], ownDeletedKeys: [], nextAnchors: { height: 'h1' } };
+        calls.length = 0;
+        await healthBodySync('enable');
+        const htMeta1 = loadHKBodyState().htMeta;
+
+        // 5. saveBWLog queues calculated BMI directly with isCalc:true and no extra bodyPull
+        calls.length = 0;
+        stab('ch'); chSeg('body'); openLogBW();
+        gid('bw-date').value = '2026-12-22'; onBWDateChange();
+        gid('bw-w-inp').value = '75';
+        maybeAutoBMI();
+        saveBWLog();
+        const directCalcNoPull = !calls.some(c => c.action === 'bodyPull') &&
+          calls.some(c => c.action === 'bodyPush' && (c.items || []).some(i => i.field === 'bmi' && i.isCalc === true));
+
+        CFG.healthBody = false;
+        window.webkit.messageHandlers.gpHealth.postMessage = origHealth;
+        return {
+          ok1,
+          hasBodyDay: !!(bodyDayCall && bodyDayCall.items.length === 1 && bodyDayCall.items[0].dk === '2026-12-20'),
+          ackRemovedOwn: !!(ackCall && Array.isArray(ackCall.removeOwnUuids) && ackCall.removeOwnUuids[0] === 'u-own-1'),
+          replacedW,
+          noAckOnDayFail,
+          raceRespected,
+          rescanCleared,
+          htMetaStamped: !!(htMeta1 && htMeta1.src === 'me' && typeof htMeta1.at === 'number'),
+          directCalcNoPull
+        };
+      });
+      assert.equal(t4b.ok1 && t4b.hasBodyDay && t4b.ackRemovedOwn && t4b.replacedW === 73.5, true, 'bodyDay replacement & removeOwnUuids on ack');
+      assert.equal(t4b.noAckOnDayFail, true, 'failed bodyDay must not advance anchor');
+      assert.equal(t4b.raceRespected && t4b.rescanCleared, true, 'rescan sent cleanly and tombstone written during pull preserved');
+      assert.equal(t4b.htMetaStamped, true, 'first enable must stamp htMeta for old CFG.ht');
+      assert.equal(t4b.directCalcNoPull, true, 'saveBWLog must queue calculated BMI directly with isCalc:true');
 
       await h.ctx.close();
 

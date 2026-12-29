@@ -254,12 +254,34 @@ public enum WatchFlow {
         "\(itemU)-\(t)\(k)"
     }
 
+    public static let cancelReconcileTimeoutMs: Double = 20_000
+
+    /// Elapsed workout seconds at `now` (epoch ms), frozen while paused.
+    public static func elapsedSeconds(for state: WatchState, now: Double) -> Int {
+        guard state.startedAt > 0 else { return 0 }
+        let end = state.paused ? (state.pausedAt ?? now) : now
+        return max(0, Int(floor((end - state.startedAt) / 1000.0)))
+    }
+
+    /// Counts done and total sets across all items (for the controls page and cancel confirmation).
+    public static func setCounts(in state: WatchState) -> (done: Int, total: Int) {
+        var done = 0
+        var total = 0
+        for item in state.items {
+            total += item.sets.count
+            for set in item.sets where set.done {
+                done += 1
+            }
+        }
+        return (done, total)
+    }
+
     /// Clears the persisted hold timer when the workout ends/changes or the set is gone/done.
     /// An incoming state for the same workout with the set still undone keeps the timer intact.
     public static func reconcileHold(_ hold: WatchHoldTimer?, state: WatchState?, endedWid: String?) -> WatchHoldTimer? {
         guard let hold, !hold.wid.isEmpty, !hold.set.isEmpty else { return nil }
         guard let state, !state.wid.isEmpty, state.wid == hold.wid, state.wid != endedWid else { return nil }
-        guard !state.finished else { return nil }
+        guard !state.finished && !state.cancelled else { return nil }
         for item in state.items {
             if let set = item.sets.first(where: { $0.u == hold.set }) {
                 return set.done ? nil : hold
@@ -871,6 +893,9 @@ public enum WatchFlow {
                 next.meta.confirmedWid = ended.wid
                 // Saved is the receipt for Finish; sets still waiting are delivered late as before.
                 next.outbox.removeAll { $0.wid == ended.wid && $0.kind == "finish" }
+            } else if ended.how == "cancelled" {
+                // Cancel discards the workout: remove cancel and every other command for that wid.
+                next.outbox.removeAll { $0.wid == ended.wid }
             }
             next.overlay.removeAll { $0.wid == ended.wid }
             if wasCurrent {
@@ -1010,6 +1035,26 @@ public enum WatchFlow {
             s.restStart = nil
             s.restRef = nil
             s.restTotal = nil
+        case "pause":
+            if !s.paused {
+                s.paused = true
+                s.pausedAt = cmd.at
+            }
+        case "resume":
+            if s.paused {
+                let dur = s.pausedAt.map { max(0, cmd.at - $0) } ?? 0
+                s.startedAt += dur
+                s.pausedMs += dur
+                s.paused = false
+                s.pausedAt = nil
+            }
+        case "cancel":
+            s.cancelled = true
+            s.pending = false
+            s.restEnd = nil
+            s.restStart = nil
+            s.restRef = nil
+            s.restTotal = nil
         default:
             break
         }
@@ -1024,6 +1069,9 @@ public enum WatchFlow {
         }
         if state.finished {
             return .finished
+        }
+        if state.cancelled {
+            return .waiting
         }
         if state.block == "phone" {
             return .onPhone(item: safeItem(state, at: state.exi))

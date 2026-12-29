@@ -17,7 +17,7 @@ code (up to 2 min late), mirroring for commands (late), rewriting the workout en
 
 ## State (iPhone -> watch)
 ```
-{v:2, wid, rev, startedAt, unit, exi, block:null|"phone", restRef, restStart, restEnd, restTotal, pending:bool, health:bool, done:{src,n},
+{v:2, wid, rev, startedAt, paused:bool, pausedAt:number|null, pausedMs:number, unit, exi, block:null|"phone", restRef, restStart, restEnd, restTotal, pending:bool, health:bool, done:{src,n},
  ask:[{k,name}],
  rest:{work:90,warm:60}, str:{...labels in the user's language},
  items:[{u,name,note,phoneOnly:bool,hold:bool,best:number|null,bw:bool,pyr:bool,ramp:{"<first shown weight>":[shown weights of the later work sets]},setup:bool,first:null|{def,opts:[w...],sets:{"<w>":[[t,w,r],...]}},base:0,feel:null|"easy"|"good"|"hard"|"max",asked:bool,noRate:bool,g:groupStart,ge:groupEnd,opts:[display weights],
@@ -42,6 +42,9 @@ the watch may step through (including non-bodyweight holds); empty = weight can'
 | first | item, w | set first-time weight for an item that still needs setup (`dup` if already set), rebuild sets with stable ids |
 | base | k, w | set empty weight of machine `k` (skip = `w:0`; `dup` if already known and not pending; if still in `mwCurrent`/`mwQueue`, keep stored value, rebuild sets, clear prompt, `ok`), rebuild sets of untouched matching items with stable ids (`later` if `saveData()` fails) |
 | finish | feel | finish, with overall rating, at time `at` |
+| pause | — | pause the workout timer at tap time `at` (no-op if already paused); rest countdown keeps running |
+| resume | — | resume the workout timer at tap time `at`, shifting `startedAt`/`ST.t0` by the paused duration (no-op if already running) |
+| cancel | — | cancel the running workout via `doCancelWorkout()` (never touches history; works while overall rating is pending; late after save/cancel is `stale`; queued commands behind it for that `wid` become `stale`) |
 
 All carry `id, src, n, wid, at, kind, unit, gen` (`finish` also `kcal`, the measured active energy, or null; kept decodable only, never written as a Health sample). `w` is converted when `unit` differs from CFG.unit. `n <= done.n` for the same `src` -> `dup`.
 
@@ -52,7 +55,7 @@ Every payload iPhone -> watch is ONE envelope, used identically for `updateAppli
 ```
 - `seq`: issued by native iPhone code as `max(last + 1, current epoch ms)`, saved on disk in `watch-meta.json` (survives `eraseAll()`).
 - `gen`: clock-based reset generation saved together with `seq` in `watch-meta.json` (first creation = now in ms; Reset = `max(gen + 1, now)`; survives `eraseAll()`). On write failure, values stay in memory and keep retrying to save; Reset reports failure.
-- `ended`: the last finished/cancelled workout, kept in every later envelope until Reset.
+- `ended`: the last finished/cancelled workout, kept in every later envelope until Reset. On `how:"cancelled"`, the watch removes `cancel` and every other command for that `wid` from both `outbox` and `overlay`.
 - `state`: the running workout `WatchState` JSON `Data`, or `nil` when none is running.
 The iPhone keeps the latest envelope and publishes it on activation complete (including after `sessionDidDeactivate` -> `activate`) and when reachability becomes true.
 

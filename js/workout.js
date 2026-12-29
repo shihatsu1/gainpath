@@ -747,9 +747,11 @@ window.addEventListener('pagehide',flushPendingNotes);
 function exNoteHtml(item){
   const noteVal=item.userNote||'';
   return '<label style="margin:8px 0 6px;font-size:12px;font-weight:600;color:var(--txt2)">'+esc(t('wo_your_note'))+'</label>'+
-    '<textarea class="inp" id="ex-note-inp" data-itemu="'+esc(item.u||'')+'" onblur="setTimeout(syncExNotesSheet,0)" aria-label="'+esc(t('hs_note'))+'" style="min-height:64px;margin-bottom:8px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
+    '<textarea class="inp" id="ex-note-inp" data-itemu="'+esc(item.u||'')+'" onblur="exNoteBlur(this)" aria-label="'+esc(t('hs_note'))+'" style="min-height:64px;margin-bottom:8px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
     '<button type="button" class="bp" style="width:100%;justify-content:center" onclick="closeExNote()">'+esc(t('btn_done'))+'</button>';
 }
+// Only when the workout moved on meanwhile: a redraw here would swallow the tap on Done that caused the blur.
+function exNoteBlur(el){setTimeout(()=>{const it=ST.sd&&ST.sd[ST.exi];if(it&&el.isConnected&&el.dataset.itemu!==(it.u||''))syncExNotesSheet();},300);}
 function openExNote(){ST.noteEditIdx=ST.exi;openExNotesSheet();const inp=gid('ex-note-inp');if(inp)inp.focus();}
 function closeExNote(){clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;ST.noteEditIdx=null;saveInProgress();closeExNotesSheet();}
 function showFSW(ex,preserve){

@@ -52,3 +52,22 @@
 "suggested_badge" = "추천";
 "exercises_count" = "운동 %d개";
 "done_button" = "완료";
+"rate_title" = "마지막 세트 평가";
+"reps_left" = "남은 횟수";
+"skip_rating" = "건너뛰기";
+"skip_rest_a11y" = "휴식 건너뛰기";
+"set_of_superset_a11y" = "세트 %d / %d, 슈퍼세트 %d / %d";
+"paused_badge" = "일시 정지";
+"pause_button" = "일시 정지";
+"resume_button" = "재개";
+"finish_short" = "종료";
+"cancel_short" = "취소";
+"cancel_confirm_title" = "운동을 취소할까요?";
+"cancel_lost_n" = "기록한 %d세트가 사라집니다";
+"cancel_lost_1" = "기록한 1세트가 사라집니다";
+"cancel_confirm_button" = "운동 취소";
+"keep_training" = "계속 운동";
+"sets_count_format" = "%1$d / %2$d세트";
+"back_button" = "뒤로";
+
+"workout_controls" = "운동 제어";

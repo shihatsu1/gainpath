@@ -101,7 +101,7 @@ actor WatchOutbox {
             next.overlay.append(cmd)
         }
         if let h = next.hold, h.wid == cmd.wid {
-            if cmd.kind == "finish" || (cmd.kind == "log" && cmd.set == h.set) {
+            if cmd.kind == "finish" || cmd.kind == "cancel" || (cmd.kind == "log" && cmd.set == h.set) {
                 next.hold = nil
             }
         }
@@ -136,6 +136,19 @@ actor WatchOutbox {
         store = next
         lastLoadError = false
         return .saved(makeSnapshot(store))
+    }
+
+    /// Removes a pending cancel overlay for `wid` (for example if the iPhone still reports it running after 20 s).
+    func clearCancelOverlay(wid: String) -> Snapshot {
+        loadIfNeeded()
+        guard loaded else { return makeSnapshot(store) }
+        var next = store
+        let before = next.overlay.count
+        next.overlay.removeAll { $0.wid == wid && $0.kind == "cancel" }
+        if next.overlay.count != before, persist(next) {
+            store = next
+        }
+        return makeSnapshot(store)
     }
 
     func peekFirst() -> WatchCommand? {

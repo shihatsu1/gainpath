@@ -94,6 +94,14 @@ final class WatchWorkoutManager: NSObject, ObservableObject {
         }
     }
 
+    func pause() {
+        session?.pause()
+    }
+
+    func resume() {
+        session?.resume()
+    }
+
     /// Always discards the watch workout so Health never gets a duplicate entry.
     func endAndDiscard() {
         let activeBuilder = builder
@@ -187,7 +195,7 @@ extension WatchWorkoutManager: HKWorkoutSessionDelegate {
         Task { @MainActor [weak self] in
             guard let self, self.session === workoutSession else { return }
             switch toState {
-            case .running, .prepared:
+            case .running, .prepared, .paused:
                 self.isSessionRunning = true
             case .ended:
                 self.clearHandles()

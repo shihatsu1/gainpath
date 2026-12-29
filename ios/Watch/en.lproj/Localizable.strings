@@ -52,3 +52,22 @@
 "suggested_badge" = "Suggested";
 "exercises_count" = "%d exercises";
 "done_button" = "Done";
+"rate_title" = "Last set rating";
+"reps_left" = "Reps left";
+"skip_rating" = "Skip";
+"skip_rest_a11y" = "Skip rest";
+"set_of_superset_a11y" = "Set %d of %d, superset %d of %d";
+"paused_badge" = "Paused";
+"pause_button" = "Pause";
+"resume_button" = "Resume";
+"finish_short" = "Finish";
+"cancel_short" = "Cancel";
+"cancel_confirm_title" = "Cancel workout?";
+"cancel_lost_n" = "%d logged sets will be lost";
+"cancel_lost_1" = "1 logged set will be lost";
+"cancel_confirm_button" = "Cancel workout";
+"keep_training" = "Keep training";
+"sets_count_format" = "%1$d / %2$d sets";
+"back_button" = "Back";
+
+"workout_controls" = "Workout controls";

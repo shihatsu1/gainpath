@@ -112,51 +112,601 @@ function renderMGBalance(){
   if(flags.length)html+='<div style="font-size:11px;color:var(--tint-amber-text);margin-top:8px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-alert-triangle" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i><span>'+esc(t('cl_imbalance').replace('{pairs}',flags.map(([a,b])=>t('cl_imbalance_pair').replace('{a}',humanizeMG(a)).replace('{b}',humanizeMG(b))).join(', ')))+'</span></div>';
   el.innerHTML=html;
 }
-function openLogBW(){
-  const b=bwBounds(CFG.unit),inp=gid('bw-w-inp'),errEl=gid('bw-w-err');
-  gid('bw-date').value=dkey(new Date());
-  inp.min=String(b.min);inp.max=String(b.max);
-  inp.value=curBW()||'';
-  if(errEl){errEl.textContent='';errEl.style.display='none';}
-  gid('bw-waist-inp').value='';gid('bw-arms-inp').value='';
-  gid('bw-unit').textContent=CFG.unit;
-  gid('bw-log-form').style.display='block';
+// ═══ BODY MEASUREMENTS & APPLE HEALTH TWO-WAY SYNC ═══
+const BODY_ENTRY_FIELDS=['w','fat','bmi','lean','waist','arms'];
+const BODY_SYNC_FIELDS=['w','fat','bmi','lean','waist','ht'];
+const BODY_TYPE_MAP={w:'bodyMass',fat:'bodyFatPercentage',bmi:'bodyMassIndex',lean:'leanBodyMass',waist:'waistCircumference',ht:'height'};
+const BODY_FIELD_BY_TYPE={bodyMass:'w',bodyFatPercentage:'fat',bodyMassIndex:'bmi',leanBodyMass:'lean',waistCircumference:'waist',height:'ht'};
+const HK_BODY_KEY='gp_hk_body';
+let BW_FORM_ORIG=null,BW_BMI_AUTO=false,BODY_SYNC_RUNNING=false,BODY_SYNC_AGAIN=false;
+
+function bodyRound1(v){return Math.round(v*10)/10;}
+function bodyToKg(v,unit){return(unit||CFG.unit)==='lbs'?v/LB_PER_KG:v;}
+function bodyFromKg(kg,unit){return bodyRound1((unit||CFG.unit)==='lbs'?kg*LB_PER_KG:kg);}
+function bodyValueClose(field,a,b,unit){
+  if(typeof a!=='number'||typeof b!=='number'||!isFinite(a)||!isFinite(b))return false;
+  if(field==='w'||field==='lean')return Math.abs(bodyToKg(a,unit)-bodyToKg(b,unit))<=0.05;
+  return Math.abs(a-b)<=0.05;
 }
-// Body weight has one source of truth: the latest weigh-in by date, with the
-// onboarding/profile value only standing in until the first weigh-in exists.
-// Every write to ST.bw ends in syncBW(), so CFG.bw (what Settings shows) and
-// the weigh-in log can never disagree.
+function bodyHasAnyValue(e){
+  return !!e&&BODY_ENTRY_FIELDS.some(k=>typeof e[k]==='number'&&isFinite(e[k])&&e[k]>0);
+}
+function bodyDateLabel(dk){
+  return new Date(dk+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+}
+function bodySampleTime(dk,atMs,nowMs){
+  const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+  const todayDk=dkey(new Date(now));
+  let t;
+  if(dk===todayDk)t=(typeof atMs==='number'&&isFinite(atMs)&&atMs>0)?atMs:now;
+  else{const d=new Date(dk+'T12:00:00');t=isNaN(d)?now:d.getTime();}
+  return Math.min(t,now);
+}
+function loadHKBodyState(){
+  let raw=null;try{raw=localStorage.getItem(HK_BODY_KEY);}catch(e){}
+  const def={anchors:{},tombstones:{},deletedOwn:{},htMeta:null,emptyRead:false,writeDenied:false,rescan:false};
+  if(!raw)return def;
+  try{
+    const p=JSON.parse(raw);if(!isPlainObj(p))return def;
+    return{
+      anchors:isPlainObj(p.anchors)?p.anchors:{},
+      tombstones:isPlainObj(p.tombstones)?p.tombstones:{},
+      deletedOwn:isPlainObj(p.deletedOwn)?p.deletedOwn:{},
+      htMeta:isPlainObj(p.htMeta)?p.htMeta:null,
+      emptyRead:!!p.emptyRead,
+      writeDenied:!!p.writeDenied,
+      rescan:!!p.rescan
+    };
+  }catch(e){return def;}
+}
+function saveHKBodyState(st){
+  try{lsSave(HK_BODY_KEY,JSON.stringify(st));return true;}catch(e){return false;}
+}
+function ensureEntryMeta(e){
+  if(!isPlainObj(e.src))e.src={};
+  if(!isPlainObj(e.at))e.at={};
+  if(!isPlainObj(e.uuid))e.uuid={};
+}
+function setEntryFieldMeta(e,field,val,src,at,uuid){
+  ensureEntryMeta(e);
+  e[field]=val;
+  e.src[field]=src;
+  if(typeof at==='number'&&isFinite(at))e.at[field]=at;else delete e.at[field];
+  if(uuid)e.uuid[field]=uuid;else delete e.uuid[field];
+}
+function deleteEntryFieldValue(e,field){
+  delete e[field];
+  if(e.src)delete e.src[field];
+  if(e.at)delete e.at[field];
+  if(e.uuid)delete e.uuid[field];
+}
+function addBodyTombstone(hkState,field,dk,uuids,nowMs){
+  const key=field+':'+dk;
+  const prev=hkState.tombstones[key];
+  const set=new Set(prev&&Array.isArray(prev.uuids)?prev.uuids:[]);
+  (uuids||[]).forEach(u=>{if(typeof u==='string'&&u)set.add(u);});
+  hkState.tombstones[key]={uuids:[...set],at:nowMs||Date.now()};
+  delete hkState.deletedOwn[key];
+}
+function recomputeCalcBMI(e,htCm,unit,nowMs){
+  if(!e||!e.src||e.src.bmi!=='calc')return false;
+  const w=(typeof e.w==='number'&&isFinite(e.w)&&e.w>0)?e.w:null;
+  const ht=(typeof htCm==='number'&&isFinite(htCm)&&htCm>0)?htCm:null;
+  const next=calcBMI(w,ht,unit);
+  if(next===null){deleteEntryFieldValue(e,'bmi');return true;}
+  if(e.bmi!==next){setEntryFieldMeta(e,'bmi',next,'calc',nowMs,null);return true;}
+  return false;
+}
+function affectedDeletedBodyDays(bw,hkState,deletedUuids){
+  const delSet=new Set(Array.isArray(deletedUuids)?deletedUuids.filter(Boolean):[]);
+  if(!delSet.size)return[];
+  const seen=new Set(),out=[];
+  const add=(field,dk)=>{if(!field||!dk)return;const k=field+':'+dk;if(!seen.has(k)){seen.add(k);out.push({field,dk});}};
+  const hm=hkState&&hkState.htMeta;
+  if(hm&&hm.uuid&&delSet.has(hm.uuid)){
+    const hdk=hm.dk||(typeof hm.at==='number'&&isFinite(hm.at)?dkey(new Date(hm.at)):null);
+    add('ht',hdk);
+  }
+  (bw||[]).forEach(e=>{
+    if(!e||!e.dk||!e.src||!e.uuid)return;
+    BODY_ENTRY_FIELDS.forEach(f=>{
+      if(e.src[f]==='hk'&&e.uuid[f]&&delSet.has(e.uuid[f]))add(f,e.dk);
+    });
+  });
+  return out;
+}
+function buildBodyPush(field,dk,val,atMs,unit,nowMs,isCalc){
+  const type=BODY_TYPE_MAP[field];if(!type)return null;
+  if(typeof val!=='number'||!isFinite(val)||val<=0)return null;
+  const sendVal=(field==='w'||field==='lean')?Math.round(bodyToKg(val,unit)*1000)/1000:val;
+  const ver=(typeof atMs==='number'&&isFinite(atMs)&&atMs>0)?Math.round(atMs):1;
+  const out={
+    type,
+    field,
+    dk,
+    value:sendVal,
+    at:Math.round(bodySampleTime(dk,atMs,nowMs)),
+    ver,
+    syncId:'gp-body-'+type+'-'+dk
+  };
+  if(field==='bmi'&&isCalc)out.isCalc=true;
+  return out;
+}
+// Pure: apply a HealthKit delta to cloned/passed bw, cfg, hkState.
+// Returns { changed, cfgChanged, pushesNeeded } without touching DOM or storage.
+function applyHealthBodyDelta(bw,cfg,hkState,delta,unit,nowMs){
+  const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+  const u=unit||cfg.unit||'kg';
+  const nextBW=(bw||[]).map(e=>JSON.parse(JSON.stringify(e)));
+  const nextCfg=Object.assign({},cfg);
+  const nextHK=JSON.parse(JSON.stringify(hkState||{anchors:{},tombstones:{},deletedOwn:{},htMeta:null}));
+  nextHK.anchors=nextHK.anchors||{};nextHK.tombstones=nextHK.tombstones||{};nextHK.deletedOwn=nextHK.deletedOwn||{};
+  let changed=false,cfgChanged=false;
+
+  const findOrCreate=dk=>{
+    let e=nextBW.find(x=>x.dk===dk);
+    if(!e){e={dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};nextBW.push(e);}
+    return e;
+  };
+  const normIncoming=(field,val)=>{
+    if(typeof val!=='number'||!isFinite(val)||val<=0)return null;
+    if(field==='w'||field==='lean')return bodyFromKg(val,u);
+    return bodyRound1(val);
+  };
+  const isTombstoned=(field,dk,uuid)=>{
+    const tb=nextHK.tombstones[field+':'+dk];
+    if(!tb||!Array.isArray(tb.uuids))return false;
+    return !!uuid&&tb.uuids.includes(uuid);
+  };
+
+  // 1. Deletions in Health: remove value ONLY if that exact sample supplied it.
+  const delSet=new Set((delta&&Array.isArray(delta.deletedUuids))?delta.deletedUuids.filter(Boolean):[]);
+  if(delSet.size){
+    if(nextHK.htMeta&&nextHK.htMeta.uuid&&delSet.has(nextHK.htMeta.uuid)){
+      nextCfg.ht=null;nextHK.htMeta=null;changed=true;cfgChanged=true;
+    }
+    for(let i=nextBW.length-1;i>=0;i--){
+      const e=nextBW[i];
+      if(!e||!e.uuid||!e.src)continue;
+      BODY_ENTRY_FIELDS.forEach(f=>{
+        if(e.src[f]==='hk'&&e.uuid[f]&&delSet.has(e.uuid[f])){
+          deleteEntryFieldValue(e,f);
+          if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
+          changed=true;
+        }
+      });
+      if(!bodyHasAnyValue(e)){nextBW.splice(i,1);changed=true;}
+    }
+  }
+
+  // 2. Our own samples deleted in Health app: keep GainPath value, don't re-push until edited.
+  ((delta&&delta.ownDeletedKeys)||[]).forEach(k=>{
+    if(k&&k.field&&k.dk){nextHK.deletedOwn[k.field+':'+k.dk]=now;changed=true;}
+  });
+
+  // 3. Apply foreign updates (and next-newest replacements after a Health deletion).
+  const applyForeign=item=>{
+    if(!item||!item.field||!item.dk||!BODY_SYNC_FIELDS.includes(item.field))return;
+    const f=item.field,dk=item.dk,uuid=item.uuid||null,at=typeof item.at==='number'&&isFinite(item.at)?item.at:now;
+    const val=normIncoming(f,item.value);if(val===null)return;
+    if(isTombstoned(f,dk,uuid))return;
+    if(f==='ht'){
+      const cur=nextCfg.ht,meta=nextHK.htMeta;
+      const empty=!(typeof cur==='number'&&isFinite(cur)&&cur>0);
+      if(empty){
+        nextCfg.ht=val;nextHK.htMeta={src:'hk',at,uuid,dk};delete nextHK.tombstones['ht:'+dk];changed=true;cfgChanged=true;
+      }else if(meta&&(typeof meta.at==='number'||meta.src==='hk')){
+        const hkNoAt=meta.src==='hk'&&typeof meta.at!=='number';
+        if(hkNoAt||(at>meta.at&&(!bodyValueClose('ht',cur,val,u)||meta.src==='hk'))){
+          if(hkNoAt||!bodyValueClose('ht',cur,val,u)||meta.uuid!==uuid){
+            nextCfg.ht=val;nextHK.htMeta={src:'hk',at,uuid,dk};delete nextHK.tombstones['ht:'+dk];changed=true;cfgChanged=true;
+          }
+        }
+      }
+      // Old CFG.ht without htMeta counts as user's own -> never overwritten.
+      return;
+    }
+    const e=findOrCreate(dk);
+    const cur=e[f],curSrc=e.src&&e.src[f],curAt=e.at&&e.at[f];
+    const empty=!(typeof cur==='number'&&isFinite(cur)&&cur>0);
+    if(empty){
+      setEntryFieldMeta(e,f,val,'hk',at,uuid);
+      if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
+      delete nextHK.tombstones[f+':'+dk];
+      changed=true;
+    }else if(typeof curAt==='number'||curSrc==='hk'){
+      const hkNoAt=curSrc==='hk'&&typeof curAt!=='number';
+      if(hkNoAt||(at>curAt&&(!bodyValueClose(f,cur,val,u)||curSrc==='hk'))){
+        if(hkNoAt||!bodyValueClose(f,cur,val,u)||(e.uuid&&e.uuid[f]!==uuid)){
+          setEntryFieldMeta(e,f,val,'hk',at,uuid);
+          if(f==='w')recomputeCalcBMI(e,nextCfg.ht,u,now);
+          delete nextHK.tombstones[f+':'+dk];
+          changed=true;
+        }
+      }
+    }
+    // Old entry without at counts as user's own -> never overwritten.
+  };
+  ((delta&&delta.replacements)||[]).forEach(applyForeign);
+  ((delta&&delta.updates)||[]).forEach(applyForeign);
+
+  // 4. Own samples (post-Reset / reinstall recovery): take back as user's own when day/field is empty.
+  ((delta&&delta.ownSamples)||[]).forEach(item=>{
+    if(!item||!item.field||!item.dk||!BODY_SYNC_FIELDS.includes(item.field))return;
+    const f=item.field,dk=item.dk,at=typeof item.at==='number'&&isFinite(item.at)?item.at:now;
+    const val=normIncoming(f,item.value);if(val===null)return;
+    if(nextHK.tombstones[f+':'+dk])return;
+    if(f==='ht'){
+      if(!(typeof nextCfg.ht==='number'&&isFinite(nextCfg.ht)&&nextCfg.ht>0)){
+        nextCfg.ht=val;nextHK.htMeta={src:'me',at};changed=true;cfgChanged=true;
+      }
+      return;
+    }
+    const e=nextBW.find(x=>x.dk===dk);
+    if(e&&typeof e[f]==='number'&&isFinite(e[f])&&e[f]>0)return;
+    const target=findOrCreate(dk);
+    setEntryFieldMeta(target,f,val,'me',at,null);
+    changed=true;
+  });
+
+  // Sort and mirror CFG.bw & CFG.bf without dropping legacy CFG.bf.
+  nextBW.sort((a,b)=>String(a.dk).localeCompare(String(b.dk)));
+  const latestW=latestBWField(nextBW,'w');
+  if(latestW!==null&&latestW!==nextCfg.bw){nextCfg.bw=latestW;cfgChanged=true;}
+  const latestBF=latestBWField(nextBW,'fat');
+  if(latestBF!==null&&latestBF!==nextCfg.bf){nextCfg.bf=latestBF;cfgChanged=true;}
+
+  return{bw:nextBW,cfg:nextCfg,hkState:nextHK,changed,cfgChanged};
+}
+// Pure: list all fields that should be sent from GainPath -> Health.
+function collectBodyPushes(bw,cfg,hkState,unit,nowMs,foreignBmiDays){
+  const u=unit||cfg.unit||'kg';
+  const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+  const hk=hkState||{deletedOwn:{},htMeta:null};
+  const delOwn=hk.deletedOwn||{};
+  const bmiForeign=foreignBmiDays instanceof Set?foreignBmiDays:new Set(Array.isArray(foreignBmiDays)?foreignBmiDays:[]);
+  const out=[];
+  (bw||[]).forEach(e=>{
+    if(!e||!e.dk)return;
+    ['w','fat','bmi','lean','waist'].forEach(f=>{
+      const v=e[f];
+      if(typeof v!=='number'||!isFinite(v)||v<=0)return;
+      const src=(e.src&&e.src[f])||'me';
+      if(src==='hk')return;
+      if(f==='bmi'&&src==='calc'&&bmiForeign.has(e.dk))return;
+      if(delOwn[f+':'+e.dk])return;
+      const at=(e.at&&typeof e.at[f]==='number')?e.at[f]:undefined;
+      const p=buildBodyPush(f,e.dk,v,at,u,now,f==='bmi'&&src==='calc');
+      if(p)out.push(p);
+    });
+  });
+  if(typeof cfg.ht==='number'&&isFinite(cfg.ht)&&cfg.ht>0){
+    const hm=hk.htMeta;
+    const hSrc=(hm&&hm.src)||'me';
+    const hDk=dkey(new Date((hm&&hm.at)||now));
+    if(hSrc==='me'&&!delOwn['ht:'+hDk]){
+      const p=buildBodyPush('ht',hDk,cfg.ht,hm&&hm.at,u,now);
+      if(p)out.push(p);
+    }
+  }
+  return out;
+}
+function bodySyncBlocked(){
+  if(typeof RESTORE_STUCK!=='undefined'&&RESTORE_STUCK)return true;
+  if(typeof LOAD_BAD!=='undefined'&&Object.keys(LOAD_BAD).length>0)return true;
+  if(typeof curRev==='function'&&typeof MY_REV==='number'&&curRev()!==MY_REV)return true;
+  return false;
+}
+function bodyFormOpen(){
+  const f=gid('bw-log-form');
+  return !!(f&&getComputedStyle(f).display!=='none');
+}
+function queueBodyPush(field,dk,val,atMs,isCalc){
+  if(!isNative()||!CFG.healthBody)return;
+  const p=buildBodyPush(field,dk,val,atMs,CFG.unit,Date.now(),isCalc);
+  if(p)healthPost({action:'bodyPush',items:[p]});
+}
+function queueBodyDelete(field,dk){
+  if(!isNative()||!CFG.healthBody)return;
+  const type=BODY_TYPE_MAP[field];if(!type)return;
+  healthPost({action:'bodyDelete',items:[{type,field,dk,syncId:'gp-body-'+type+'-'+dk}]});
+}
+async function healthBodySync(reason){
+  if(!isNative()||!CFG.healthBody)return false;
+  if(bodySyncBlocked())return false;
+  if(BODY_SYNC_RUNNING){BODY_SYNC_AGAIN=true;return false;}
+  BODY_SYNC_RUNNING=true;
+  try{
+    do{
+      BODY_SYNC_AGAIN=false;
+      const pre=loadHKBodyState();
+      const wasRescan=!!pre.rescan;
+      const pull=await healthPost({action:'bodyPull',anchors:wasRescan?{}:pre.anchors,rescan:wasRescan,reason:reason||'auto'});
+      if(!pull||pull.ok===false)return false;
+      if(bodySyncBlocked())return false;
+      const delUuids=Array.isArray(pull.deletedUuids)?pull.deletedUuids:[];
+      let replacements=Array.isArray(pull.replacements)?pull.replacements:[];
+      const affected=affectedDeletedBodyDays(ST.bw,loadHKBodyState(),delUuids);
+      if(affected.length){
+        const dayRes=await healthPost({action:'bodyDay',items:affected});
+        if(!dayRes||dayRes.ok===false)return false;
+        if(Array.isArray(dayRes.replacements))replacements=replacements.concat(dayRes.replacements);
+      }
+      if(bodySyncBlocked())return false;
+      // Load gp_hk_body AFTER awaits so tombstones/edits made meanwhile are preserved.
+      const hk=loadHKBodyState();
+      const ownDelKeys=Array.isArray(pull.ownDeletedKeys)?pull.ownDeletedKeys:[];
+      const delta={
+        updates:Array.isArray(pull.updates)?pull.updates:[],
+        deletedUuids:delUuids,
+        replacements,
+        ownDeletedKeys:ownDelKeys,
+        ownSamples:Array.isArray(pull.ownSamples)?pull.ownSamples:[]
+      };
+      const res=applyHealthBodyDelta(ST.bw,CFG,hk,delta,CFG.unit,Date.now());
+      let saved=true;
+      if(res.changed||res.cfgChanged){
+        if(bodySyncBlocked())return false;
+        ST.bw=res.bw;
+        if(res.cfgChanged){CFG.ht=res.cfg.ht;CFG.bw=res.cfg.bw;CFG.bf=res.cfg.bf;}
+        saved=saveData();
+        if(saved){
+          syncBW(!res.cfgChanged);
+          if(res.cfgChanged)saved=saveCFG();
+        }
+      }
+      // Advance anchor ONLY after GainPath's save succeeded.
+      if(saved&&pull.nextAnchors&&isPlainObj(pull.nextAnchors)){
+        res.hkState.anchors=Object.assign({},wasRescan?{}:res.hkState.anchors,pull.nextAnchors);
+        res.hkState.emptyRead=!!pull.emptyRead;
+        res.hkState.writeDenied=!!pull.writeDenied;
+        if(wasRescan)res.hkState.rescan=false;
+        if(reason==='enable'&&typeof CFG.ht==='number'&&isFinite(CFG.ht)&&CFG.ht>0&&!res.hkState.htMeta){
+          res.hkState.htMeta={src:'me',at:Date.now()};
+        }
+        saveHKBodyState(res.hkState);
+        const removeOwnUuids=ownDelKeys.map(k=>k&&k.uuid).filter(Boolean);
+        await healthPost({action:'bodyAckAnchors',anchors:pull.nextAnchors,removeOwnUuids});
+      }
+      if(saved&&reason==='enable'){
+        const pushes=collectBodyPushes(ST.bw,CFG,res.hkState,CFG.unit,Date.now());
+        if(pushes.length)await healthPost({action:'bodyPush',items:pushes});
+      }
+      // Never change a form the user is currently typing in.
+      if(res.changed&&!bodyFormOpen()&&gid('p-ch')&&getComputedStyle(gid('p-ch')).display!=='none'&&ST.chSeg==='body'){
+        renderBWSection();
+      }
+      if(typeof updateHealthBodyUI==='function'&&pull.status){
+        updateHealthBodyUI({status:pull.status,emptyRead:!!pull.emptyRead,writeDenied:!!pull.writeDenied,pending:pull.pending||0});
+      }
+    }while(BODY_SYNC_AGAIN);
+    return true;
+  }catch(e){return false;}
+  finally{BODY_SYNC_RUNNING=false;}
+}
+window.gpHealthBodySync=healthBodySync;
+
+function setBodyHeight(htVal){
+  const now=Date.now(),dk=dkey(new Date(now));
+  const hk=loadHKBodyState();
+  const prevUuid=hk.htMeta&&hk.htMeta.uuid?hk.htMeta.uuid:null;
+  if(htVal===null||htVal===undefined){
+    CFG.ht=null;
+    addBodyTombstone(hk,'ht',dk,prevUuid?[prevUuid]:[],now);
+    hk.htMeta=null;
+    saveHKBodyState(hk);
+    queueBodyDelete('ht',dk);
+  }else{
+    CFG.ht=htVal;
+    hk.htMeta={src:'me',at:now};
+    delete hk.deletedOwn['ht:'+dk];
+    saveHKBodyState(hk);
+    queueBodyPush('ht',dk,htVal,now);
+  }
+}
+function setBodyFatProfile(dk,bfVal){
+  const now=Date.now();
+  const i=ST.bw.findIndex(e=>e.dk===dk);
+  const hk=loadHKBodyState();
+  if(bfVal===null||bfVal===undefined){
+    if(i>=0){
+      const e=ST.bw[i];
+      const prevUuid=e.uuid&&e.uuid.fat?e.uuid.fat:null;
+      addBodyTombstone(hk,'fat',dk,prevUuid?[prevUuid]:[],now);
+      deleteEntryFieldValue(e,'fat');
+      if(!bodyHasAnyValue(e))ST.bw.splice(i,1);
+      if(saveData()){
+        syncBW();
+        saveHKBodyState(hk);
+        queueBodyDelete('fat',dk);
+      }
+    }else{
+      CFG.bf=null;
+    }
+    return;
+  }
+  const e=i>=0?ST.bw[i]:{dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};
+  setEntryFieldMeta(e,'fat',bfVal,'me',now,null);
+  delete hk.deletedOwn['fat:'+dk];
+  if(i<0)ST.bw.push(e);
+  if(saveData()){
+    syncBW();
+    saveHKBodyState(hk);
+    queueBodyPush('fat',dk,bfVal,now);
+  }
+}
+
+// Body weight & body fat each have one source of truth: the latest dated
+// entry that has that field. An old CFG.bf without any entry stays untouched.
 function syncBW(quiet){
   ST.bw.sort((a,b)=>String(a.dk).localeCompare(String(b.dk)));
-  if(ST.bw.length)CFG.bw=ST.bw[ST.bw.length-1].w;
+  const lw=latestBWField(ST.bw,'w');
+  if(lw!==null)CFG.bw=lw;
+  const lbf=latestBWField(ST.bw,'fat');
+  if(lbf!==null)CFG.bf=lbf;
   recomputeBadges();if(!quiet)saveCFG();
 }
 function setWeighIn(dk,w){
-  const i=ST.bw.findIndex(e=>e.dk===dk);const prev=i>=0?ST.bw[i]:{};
-  const entry={dk,date:new Date(dk+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),w,waist:prev.waist||null,arms:prev.arms||null};
-  if(i>=0)ST.bw[i]=entry;else ST.bw.push(entry);
-  saveData();syncBW();
+  const now=Date.now();
+  const i=ST.bw.findIndex(e=>e.dk===dk);
+  const entry=i>=0?ST.bw[i]:{dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};
+  setEntryFieldMeta(entry,'w',w,'me',now,null);
+  const bmiChanged=recomputeCalcBMI(entry,CFG.ht,CFG.unit,now);
+  const hk=loadHKBodyState();delete hk.deletedOwn['w:'+dk];
+  if(bmiChanged)delete hk.deletedOwn['bmi:'+dk];
+  if(i<0)ST.bw.push(entry);
+  if(saveData()){
+    syncBW();
+    saveHKBodyState(hk);
+    queueBodyPush('w',dk,w,now);
+    if(bmiChanged){
+      if(typeof entry.bmi==='number'&&entry.bmi>0)queueBodyPush('bmi',dk,entry.bmi,now,true);
+      else queueBodyDelete('bmi',dk);
+    }
+  }
 }
-function closeLogBW(){gid('bw-log-form').style.display='none';}
+
+function bwFormValues(e){
+  const v=k=>(e&&typeof e[k]==='number'&&isFinite(e[k])&&e[k]>0)?String(e[k]):'';
+  return{w:v('w'),fat:v('fat'),bmi:v('bmi'),lean:v('lean'),waist:v('waist'),arms:v('arms'),ht:(typeof CFG.ht==='number'&&isFinite(CFG.ht)&&CFG.ht>0)?String(CFG.ht):''};
+}
+function populateBWForm(dk){
+  const e=ST.bw.find(x=>x.dk===dk)||null;
+  const vals=bwFormValues(e);
+  gid('bw-w-inp').value=vals.w;
+  gid('bw-fat-inp').value=vals.fat;
+  gid('bw-bmi-inp').value=vals.bmi;
+  gid('bw-lean-inp').value=vals.lean;
+  gid('bw-waist-inp').value=vals.waist;
+  gid('bw-arms-inp').value=vals.arms;
+  gid('bw-ht-inp').value=vals.ht;
+  BW_FORM_ORIG=vals;
+  BW_BMI_AUTO=!!(e&&e.src&&e.src.bmi==='calc');
+  const note=gid('bw-bmi-note');if(note)note.style.display=BW_BMI_AUTO?'inline':'none';
+  ['bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+}
+function maybeAutoBMI(){
+  const wVal=parseFloat(gid('bw-w-inp').value);
+  const htVal=parseFloat(gid('bw-ht-inp').value);
+  const bmiEl=gid('bw-bmi-inp'),note=gid('bw-bmi-note');
+  if(!bmiEl)return;
+  if(bmiEl.value!==''&&!BW_BMI_AUTO)return;
+  const calc=calcBMI(isFinite(wVal)&&wVal>0?wVal:null,isFinite(htVal)&&htVal>0?htVal:null,CFG.unit);
+  if(calc!==null){
+    bmiEl.value=String(calc);
+    BW_BMI_AUTO=true;
+    if(note)note.style.display='inline';
+  }else if(BW_BMI_AUTO){
+    bmiEl.value='';
+    BW_BMI_AUTO=false;
+    if(note)note.style.display='none';
+  }
+}
+function onBWBMIInput(){
+  BW_BMI_AUTO=false;
+  const note=gid('bw-bmi-note');if(note)note.style.display='none';
+}
+function openLogBW(){
+  const b=bwBounds(CFG.unit),inp=gid('bw-w-inp');
+  const dk=dkey(new Date());
+  const curW=curBW();
+  gid('bw-date').value=dk;
+  inp.min=String(b.min);inp.max=String(b.max);
+  inp.placeholder=(typeof curW==='number'&&isFinite(curW)&&curW>0)?String(curW):'';
+  gid('bw-unit').textContent=CFG.unit;
+  const lu=gid('bw-lean-unit');if(lu)lu.textContent=CFG.unit;
+  populateBWForm(dk);
+  gid('bw-arms-note').style.display=isNative()&&CFG.healthBody?'':'none';
+  gid('bw-log-form').style.display='block';
+}
+function onBWDateChange(){
+  const dk=gid('bw-date').value||dkey(new Date());
+  populateBWForm(dk);
+}
+function closeLogBW(){gid('bw-log-form').style.display='none';BW_FORM_ORIG=null;}
 function saveBWLog(){
   const dk=gid('bw-date').value||dkey(new Date());
-  const inp=gid('bw-w-inp'),errEl=gid('bw-w-err'),b=bwBounds(CFG.unit);
-  const w=parseFloat(inp.value);
-  if(!isFinite(w)||w<b.min||w>b.max){
-    const msg=t('err_bw_range').replace('{min}',b.min).replace('{max}',b.max).replace('{u}',CFG.unit);
-    if(errEl){errEl.textContent=msg;errEl.style.display='block';}
-    inp.focus();
-    return;
-  }
-  if(errEl){errEl.textContent='';errEl.style.display='none';}
-  const waist=parseFloat(gid('bw-waist-inp').value)||null;
-  const arms=parseFloat(gid('bw-arms-inp').value)||null;
-  const date=new Date(dk+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+  const b=bwBounds(CFG.unit);
+  const showErr=(id,msg)=>{const el=gid(id);if(el){el.textContent=msg;el.style.display='block';}};
+  ['bw-w-err','bw-fat-err','bw-bmi-err','bw-lean-err','bw-waist-err','bw-ht-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+
+  const rawW=gid('bw-w-inp').value.trim();
+  const rawFat=gid('bw-fat-inp').value.trim();
+  const rawBmi=gid('bw-bmi-inp').value.trim();
+  const rawLean=gid('bw-lean-inp').value.trim();
+  const rawWaist=gid('bw-waist-inp').value.trim();
+  const rawArms=gid('bw-arms-inp').value.trim();
+  const rawHt=gid('bw-ht-inp').value.trim();
+
+  const parseOpt=(raw)=>raw===''?null:parseFloat(raw);
+  const w=parseOpt(rawW),fat=parseOpt(rawFat),bmi=parseOpt(rawBmi),lean=parseOpt(rawLean),waist=parseOpt(rawWaist),arms=parseOpt(rawArms),ht=parseOpt(rawHt);
+
+  if(w!==null&&(!isFinite(w)||w<b.min||w>b.max)){showErr('bw-w-err',t('err_bw_range').replace('{min}',b.min).replace('{max}',b.max).replace('{u}',CFG.unit));gid('bw-w-inp').focus();return;}
+  if(fat!==null&&(!isFinite(fat)||fat<3||fat>70)){showErr('bw-fat-err',t('err_bf_range').replace('{min}',3).replace('{max}',70));gid('bw-fat-inp').focus();return;}
+  if(ht!==null&&(!isFinite(ht)||ht<100||ht>250)){showErr('bw-ht-err',t('err_ht_range').replace('{min}',100).replace('{max}',250));gid('bw-ht-inp').focus();return;}
+  if(bmi!==null&&(!isFinite(bmi)||bmi<8||bmi>100)){showErr('bw-bmi-err',t('err_bmi_range').replace('{min}',8).replace('{max}',100));gid('bw-bmi-inp').focus();return;}
+  if(waist!==null&&(!isFinite(waist)||waist<30||waist>250)){showErr('bw-waist-err',t('err_waist_range').replace('{min}',30).replace('{max}',250));gid('bw-waist-inp').focus();return;}
+  if(lean!==null&&(!isFinite(lean)||lean<=0||(w!==null&&lean>w))){showErr('bw-lean-err',t('err_lean_range'));gid('bw-lean-inp').focus();return;}
+
+  const orig=BW_FORM_ORIG||{w:'',fat:'',bmi:'',lean:'',waist:'',arms:'',ht:''};
   const idx=ST.bw.findIndex(e=>e.dk===dk);
-  const entry={dk,date,w,waist,arms};
-  if(idx>=0)ST.bw[idx]=entry;else ST.bw.push(entry);
-  ST.bw.sort((a,b)=>a.dk.localeCompare(b.dk));
-  saveData();syncBW();closeLogBW();renderBWSection();
+  const entry=idx>=0?ST.bw[idx]:{dk,date:bodyDateLabel(dk),w:null,waist:null,arms:null};
+  const hk=loadHKBodyState();
+  const now=Date.now();
+  const pushes=[],deletes=[];
+
+  const rawMap={w:rawW,fat:rawFat,bmi:rawBmi,lean:rawLean,waist:rawWaist,arms:rawArms};
+  const valMap={w,fat,bmi,lean,waist,arms};
+
+  // Require at least one measurement (weight is optional if another value is given).
+  const willHaveAny=BODY_ENTRY_FIELDS.some(f=>{
+    if(rawMap[f]!==orig[f])return valMap[f]!==null&&isFinite(valMap[f])&&valMap[f]>0;
+    return typeof entry[f]==='number'&&isFinite(entry[f])&&entry[f]>0;
+  })||(rawHt!==orig.ht&&ht!==null);
+  if(!willHaveAny){showErr('bw-w-err',t('err_bw_need_one'));gid('bw-w-inp').focus();return;}
+
+  let hkChanged=false;
+  const bmiTouched=rawMap.bmi!==orig.bmi||(BW_BMI_AUTO&&rawMap.bmi!=='');
+  const wTouched=rawMap.w!==orig.w;
+  BODY_ENTRY_FIELDS.forEach(f=>{
+    const touched=rawMap[f]!==orig[f]||(f==='bmi'&&BW_BMI_AUTO&&rawMap[f]!=='');
+    if(!touched)return; // Never wipe or overwrite a field the user did not touch.
+    const val=valMap[f];
+    if(val===null){
+      if(entry[f]!=null){
+        const prevUuid=entry.uuid&&entry.uuid[f]?entry.uuid[f]:null;
+        if(BODY_TYPE_MAP[f]){addBodyTombstone(hk,f,dk,prevUuid?[prevUuid]:[],now);hkChanged=true;deletes.push(f);}
+        deleteEntryFieldValue(entry,f);
+      }
+    }else{
+      const src=(f==='bmi'&&BW_BMI_AUTO)?'calc':'me';
+      setEntryFieldMeta(entry,f,val,src,now,null);
+      if(BODY_TYPE_MAP[f]){delete hk.deletedOwn[f+':'+dk];hkChanged=true;pushes.push({f,val,src});}
+    }
+  });
+
+  if(wTouched&&!bmiTouched&&entry.src&&entry.src.bmi==='calc'){
+    const htUse=rawHt!==orig.ht?ht:CFG.ht;
+    if(recomputeCalcBMI(entry,htUse,CFG.unit,now)){
+      if(typeof entry.bmi==='number'&&entry.bmi>0){delete hk.deletedOwn['bmi:'+dk];hkChanged=true;pushes.push({f:'bmi',val:entry.bmi,src:'calc'});}
+      else deletes.push('bmi');
+    }
+  }
+
+  if(bodyHasAnyValue(entry)){
+    if(idx<0)ST.bw.push(entry);
+  }else if(idx>=0){
+    ST.bw.splice(idx,1);
+  }
+  ST.bw.sort((a,b)=>String(a.dk).localeCompare(String(b.dk)));
+  if(saveData()){
+    if(rawHt!==orig.ht)setBodyHeight(ht);
+    if(hkChanged)saveHKBodyState(hk);
+    syncBW();
+    pushes.forEach(p=>queueBodyPush(p.f,dk,p.val,now,p.f==='bmi'&&p.src==='calc'));
+    deletes.forEach(f=>queueBodyDelete(f,dk));
+  }
+  closeLogBW();renderBWSection();
 }
 // Chart.js is fetched on demand; when it can't load, the card says so, keeps the numbers as text and offers Retry.
 let CH_DATA={strength:null,body:null};
@@ -185,42 +735,97 @@ function chartLoadFailed(canvas,one,summary,retry){
   canvas.style.display='none';one.style.display='block';
   one.innerHTML='<div style="font-size:13px;color:var(--txt2)">'+t('chart_load_failed')+'</div>'+(summary?'<div style="font-size:15px;font-weight:600;color:var(--txt);margin-top:6px">'+esc(summary)+'</div>':'')+'<button class="bs" style="margin-top:10px" onclick="'+retry+'()">'+t('chart_retry')+'</button>';
 }
+const BW_METRIC_META={
+  w:{lbl:'bodyweight_title',unit:()=>CFG.unit},
+  fat:{lbl:'bw_fat_short',unit:()=>'%'},
+  bmi:{lbl:'bw_bmi_label',unit:()=>''},
+  lean:{lbl:'bw_lean_label',unit:()=>CFG.unit},
+  waist:{lbl:'bw_waist_short',unit:()=>'cm'}
+};
+function pickBWMetric(m){ST.bwMetric=BW_METRIC_META[m]?m:'w';renderBWSection();}
+function fmtBWVal(metric,v){
+  if(typeof v!=='number'||!isFinite(v))return'—';
+  const r=Math.round(v*10)/10,u=BW_METRIC_META[metric]?BW_METRIC_META[metric].unit():'';
+  return r+(u?(u==='%'?'%':u):'');
+}
 function renderBWSection(){
   const latestEl=gid('bw-latest');if(!latestEl)return;
-  const sorted=ST.bw;
-  latestEl.textContent=sorted.length?sorted[sorted.length-1].w+CFG.unit:'—';
+  const sorted=(ST.bw||[]).slice().sort((a,b)=>String(a.dk).localeCompare(String(b.dk)));
+  const m=BW_METRIC_META[ST.bwMetric]?ST.bwMetric:'w';
+  ST.bwMetric=m;
+  const sel=gid('bw-metric');if(sel)sel.value=m;
+  const lw=latestBWField(sorted,'w');
+  latestEl.textContent=lw!==null?fmtBWVal('w',lw):'—';
+  const tilesEl=gid('bw-tiles');
+  if(tilesEl){
+    const specs=[
+      ['fat',t('bw_fat_short'),'%'],
+      ['bmi',t('bw_bmi_label'),''],
+      ['lean',t('bw_lean_label'),CFG.unit],
+      ['waist',t('bw_waist_short'),'cm'],
+      ['arms',t('bw_arms_short'),'cm']
+    ];
+    const items=specs.map(([k,lbl,u])=>{const val=latestBWField(sorted,k);return val!==null?'<div class="bw-tile"><div class="bw-tile-l">'+esc(lbl)+'</div><div class="bw-tile-v">'+esc((Math.round(val*10)/10)+(u||''))+'</div></div>':'';}).filter(Boolean);
+    tilesEl.innerHTML=items.join('');
+    tilesEl.style.display=items.length?'flex':'none';
+  }
   const canvas=gid('bw-cv'),empty=gid('bw-empty'),one=gid('bw-one');
   if(ST.bwChart){ST.bwChart.destroy();ST.bwChart=null;}
-  const win=chWindow(sorted.map(e=>dkDay(e.dk)));rngChips('bw-rng',win.long);
-  const inWin=sorted.filter(e=>win.from===null||dkDay(e.dk)>=win.from);
-  empty.style.display=sorted.length?'none':'block';
-  // One weigh-in (or one in the chosen range) isn't a trend — say what's
-  // needed instead of drawing a single dot.
-  one.style.display=sorted.length&&inWin.length<2?'block':'none';
-  one.textContent=sorted.length>1?t('rng_sparse'):t('bw_one_hint');
+  const ptsAll=sorted.filter(e=>typeof e[m]==='number'&&isFinite(e[m])&&e[m]>0);
+  const win=chWindow(ptsAll.map(e=>dkDay(e.dk)));rngChips('bw-rng',win.long);
+  const inWin=ptsAll.filter(e=>win.from===null||dkDay(e.dk)>=win.from);
+  empty.style.display=ptsAll.length?'none':'block';
+  one.style.display=ptsAll.length&&inWin.length<2?'block':'none';
+  one.textContent=ptsAll.length>1?t('rng_sparse'):t('bw_one_hint');
   canvas.style.display=inWin.length<2?'none':'block';
   if(inWin.length<2){
     updateChartMeta('body',null);
   }else{
-  const fmtV=v=>(Math.round(v*10)/10)+CFG.unit,first=inWin[0],last=inWin[inWin.length-1];
-  const diff=Math.round((last.w-first.w)*10)/10,chg=(diff>0?'+':diff<0?'−':'')+fmtV(Math.abs(diff));
-  const mLbl=t('bodyweight_title');
-  const sum=t('ch_summary_body').replace('{m}',mLbl).replace('{a}',fmtV(first.w)).replace('{da}',dayLabel(dkDay(first.dk),false)).replace('{b}',fmtV(last.w)).replace('{db}',dayLabel(dkDay(last.dk),false)).replace('{c}',chg);
-  updateChartMeta('body',inWin.map(e=>[showDate(e.dk,e.date),fmtV(e.w)]),mLbl,mLbl,sum);
-  const theme=chartTheme(canvas,140);
-  const bwDays=inWin.map(e=>dkDay(e.dk));
-  if(typeof Chart==='undefined'){loadLib('chart').then(renderBWSection).catch(()=>chartLoadFailed(canvas,one,inWin.length?t('chart_summary').replace('{a}',inWin[inWin.length-1].w+CFG.unit).replace('{b}',Math.max(...inWin.map(e=>e.w))+CFG.unit):'','renderBWSection'));return;}
-  ST.bwChart=new Chart(canvas,{type:'line',data:{datasets:[{label:'Body weight ('+CFG.unit+')',data:inWin.map((e,i)=>({x:bwDays[i],y:e.w})),borderColor:theme.accent,backgroundColor:theme.fill,tension:.35,pointBackgroundColor:theme.accent,pointBorderColor:theme.bg,pointBorderWidth:2,pointRadius:5,pointHoverRadius:7,borderWidth:2.5,fill:true}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>dayLabel(c[0].parsed.x,true),label:c=>c.parsed.y+' '+CFG.unit}}},scales:{y:{beginAtZero:false,grid:{color:theme.grid},ticks:{color:theme.tick,callback:v=>(Math.round(v*10)/10)+CFG.unit,font:{size:11}}},x:timeAxis(win.from===null?bwDays:[win.from,win.to],theme.tick)}}});
+    const fmtV=v=>fmtBWVal(m,v),first=inWin[0],last=inWin[inWin.length-1];
+    const diff=Math.round((last[m]-first[m])*10)/10,chg=(diff>0?'+':diff<0?'−':'')+fmtV(Math.abs(diff));
+    const mLbl=t(BW_METRIC_META[m].lbl);
+    const sum=t('ch_summary_body').replace('{m}',mLbl).replace('{a}',fmtV(first[m])).replace('{da}',dayLabel(dkDay(first.dk),false)).replace('{b}',fmtV(last[m])).replace('{db}',dayLabel(dkDay(last.dk),false)).replace('{c}',chg);
+    updateChartMeta('body',inWin.map(e=>[showDate(e.dk,e.date),fmtV(e[m])]),mLbl,mLbl,sum);
+    const theme=chartTheme(canvas,140);
+    const bwDays=inWin.map(e=>dkDay(e.dk));
+    const unit=BW_METRIC_META[m].unit();
+    if(typeof Chart==='undefined'){loadLib('chart').then(renderBWSection).catch(()=>chartLoadFailed(canvas,one,inWin.length?t('chart_summary').replace('{a}',fmtV(inWin[inWin.length-1][m])).replace('{b}',fmtV(Math.max(...inWin.map(e=>e[m])))):'','renderBWSection'));return;}
+    ST.bwChart=new Chart(canvas,{type:'line',data:{datasets:[{label:mLbl+(unit?' ('+unit+')':''),data:inWin.map((e,i)=>({x:bwDays[i],y:e[m]})),borderColor:theme.accent,backgroundColor:theme.fill,tension:.35,pointBackgroundColor:theme.accent,pointBorderColor:theme.bg,pointBorderWidth:2,pointRadius:5,pointHoverRadius:7,borderWidth:2.5,fill:true}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>dayLabel(c[0].parsed.x,true),label:c=>fmtV(c.parsed.y)}}},scales:{y:{beginAtZero:false,grid:{color:theme.grid},ticks:{color:theme.tick,callback:v=>fmtV(v),font:{size:11}}},x:timeAxis(win.from===null?bwDays:[win.from,win.to],theme.tick)}}});
   }
   const BWCAP=8,bwOrdered=sorted.slice().reverse(),bwShown=ST.bwAll?bwOrdered:bwOrdered.slice(0,BWCAP);
   gid('bw-list').innerHTML=bwShown.map(e=>{
-    const extras=[e.waist?'Waist '+e.waist+'cm':null,e.arms?'Arms '+e.arms+'cm':null].filter(Boolean).join(' · ');
-    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bdr)"><div><div style="font-size:13px;font-weight:600;color:var(--txt)">'+esc(e.w)+CFG.unit+'</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">'+esc(showDate(e.dk,e.date))+(extras?' · '+esc(extras):'')+'</div></div><button class="bg" onclick="deleteBWLog('+jsArg(e.dk)+')" aria-label="'+esc(t('aria_delete_entry'))+'"><i class="ti ti-trash" aria-hidden="true"></i></button></div>';
+    const main=typeof e.w==='number'&&isFinite(e.w)&&e.w>0?fmtBWVal('w',e.w):'';
+    const extras=[
+      typeof e.fat==='number'&&e.fat>0?t('bw_fat_short')+' '+fmtBWVal('fat',e.fat):null,
+      typeof e.bmi==='number'&&e.bmi>0?t('bw_bmi_label')+' '+fmtBWVal('bmi',e.bmi):null,
+      typeof e.lean==='number'&&e.lean>0?t('bw_lean_label')+' '+fmtBWVal('lean',e.lean):null,
+      typeof e.waist==='number'&&e.waist>0?t('bw_waist_short')+' '+e.waist+'cm':null,
+      typeof e.arms==='number'&&e.arms>0?t('bw_arms_short')+' '+e.arms+'cm':null
+    ].filter(Boolean);
+    const title=main||(extras.shift()||'—');
+    const sub=extras.join(' · ');
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bdr)"><div><div style="font-size:13px;font-weight:600;color:var(--txt)">'+esc(title)+'</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">'+esc(showDate(e.dk,e.date))+(sub?' · '+esc(sub):'')+'</div></div><button class="bg" onclick="deleteBWLog('+jsArg(e.dk)+')" aria-label="'+esc(t('aria_delete_entry'))+'"><i class="ti ti-trash" aria-hidden="true"></i></button></div>';
   }).join('')+moreBtn(bwOrdered.length,BWCAP,ST.bwAll,'toggleBwAll()');
 }
 function deleteBWLog(dk){
   if(!confirm(t('cl_delete_bw')))return;
-  ST.bw=ST.bw.filter(e=>e.dk!==dk);saveData();syncBW();renderBWSection();
+  const entry=ST.bw.find(e=>e.dk===dk);
+  ST.bw=ST.bw.filter(e=>e.dk!==dk);
+  if(saveData()){
+    if(entry){
+      const hk=loadHKBodyState(),now=Date.now();
+      ['w','fat','bmi','lean','waist'].forEach(f=>{
+        if(typeof entry[f]==='number'&&entry[f]>0){
+          const prevUuid=entry.uuid&&entry.uuid[f]?entry.uuid[f]:null;
+          addBodyTombstone(hk,f,dk,prevUuid?[prevUuid]:[],now);
+          queueBodyDelete(f,dk);
+        }
+      });
+      saveHKBodyState(hk);
+    }
+    syncBW();
+  }
+  renderBWSection();
 }
 function chartTheme(canvas,h){
   const cs=window.getComputedStyle(document.documentElement);

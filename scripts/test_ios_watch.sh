@@ -1509,6 +1509,85 @@ struct Runner {
             print("PASS: WatchStartMachine (closed->open, timeout, late reply, double tap, state wins, refusal, inactive)")
         }
 
+        // MARK: - Watch controls: pause/resume elapsed, cancel overlay, ended:cancelled outbox trim
+        do {
+            let s0 = WatchState(
+                wid: "wc",
+                rev: 1,
+                startedAt: nowMs - 600_000,
+                unit: "kg",
+                exi: 0,
+                items: [
+                    WatchItem(u: "i1", name: "Bench", sets: [
+                        WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true),
+                        WatchSet(u: "s2", t: "x", w: 60, r: 8, done: false)
+                    ])
+                ]
+            )
+            expect(WatchFlow.setCounts(in: s0) == (1, 2), "setCounts counts done and total sets")
+            expect(WatchFlow.elapsedSeconds(for: s0, now: nowMs) == 600, "initial elapsed is 600s")
+
+            // Pause 3 min ago, pause again (no-op), elapsed stays frozen even at nowMs
+            let pauseAt = nowMs - 180_000
+            let sPaused = WatchFlow.apply(s0, command: .pause(src: "A", n: 1, wid: "wc", at: pauseAt, unit: "kg"))
+            expect(sPaused.paused && sPaused.pausedAt == pauseAt, "pause sets paused and pausedAt")
+            expect(WatchFlow.elapsedSeconds(for: sPaused, now: nowMs) == 420, "elapsed frozen while paused")
+            let sPaused2 = WatchFlow.apply(sPaused, command: .pause(src: "A", n: 2, wid: "wc", at: pauseAt + 15_000, unit: "kg"))
+            expect(sPaused2.pausedAt == pauseAt, "second pause is a no-op")
+
+            // Resume 1 min ago (2 min pause), resume again (no-op) -> ~480s elapsed at nowMs
+            let resumeAt = nowMs - 60_000
+            let sResumed = WatchFlow.apply(sPaused2, command: .resume(src: "A", n: 3, wid: "wc", at: resumeAt, unit: "kg"))
+            expect(!sResumed.paused && sResumed.pausedAt == nil && sResumed.pausedMs == 120_000, "resume shifts startedAt and tracks pausedMs")
+            expect(WatchFlow.elapsedSeconds(for: sResumed, now: nowMs) == 480, "elapsed skips 2 min pause")
+            let sResumed2 = WatchFlow.apply(sResumed, command: .resume(src: "A", n: 4, wid: "wc", at: resumeAt + 10_000, unit: "kg"))
+            expect(sResumed2.startedAt == sResumed.startedAt && sResumed2.pausedMs == sResumed.pausedMs, "second resume is a no-op")
+
+            // Missing pause fields in older v2 JSON decode cleanly
+            let oldV2JSON = #"{"v":2,"wid":"wc","unit":"kg","exi":0,"items":[]}"#.data(using: .utf8)!
+            guard case .ok(let oldDecoded) = WatchState.decode(from: oldV2JSON) else {
+                fail("expected .ok for v2 JSON without pause fields")
+            }
+            expect(!oldDecoded.paused && oldDecoded.pausedAt == nil && oldDecoded.pausedMs == 0, "missing pause fields default to false/nil/0")
+
+            // Predicted cancel leaves workout immediately; older state for same wid does not bring it back
+            let logCmd = WatchCommand.log(id: "cl1", src: "A", n: 5, wid: "wc", at: nowMs, unit: "kg", item: "i1", set: "s2", w: 60, r: 8)
+            let cancelCmd = WatchCommand.cancel(id: "cc1", src: "A", n: 6, wid: "wc", at: nowMs + 1000, unit: "kg")
+            let otherCmd = WatchCommand.log(id: "co1", src: "A", n: 7, wid: "other", at: nowMs + 2000, unit: "kg", item: "ix", set: "sx", w: 40, r: 10)
+            var disk = WatchDiskStore(
+                meta: WatchMeta(src: "A", lastN: 7, lastSeq: 10, gen: 1),
+                state: s0,
+                outbox: [logCmd, cancelCmd, otherCmd],
+                overlay: [logCmd, cancelCmd, otherCmd]
+            )
+            let viewCancelled = WatchFlow.view(state: s0, overlay: disk.overlay, src: "A")
+            expect(viewCancelled.cancelled && WatchFlow.screen(for: viewCancelled, now: nowMs) == .waiting, "predicted cancel goes to day list")
+
+            let oldStateEnv = WatchEnvelope(seq: 20, gen: 1, stateData: try! JSONEncoder().encode(s0), ended: nil)
+            let afterOldState = WatchFlow.applyEnvelope(oldStateEnv, to: disk)
+            expect(afterOldState.accepted, "envelope accepted")
+            let viewAfterOld = WatchFlow.view(state: afterOldState.store.state!, overlay: afterOldState.store.overlay, src: "A")
+            expect(viewAfterOld.cancelled && WatchFlow.screen(for: viewAfterOld, now: nowMs) == .waiting, "older state after cancel must not bring workout back")
+            disk = afterOldState.store
+
+            // Older iPhone build answering unknown kind as stale (advancing done.n >= cancel.n) lets watch follow iPhone state
+            var ackedState = s0
+            ackedState.done = WatchDone(src: "A", n: 6)
+            let ackedEnv = WatchEnvelope(seq: 25, gen: 1, stateData: try! JSONEncoder().encode(ackedState), ended: nil)
+            let afterAcked = WatchFlow.applyEnvelope(ackedEnv, to: disk)
+            let viewAfterAcked = WatchFlow.view(state: afterAcked.store.state!, overlay: afterAcked.store.overlay, src: "A")
+            expect(!viewAfterAcked.cancelled, "older iPhone advancing done.n clears cancel overlay")
+
+            // ended:cancelled removes cancel and all other commands for that wid from outbox and overlay, keeps other wid
+            let endedCancelEnv = WatchEnvelope(seq: 30, gen: 1, stateData: nil, ended: WatchEnded(wid: "wc", how: "cancelled"))
+            let afterEndedCancel = WatchFlow.applyEnvelope(endedCancelEnv, to: disk)
+            expect(afterEndedCancel.didEndCurrent && afterEndedCancel.store.state == nil, "ended:cancelled clears current state")
+            expect(afterEndedCancel.store.outbox.map(\.id) == ["co1"], "ended:cancelled removes cancel and all wc commands from outbox")
+            expect(afterEndedCancel.store.overlay.map(\.id) == ["co1"], "ended:cancelled removes all wc commands from overlay")
+
+            print("PASS: watch controls (pause/resume elapsed, cancel overlay, older iPhone stale, ended:cancelled outbox trim)")
+        }
+
         print("ALL WATCH TESTS PASSED")
     }
 }

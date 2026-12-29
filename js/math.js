@@ -367,7 +367,7 @@ const LB_PER_KG=2.20462;
 // capped at 12 (the formulas overestimate beyond ~10), the last-set RIR rating
 // added to the final work set's reps, decayed 1%/week past 4 weeks (floor .85).
 // Body weight on a given day: the latest weigh-in on or before it.
-function bwAt(dk){let w=null;(ST.bw||[]).forEach(e=>{if(!dk||e.dk<=dk)w=e.w;});return w!==null?w:curBW();}
+function bwAt(dk){let w=null;(ST.bw||[]).forEach(e=>{if((!dk||e.dk<=dk)&&typeof e.w==='number'&&isFinite(e.w)&&e.w>0)w=e.w;});return w!==null?w:curBW();}
 function liftStrength(name,maxDays){
   const today=dkDay(dkey(new Date()));
   const hist=exHistory(name).filter(s=>!s.deload&&(maxDays===undefined||(ST.history[s.idx].dk&&today-dkDay(ST.history[s.idx].dk)<maxDays))).slice(-3);let best=null;
@@ -568,7 +568,19 @@ function suggestWeight(ex,curW){
 function pyramidReps(nSets){const reps=[];for(let i=0;i<nSets;i++)reps.push(Math.max(12-2*i,2));return reps;}
 function isPyramidEx(ex){return CFG.setStyle==='pyramid'&&ex.note!=='bodyweight'&&!ex.holdSecs;}
 function poolEx(n){const e=EXPOOL[n];return e&&!e.custom&&CFG.sex==='female'&&EXPOOL_F[n]!==undefined&&EXPOOL_F[n]!==e.baseW?Object.assign({},e,{baseW:EXPOOL_F[n]}):e;}
-function curBW(){return ST.bw&&ST.bw.length?ST.bw[ST.bw.length-1].w:CFG.bw;}
+function latestBWField(arr,field){
+  let best=null;
+  (arr||[]).forEach(e=>{const v=e&&e[field];if(e&&e.dk&&typeof v==='number'&&isFinite(v)&&v>0&&(!best||String(e.dk)>=String(best.dk)))best=e;});
+  return best?best[field]:null;
+}
+function curBW(){const v=latestBWField(ST.bw,'w');return v!==null?v:CFG.bw;}
+function curBF(){const v=latestBWField(ST.bw,'fat');return v!==null?v:CFG.bf;}
+function calcBMI(w,htCm,unit){
+  if(typeof w!=='number'||!isFinite(w)||w<=0||typeof htCm!=='number'||!isFinite(htCm)||htCm<=0)return null;
+  const kg=(unit||CFG.unit)==='lbs'?w/LB_PER_KG:w;
+  const m=htCm/100;
+  return Math.round(kg/(m*m)*10)/10;
+}
 const PLATES={kg:[25,20,15,10,5,2.5,1.25],lbs:[45,35,25,10,5,2.5]};
 // Every stored weight is a plain number in CFG.unit, so switching units must
 // convert all of them — it used to only relabel, turning an 80kg bench into
@@ -618,7 +630,7 @@ function convertUnitData(from,to){
   const cvPlan=e=>{if(e&&!seen.has(e)){seen.add(e);if(e.plannedW!==undefined)e.plannedW=cv(e.plannedW);}};
   const cvExs=exs=>(exs||[]).forEach(e=>{cvSets(e.sets);cvPlan(e);});
   ST.history.forEach(h=>cvExs(h.exercises));
-  (ST.bw||[]).forEach(e=>{e.w=cv(e.w);});
+  (ST.bw||[]).forEach(e=>{if(typeof e.w==='number')e.w=cv(e.w);if(typeof e.lean==='number')e.lean=cv(e.lean);});
   Object.keys(ST.mw||{}).forEach(k=>{ST.mw[k]=cv(ST.mw[k]);});
   CFG.bw=cv(CFG.bw);
   Object.values(CFG.keyLifts||{}).forEach(l=>{if(l)l.w=cv(l.w);});

@@ -101,7 +101,7 @@ their own phone. Protect existing data first.
   workout items and sets by `u`, never by a stored index; `WatchFlow.swift` has the same two functions.
 - **Mobility** (`mg:'mobility'`, `isMobility()`): timed or reps, `noPR`, no weights, warm-ups, reps-left rating, deload, volume, Balance or
   swap with strength lifts; its sets still count for history and streaks.
-- **Timed holds count down** (`holdTarget()`, js/math.js): the longest logged hold of the last session, to the nearest 10 s; 30 s the first
+- **Timed holds count down** (`holdTarget()`, js/math.js): the longest logged hold of the last non-deload session, to the nearest 10 s; 30 s the first
   time (a convenience, no research); changed in 10 s steps for this workout only (`item.holdTarget`). At zero it signals and stops by itself;
   the user still taps Log. Always compute from the start time, never from ticks.
 - **Supersets:** every logged set, warm-ups included, goes to the next exercise; the rest comes after the round.
@@ -339,7 +339,7 @@ their own phone. Protect existing data first.
   already has; shows them live. Never writes, stores or estimates calories or heart rate. `healthSaveWorkout()` runs only after the history save succeeded (`submitFeel()`, `settlePendingDone()`, `healthResend()` at
   launch), never on cancel. `cid` is the key everywhere; `healthSave`/`healthSince` are never restored from a file. The website keeps the Shortcut.
 - **Body measurements** (`js/climb.js`, `HealthBodyStore.swift`, `HealthBodyCore.swift`): two-way sync, off by default, newest value of a day
-  wins, no echo. A value from Health is never sent back. The setup weight (`isSetupWeight()`) is never sent to Health and loses to any real
+  wins (an old local entry without a time stamp keeps priority), no echo. A value from Health is never sent back. The setup weight (`isSetupWeight()`) is never sent to Health and loses to any real
   weight. Advance the Health cursor only after GainPath's own save succeeded. Profile shows each value with its date and source.
 - **Watch design:** never an ellipsis and never scrolling on the workout screens at 41 mm; numbers roll on `Drum`, no + or -; controls are one
   sideways swipe away; few words. Look at new screens at 41 and 45 mm with the longest en and ja names before installing.
@@ -363,7 +363,7 @@ their own phone. Protect existing data first.
   push also gets its annotated tag and `gh release create` with the CHANGELOG
   notes, in the same approved step.
 - **Every version bump follows `RELEASING.md`**; `npm run precheck` (lint →
-  test:units → test:data → test:a11y → test:sw → test:worker → test:watch → visual-check) must pass first.
+  test:units → test:data → test:a11y → test:i18n → test:sw → test:worker → test:watch → visual-check) must pass first.
 - **What's new:** one README `## ✨ What's new in vX.Y.Z` section at a time,
   folded into `## Features` at the next bump. Feature releases bump
   `WHATS_NEW_VERSION` and rewrite `WHATS_NEW_ITEMS` + strings in en/ja/ko;

@@ -130,8 +130,10 @@ async function sheetTests(engine, tag) {
     });
     const hasPicker = !!document.getElementById('bw-metric') && !!document.getElementById('bw-metric').getAttribute('aria-label');
     const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+    // Fails on GitHub's Linux only so far: name what sticks out, and how wide it is.
+    const wide = overflow ? [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 8).map((e) => `${e.tagName}#${e.id}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`) : [];
     closeLogBW();
-    return { unnamed, hasPicker, overflow };
+    return { unnamed, hasPicker, overflow, wide };
   });
   check(`${tag} T4: Log weight fields are named, chart picker is named, Climb > Body fits width`,
     bwA11y.unnamed.length === 0 && bwA11y.hasPicker && !bwA11y.overflow, bwA11y);
@@ -1117,7 +1119,8 @@ async function fitTests(engine, tag) {
     window.scrollTo(0, 0);
     const nav = gid('bnav');
     const limit = nav.getBoundingClientRect().top;
-    return { over: Math.round(document.documentElement.scrollHeight - innerHeight), spare: Math.round(limit - bottom), bottom: Math.round(bottom), limit: Math.round(limit) };
+    const tall = bottom > limit ? [...document.querySelectorAll('.screen.active #p-pr *,.screen.active #p-cal *')].filter((e) => e.getBoundingClientRect().height > 0 && e.children.length < 3).slice(0, 40).map((e) => `${e.id || e.className}:${Math.round(e.getBoundingClientRect().height)}`).join(' ') : '';
+    return { over: Math.round(document.documentElement.scrollHeight - innerHeight), spare: Math.round(limit - bottom), bottom: Math.round(bottom), limit: Math.round(limit), tall };
   });
   for (const lang of ['en', 'ja', 'ko']) {
     for (const [w, h, sat, sab] of sizes) {

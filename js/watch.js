@@ -389,6 +389,7 @@ function watchFindLast(wid){
   return null;
 }
 function watchSaveLast(entry){
+  if(!isNative())return true; // the website has no watch app
   if(!entry||!entry.wid)return false;
   const list=watchReadLastList().filter(x=>x.wid!==entry.wid);
   list.push(entry);

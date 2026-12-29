@@ -571,6 +571,8 @@ async function main() {
 
     // ground: every_muscle (all groups in MG_LIST)
     const onePerMg = MG_LIST.filter(mg => mg !== 'mobility').map(mg => exByName.find(n => EXPOOL[n].mg === mg));
+    ST.history = [mkExSess('2026-03-01', onePerMg.filter(n => EXPOOL[n].mg !== 'hamstrings').concat('Barbell deadlift'))]; recomputeBadges();
+    check('badges: a barbell deadlift still counts for hamstrings after its move to Back', !!ST.badges.every_muscle, true);
     ST.history = [mkExSess('2026-03-01', onePerMg.slice(0, -1))]; recomputeBadges();
     check('badges: every_muscle locked missing one group', ST.badges.every_muscle, undefined);
     ST.history.push(mkExSess('2026-03-05', [onePerMg[onePerMg.length - 1]])); recomputeBadges();

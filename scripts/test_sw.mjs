@@ -48,6 +48,8 @@ const server = await new Promise((resolve) => {
     const f = path.join(ROOT, u === '/' ? '/index.html' : u);
     let data;
     try { data = await readFile(f); } catch { res.writeHead(404); return res.end(); }
+    if (state.nextPage && u === '/index.html') data = Buffer.from(String(data).replaceAll('?v=' + APPV, '?v=99.0.0').replace('<title>', '<title>NEXT '));
+    if (state.nextPage && req.url.includes('?v=99.0.0')) return req.destroy(); // the update is cut off after the page
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
     res.end(data);
   });
@@ -59,7 +61,7 @@ const check = (name, pass, detail) => results.push({ name, pass: !!pass, detail 
 const until = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 200)); } return false; };
 
 async function run(engine, tag) {
-  state.sw = variant(OLD); state.fail = false; state.down = false; state.hang = false;
+  state.nextPage = false; state.sw = variant(OLD); state.fail = false; state.down = false; state.hang = false;
   const browser = await engine.launch();
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => { navigator.sendBeacon = () => true; }); // WebKit pages with a service worker bypass request routing
@@ -73,12 +75,6 @@ async function run(engine, tag) {
   const controlled = await until(() => page.evaluate(() => !!navigator.serviceWorker.controller));
   check(`${tag} sw: the older worker installs and controls the page`, controlled && (await keys()).includes(OLD), await keys());
 
-  // Another app's cache, a lookalike, a stale GainPath cache, and an on-demand image.
-  await page.evaluate(async () => {
-    const put = async (name, url, body) => (await caches.open(name)).put(url, new Response(body));
-    await put('other-app-v1', '/other/data', 'theirs'); await put('gainpath-site-v1', '/site/x', 'sibling');
-    await put('gainpath-v1', '/old', 'stale'); await put('gainpath-img-v1', '/images/exercises/zz-test.webp', 'img');
-  });
   // A user in the middle of a workout.
   await page.evaluate(() => {
     localStorage.setItem('gp_cfg', JSON.stringify({ ...CFG, setup: true, name: 'Sw Test', firstName: 'Sw', startingWeights: 'manual', lastSeenVersion: '9.9.9', tutorialSeen: true, badgesIntroSeen: true }));
@@ -91,6 +87,13 @@ async function run(engine, tag) {
     renderEx(); ss('wo'); saveInProgress();
   });
 
+  // Another app's cache, a lookalike, a stale GainPath cache, and an on-demand image.
+  // Written right before the update: Playwright's in-memory WebKit drops them on a reload. Real Safari keeps them (checked on iOS 27.3).
+  await page.evaluate(async () => {
+    const put = async (name, url, body) => (await caches.open(name)).put(url, new Response(body));
+    await put('other-app-v1', '/other/data', 'theirs'); await put('gainpath-site-v1', '/site/x', 'sibling');
+    await put('gainpath-v1', '/old', 'stale'); await put('gainpath-img-v1', '/images/exercises/zz-test.webp', 'img');
+  });
   // Ship the new worker.
   state.sw = variant(NEW);
   await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
@@ -144,9 +147,17 @@ async function run(engine, tag) {
   const modelOffline = await page.evaluate(async () => { try { return await (await fetch('/models/probe.bin.gz')).text(); } catch (e) { return String(e); } });
   check(`${tag} sw models: a cached model file works offline`, modelOffline === 'model-probe', modelOffline);
   state.down = false;
+  state.nextPage = true; // a newer release is online, but the connection drops after its page
+  await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+  const sawNext = (await page.title().catch(() => '')).startsWith('NEXT');
+  state.nextPage = false; state.down = true;
+  await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+  const oldBoots = await until(() => page.evaluate(() => typeof load === 'function' && !!document.querySelector('#s-home.active')).catch(() => false));
+  check(`${tag} sw update: an update cut off halfway still starts offline with the installed version`, sawNext && oldBoots && !(await page.title()).startsWith('NEXT'), { sawNext, oldBoots });
   state.down = true; // (Playwright's setOffline isn't honoured for service-worker fetches in WebKit)
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
   const bootedOffline = await until(() => page.evaluate(() => typeof load === 'function' && !!document.querySelector('#s-home.active')).catch(() => false));
+  errors.length = 0; // the cut-off page above logs its missing scripts
   check(`${tag} sw update: the updated app boots offline with the saved session`, bootedOffline && await page.evaluate(() => ST.history.length === 1), { bootedOffline, url: page.url() });
   state.down = false;
 

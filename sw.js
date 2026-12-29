@@ -24,8 +24,15 @@ async function cachedResponse(req) {
 // host during a bad deploy) is never stored, and never replaces a good cached
 // copy: the cached one is served instead, and the error is shown only when
 // there is nothing better.
+// The app's own page is stored only at install, together with its scripts. A page from a newer release kept next to
+// the older scripts would not start offline when an update is interrupted.
+function isAppPage(req) {
+  const scope = new URL('./', self.location).pathname, path = new URL(req.url).pathname;
+  return req.mode === 'navigate' && (path === scope || path === scope + 'index.html');
+}
 function keepIfOk(req, res) {
   if (res.ok) {
+    if (isAppPage(req)) return res;
     const copy = res.clone();
     caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
     return res;

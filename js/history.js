@@ -561,7 +561,9 @@ function recomputeBadges(){
         a.exNames.add(ex.name);
         a.workSets+=work.length;
         if(meta){
-          if(meta.mg&&!isMobility(meta)){a.mgWeek[a.wk].add(meta.mg);a.mgs.add(meta.mg);}
+          if(meta.mg&&!isMobility(meta)){a.mgWeek[a.wk].add(meta.mg);a.mgs.add(meta.mg);
+            // The barbell deadlift moved from Hamstrings to Back in 2.17.0; it still counts for both here, so no earned badge is lost.
+            if(ex.name==='Barbell deadlift'){a.mgWeek[a.wk].add('hamstrings');a.mgs.add('hamstrings');}}
           const eq=equipRank(meta);
           if(eq!==4)a.equips.add(eq);
         }

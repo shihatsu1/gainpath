@@ -1361,6 +1361,7 @@ swiftc -swift-version 6 -parse-as-library \
   "$REPO_ROOT/ios/Shared/WatchFlow.swift" \
   "$REPO_ROOT/ios/Watch/WatchOutbox.swift" \
   "$REPO_ROOT/ios/Sources/GainPath/WatchInboxCore.swift" \
+  "$REPO_ROOT/ios/Sources/GainPath/WatchLinkLog.swift" \
   "$REPO_ROOT/ios/Sources/GainPath/HealthQueueCore.swift" \
   "$TMP_DIR/main.swift" \
   -o "$TMP_DIR/test-watch"

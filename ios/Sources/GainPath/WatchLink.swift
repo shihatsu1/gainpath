@@ -246,41 +246,35 @@ final class WatchLink: NSObject {
         }
     }
 
-    fileprivate func ingestApplicationContext(_ context: [String: Any]) async {
-        guard let rawCmds = context["cmds"] as? [Any], !rawCmds.isEmpty else {
-            return
-        }
-        let ctxGen = WatchLink.int64Value(context["gen"]) ?? 0
-        let curGen = await inbox.currentGen()
-        if ctxGen < curGen {
-            logEvent("ctx_recv", details: "count=\(rawCmds.count) dropped=old_gen")
-            return
-        }
-        var batch: [(id: String, json: String, gen: Int64?)] = []
-        batch.reserveCapacity(rawCmds.count)
+    /// The watch's whole waiting list, read off the delegate queue into Sendable values.
+    fileprivate struct ContextBatch: Sendable {
+        let gen: Int64
+        let items: [(id: String, json: String, gen: Int64?)]
+    }
+
+    fileprivate nonisolated static func readContext(_ context: [String: Any]) -> ContextBatch? {
+        guard let rawCmds = context["cmds"] as? [Any], !rawCmds.isEmpty else { return nil }
+        let ctxGen = int64Value(context["gen"]) ?? 0
+        var items: [(id: String, json: String, gen: Int64?)] = []
         for raw in rawCmds {
-            let data: Data?
-            if let d = raw as? Data {
-                data = d
-            } else if let s = raw as? String {
-                data = s.data(using: .utf8)
-            } else if let dict = raw as? [String: Any] {
-                data = try? JSONSerialization.data(withJSONObject: dict, options: [])
-            } else {
-                data = nil
-            }
+            let data = (raw as? Data) ?? (raw as? String)?.data(using: .utf8)
+            // Stop at a command that cannot be read: storing a later one would make the page skip this one.
             guard let data,
                   let obj = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
                   let id = obj["id"] as? String, !id.isEmpty,
-                  let json = String(data: data, encoding: .utf8) else {
-                continue
-            }
-            let cmdGen = WatchLink.int64Value(obj["gen"]) ?? ctxGen
-            batch.append((id: id, json: json, gen: cmdGen))
+                  let json = String(data: data, encoding: .utf8) else { break }
+            items.append((id: id, json: json, gen: int64Value(obj["gen"]) ?? ctxGen))
         }
-        guard !batch.isEmpty else { return }
-        let res = await inbox.appendBatch(batch)
-        logEvent("ctx_recv", details: "count=\(batch.count) appended=\(res.appended) stopped=\(res.stopped)")
+        return items.isEmpty ? nil : ContextBatch(gen: ctxGen, items: items)
+    }
+
+    fileprivate func ingestApplicationContext(_ batch: ContextBatch) async {
+        guard batch.gen >= (await inbox.currentGen()) else {
+            logEvent("ctx_recv", details: "count=\(batch.items.count) dropped=old_gen")
+            return
+        }
+        let res = await inbox.appendBatch(batch.items)
+        logEvent("ctx_recv", details: "count=\(batch.items.count) appended=\(res.appended) stopped=\(res.stopped)")
         if res.appended > 0 {
             wakeHandler?()
         }
@@ -379,10 +373,10 @@ extension WatchLink: WCSessionDelegate {
         error: Error?
     ) {
         guard activationState == .activated else { return }
-        let ctx = session.receivedApplicationContext
+        let batch = WatchLink.readContext(session.receivedApplicationContext)
         Task { @MainActor in
-            if !ctx.isEmpty {
-                await WatchLink.shared.ingestApplicationContext(ctx)
+            if let batch {
+                await WatchLink.shared.ingestApplicationContext(batch)
             }
             WatchLink.shared.publishLatestEnvelope()
         }
@@ -399,8 +393,9 @@ extension WatchLink: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        guard let batch = WatchLink.readContext(applicationContext) else { return }
         Task { @MainActor in
-            await WatchLink.shared.ingestApplicationContext(applicationContext)
+            await WatchLink.shared.ingestApplicationContext(batch)
         }
     }
 

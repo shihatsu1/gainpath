@@ -411,8 +411,10 @@ public enum WatchFlow {
         // Move any expired rest forward to command time before applying the command.
         if let end = s.restEnd, end <= cmd.at {
             s.restEnd = nil
+            s.restStart = nil
             s.restRef = nil
             s.restTotal = nil
+            advanceAfterRestIfDone(&s)
         }
 
         switch cmd.kind {
@@ -422,12 +424,17 @@ public enum WatchFlow {
             applyRate(&s, cmd: cmd)
         case "skip":
             if let ref = cmd.ref, s.restRef == ref {
+                if let start = s.restStart, cmd.at < start { break }
                 s.restEnd = nil
+                s.restStart = nil
                 s.restRef = nil
                 s.restTotal = nil
+                advanceAfterRestIfDone(&s)
             }
         case "add":
+            if s.pending { break }
             if let ref = cmd.ref, s.restRef == ref, let end = s.restEnd {
+                if let start = s.restStart, cmd.at < start { break }
                 let secs = cmd.secs ?? 15
                 if secs.isFinite && secs > 0 {
                     s.restEnd = end + secs * 1000.0
@@ -442,6 +449,7 @@ public enum WatchFlow {
             s.finished = true
             s.pending = false
             s.restEnd = nil
+            s.restStart = nil
             s.restRef = nil
             s.restTotal = nil
         default:
@@ -479,19 +487,22 @@ public enum WatchFlow {
             return .rest(until: end, ref: ref, rate: rateItem, next: next)
         }
 
-        // If current item belongs to a superset and all work sets in the group are done,
-        // rate every unrated item in the group in order before moving past the group.
-        if let cur = safeItem(state, at: state.exi), let range = supersetRange(for: cur, itemCount: state.items.count) {
-            if allWorkSetsDone(in: state.items, range: range) {
-                for idx in range {
-                    if state.items[idx].feel == nil {
-                        return .rate(item: state.items[idx])
-                    }
-                }
-            }
+        // The rest ended here before the iPhone said so: go on as it does.
+        var state = state
+        if state.restEnd != nil {
+            state.restEnd = nil
+            state.restStart = nil
+            state.restRef = nil
+            state.restTotal = nil
+            advanceAfterRestIfDone(&state)
         }
 
-        // Current item screen if it still has undone sets or needs a rating.
+        // Derived pending ratings for the current exercise or its finished superset/circuit.
+        if let firstPending = pendingRatings(state.exi, in: state.items).first {
+            return .rate(item: firstPending)
+        }
+
+        // Current item screen if it still has undone sets.
         if let cur = safeItem(state, at: state.exi) {
             if let set = nextUndoneSet(in: cur) {
                 if cur.setup {
@@ -503,12 +514,9 @@ public enum WatchFlow {
                 }
                 return cur.hold ? .hold(item: cur, set: set) : .set(item: cur, set: set)
             }
-            if cur.feel == nil {
-                return .rate(item: cur)
-            }
         }
 
-        // Otherwise search forward (then wrap around) for any remaining work or unrated item.
+        // Otherwise search forward (then wrap around) for any remaining undone sets.
         let count = state.items.count
         for offset in 1...count {
             let idx = (max(0, state.exi) + offset) % count
@@ -523,21 +531,16 @@ public enum WatchFlow {
                 }
                 return item.hold ? .hold(item: item, set: set) : .set(item: item, set: set)
             }
-            if item.feel == nil {
-                return .rate(item: item)
-            }
         }
 
         return .overall
     }
 
-    /// Index of the next undone set: first undone after the last done one, else first undone.
+    /// Index of the next set: open warm-ups first until a work set is logged, then the first open work set
+    /// (also when sets were logged out of order). Warm-ups left open never come back, as on the iPhone.
     public static func nextUndoneSetIndex(in item: WatchItem) -> Int? {
-        if let lastDone = item.sets.lastIndex(where: { $0.done }) {
-            if let after = item.sets[(lastDone + 1)...].firstIndex(where: { !$0.done }) {
-                return after
-            }
-        }
+        guard let work = item.sets.firstIndex(where: { !$0.done && $0.t != "w" }) else { return nil }
+        if item.sets.contains(where: { $0.done && $0.t != "w" }) { return work }
         return item.sets.firstIndex(where: { !$0.done })
     }
 
@@ -597,18 +600,18 @@ public enum WatchFlow {
                 }
             }
         } else {
-            // Copy changed w / r to later undone sets of the same type in that item.
-            // For holds, seconds never spread to later sets.
+            // Copy changed w / r to ALL undone sets of the same type in that item (matching web updSet/updRep).
+            // For holds, seconds never spread to other sets.
             if wChanged {
-                for j in (si + 1)..<s.items[ii].sets.count {
-                    if s.items[ii].sets[j].t == setType && !s.items[ii].sets[j].done {
+                for j in 0..<s.items[ii].sets.count {
+                    if j != si && s.items[ii].sets[j].t == setType && !s.items[ii].sets[j].done {
                         s.items[ii].sets[j].w = newW
                     }
                 }
             }
             if rChanged && !isHold {
-                for j in (si + 1)..<s.items[ii].sets.count {
-                    if s.items[ii].sets[j].t == setType && !s.items[ii].sets[j].done {
+                for j in 0..<s.items[ii].sets.count {
+                    if j != si && s.items[ii].sets[j].t == setType && !s.items[ii].sets[j].done {
                         s.items[ii].sets[j].r = newR
                     }
                 }
@@ -622,6 +625,7 @@ public enum WatchFlow {
                let nextInGroup = ((ii + 1)...range.upperBound).first(where: { hasUndoneWorkSet(s.items[$0]) }) {
                 s.exi = nextInGroup
                 s.restEnd = nil
+                s.restStart = nil
                 s.restRef = nil
                 s.restTotal = nil
                 return
@@ -632,20 +636,32 @@ public enum WatchFlow {
                 let secs = max(0, s.rest.work)
                 if secs > 0 {
                     s.restRef = setU
+                    s.restStart = cmd.at
                     s.restTotal = secs
                     s.restEnd = cmd.at + secs * 1000.0
                 } else {
                     s.restEnd = nil
+                    s.restStart = nil
                     s.restRef = nil
                     s.restTotal = nil
                 }
                 return
             }
-            // Else all work sets in the group are done: no rest, rate unrated items in order, then item after group.
-            s.restEnd = nil
-            s.restRef = nil
-            s.restTotal = nil
-            if range.contains(where: { s.items[$0].feel == nil }) {
+            // Else all work sets in the group are done: normal rest, rate pending items in order during rest, then item after group.
+            let pending = pendingRatings(ii, in: s.items)
+            let secs = max(0, s.rest.work)
+            if secs > 0 {
+                s.restRef = setU
+                s.restStart = cmd.at
+                s.restTotal = secs
+                s.restEnd = cmd.at + secs * 1000.0
+            } else {
+                s.restEnd = nil
+                s.restStart = nil
+                s.restRef = nil
+                s.restTotal = nil
+            }
+            if !pending.isEmpty {
                 s.exi = ii // as on the iPhone; screen(for:) asks for the ratings in order
             } else {
                 s.exi = min(s.items.count - 1, range.upperBound + 1)
@@ -658,10 +674,12 @@ public enum WatchFlow {
         let secs = max(0, setType == "w" ? s.rest.warm : s.rest.work)
         if secs > 0 {
             s.restRef = setU
+            s.restStart = cmd.at
             s.restTotal = secs
             s.restEnd = cmd.at + secs * 1000.0
         } else {
             s.restEnd = nil
+            s.restStart = nil
             s.restRef = nil
             s.restTotal = nil
         }
@@ -747,35 +765,55 @@ public enum WatchFlow {
 
     private static func applyRate(_ s: inout WatchState, cmd: WatchCommand) {
         guard let itemU = cmd.item,
-              let feel = cmd.feel,
               let ii = s.items.firstIndex(where: { $0.u == itemU }) else {
             return
         }
-        s.items[ii].feel = feel
+        s.items[ii].asked = true
+        if let feel = cmd.feel {
+            s.items[ii].feel = feel
+        }
 
-        // A running rest goes on after the rating, as on the iPhone; it then names the next exercise.
+        // While rest is running, keep exi on the current exercise as the phone does
+        // so both sides show the same next exercise cue.
+        if let end = s.restEnd, end > cmd.at {
+            return
+        }
 
-        // Advance exi to the next unrated item in the group (if superset) or the next undone/unrated item.
+        // If pending ratings remain in the current rating group, stay on them until drained.
+        if !pendingRatings(s.exi, in: s.items).isEmpty {
+            return
+        }
+
         if let range = supersetRange(for: s.items[ii], itemCount: s.items.count),
            allWorkSetsDone(in: s.items, range: range) {
-            if let nextUnrated = range.first(where: { s.items[$0].feel == nil }) {
-                s.exi = nextUnrated
-                return
-            }
             if range.upperBound + 1 < s.items.count {
                 s.exi = range.upperBound + 1
                 return
             }
         }
 
-        if s.items[ii].sets.allSatisfy({ $0.done }) {
+        if !hasUndoneWorkSet(s.items[ii]) {
             let count = s.items.count
             for offset in 1..<count {
                 let idx = (ii + offset) % count
-                if nextUndoneSet(in: s.items[idx]) != nil || s.items[idx].feel == nil {
+                if nextUndoneSet(in: s.items[idx]) != nil {
                     s.exi = idx
                     break
                 }
+            }
+        }
+    }
+
+    private static func advanceAfterRestIfDone(_ s: inout WatchState) {
+        guard pendingRatings(s.exi, in: s.items).isEmpty else { return }
+        guard s.exi >= 0 && s.exi < s.items.count else { return }
+        if let range = supersetRange(for: s.items[s.exi], itemCount: s.items.count) {
+            if allWorkSetsDone(in: s.items, range: range) {
+                s.exi = min(s.items.count - 1, range.upperBound + 1)
+            }
+        } else if !hasUndoneWorkSet(s.items[s.exi]) {
+            if s.exi + 1 < s.items.count {
+                s.exi = s.exi + 1
             }
         }
     }
@@ -799,34 +837,69 @@ public enum WatchFlow {
         item.sets.contains { $0.t != "w" && !$0.done }
     }
 
+    private static func itemHasDoneWork(_ item: WatchItem) -> Bool {
+        item.sets.contains { $0.done && $0.t != "w" }
+    }
+
+    private static func ratingGroup(_ index: Int, in items: [WatchItem]) -> [WatchItem] {
+        guard index >= 0 && index < items.count else { return [] }
+        if let range = supersetRange(for: items[index], itemCount: items.count) {
+            return Array(items[range])
+        }
+        return [items[index]]
+    }
+
+    private static func pendingRatings(_ index: Int, in items: [WatchItem]) -> [WatchItem] {
+        let group = ratingGroup(index, in: items)
+        guard !group.isEmpty else { return [] }
+        if group.contains(where: { hasUndoneWorkSet($0) }) { return [] }
+        return group.filter { itemHasDoneWork($0) && $0.feel == nil && !$0.asked }
+    }
+
     private static func allWorkSetsDone(in items: [WatchItem], range: ClosedRange<Int>) -> Bool {
         range.allSatisfy { !hasUndoneWorkSet(items[$0]) }
     }
 
     private static func pendingRateItem(forRestRef ref: String, in state: WatchState) -> WatchItem? {
-        guard let item = state.items.first(where: { $0.sets.contains(where: { $0.u == ref }) }) else {
-            return nil
+        if let idx = state.items.firstIndex(where: { $0.sets.contains(where: { $0.u == ref }) }) {
+            return pendingRatings(idx, in: state.items).first
         }
-        if item.sets.allSatisfy({ $0.done }) && item.feel == nil {
-            return item
-        }
-        return nil
+        return pendingRatings(state.exi, in: state.items).first
     }
 
     private static func nextTargetDuringRest(state: WatchState, rateItem: WatchItem?) -> NextTarget? {
         if let rateItem, let idx = state.items.firstIndex(where: { $0.u == rateItem.u }) {
+            if let range = supersetRange(for: rateItem, itemCount: state.items.count),
+               allWorkSetsDone(in: state.items, range: range) {
+                let after = range.upperBound + 1
+                if after < state.items.count {
+                    return .exercise(name: state.items[after].name)
+                }
+                return .overall
+            }
             if let nextIdx = nextItemAfter(idx, in: state.items) {
                 return .exercise(name: state.items[nextIdx].name)
             }
             return .overall
         }
-        if let cur = safeItem(state, at: state.exi), let setIdx = nextUndoneSetIndex(in: cur) {
-            return .set(
-                itemName: cur.name,
-                setNumber: setIdx + 1,
-                totalSets: cur.sets.count,
-                isWarmup: cur.sets[setIdx].t == "w"
-            )
+        if let cur = safeItem(state, at: state.exi) {
+            let lastRefIdx = state.restRef.flatMap { ref in cur.sets.firstIndex(where: { $0.u == ref }) }
+            let loggedWarmup = lastRefIdx.map { cur.sets[$0].t == "w" } ?? false
+            let setIdx: Int?
+            if loggedWarmup, let li = lastRefIdx,
+               let after = cur.sets[(li + 1)...].firstIndex(where: { !$0.done }) {
+                setIdx = after
+            } else {
+                setIdx = cur.sets.firstIndex(where: { !$0.done && $0.t != "w" })
+            }
+            if let setIdx {
+                return .set(
+                    itemName: cur.name,
+                    setNumber: setIdx + 1,
+                    totalSets: cur.sets.count,
+                    isWarmup: cur.sets[setIdx].t == "w"
+                )
+            }
         }
         if let nextIdx = nextItemAfter(max(0, state.exi), in: state.items) {
             return .exercise(name: state.items[nextIdx].name)
@@ -838,7 +911,7 @@ public enum WatchFlow {
         guard !items.isEmpty else { return nil }
         for offset in 1..<items.count {
             let candidate = (idx + offset) % items.count
-            if nextUndoneSet(in: items[candidate]) != nil || items[candidate].feel == nil {
+            if nextUndoneSet(in: items[candidate]) != nil {
                 return candidate
             }
         }

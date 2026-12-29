@@ -211,6 +211,65 @@ async function captureFlowFixtures(browser) {
         makeFixtureEx('Forearm plank', { mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true, linkNext: true }),
         makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12 })
       ]
+    },
+    {
+      key: 'superset_3',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Barbell bench press', { baseW: 60, linkNext: true }),
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12, linkNext: true }),
+        makeFixtureEx('Barbell squat', { mg: 'quads', equip: 'barbell', baseW: 80 }),
+        makeFixtureEx('Barbell overhead press', { mg: 'shoulders', equip: 'barbell', baseW: 40 })
+      ]
+    },
+    {
+      key: 'superset_unequal',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Barbell bench press', { baseW: 60, linkNext: true, plannedSets: 3 }),
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12, plannedSets: 1 }),
+        makeFixtureEx('Barbell squat', { mg: 'quads', equip: 'barbell', baseW: 80 })
+      ]
+    },
+    {
+      key: 'superset_last',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Barbell bench press', { baseW: 60, linkNext: true }),
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12 })
+      ]
+    },
+    {
+      key: 'jump_away_back',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Barbell bench press', { baseW: 60, linkNext: true, plannedSets: 1 }),
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12, plannedSets: 1 }),
+        makeFixtureEx('Barbell squat', { mg: 'quads', equip: 'barbell', baseW: 80, plannedSets: 1 })
+      ]
+    },
+    {
+      key: 'delete_set',
+      cfg: { warmup: false, prefSets: 3, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'unlog_set',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
+    },
+    {
+      key: 'out_of_order_log',
+      cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Barbell bench press', { baseW: 60 }),
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12 })
+      ]
+    },
+    {
+      key: 'late_add',
+      cfg: { warmup: false, prefSets: 1, prefReps: 8, setStyle: 'straight' },
+      ex: [makeFixtureEx('Barbell bench press', { baseW: 60 })]
     }
   ];
 
@@ -325,6 +384,97 @@ async function captureFlowFixtures(browser) {
         await send({ kind: 'log', item: b.u, set: b.sets[1].u, w: b.sets[1].w, r: b.sets[1].r });
         await send({ kind: 'rate', item: a.u, feel: 'good' });
         await send({ kind: 'rate', item: b.u, feel: 'good' });
+        if (ST.restEnd) await send({ kind: 'skip', ref: b.sets[1].u });
+      } else if (spec.key === 'superset_3') {
+        const [a, b, c, d] = ST.sd;
+        await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: a.sets[0].w, r: a.sets[0].r });
+        await send({ kind: 'log', item: b.u, set: b.sets[0].u, w: b.sets[0].w, r: b.sets[0].r });
+        await send({ kind: 'log', item: c.u, set: c.sets[0].u, w: c.sets[0].w, r: c.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: c.sets[0].u });
+        await send({ kind: 'log', item: a.u, set: a.sets[1].u, w: a.sets[1].w, r: a.sets[1].r });
+        await send({ kind: 'log', item: b.u, set: b.sets[1].u, w: b.sets[1].w, r: b.sets[1].r });
+        await send({ kind: 'log', item: c.u, set: c.sets[1].u, w: c.sets[1].w, r: c.sets[1].r });
+        await send({ kind: 'rate', item: a.u, feel: 'good' });
+        await send({ kind: 'rate', item: b.u, feel: 'hard' });
+        if (ST.restEnd) await send({ kind: 'skip', ref: c.sets[1].u });
+        await send({ kind: 'rate', item: c.u, feel: 'easy' });
+        for (const s of d.sets) {
+          await send({ kind: 'log', item: d.u, set: s.u, w: s.w, r: s.r });
+          if (ST.restEnd) await send({ kind: 'skip', ref: s.u });
+        }
+        await send({ kind: 'rate', item: d.u, feel: 'good' });
+      } else if (spec.key === 'superset_unequal') {
+        const [a, b, c] = ST.sd;
+        await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: a.sets[0].w, r: a.sets[0].r });
+        await send({ kind: 'log', item: b.u, set: b.sets[0].u, w: b.sets[0].w, r: b.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: b.sets[0].u });
+        await send({ kind: 'log', item: a.u, set: a.sets[1].u, w: a.sets[1].w, r: a.sets[1].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: a.sets[1].u });
+        await send({ kind: 'log', item: a.u, set: a.sets[2].u, w: a.sets[2].w, r: a.sets[2].r });
+        await send({ kind: 'rate', item: a.u, feel: 'good' });
+        await send({ kind: 'rate', item: b.u, feel: 'good' });
+        if (ST.restEnd) await send({ kind: 'skip', ref: a.sets[2].u });
+        for (const s of c.sets) {
+          await send({ kind: 'log', item: c.u, set: s.u, w: s.w, r: s.r });
+          if (ST.restEnd) await send({ kind: 'skip', ref: s.u });
+        }
+        await send({ kind: 'rate', item: c.u, feel: 'good' });
+      } else if (spec.key === 'superset_last') {
+        const [a, b] = ST.sd;
+        await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: a.sets[0].w, r: a.sets[0].r });
+        await send({ kind: 'log', item: b.u, set: b.sets[0].u, w: b.sets[0].w, r: b.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: b.sets[0].u });
+        await send({ kind: 'log', item: a.u, set: a.sets[1].u, w: a.sets[1].w, r: a.sets[1].r });
+        await send({ kind: 'log', item: b.u, set: b.sets[1].u, w: b.sets[1].w, r: b.sets[1].r });
+        await send({ kind: 'rate', item: a.u, feel: 'good' });
+        await send({ kind: 'rate', item: b.u, feel: 'good' });
+        if (ST.restEnd) await send({ kind: 'skip', ref: b.sets[1].u });
+      } else if (spec.key === 'jump_away_back') {
+        const [a, b, c] = ST.sd;
+        await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: a.sets[0].w, r: a.sets[0].r });
+        await send({ kind: 'log', item: b.u, set: b.sets[0].u, w: b.sets[0].w, r: b.sets[0].r });
+        // Jump away from finished group A-B to C via Do it now (leaves A and B asked:true).
+        openMidWorkoutEdit();
+        ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Barbell squat');
+        doExNow();
+        // Return to B via prevEx: no pending ratings should reappear.
+        prevEx();
+        await send({ kind: 'log', item: c.u, set: c.sets[0].u, w: c.sets[0].w, r: c.sets[0].r });
+        await send({ kind: 'rate', item: c.u, feel: 'good' });
+      } else if (spec.key === 'delete_set') {
+        const it = ST.sd[0];
+        delSet(2);
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: it.sets[0].w, r: it.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: it.sets[1].w, r: it.sets[1].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'unlog_set') {
+        const it = ST.sd[0];
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: it.sets[0].w, r: it.sets[0].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        // Un-log set 1 on phone, then log set 2 with a new weight/reps from watch -> spreads to set 1.
+        dset(0);
+        await send({ kind: 'log', item: it.u, set: it.sets[1].u, w: it.sets[1].w + 5, r: it.sets[1].r + 2 });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[1].u });
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: it.sets[0].w, r: it.sets[0].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+      } else if (spec.key === 'out_of_order_log') {
+        const [a, b] = ST.sd;
+        await send({ kind: 'log', item: a.u, set: a.sets[1].u, w: a.sets[1].w, r: a.sets[1].r });
+        if (ST.restEnd) await send({ kind: 'skip', ref: a.sets[1].u });
+        await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: a.sets[0].w, r: a.sets[0].r });
+        await send({ kind: 'rate', item: a.u, feel: 'good' });
+        for (const s of b.sets) {
+          await send({ kind: 'log', item: b.u, set: s.u, w: s.w, r: s.r });
+          if (ST.restEnd) await send({ kind: 'skip', ref: s.u });
+        }
+        await send({ kind: 'rate', item: b.u, feel: 'good' });
+      } else if (spec.key === 'late_add') {
+        const it = ST.sd[0];
+        await send({ kind: 'log', item: it.u, set: it.sets[0].u, w: it.sets[0].w, r: it.sets[0].r });
+        await send({ kind: 'rate', item: it.u, feel: 'good' });
+        if (ST.restEnd) await send({ kind: 'skip', ref: it.sets[0].u });
+        await send({ kind: 'add', ref: it.sets[0].u, secs: 15 });
       } else {
         for (const it of items) {
           for (const s of it.sets) {
@@ -538,24 +688,59 @@ async function runEngine(engineName, launcher) {
       passed++;
     }
 
-    // 7. Superset order
+    // 7. Superset / circuit end rest (2 and 3 exercises, unequal sets, rate during/after rest, skip, last in workout, offline batch)
     {
       const { ctx, page } = await openApp(browser);
       const res = await page.evaluate(async () => {
+        CFG.prefRest = 90; CFG.prefSets = 2;
         startDay('push', [
           { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, linkNext: true },
-          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }
         ]);
-        const [a, b] = ST.sd;
+        const [a, b, c] = ST.sd;
         const t = Date.now();
         watchApply({ id: 'ss1', src: 's', n: 1, wid: ST.wid, at: t, unit: 'kg', kind: 'log', item: a.u, set: a.sets[0].u, w: 60, r: 8 });
         const afterA0 = { exi: ST.exi, rest: !!ST.restEnd };
         watchApply({ id: 'ss2', src: 's', n: 2, wid: ST.wid, at: t + 1000, unit: 'kg', kind: 'log', item: b.u, set: b.sets[0].u, w: 12, r: 8 });
-        const afterB0 = { exi: ST.exi, rest: !!ST.restEnd, ssReturn: ST.restInfo ? ST.restInfo.ssReturn : null };
-        return { afterA0, afterB0 };
+        const afterB0 = { exi: ST.exi, rest: !!ST.restEnd, ssReturn: ST.restInfo ? ST.restInfo.ssReturn : null, aU: a.u };
+        watchApply({ id: 'ss3', src: 's', n: 3, wid: ST.wid, at: t + 100000, unit: 'kg', kind: 'log', item: a.u, set: a.sets[1].u, w: 60, r: 8 });
+        watchApply({ id: 'ss4', src: 's', n: 4, wid: ST.wid, at: t + 101000, unit: 'kg', kind: 'log', item: b.u, set: b.sets[1].u, w: 12, r: 8 });
+        const afterB1 = { rest: !!ST.restEnd, pending: pendingRatings(ST.exi).map(x => x.u), aU: a.u, bU: b.u };
+        watchApply({ id: 'ss5', src: 's', n: 5, wid: ST.wid, at: t + 102000, unit: 'kg', kind: 'rate', item: a.u, feel: 'hard' });
+        const afterRateA = { rest: !!ST.restEnd, feelA: a.exFeel, pending: pendingRatings(ST.exi).map(x => x.u), bU: b.u };
+        // Skip rest with B unrated -> asks B on exfeel
+        watchApply({ id: 'ss6', src: 's', n: 6, wid: ST.wid, at: t + 103000, unit: 'kg', kind: 'skip', ref: b.sets[1].u });
+        const afterSkip = { scr: watchActiveScreen(), pending: pendingRatings(ST.exi).map(x => x.u), bU: b.u };
+        watchApply({ id: 'ss7', src: 's', n: 7, wid: ST.wid, at: t + 104000, unit: 'kg', kind: 'rate', item: b.u, feel: 'good' });
+        const afterRateB = { scr: watchActiveScreen(), exi: ST.exi, rest: !!ST.restEnd };
+
+        // Group last in workout: offline batch
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, linkNext: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 }
+        ]);
+        const [x, y] = ST.sd;
+        const bt = Date.now() - 200000;
+        window.__WATCH_QUEUE.push(
+          { id: 'ob1', src: 's', n: 1, wid: ST.wid, at: bt, unit: 'kg', kind: 'log', item: x.u, set: x.sets[0].u, w: 60, r: 8 },
+          { id: 'ob2', src: 's', n: 2, wid: ST.wid, at: bt + 1000, unit: 'kg', kind: 'log', item: y.u, set: y.sets[0].u, w: 12, r: 8 },
+          { id: 'ob3', src: 's', n: 3, wid: ST.wid, at: bt + 100000, unit: 'kg', kind: 'log', item: x.u, set: x.sets[1].u, w: 60, r: 8 },
+          { id: 'ob4', src: 's', n: 4, wid: ST.wid, at: bt + 101000, unit: 'kg', kind: 'log', item: y.u, set: y.sets[1].u, w: 12, r: 8 },
+          { id: 'ob5', src: 's', n: 5, wid: ST.wid, at: bt + 102000, unit: 'kg', kind: 'rate', item: x.u, feel: 'easy' },
+          { id: 'ob6', src: 's', n: 6, wid: ST.wid, at: bt + 103000, unit: 'kg', kind: 'rate', item: y.u, feel: 'good' }
+        );
+        await window.gpWatchWake();
+        const afterOffline = { scr: watchActiveScreen(), pending: !!ST.pendingRec, feelX: x.exFeel, feelY: y.exFeel };
+        return { afterA0, afterB0, afterB1, afterRateA, afterSkip, afterRateB, afterOffline };
       });
       assert.deepEqual(res.afterA0, { exi: 1, rest: false }, `${engineName}: superset goes to B with no rest`);
-      assert.deepEqual(res.afterB0, { exi: 1, rest: true, ssReturn: 0 }, `${engineName}: after B, rest back to A`);
+      assert.deepEqual({ exi: res.afterB0.exi, rest: res.afterB0.rest, ssReturn: res.afterB0.ssReturn }, { exi: 1, rest: true, ssReturn: res.afterB0.aU }, `${engineName}: after B, rest back to A`);
+      assert.deepEqual({ rest: res.afterB1.rest, pending: res.afterB1.pending }, { rest: true, pending: [res.afterB1.aU, res.afterB1.bU] }, `${engineName}: last set of superset starts rest with derived pendingRatings`);
+      assert.deepEqual({ rest: res.afterRateA.rest, feelA: res.afterRateA.feelA, pending: res.afterRateA.pending }, { rest: true, feelA: 'hard', pending: [res.afterRateA.bU] }, `${engineName}: rating A during rest keeps rest and leaves B`);
+      assert.deepEqual({ scr: res.afterSkip.scr, pending: res.afterSkip.pending }, { scr: 'exfeel', pending: [res.afterSkip.bU] }, `${engineName}: skipping rest asks unrated B on exfeel`);
+      assert.deepEqual(res.afterRateB, { scr: 'wo', exi: 2, rest: false }, `${engineName}: rating B opens C`);
+      assert.deepEqual(res.afterOffline, { scr: 'feel', pending: true, feelX: 'easy', feelY: 'good' }, `${engineName}: offline batch ending last group lands on overall feel`);
       await ctx.close();
       passed++;
     }
@@ -838,9 +1023,7 @@ async function runEngine(engineName, launcher) {
         ST.restInfo = { setU: 'old' };
         ST.restEnd = Date.now() + 99999;
         ST.restRated = true;
-        ST.feelQueue = [1];
-        ST.feelTarget = 1;
-        ST.ssGroupEnd = 2;
+        ST.manualFeelId = 'old';
         ST.plateIdx = 0;
         ST.pauses = [{ at: 1, ms: 2 }];
         ST.pausedAt = 123;
@@ -849,8 +1032,7 @@ async function runEngine(engineName, launcher) {
         startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
         const afterStart = {
           pendingRec: ST.pendingRec, restInfo: ST.restInfo, restEnd: ST.restEnd,
-          restRated: ST.restRated, feelQueueLen: ST.feelQueue.length, feelTarget: ST.feelTarget,
-          ssGroupEnd: ST.ssGroupEnd, plateIdx: ST.plateIdx, pausesLen: ST.pauses.length,
+          restRated: ST.restRated, manualFeelId: ST.manualFeelId, plateIdx: ST.plateIdx, pausesLen: ST.pauses.length,
           pausedAt: ST.pausedAt, restExpired: ST.restExpired, rt: ST.rt
         };
         finishWo(Date.now());
@@ -866,7 +1048,7 @@ async function runEngine(engineName, launcher) {
       });
       assert.deepEqual(res.afterStart, {
         pendingRec: null, restInfo: null, restEnd: null, restRated: false,
-        feelQueueLen: 0, feelTarget: null, ssGroupEnd: null, plateIdx: null,
+        manualFeelId: null, plateIdx: null,
         pausesLen: 0, pausedAt: null, restExpired: null, rt: null
       }, `${engineName}: startDay must reset stale workout fields`);
       assert.equal(res.pendingAfterSubmit, null, `${engineName}: submitFeel must clear pendingRec`);
@@ -1336,9 +1518,9 @@ async function runEngine(engineName, launcher) {
         watchApply({ id: 'ss-add-bad', src: 's', n: 1, wid: ST.wid, at: end - 500, unit: 'kg', kind: 'add', ref: 'bad-ref', secs: 15 });
         const untouchedOnBad = ST.restEnd === null && ST.restInfo === null && ST.restTotal === 90 && ST.restExpired !== null;
         // Valid ssReturn target -> reopens rest with next set from ssReturn item
-        ST.restExpired = { setU: 'ok-ref', end, total: 90, isLastSet: false, ssReturn: 0, exi: 1 };
+        ST.restExpired = { setU: 'ok-ref', end, total: 90, isLastSet: false, ssReturn: ST.sd[0].u, exi: ST.sd[1].u };
         watchApply({ id: 'ss-add-ok', src: 's', n: 2, wid: ST.wid, at: end - 500, unit: 'kg', kind: 'add', ref: 'ok-ref', secs: 15 });
-        const nextIsFromA = !!(ST.restInfo && ST.restInfo.ssReturn === 0 && ST.restInfo.next && ST.restInfo.next.u === ST.sd[0].sets[0].u);
+        const nextIsFromA = !!(ST.restInfo && ST.restInfo.ssReturn === ST.sd[0].u && ST.restInfo.next && ST.restInfo.next.u === ST.sd[0].sets[0].u);
         return { untouchedOnBad, nextIsFromA, reopened: !!ST.restEnd && ST.restTotal === 105 };
       });
       assert.equal(res.untouchedOnBad, true, `${engineName}: failed ssReturn lookup must not mutate any timer value`);
@@ -1676,11 +1858,11 @@ async function runEngine(engineName, launcher) {
         watchApply({ id: 'sh-1', src: 's', n: 1, wid: ST.wid, at: t, unit: 'kg', kind: 'log', item: a.u, set: a.sets[0].u, w: 0, r: 45 });
         const afterA0 = { exi: ST.exi, rest: !!ST.restEnd, a1R: ST.sd[0].sets[1].r };
         watchApply({ id: 'sh-2', src: 's', n: 2, wid: ST.wid, at: t + 1000, unit: 'kg', kind: 'log', item: b.u, set: b.sets[0].u, w: 12, r: 10 });
-        const afterB0 = { exi: ST.exi, rest: !!ST.restEnd, ssReturn: ST.restInfo ? ST.restInfo.ssReturn : null };
+        const afterB0 = { exi: ST.exi, rest: !!ST.restEnd, ssReturn: ST.restInfo ? ST.restInfo.ssReturn : null, aU: a.u };
         return { afterA0, afterB0 };
       });
       assert.deepEqual(res.afterA0, { exi: 1, rest: false, a1R: 0 }, `${engineName}: superset hold goes to B with no rest and does not spread seconds`);
-      assert.deepEqual(res.afterB0, { exi: 1, rest: true, ssReturn: 0 });
+      assert.deepEqual({ exi: res.afterB0.exi, rest: res.afterB0.rest, ssReturn: res.afterB0.ssReturn }, { exi: 1, rest: true, ssReturn: res.afterB0.aU });
       await ctx.close();
       passed++;
     }
@@ -2046,6 +2228,269 @@ async function runEngine(engineName, launcher) {
       assert.equal(res.shrunkKeepsDisp, true, `${engineName}: watchShrinkRamp must preserve display-weight keys`);
       assert.equal(res.restored, true);
       assert.equal(res.scrAfterRestore, 'fsw', `${engineName}: recovering last machine prompt must show manual fsw prompt`);
+      await ctx.close();
+      passed++;
+    }
+
+    // G1c regressions: derived pendingRatings, asked flag, restStart gating, late +15s,
+    // late skip never clears exFeel, doExNow away from finished/unfinished groups,
+    // hold timer setter/logged hold/2.16.0 hold drop, expired rest resume, 2.16.0 boundary link.
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(async () => {
+        CFG.prefRest = 90; CFG.prefSets = 1;
+        // 1. restStart rejects skip/add tapped before current rest started (undo + re-log)
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 }]);
+        const bench = ST.sd[0], s0 = bench.sets[0];
+        const t0 = Date.now();
+        watchApply({ id: 'rs1', src: 'g', n: 1, wid: ST.wid, at: t0, unit: 'kg', kind: 'log', item: bench.u, set: s0.u, w: 60, r: 8 });
+        // Undo & re-log with a newer start time
+        s0.done = false; ST.restEnd = null; ST.restInfo = null;
+        const t1 = t0 + 5000;
+        watchApply({ id: 'rs2', src: 'g', n: 2, wid: ST.wid, at: t1, unit: 'kg', kind: 'log', item: bench.u, set: s0.u, w: 60, r: 8 });
+        const endBefore = ST.restEnd;
+        const rSkipOld = watchApply({ id: 'rs3', src: 'g', n: 3, wid: ST.wid, at: t0 + 1000, unit: 'kg', kind: 'skip', ref: s0.u });
+        const rAddOld = watchApply({ id: 'rs4', src: 'g', n: 4, wid: ST.wid, at: t0 + 1000, unit: 'kg', kind: 'add', ref: s0.u, secs: 15 });
+        const oldIgnored = !!ST.restEnd && ST.restEnd === endBefore && rSkipOld === 'ok' && rAddOld === 'ok';
+
+        // 2. Late +15s only restores the rest; pendingRatings follows from state
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, linkNext: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }
+        ]);
+        const [a, b] = ST.sd;
+        const lt = Date.now() - 10000;
+        watchApply({ id: 'la1', src: 'g', n: 10, wid: ST.wid, at: lt, unit: 'kg', kind: 'log', item: a.u, set: a.sets[0].u, w: 60, r: 8 });
+        watchApply({ id: 'la2', src: 'g', n: 11, wid: ST.wid, at: lt + 500, unit: 'kg', kind: 'log', item: b.u, set: b.sets[0].u, w: 12, r: 8 });
+        ST.restEnd = Date.now() - 500;
+        endRest(true);
+        const onA = watchActiveScreen() === 'exfeel' && pendingRatings(ST.exi).map(x => x.u).join(',') === [a.u, b.u].join(',');
+        ST.restExpired.end = Date.now() - 100;
+        watchApply({ id: 'la3', src: 'g', n: 12, wid: ST.wid, at: ST.restExpired.end - 500, unit: 'kg', kind: 'add', ref: b.sets[0].u, secs: 20 });
+        const lateRestored = watchActiveScreen() === 'rest' && pendingRatings(ST.exi).map(x => x.u).join(',') === [a.u, b.u].join(',');
+
+        // 3. Skip rating (feel:null) sets asked=true & watchState carries asked, no feelQueue/ssGroupEnd
+        const ws1 = watchState();
+        const stateShapeOk = ws1.feelQueue === undefined && ws1.ssGroupEnd === undefined && ws1.items[0].asked === false;
+        watchApply({ id: 'la4', src: 'g', n: 13, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'rate', item: a.u, feel: null });
+        const afterSkipA = a.asked === true && a.exFeel == null && pendingRatings(ST.exi).map(x => x.u).join(',') === b.u;
+        // Skip never clears an existing exFeel (live)
+        b.exFeel = 'hard'; b.asked = false;
+        watchApply({ id: 'la5', src: 'g', n: 14, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'rate', item: b.u, feel: null });
+        const skipKeepsFeel = b.exFeel === 'hard' && b.asked === true;
+
+        // 4. Standalone late +15s after skip does NOT repeat rating
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, plannedSets: 1 }]);
+        const sa = ST.sd[0];
+        watchApply({ id: 'st1', src: 'g', n: 20, wid: ST.wid, at: Date.now() - 10000, unit: 'kg', kind: 'log', item: sa.u, set: sa.sets[0].u, w: 60, r: 8 });
+        ST.restEnd = Date.now() - 500; endRest(true);
+        ST.restExpired.end = Date.now() - 100;
+        watchApply({ id: 'st2', src: 'g', n: 21, wid: ST.wid, at: ST.restExpired.end - 500, unit: 'kg', kind: 'add', ref: sa.sets[0].u, secs: 20 });
+        ST.restEnd = Date.now() - 500; endRest(true);
+        submitExFeel(null); // skip rating -> enters overall rating (pendingRec)
+        const lateAddAfterSkip = watchApply({ id: 'st3', src: 'g', n: 22, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'add', ref: sa.sets[0].u, secs: 15 });
+        for (let q = 0; q < 40 && !ST.pendingRec; q++) await new Promise(r => setTimeout(r, 50)); // finishing first waits for watch commands
+        const standaloneNoRepeat = lateAddAfterSkip === 'ok' && watchActiveScreen() === 'feel' && sa.asked === true && pendingRatings(0).length === 0 && !ST.restEnd;
+
+        // 5. Do it now away from an unfinished group asks nothing; away from finished group marks open questions asked
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, linkNext: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }
+        ]);
+        ST.sd[0].sets[0].done = true;
+        openMidWorkoutEdit();
+        ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Barbell squat');
+        doExNow();
+        const jumpUnfinishedPending = pendingRatings(ST.exi).length === 0;
+
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, linkNext: true, plannedSets: 1 },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12, plannedSets: 1 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80, plannedSets: 1 }
+        ]);
+        ST.sd[0].sets[0].done = true;
+        ST.sd[1].sets[0].done = true;
+        ST.exi = 1;
+        openMidWorkoutEdit();
+        ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Barbell squat');
+        doExNow();
+        const jumpFinishedMarksAsked = ST.sd[0].asked === true && ST.sd[1].asked === true && pendingRatings(0).length === 0 && pendingRatings(1).length === 0;
+
+        // 6. Delete middle circuit member at editor boundary keeps A -> C link
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, linkNext: true },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12, linkNext: true },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }
+        ]);
+        ST.sd[0].sets[0].done = true;
+        openMidWorkoutEdit();
+        deleteExFromEdit(0);
+        commitDayEdit();
+        const keptLink = ST.sd[0].ex.linkNext === true && ST.sd[1].ex.name === 'Barbell squat';
+
+        // 7. Hold timer stopped on ST.exi change (setter) & logged hold set has no Start button
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 },
+          { name: 'Forearm plank', mg: 'core', equip: 'bodyweight', baseW: 0, holdSecs: true }
+        ]);
+        ST.sd[0].sets[0].done = true; ST.sd[0].sets[0].r = 8;
+        ST.exi = 1;
+        toggleHold(0);
+        const holdStarted = HOLD_ITEM_U === ST.sd[1].u;
+        ST.exi = 0; // setter calls finishRunningHold()
+        const holdStoppedBySetter = HOLD_ITEM_U === null && ST.sd[0].sets[0].r === 8;
+        ST.exi = 1; ST.sd[1].sets[0].done = true; ST.sd[1].sets[0].r = 30; renderEx();
+        const noStartBtnOnDoneHold = !gid('ex-area').querySelector('.sr.done button[onclick^="toggleHold"]');
+
+        // 8. Real 2.16.0 gp_wip: expired rest advances naturally; hold without IDs dropped; editor draft drops unrelated boundary link
+        const wip216Rest = {
+          unit: 'kg', deload: false, day: 'push', exi: 0, t0: Date.now() - 600000, es: 600,
+          sd: [
+            { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: true }] },
+            { ex: { name: 'Barbell squat', mg: 'quads', baseW: 20, equip: 'barbell' }, sets: [{ w: 80, r: 5, t: 'x', done: false }] }
+          ],
+          restEnd: Date.now() - 5000, restTotal: 90,
+          restInfo: { si: 0, done: { w: 60, r: 8, t: 'x', done: true }, next: null, isLastSet: true },
+          feelQueue: [], feelTarget: null, ssGroupEnd: null, restRated: false, screen: 'rest', ts: Date.now() - 5000
+        };
+        localStorage.setItem('gp_wip', JSON.stringify(wip216Rest));
+        clearHoldTimer();
+        restoreInProgress();
+        const expRestAdvanced = watchActiveScreen() === 'exfeel' && !ST.restEnd;
+
+        const wip216Hold = {
+          unit: 'kg', deload: false, day: 'push', exi: 0, t0: Date.now() - 60000, es: 60,
+          sd: [
+            { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: false }] }
+          ],
+          holdIdx: 0, holdStart: Date.now() - 10000, holdTarget: null, holdAlerted: false, screen: 'wo', ts: Date.now()
+        };
+        localStorage.setItem('gp_wip', JSON.stringify(wip216Hold));
+        clearHoldTimer();
+        restoreInProgress();
+        const legacyHoldDropped = HOLD_ITEM_U === null && HOLD_IDX === null && ST.sd[0].sets[0].r === 8;
+
+        const wip216Draft = {
+          unit: 'kg', deload: false, day: 'push', exi: 0, t0: Date.now() - 60000, es: 60,
+          sd: [
+            { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ w: 60, r: 8, t: 'x', done: true }] },
+            { ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ w: 12, r: 10, t: 'x', done: false }] },
+            { ex: { name: 'Barbell squat', mg: 'quads', baseW: 20, equip: 'barbell', linkNext: false }, sets: [{ w: 80, r: 5, t: 'x', done: false }] }
+          ],
+          editDay: 'push', editMid: true, editIncludeCurrent: false,
+          editList: [{ name: 'Barbell squat', mg: 'quads', baseW: 20, equip: 'barbell', linkNext: false }],
+          screen: 'dayedit', ts: Date.now()
+        };
+        localStorage.setItem('gp_wip', JSON.stringify(wip216Draft));
+        restoreInProgress();
+        commitDayEdit();
+        const legacyDraftLinkDropped = ST.sd[0].ex.linkNext === false;
+
+        // 9. Late skip rate on finished workout never clears exFeel
+        ST.day = null; ST.wid = null;
+        const histRec = { cid: 5555, fin: 6000, dk: '2026-12-29', mk: '2026-12', day: 'push', dayName: 'Push', exercises: [{ name: 'Barbell bench press', exFeel: 'easy', sets: [{ w: 60, r: 8, done: true, t: 'x' }] }] };
+        ST.history.push(histRec);
+        watchSaveLast({ wid: 'late-w', cid: 5555, ended: 6000, how: 'saved', map: {}, itemMap: { li1: [0, 'Barbell bench press'] } });
+        const lr = watchApplyLate({ id: 'lr1', src: 'g', n: 30, wid: 'late-w', at: 7000, unit: 'kg', kind: 'rate', item: 'li1', feel: null });
+        const lateSkipKeepsFeel = lr === 'ok' && histRec.exercises[0].exFeel === 'easy';
+
+        // 10. 2.16.0 gp_wip on rating screen with feelTarget in unfinished A-B-C keeps A's manual rating and moves to B
+        const wip216Feel = {
+          unit: 'kg', deload: false, day: 'push', exi: 0, t0: Date.now() - 600000, es: 600,
+          sd: [
+            { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ w: 60, r: 8, t: 'x', done: true }, { w: 60, r: 8, t: 'x', done: false }] },
+            { ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ w: 12, r: 10, t: 'x', done: false }] },
+            { ex: { name: 'Barbell squat', mg: 'quads', baseW: 20, equip: 'barbell', linkNext: false }, sets: [{ w: 80, r: 5, t: 'x', done: false }] }
+          ],
+          feelQueue: [], feelTarget: 0, ssGroupEnd: 1, screen: 'exfeel', ts: Date.now()
+        };
+        localStorage.setItem('gp_wip', JSON.stringify(wip216Feel));
+        restoreInProgress();
+        const legacyFeelStaysOnA = watchActiveScreen() === 'exfeel' && ST.manualFeelId === ST.sd[0].u;
+        submitExFeel('good');
+        const legacyFeelMovesToB = watchActiveScreen() === 'wo' && ST.exi === 1 && ST.manualFeelId === null;
+
+        // 11. Out-of-order logging: log set 2 while set 1 is open -> not last set, next is set 1; open warm-up never blocks
+        CFG.warmup = false; CFG.prefSets = 2;
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60 },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }
+        ]);
+        dset(1);
+        const oooNotLast = !!(ST.restInfo && ST.restInfo.isLastSet === false && ST.restInfo.next && ST.restInfo.next.u === ST.sd[0].sets[0].u);
+        const oooStatus = gid('r-sl').textContent || '';
+        skip();
+        const oooReturnsToSet1 = watchActiveScreen() === 'wo' && ST.exi === 0 && !ST.sd[0].sets[0].done;
+
+        // 12. Watch rate for another exercise than the one on the rating screen only stores the answer
+        startDay('push', [
+          { name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, plannedSets: 1 },
+          { name: 'Dumbbell curl', mg: 'biceps', equip: 'dumbbell', baseW: 12, linkNext: true },
+          { name: 'Barbell squat', mg: 'quads', equip: 'barbell', baseW: 80 }
+        ]);
+        ST.sd[0].sets[0].done = true;
+        ST.exi = 1;
+        showExFeelFor(ST.sd[1], true);
+        const otherRateRes = watchApply({ id: 'or1', src: 'g', n: 40, wid: ST.wid, at: Date.now(), unit: 'kg', kind: 'rate', item: ST.sd[0].u, feel: 'hard' });
+        const otherRateKeptScreen = otherRateRes === 'ok' && ST.sd[0].exFeel === 'hard' && ST.sd[0].asked === true && watchActiveScreen() === 'exfeel' && ST.manualFeelId === ST.sd[1].u && ST.exi === 1;
+
+        // 13. addDropSet, addWorkSet, and un-logging clear asked
+        startDay('push', [{ name: 'Barbell bench press', mg: 'chest', equip: 'barbell', baseW: 60, plannedSets: 1 }]);
+        const aq = ST.sd[0];
+        aq.asked = true; dset(0); // log
+        aq.asked = true; dset(0); // un-log
+        const unlogClearsAsked = !aq.asked;
+        aq.asked = true; addWorkSet();
+        const addSetClearsAsked = !aq.asked;
+        aq.asked = true; addDropSet(0);
+        const addDropClearsAsked = !aq.asked;
+
+        // 14. Ensure set IDs exist even with watch sync off on a migrated workout
+        const prevWatch = CFG.watchOn; CFG.watchOn = false;
+        localStorage.setItem('gp_wip', JSON.stringify({
+          unit: 'kg', deload: false, day: 'push', exi: 0, t0: Date.now() - 60000, es: 60,
+          sd: [{ ex: { name: 'Forearm plank', mg: 'core', baseW: 0, equip: 'bodyweight', holdSecs: true }, sets: [{ w: 0, r: 0, t: 'x', done: false }] }],
+          screen: 'wo', ts: Date.now()
+        }));
+        restoreInProgress();
+        const migratedSetHasId = !!ST.sd[0].sets[0].u;
+        toggleHold(0);
+        const migratedHoldHasIds = !!(HOLD_ITEM_U && HOLD_SET_U && HOLD_SET_U === ST.sd[0].sets[0].u);
+        clearHoldTimer();
+        CFG.watchOn = prevWatch;
+
+        return { oldIgnored, onA, lateRestored, stateShapeOk, afterSkipA, skipKeepsFeel, standaloneNoRepeat, jumpUnfinishedPending, jumpFinishedMarksAsked, keptLink, holdStarted, holdStoppedBySetter, noStartBtnOnDoneHold, expRestAdvanced, legacyHoldDropped, legacyDraftLinkDropped, lateSkipKeepsFeel, legacyFeelStaysOnA, legacyFeelMovesToB, oooNotLast, oooStatus, oooReturnsToSet1, otherRateKeptScreen, unlogClearsAsked, addSetClearsAsked, addDropClearsAsked, migratedSetHasId, migratedHoldHasIds };
+      });
+      assert.equal(res.oldIgnored, true, `${engineName}: skip/add before restStart must be ignored`);
+      assert.equal(res.onA, true, `${engineName}: natural expiry asks A first`);
+      assert.equal(res.lateRestored, true, `${engineName}: late +15s restores rest only`);
+      assert.equal(res.stateShapeOk, true, `${engineName}: watchState sends asked and omits feelQueue/ssGroupEnd`);
+      assert.equal(res.afterSkipA, true, `${engineName}: rate with feel:null sets asked and skips A`);
+      assert.equal(res.skipKeepsFeel, true, `${engineName}: live skip never clears exFeel`);
+      assert.equal(res.standaloneNoRepeat, true, `${engineName}: standalone rating does not repeat after late +15s and skip`);
+      assert.equal(res.jumpUnfinishedPending, true, `${engineName}: doExNow away from unfinished group asks nothing`);
+      assert.equal(res.jumpFinishedMarksAsked, true, `${engineName}: doExNow away from finished group marks open ratings asked`);
+      assert.equal(res.keptLink, true, `${engineName}: deleting middle circuit member at boundary keeps A->C link`);
+      assert.equal(res.holdStarted, true, `${engineName}: hold timer started on plank`);
+      assert.equal(res.holdStoppedBySetter, true, `${engineName}: ST.exi setter stops hold timer without overwriting logged set`);
+      assert.equal(res.noStartBtnOnDoneHold, true, `${engineName}: logged hold set has no Start button`);
+      assert.equal(res.expRestAdvanced, true, `${engineName}: 2.16.0 expired rest advances naturally on restore`);
+      assert.equal(res.legacyHoldDropped, true, `${engineName}: 2.16.0 hold without IDs is dropped without writing`);
+      assert.equal(res.legacyDraftLinkDropped, true, `${engineName}: 2.16.0 editor draft drops link to unrelated exercise`);
+      assert.equal(res.lateSkipKeepsFeel, true, `${engineName}: late skip never clears exFeel`);
+      assert.equal(res.legacyFeelStaysOnA, true, `${engineName}: 2.16.0 feelTarget in unfinished group becomes manualFeelId for A`);
+      assert.equal(res.legacyFeelMovesToB, true, `${engineName}: submitting legacy manual rating on A advances to B`);
+      assert.equal(res.oooNotLast, true, `${engineName}: out-of-order log is not last set and targets first unlogged work set`);
+      assert.ok(res.oooStatus.includes('1'), `${engineName}: out-of-order rest status names set 1: ${res.oooStatus}`);
+      assert.equal(res.oooReturnsToSet1, true, `${engineName}: skipping out-of-order rest returns to set 1`);
+      assert.equal(res.otherRateKeptScreen, true, `${engineName}: watch rate for another exercise keeps rating screen, manualFeelId and ST.exi`);
+      assert.equal(res.unlogClearsAsked, true, `${engineName}: un-logging clears asked`);
+      assert.equal(res.addSetClearsAsked, true, `${engineName}: addWorkSet clears asked`);
+      assert.equal(res.addDropClearsAsked, true, `${engineName}: addDropSet clears asked`);
+      assert.equal(res.migratedSetHasId, true, `${engineName}: migrated workout assigns set IDs with watch off`);
+      assert.equal(res.migratedHoldHasIds, true, `${engineName}: migrated hold saves item and set IDs with watch off`);
       await ctx.close();
       passed++;
     }

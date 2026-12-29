@@ -73,9 +73,9 @@ function toggleSettingKB(w){
 }
 function renderMWSettings(){
   const el=gid('set-mw-list');if(!el)return;
-  const keys=Object.keys(ST.mw).sort();
+  const keys=Object.keys(ST.mw).sort((a,b)=>mwDisplayName(a).localeCompare(mwDisplayName(b),CFG.lang||'en'));
   if(!keys.length){el.innerHTML='<div style="font-size:13px;color:var(--txt2);text-align:center;padding:8px 0">'+t('st_no_machines')+'</div>';return;}
-  el.innerHTML=keys.map(name=>'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;font-size:13px;color:var(--txt)">'+esc(name)+'</div><input class="inp" style="margin:0;width:70px" type="number" min="0" step="0.5" value="'+ST.mw[name]+'" onfocus="this.select()" onchange="updMWSetting('+jsArg(name)+',this.value)"><span style="font-size:13px;color:var(--txt2)">'+CFG.unit+'</span><button class="bg" onclick="removeMWSetting('+jsArg(name)+')" aria-label="'+esc(t('aria_forget_mw'))+'"><i class="ti ti-trash" aria-hidden="true"></i></button></div>').join('');
+  el.innerHTML=keys.map(name=>'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;font-size:13px;color:var(--txt)">'+esc(mwDisplayName(name))+'</div><input class="inp" style="margin:0;width:70px" type="number" min="0" step="0.5" value="'+ST.mw[name]+'" onfocus="this.select()" onchange="updMWSetting('+jsArg(name)+',this.value)"><span style="font-size:13px;color:var(--txt2)">'+CFG.unit+'</span><button class="bg" onclick="removeMWSetting('+jsArg(name)+')" aria-label="'+esc(t('aria_forget_mw'))+'"><i class="ti ti-trash" aria-hidden="true"></i></button></div>').join('');
 }
 function updMWSetting(name,val){
   const raw=parseFloat(val);

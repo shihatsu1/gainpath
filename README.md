@@ -22,7 +22,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 - Six built-in splits: PPL / Upper-Lower, Bro Split, Alternating Legs/Push/Pull, Upper / Lower, Push / Pull / Legs, Full Body. You can also build your own program.
 - A weekly target you can change in Settings; past weeks keep the target they had.
 - Edit any day before or during a workout: reorder, swap, add or delete exercises, and link supersets and circuits.
-- A 1,209-exercise library, each with an illustrated guide, form cues and step-by-step instructions; 206 pictures were redrawn to match the app’s person, background and style.
+- A 1,207-exercise library, each with an illustrated guide, form cues and step-by-step instructions; 206 pictures were redrawn to match the app’s person, background and style.
 - Custom exercises for anything not in the library.
 - Privacy: a switch in Settings → Privacy turns the anonymous usage counts off (Global Privacy Control is honoured), and exercise text loads only in your language.
 - Home has one "Start" button for the suggested day, and a compact streak card until your first full week.

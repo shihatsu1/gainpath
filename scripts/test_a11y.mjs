@@ -63,6 +63,7 @@ const withTrigger = (page, open) => page.evaluate((open) => {
 
 const SHEETS = [
   { id: 'cancelwo-sheet', open: 'openCancelWorkoutSheet()', label: 'cancel workout', alert: true },
+  { id: 'replacewo-sheet', open: "ST.day='push';openReplaceWorkoutSheet(()=>{});ST.day=null;", label: 'replace workout', alert: true },
   { id: 'exnow-sheet', open: "ST.editList=[{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell'}];openExNowSheet(0)", label: 'exercise now' },
   { id: 'exinfo-sheet', open: "showExInstructions('Barbell bench press')", label: 'exercise info' },
   { id: 'exinfo-sheet', open: "showPRHistory('Barbell bench press')", label: 'PR history' },
@@ -555,11 +556,12 @@ async function gameTests(engine, tag) {
 
   // Rating first: do not open over unanswered #r-feel; open after restRate()
   const ratingFirst = await page.evaluate(() => {
-    PS.auto = true;
+    PS.auto = true; ST.exi = 0; delete ST.sd[0].exFeel; delete ST.sd[0].asked; ST.sd[0].sets.forEach((x) => { x.done = true; });
     startRest(ST.sd[0].ex, 1, ST.sd[0].sets[1], null, null);
     const blockedOpen = psIsOpen(), btnDisabled = gid('ps-play-btn').disabled;
     restRate('good');
     const afterRateOpen = psIsOpen();
+    ST.sd[0].sets.forEach((x, k) => { x.done = k === 0; }); delete ST.sd[0].asked; delete ST.sd[0].exFeel; // the tests below start from open sets
     return { blockedOpen, btnDisabled, afterRateOpen };
   });
   check(`${tag} Plate Stack: waits for unanswered last-set rating before auto-opening`, !ratingFirst.blockedOpen && ratingFirst.btnDisabled && ratingFirst.afterRateOpen, ratingFirst);
@@ -699,12 +701,14 @@ async function gameTests(engine, tag) {
 
   // (c) Last set never rated -> game not open, no shield, askExFeel appears as before
   const lastSetUnrated = await page.evaluate(() => {
-    ST.exi = 0; ST.restRated = false; ST.sd[0].exFeel = undefined; ST.sd[0].sets.forEach((x) => { x.done = true; });
+    ST.exi = 0; ST.restRated = false; ST.sd[0].exFeel = undefined; delete ST.sd[0].asked; ST.sd[0].sets.forEach((x) => { x.done = true; });
     PS.auto = true;
     startRest(ST.sd[0].ex, 1, ST.sd[0].sets[1], null, null);
     const opened = psIsOpen();
     endRest();
-    return { opened, shieldOn: PS.shieldOn, screen: document.querySelector('.screen.active').id };
+    const out = { opened, shieldOn: PS.shieldOn, screen: document.querySelector('.screen.active').id };
+    ST.sd[0].sets.forEach((x, k) => { x.done = k === 0; }); delete ST.sd[0].asked; // open sets again for the tests below
+    return out;
   });
   check(`${tag} Plate Stack: unrated last set keeps game closed with no shield and shows askExFeel`, !lastSetUnrated.opened && !lastSetUnrated.shieldOn && lastSetUnrated.screen === 's-exfeel', lastSetUnrated);
 
@@ -1312,12 +1316,227 @@ async function f1Tests(engine, tag) {
   await browser.close();
 }
 
+// Choice 5: browser and Android Back button (web only, real page.goBack()).
+async function backButtonTests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 390, height: 844 });
+  const activeId = () => page.evaluate(() => document.querySelector('.screen.active')?.id || '');
+  const armGesture = async () => { await page.mouse.click(5, 5); await page.waitForTimeout(30); };
+
+  // 1. Sheet closes on Back; non-dismissible recovery sheet stays
+  await armGesture();
+  await page.click('#s-home button[onclick="openSettings()"]');
+  await page.waitForSelector('#s-settings.active');
+  await page.click('#s-settings button[onclick="ss(\'setprofile\')"]');
+  await page.waitForSelector('#s-setprofile.active');
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: Settings subpage -> Settings`, (await activeId()) === 's-settings', await activeId());
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: Settings -> Home`, (await activeId()) === 's-home', await activeId());
+
+  // 2. Tabs: Days -> Train
+  await page.click('#bn-cal');
+  await page.waitForTimeout(50);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: another tab -> Train`, await page.evaluate(() => gid('p-wk').style.display !== 'none' && gid('s-home').classList.contains('active')));
+
+  // 3. Feedback -> Settings -> Home
+  await page.click('#s-home button[onclick="openSettings()"]');
+  await page.waitForSelector('#s-settings.active');
+  await page.click('#s-settings button[onclick="ss(\'feedback\')"]');
+  await page.waitForSelector('#s-feedback.active');
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: feedback -> Settings`, (await activeId()) === 's-settings', await activeId());
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: Settings -> Home (no hash added)`, (await activeId()) === 's-home' && !page.url().includes('#'), page.url());
+
+  // 4. Day editor -> Swap -> Custom ex -> Back x3
+  await page.click('#h-start-btn');
+  await page.waitForSelector('#s-dayedit.active');
+  await page.click('#s-dayedit button[onclick="openAddEx()"]');
+  await page.waitForSelector('#s-swap.active');
+  await page.click('#sw-parts button[onclick="openCustomEx()"]');
+  await page.waitForSelector('#s-customex.active');
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: custom exercise -> swap`, (await activeId()) === 's-swap', await activeId());
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: swap -> day editor`, (await activeId()) === 's-dayedit', await activeId());
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: day editor -> Home`, (await activeId()) === 's-home', await activeId());
+
+  // 5. Workout / Rest / Rating -> Home with workout & logged sets & running rest unchanged
+  await page.evaluate(() => {
+    CFG.startingWeights = 'manual';
+    startDay('push', [{ name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }]);
+    ST.sd[0].sets[0].done = true;
+    renderEx(); ss('wo');
+  });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  const afterWoBack = await page.evaluate(() => ({ scr: document.querySelector('.screen.active')?.id, day: ST.day, logged: ST.sd[0].sets[0].done }));
+  check(`${tag} Back: workout -> Home keeping workout and logged sets`, afterWoBack.scr === 's-home' && afterWoBack.day === 'push' && afterWoBack.logged === true, afterWoBack);
+
+  await page.evaluate(() => { startRest(ST.sd[0].ex, 0, ST.sd[0].sets[0], ST.sd[0].sets[1] || null, null); });
+  const restEndBefore = await page.evaluate(() => ST.restEnd);
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  const afterRestBack = await page.evaluate(() => ({ scr: document.querySelector('.screen.active')?.id, day: ST.day, restEnd: ST.restEnd }));
+  check(`${tag} Back: rest -> Home keeping running rest unchanged`, afterRestBack.scr === 's-home' && afterRestBack.day === 'push' && afterRestBack.restEnd === restEndBefore && afterRestBack.restEnd > 0, afterRestBack);
+
+  // Plate calculator -> Workout -> Home
+  await page.evaluate(() => { openPlateCalc(0); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: plate calculator -> workout`, (await activeId()) === 's-wo', await activeId());
+
+  // Rating screen -> Home with workout still running
+  await page.evaluate(() => { askExFeel(0); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  const afterFeelBack = await page.evaluate(() => ({ scr: document.querySelector('.screen.active')?.id, day: ST.day }));
+  check(`${tag} Back: rating screen -> Home keeping workout running`, afterFeelBack.scr === 's-home' && afterFeelBack.day === 'push', afterFeelBack);
+
+  // Non-dismissible recovery sheet stays open on Back
+  await page.evaluate(() => { LOAD_BAD.gp_bw = '{bad'; showLoadRecovery(); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  const lrStill = await page.evaluate(() => getComputedStyle(gid('load-recovery')).display !== 'none');
+  await page.evaluate(() => { delete LOAD_BAD.gp_bw; hideLoadRecovery(); });
+  check(`${tag} Back: non-dismissible recovery sheet stays open`, lrStill);
+
+  // Sheet closes through its close function
+  await page.evaluate(() => { showWhatsNew(); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: dismissible sheet closes on Back`, await page.evaluate(() => getComputedStyle(gid('whatsnew-sheet')).display === 'none'));
+
+  // Session editor, program builder, tutorial, summary
+  await page.evaluate(() => {
+    ST.day = null; clearInProgress();
+    ST.history = [{ cid: 1, day: 'push', dayName: 'Push day', dk: '2026-10-01', mk: '2026-10', date: 'Oct 1, 2026', dur: '10:00', sets: 1, feel: 'good', exercises: [{ name: 'Barbell bench press', sets: [{ w: 60, r: 8, t: 'x', done: true }] }] }];
+    openSession(0);
+  });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: session editor -> Home`, (await activeId()) === 's-home', await activeId());
+
+  await page.evaluate(() => { openProgramBuilder(); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: program builder -> Home`, (await activeId()) === 's-home', await activeId());
+
+  await page.evaluate(() => { showTutorial(false); TUT.step = 2; renderTutStep(); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: tutorial step 2 -> step 1`, await page.evaluate(() => (document.querySelector('.screen.active')?.id === 's-tutorial') && TUT.step === 1));
+
+  await page.evaluate(() => { ss('sum'); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: summary -> Home`, (await activeId()) === 's-home', await activeId());
+
+  // Onboarding step 2 -> step 1
+  await page.evaluate(() => { CFG.setup = false; OB.step = 2; document.querySelectorAll('#s-ob .ob-step').forEach(e => e.classList.remove('active')); gid('ob-2').classList.add('active'); ss('ob'); });
+  await page.waitForTimeout(30);
+  await page.goBack();
+  await page.waitForTimeout(80);
+  check(`${tag} Back: onboarding step 2 -> step 1`, await page.evaluate(() => (document.querySelector('.screen.active')?.id === 's-ob') && OB.step === 1));
+
+  // On Home/Train with nothing open, Back leaves the page
+  const b2 = await engine.launch();
+  const ctx2 = await b2.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const p2 = await ctx2.newPage();
+  const prevUrl = 'data:text/html,<p>prev</p>';
+  await p2.goto(prevUrl);
+  await p2.goto(`http://localhost:${PORT}/index.html`);
+  await p2.evaluate((c) => { localStorage.setItem('gp_cfg', JSON.stringify(c)); localStorage.setItem('gp_a2hs_dismissed', 'true'); localStorage.setItem('gp_last_export', new Date().toISOString()); }, CFG0);
+  await p2.reload();
+  await p2.waitForSelector('#s-home.active');
+  await p2.click('#s-home button[onclick="openSettings()"]');
+  await p2.waitForSelector('#s-settings.active');
+  await p2.goBack();
+  await p2.waitForSelector('#s-home.active');
+  await p2.goBack();
+  await p2.waitForTimeout(150);
+  check(`${tag} Back: leaves from Home/Train with nothing open`, p2.url() === prevUrl, p2.url());
+  await b2.close();
+
+  // Back guard: Settings -> Profile -> Back -> Back leaves Home in ONE press
+  const b3 = await engine.launch();
+  const ctx3 = await b3.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const p3 = await ctx3.newPage();
+  const prev3 = 'data:text/html,<p>prev3</p>';
+  await p3.goto(prev3);
+  await p3.goto(`http://localhost:${PORT}/index.html`);
+  await p3.evaluate((c) => { localStorage.setItem('gp_cfg', JSON.stringify(c)); localStorage.setItem('gp_a2hs_dismissed', 'true'); localStorage.setItem('gp_last_export', new Date().toISOString()); }, CFG0);
+  await p3.reload();
+  await p3.waitForSelector('#s-home.active');
+  await p3.click('#s-home button[onclick="openSettings()"]');
+  await p3.waitForSelector('#s-settings.active');
+  await p3.click('#s-settings button[onclick*="setprofile"]');
+  await p3.waitForSelector('#s-setprofile.active');
+  await p3.goBack();
+  await p3.waitForSelector('#s-settings.active');
+  await p3.goBack();
+  await p3.waitForSelector('#s-home.active');
+  await p3.goBack();
+  await p3.waitForTimeout(150);
+  check(`${tag} Back: Settings -> Profile -> Back -> Back leaves Home in one press`, p3.url() === prev3, p3.url());
+  await b3.close();
+
+  // Home Continue workout + resume exact suspended screen + preserve input + replace guard
+  {
+    const res = await page.evaluate(() => {
+      CFG.setup = true;
+      startDay('push', [{ name: 'Machine hack squat', mg: 'quads', equip: 'machine', machine: true, baseW: 40 }]);
+      gid('mw-inp').value = '35';
+      ST.woScreen = 'mw';
+      ss('home');
+      const btnText = gid('h-start-btn').textContent.trim();
+      let replaced = false;
+      openDayEdit('pull');
+      const sheetOpen = gid('replacewo-sheet').style.display === 'block';
+      const namedDay = gid('replacewo-body').textContent.includes(getDayName('push'));
+      closeReplaceWorkoutSheet();
+      const stillPush = ST.day === 'push';
+      startSuggested();
+      const resumedMW = gid('s-mw').classList.contains('active') && gid('mw-inp').value === '35';
+      ST.mwQueue = []; ST.mwCurrent = null;
+      return { btnText, want: t('continue_workout'), sheetOpen, namedDay, stillPush, resumedMW, replaced };
+    });
+    check(`${tag} Resume: Home shows Continue workout when running`, res.btnText === res.want, res);
+    check(`${tag} Resume: Day card opens replace confirmation naming running day`, res.sheetOpen && res.namedDay && res.stillPush, res);
+    check(`${tag} Resume: Continue workout returns to suspended mw screen with typed input`, res.resumedMW, res);
+  }
+
+  check(`${tag} Back: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
 const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
   await run(sheetTests, engine, tag);
   await run(f1Tests, engine, tag);
+  await run(backButtonTests, engine, tag);
   await run(viewer3dTests, engine, tag);
   await run(chartFailTests, engine, tag);
   for (const lang of ['en', 'ja', 'ko']) await run(setRowTests, engine, tag, lang);

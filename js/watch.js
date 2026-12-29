@@ -57,7 +57,7 @@ function watchActiveScreen(){
 }
 function watchBlock(){
   const scr=watchActiveScreen();
-  return (ST.editDay||HOLD_IDX!==null||scr==='dayedit'||scr==='swap')?'phone':null;
+  return (ST.editDay||HOLD_IDX!==null||HOLD_ITEM_U!==null||scr==='dayedit'||scr==='swap')?'phone':null;
 }
 function watchAsk(){
   const out=[],seen=new Set();
@@ -66,7 +66,7 @@ function watchAsk(){
     const mk=mwKey(k);
     if(seen.has(mk))return;
     seen.add(mk);
-    out.push({k:mk,name:k});
+    out.push({k:mk,name:mwDisplayName(k)});
   };
   if(ST.mwCurrent)push(ST.mwCurrent);
   (ST.mwQueue||[]).forEach(push);
@@ -241,6 +241,7 @@ function watchStrings(){
     inc_s:t('watch_inc_s'),
     save:t('watch_save'),
     skip_btn:t('watch_skip'),
+    skip_rating:t('btn_skip_rating'),
     dec_base:t('watch_dec_base'),
     inc_base:t('watch_inc_base')
   };
@@ -276,12 +277,14 @@ function watchState(){
       first,
       base:mwBase,
       feel:item.exFeel||null,
+      asked:!!item.asked,
       g:grp?grp.start:idx,
       ge:grp?grp.end:idx,
       opts,
       sets
     };
   });
+  const retIdx=(ST.restEnd&&ST.restInfo&&ST.restInfo.ssReturn!=null)?sdIndexById(ST.restInfo.ssReturn):-1;
   const state={
     v:2,
     wid:ST.wid,
@@ -289,9 +292,10 @@ function watchState(){
     startedAt:ST.t0||Date.now(),
     unit:CFG.unit,
     // resting before the next superset round: the exercise that comes after the rest
-    exi:ST.restEnd&&ST.restInfo&&ST.restInfo.ssReturn!=null?ST.restInfo.ssReturn:ST.exi,
+    exi:retIdx>=0?retIdx:ST.exi,
     block:watchBlock(),
     restRef:(ST.restInfo&&ST.restInfo.setU)||null,
+    restStart:(ST.restInfo&&ST.restInfo.startedAt)||null,
     restEnd:ST.restEnd||null,
     restTotal:ST.restTotal||0,
     pending:!!ST.pendingRec,
@@ -465,8 +469,10 @@ function watchEndRestQuiet(skipNext){
   const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;
   ST.restEnd=null;ST.restInfo=null;
   if(skipNext)return;
-  if(ssReturn!=null){goToExercise(ssReturn);return;}
-  if(isLastSet){if(ST.restRated){ST.restRated=false;nextEx();}else askExFeel(ST.exi);}
+  if(ssReturn!=null){const ri=sdIndexById(ssReturn);if(ri>=0){goToExercise(ri);return;}}
+  const pending=typeof pendingRatings==='function'?pendingRatings(ST.exi):[];
+  if(pending.length){ST.restRated=false;showExFeelFor(pending[0],false);return;}
+  if(isLastSet){ST.restRated=false;const grp=woGroup(ST.exi);goToExercise((grp?grp.end:ST.exi)+1);}
   else{ss('wo');renderEx();}
 }
 function watchAdvanceRest(atMs,skipNext){
@@ -615,7 +621,8 @@ function watchApplyLate(cmd){
   const[ei,name]=iEnt;
   const exRec=rec.exercises[ei];
   if(!exRec||exRec.name!==name)return'gone';
-  exRec.exFeel=cmd.feel||null;
+  if(cmd.feel==null)return'ok';
+  exRec.exFeel=cmd.feel;
   return saveData()?'ok':'later';
 }
 function watchApply(cmd){
@@ -686,7 +693,7 @@ function watchApply(cmd){
     }
     if(!ST.sd[pi].sets[si].done)dset(si);
     if(ST.restEnd){
-      if(ST.restInfo)ST.restInfo.setU=cmd.set;
+      if(ST.restInfo){ST.restInfo.setU=cmd.set;ST.restInfo.startedAt=at;}
       ST.restEnd=at+(ST.restTotal||ST.rs||0)*1000;
       ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));
       updT();
@@ -699,52 +706,79 @@ function watchApply(cmd){
     const pi=ST.sd.findIndex(it=>it.u===cmd.item);
     if(pi<0){markDone();return'gone';}
     const feel=cmd.feel||null;
+    const scr=watchActiveScreen();
+    const shownPending=pendingRatings(ST.exi)[0]||null;
+    ST.sd[pi].asked=true;
+    if(feel!=null)ST.sd[pi].exFeel=feel;
     if(ST.pendingRec){
-      ST.sd[pi].exFeel=feel;
       watchRebuildPending();
       markDone();return'ok';
     }
-    const scr=watchActiveScreen();
-    if(scr==='exfeel'&&(ST.feelTarget!=null?ST.feelTarget:ST.exi)===pi){
-      submitExFeel(feel);
-    }else if(scr==='rest'&&ST.restInfo&&ST.restInfo.isLastSet&&ST.exi===pi){
-      restRate(feel);
-    }else{
-      ST.sd[pi].exFeel=feel;
-      ST.feelQueue=(ST.feelQueue||[]).filter(x=>x!==pi);
-      if(scr==='wo')renderEx();
-      else if(scr==='rest'&&ST.restInfo&&ST.restInfo.isLastSet&&ST.exi===pi)renderRestFeel(pi);
+    if(scr==='exfeel'){
+      if(ST.manualFeelId!=null){
+        if(ST.manualFeelId===cmd.item){
+          ST.manualFeelId=null;ST.restExpired=null;
+          nextEx();
+        }
+      }else if(shownPending&&shownPending.u===cmd.item){
+        ST.restExpired=null;
+        const nextPending=pendingRatings(ST.exi);
+        if(nextPending.length)showExFeelFor(nextPending[0],false);
+        else{const grp=woGroup(ST.exi);goToExercise((grp?grp.end:ST.exi)+1);}
+      }
+    }else if(scr==='rest'&&ST.restInfo&&ST.restInfo.isLastSet){
+      if(shownPending&&shownPending.u===cmd.item){
+        ST.restExpired=null;
+        const nextPending=pendingRatings(ST.exi);
+        if(nextPending.length>0){ST.restRated=false;renderRestFeel(nextPending[0].u);}
+        else{ST.restRated=true;if(feel!=null)renderRestFeel(cmd.item);else gid('r-feel').style.display='none';}
+        try{if(typeof psOnRestRated==='function')psOnRestRated();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
+      }
+    }else if(scr==='wo'){
+      renderEx();
     }
     markDone();return'ok';
   }
   if(cmd.kind==='skip'){
-    if(ST.restInfo&&ST.restInfo.setU===cmd.ref){ST.restExpired=null;watchEndRestQuiet(false);}
-    else if(ST.restExpired&&ST.restExpired.setU===cmd.ref){ST.restExpired=null;}
+    if(ST.restInfo&&ST.restInfo.setU===cmd.ref){
+      if(typeof ST.restInfo.startedAt==='number'&&at<ST.restInfo.startedAt){markDone();return'ok';}
+      ST.restExpired=null;watchEndRestQuiet(false);
+    }else if(ST.restExpired&&ST.restExpired.setU===cmd.ref){
+      if(typeof ST.restExpired.startedAt==='number'&&at<ST.restExpired.startedAt){markDone();return'ok';}
+      ST.restExpired=null;
+    }
     markDone();return'ok';
   }
   if(cmd.kind==='add'){
+    if(ST.pendingRec){markDone();return'ok';}
     const d=Number(cmd.secs)||15;
     if(ST.restInfo&&ST.restInfo.setU===cmd.ref){
+      if(typeof ST.restInfo.startedAt==='number'&&at<ST.restInfo.startedAt){markDone();return'ok';}
       ST.restEnd=(ST.restEnd||at)+d*1000;
       ST.restTotal=Math.max(0,(ST.restTotal||0)+d);
       ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));
       updT();
     }else if(ST.restExpired&&ST.restExpired.setU===cmd.ref&&at<=ST.restExpired.end){
       const re=ST.restExpired;
+      if(typeof re.startedAt==='number'&&at<re.startedAt){markDone();return'ok';}
       const newEnd=re.end+d*1000;
       const newTotal=Math.max(0,(re.total||0)+d);
       if(newEnd>Date.now()){
-        const item=ST.sd[re.exi];
+        const exIdx=sdIndexById(re.exi);
+        const item=exIdx>=0?ST.sd[exIdx]:null;
         const ssReturn=re.ssReturn!=null?re.ssReturn:null;
-        const nextItem=ssReturn!=null?ST.sd[ssReturn]:item;
+        const retIdx=sdIndexById(ssReturn);
+        const nextItem=ssReturn!=null?(retIdx>=0?ST.sd[retIdx]:null):item;
         const nextSet=nextItem?(ssReturn!=null?nextItem.sets.find(x=>!x.done&&x.t!=='w'):nextItem.sets.find(x=>!x.done)):null;
         if(item&&(ssReturn==null||(nextItem&&nextSet))){
-          const info={si:0,done:{u:re.setU,t:'x'},next:nextSet||null,isLastSet:!!re.isLastSet,ssReturn,setU:re.setU};
+          // Only restore the rest; any pending rating questions follow from state.
+          ST.manualFeelId=null;
+          const info={si:0,done:{u:re.setU,t:'x'},next:nextSet||null,isLastSet:!!re.isLastSet,ssReturn,setU:re.setU,startedAt:re.startedAt!=null?re.startedAt:null};
           const prevExi=ST.exi;
           try{
-            ST.exi=re.exi;
+            ST.exi=exIdx;
             const en=gid('r-en');
-            if(en)en.textContent=exLabel(item.ex.name);
+            if(en)en.textContent=exDisplayName(item.ex.name);
             renderRestNext(item.ex,info);
           }catch(e){
             ST.exi=prevExi;

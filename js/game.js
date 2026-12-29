@@ -300,6 +300,7 @@ function psIsOpen(){
   return !!(PS.open&&r&&r.classList.contains('active')&&r.classList.contains('playing'));
 }
 function psRatingBlocking(){
+  if(typeof pendingRatings==='function'&&ST.day&&ST.sd&&ST.sd[ST.exi]&&pendingRatings(ST.exi).length>0)return true;
   const rf=gid('r-feel');
   return !!(rf&&rf.style.display!=='none'&&!ST.restRated);
 }
@@ -446,7 +447,7 @@ function psOnRestRated(){
   psCheckDay();
   psSyncPlayBtn();
   const r=gid('s-rest');
-  if(PS.auto&&r&&r.classList.contains('active')&&!psIsOpen()){
+  if(PS.auto&&!psRatingBlocking()&&r&&r.classList.contains('active')&&!psIsOpen()){
     psOpenPanel();
   }
 }

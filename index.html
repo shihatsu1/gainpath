@@ -699,6 +699,18 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
   <button class="bp" id="de-commit-btn" style="width:100%;justify-content:center" onclick="commitDayEdit()"><span data-i18n="btn_start_workout">Start workout</span> <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
 </div>
 
+<!-- REPLACE RUNNING WORKOUT CONFIRMATION -->
+<div id="replacewo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeReplaceWorkoutSheet()"></div>
+<div id="replacewo-sheet" role="alertdialog" aria-modal="true" aria-labelledby="replacewo-title" aria-describedby="replacewo-body" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:20px 16px 32px;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
+  <div style="text-align:center;margin-bottom:16px">
+    <i class="ti ti-alert-triangle" style="font-size:32px;color:var(--brand-amber)" aria-hidden="true"></i>
+    <div id="replacewo-title" class="tt" style="font-size:19px;font-weight:600;margin-top:10px;color:var(--txt)" data-i18n="replacewo_title">End current workout?</div>
+    <div id="replacewo-body" style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5"></div>
+  </div>
+  <button class="bp" data-autofocus style="width:100%;justify-content:center" onclick="closeReplaceWorkoutSheet()" data-i18n="continue_workout">Continue workout</button>
+  <button class="bs" style="width:100%;justify-content:center;margin-top:10px;color:#E24B4A" onclick="doReplaceWorkout()" data-i18n="replacewo_end_btn">End and start new</button>
+</div>
+
 <!-- CANCEL WORKOUT CONFIRMATION -->
 <div id="cancelwo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeCancelWorkoutSheet()"></div>
 <div id="cancelwo-sheet" role="alertdialog" aria-modal="true" aria-labelledby="cancelwo-title" aria-describedby="cancelwo-body" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:20px 16px 32px;box-shadow:0 -4px 24px rgba(0,0,0,.18)">

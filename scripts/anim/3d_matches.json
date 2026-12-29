@@ -1896,11 +1896,6 @@
    "slug": "dumbbell-close-grip-push-up"
   },
   {
-   "id": "plyometric-kettlebell-push-up",
-   "ours": "Kettlebell plyometric push-up",
-   "slug": "kettlebell-plyometric-push-up"
-  },
-  {
    "id": "reverse-grip-incline-push-up",
    "ours": "Reverse-grip incline push-up",
    "slug": "reverse-grip-incline-push-up"
@@ -2129,11 +2124,6 @@
    "id": "hammer-strength-single-arm-iso-lateral-row",
    "ours": "Machine plate-loaded single-arm iso-lateral row",
    "slug": "machine-plate-loaded-single-arm-iso-lateral-row"
-  },
-  {
-   "id": "machine-neutral-row",
-   "ours": "Machine neutral-grip row",
-   "slug": "machine-neutral-grip-row"
   },
   {
    "id": "cable-bar-face-pull",

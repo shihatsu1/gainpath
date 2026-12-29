@@ -17,12 +17,13 @@ code (up to 2 min late), mirroring for commands (late), rewriting the workout en
 
 ## State (iPhone -> watch)
 ```
-{v:2, wid, rev, startedAt, unit, exi, block:null|"phone", restRef, restEnd, restTotal, pending:bool, health:bool, done:{src,n},
+{v:2, wid, rev, startedAt, unit, exi, block:null|"phone", restRef, restStart, restEnd, restTotal, pending:bool, health:bool, done:{src,n},
  ask:[{k,name}],
  rest:{work:90,warm:60}, str:{...labels in the user's language},
- items:[{u,name,note,phoneOnly:bool,hold:bool,best:number|null,bw:bool,pyr:bool,ramp:{"<first shown weight>":[shown weights of the later work sets]},setup:bool,first:null|{def,opts:[w...],sets:{"<w>":[[t,w,r],...]}},base:0,feel:null|"easy"|"good"|"hard"|"max",g:groupStart,ge:groupEnd,opts:[display weights],
+ items:[{u,name,note,phoneOnly:bool,hold:bool,best:number|null,bw:bool,pyr:bool,ramp:{"<first shown weight>":[shown weights of the later work sets]},setup:bool,first:null|{def,opts:[w...],sets:{"<w>":[[t,w,r],...]}},base:0,feel:null|"easy"|"good"|"hard"|"max",asked:bool,g:groupStart,ge:groupEnd,opts:[display weights],
          sets:[{u,t:"w"|"x"|"d",w,r,done,label,wl}]}]}
 ```
+`asked` is `true` once that exercise's reps-left question was answered or skipped (cleared when a set of that item is un-logged or added). There is no stored rating queue or continuation: both the iPhone and `WatchFlow.swift` derive `pendingRatings(i)` from `ratingGroup(i)` — items in that group with at least one done work set, `feel == null`, and `!asked`, only when no item in the group has an undone work set left. A `rate` with `feel:null` sets `asked:true` and never clears an existing `feel` (live or late).
 `w` is the stored weight (machine base included), shown weight = `w-base`. `wl` is the ready-made weight text for bodyweight sets. `opts` are the only weights
 the watch may step through (including non-bodyweight holds); empty = weight can't be changed there. `hold` is true for timed holds (`ex.holdSecs`); `best` is `ST.prs[ex.name].r` when > 0 for holds, else `null`. `phoneOnly` stays in the protocol and is `false` for holds.
 `first` is filled when `setup` is true (`def` = `showFSW()` default or 0, `opts` up to 60 stepped values around `def`, `sets[w]` = `buildSets()` tuples `[t,w,r]`). For pyramid setup items, `item.ramp` also includes every `first.opts` weight computed by `watchRamp()` (matching what the iPhone does when the first work set is edited later). When the JSON state exceeds 45 000 bytes, `first.opts` (and `first.sets` and `item.ramp`) are reduced evenly around `def` until it fits.
@@ -35,9 +36,9 @@ the watch may step through (including non-bodyweight holds); empty = weight can'
 | kind | fields | effect |
 |---|---|---|
 | log | item, set, w, r | mark that set done with these values, start its rest from `at` (for holds, `r` is whole seconds on that set only; `r` < 1 -> `gone`). If a warm-up id `<item.u>-w<k>` is missing on an item whose first weight was set (`wSet`), insert that warm-up in order before the work sets as done (live and late paths) |
-| rate | item, feel | effort rating of that exercise |
-| skip | ref | end the rest started by set `ref`; ignored if another rest is running |
-| add | ref, secs:15 | lengthen that rest |
+| rate | item, feel | effort rating of that exercise (`feel:null` skips the rating) |
+| skip | ref | end the rest started by set `ref`; ignored if another rest is running or `at < restStart` |
+| add | ref, secs:15 | lengthen that rest; ignored if `at < restStart` |
 | first | item, w | set first-time weight for an item that still needs setup (`dup` if already set), rebuild sets with stable ids |
 | base | k, w | set empty weight of machine `k` (skip = `w:0`; `dup` if already known and not pending; if still in `mwCurrent`/`mwQueue`, keep stored value, rebuild sets, clear prompt, `ok`), rebuild sets of untouched matching items with stable ids (`later` if `saveData()` fails) |
 | finish | feel | finish, with overall rating, at time `at` |
@@ -69,7 +70,7 @@ view = state + the watch's own commands with `n > done.n` (kept in their own fil
   a changed FIRST work set sets the later undone work sets from `ramp`, any other weight change stays on that set, and reps never spread.
 - After `first`: rebuild the item's sets from `first.sets` with stable ids `<item.u>-<t><k>`, set `setup=false`, `first=nil`, `opts` = `first.opts` plus every weight occurring in the built sets (adjusted for `base`, sorted), and keep the iPhone-supplied `ramp` unchanged.
 - After `base`: remove that machine from `ask`; once the last entry is answered, show "Waiting for iPhone" until a state arrives with `done.n` >= that command.
-- **Group of more than one item (superset), non-warm-up set (`t != "w"`, including drop sets):** next item in the group with an undone non-warm-up set -> go there, no rest. Else first item in the group with an undone non-warm-up set -> rest, then that item. Else no rest; rate every unrated item in the group in order, then the item after the group.
+- **Group of more than one item (superset), non-warm-up set (`t != "w"`, including drop sets):** next item in the group with an undone non-warm-up set -> go there, no rest. Else first item in the group with an undone non-warm-up set -> rest, then that item. Else start the normal `work` rest with rating buttons for each unrated item in the group in order (skipping/tapping advances to the next while rest keeps running); after rest ends or is skipped, rate any still-unrated items on the rating screen, then move to the item after the group (or overall rating if the group ends the workout).
 - Unit conversion: `WatchFlow.applyLog` converts `cmd.w` from `cmd.unit` to `state.unit` using `watchConvertWeight()` rules (factor `2.20462`, round to `0.1`) before comparing or spreading.
 - Otherwise: rest (`warm` after a warm-up set, else `work`). After the item's LAST set in the list: rating buttons during the rest, then the next item.
 - After the last item is done and rated: overall rating -> `finish`.

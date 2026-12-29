@@ -16,6 +16,19 @@ const DI={push:'ti-trending-up',pull:'ti-arrows-down-up',legs:'ti-run','legs-a':
 const MACHINE_EX=['Machine hack squat','Machine plate-loaded calf raise'];
 // Exercises on the same physical machine share one saved base weight.
 function mwKey(name){return /^Smith machine /.test(name)?'Smith machine':/^(Machine hack squat|Hack squat( calf raise)?)$/.test(name)?'Hack squat':name;}
+function mwDisplayName(key){
+  const mk=mwKey(key);
+  if(typeof ST!=='undefined'&&Array.isArray(ST.sd)){
+    const hit=ST.sd.find(it=>it&&it.ex&&it.ex.machine&&mwKey(it.ex.name)===mk)||ST.sd.find(it=>it&&it.ex&&mwKey(it.ex.name)===mk);
+    if(hit)return exDisplayName(hit.ex.name);
+  }
+  if(typeof EXPOOL==='object'&&EXPOOL){
+    if(EXPOOL[key])return exDisplayName(key);
+    const poolHit=Object.values(EXPOOL).find(ex=>ex&&ex.machine&&mwKey(ex.name)===mk);
+    if(poolHit)return exDisplayName(poolHit.name);
+  }
+  return exDisplayName(key);
+}
 function migrateMW(){let ch=false;Object.keys(ST.mw).forEach(k=>{const g=mwKey(k);if(g!==k){if(ST.mw[g]===undefined)ST.mw[g]=ST.mw[k];delete ST.mw[k];ch=true;}});if(ch)saveData();}
 // v2.10 renamed 118 built-in exercises to the names MuscleWiki uses. Saved data
 // is keyed by exercise name, so every load and every restore passes through
@@ -349,7 +362,6 @@ const EX_3D={
   "kettlebell-hip-thrust":["kettlebell-hip-thrust",3.4,[1,0.7,0.3,0.3]],
   "kettlebell-incline-bench-press":["kettlebell-incline-bench-press",3.4,[0.9,0.8,0.6]],
   "kettlebell-overhead-press":["two-arm-kettlebell-military-press",3.2,[1,0.7,0.7,0.3]],
-  "kettlebell-plyometric-push-up":["plyometric-kettlebell-push-up",3,[1,0.9,0.8,0.5]],
   "kettlebell-push-press":["kettlebell-push-press",3.4,[1,0.8,0.8,0.6,0.5]],
   "kettlebell-renegade-row":["kettlebell-renegade-rows",5,[1,0.9,0.9,0.4,0.5,0.5]],
   "kettlebell-romanian-deadlift":["kettlebell-romanian-deadlift",4,[1,0.9,0.65,0.4,0.35,0.3]],
@@ -389,7 +401,6 @@ const EX_3D={
   "machine-high-row":["hammer-strength-high-row",3.2,[1,0.9,0.6,0.6]],
   "machine-horizontal-leg-press":["machine-horizontal-leg-press",3.8,[1,0.75,0.4,0.3]],
   "machine-horizontal-single-leg-press":["single-leg-press",3.8,[1,0.75,0.4,0.3]],
-  "machine-neutral-grip-row":["machine-neutral-row",3.2,[1,0.9,0.6,0.6,0.5,0.4]],
   "machine-plate-loaded-decline-chest-press":["decline-machine-chest-press",3.4,[1,0.7,0.4]],
   "machine-plate-loaded-incline-chest-press":["incline-machine-chest-press",3.4,[0.9,0.8,0.6]],
   "machine-plate-loaded-iso-lateral-row":["hammer-strength-iso-lateral-row",3.2,[1,0.9,0.6,0.6,0.5,0.4]],
@@ -1727,7 +1738,7 @@ const EX={
     {name:'Barbell single-leg box squat',mg:'quads',yt:'barbell+single+leg+box+squat+form',wu:false,baseW:20,webp:true},
     {name:'Bodyweight alternating lateral lunge',mg:'adductors',note:'bodyweight',yt:'bodyweight+alternating+lateral+lunge+form',wu:false,baseW:0,webp:true},
     {name:'Bodyweight cossack squat',mg:'adductors',note:'bodyweight',yt:'bodyweight+cossack+squat+form',wu:false,baseW:0,webp:true},
-    {name:'Machine horizontal single-leg press',mg:'quads',yt:'machine+horizontal+single+leg+press+form',wu:false,baseW:30,webp:true,machine:true},
+    {name:'Machine horizontal single-leg press',mg:'quads',yt:'machine+horizontal+single+leg+press+form',wu:false,baseW:30,webp:true},
     {name:'Machine reverse hack squat',mg:'glutes',yt:'machine+reverse+hack+squat+form',wu:false,baseW:40,webp:true,machine:true},
     {name:'Bodyweight sissy squat',mg:'quads',note:'bodyweight',yt:'bodyweight+sissy+squat+form',wu:false,baseW:0,webp:true},
     {name:'Machine plate-loaded leg extension',mg:'quads',yt:'machine+plate+loaded+leg+extension+form',wu:false,baseW:20,webp:true,machine:true},
@@ -1741,13 +1752,13 @@ const EX={
     {name:'Dumbbell deficit single-leg Romanian deadlift',mg:'hamstrings',note:'each hand',yt:'dumbbell+deficit+single+leg+romanian+deadlift+form',wu:false,baseW:8,webp:true},
     {name:'Bodyweight spinal Jefferson curl',mg:'back',note:'bodyweight',yt:'bodyweight+spinal+jefferson+curl+form',wu:false,baseW:0,webp:true,noPR:true},
     {name:'Trap bar deadlift',mg:'quads',yt:'trap+bar+deadlift+form',wu:false,baseW:60,webp:true,equip:'barbell'},
-    {name:'Trap bar carry',mg:'forearms',yt:'trap+bar+carry+form',wu:false,baseW:40,webp:true,equip:'barbell'},
-    {name:'Dumbbell suitcase carry',mg:'core',yt:'dumbbell+suitcase+carry+form',wu:false,baseW:12.5,webp:true},
+    {name:'Trap bar carry',mg:'forearms',yt:'trap+bar+carry+form',wu:false,baseW:40,webp:true,holdSecs:true,equip:'barbell'},
+    {name:'Dumbbell suitcase carry',mg:'core',yt:'dumbbell+suitcase+carry+form',wu:false,baseW:12.5,webp:true,holdSecs:true},
     {name:'Machine plate-loaded Romanian deadlift',mg:'hamstrings',yt:'machine+plate+loaded+romanian+deadlift+form',wu:false,baseW:40,webp:true,machine:true},
     {name:'Bodyweight single-leg hip thrust',mg:'glutes',note:'bodyweight',yt:'bodyweight+single+leg+hip+thrust+form',wu:false,baseW:0,webp:true},
     {name:'Slider single-leg hamstring curl',mg:'hamstrings',note:'bodyweight',yt:'slider+single+leg+hamstring+curl+form',wu:false,baseW:0,webp:true,equip:'other'},
     {name:'B-stance back extension',mg:'glutes',note:'bodyweight',yt:'b+stance+back+extension+form',wu:false,baseW:0,webp:true},
-    {name:'Dumbbell back extension',mg:'back',yt:'dumbbell+back+extension+form',wu:false,baseW:5,webp:true},
+    {name:'Dumbbell back extension',mg:'hamstrings',yt:'dumbbell+back+extension+form',wu:false,baseW:5,webp:true},
     {name:'Machine seated back extension',mg:'back',yt:'machine+seated+back+extension+form',wu:false,baseW:25,webp:true},
     {name:'Bodyweight 45-degree side bend',mg:'core',note:'bodyweight',yt:'bodyweight+45+degree+side+bend+form',wu:false,baseW:0,webp:true},
     {name:'Dumbbell superman',mg:'back',note:'each hand',yt:'dumbbell+superman+form',wu:false,baseW:2,webp:true},
@@ -1763,7 +1774,6 @@ const EX={
     {name:'Close-grip incline push-up',mg:'triceps',note:'bodyweight',yt:'close+grip+incline+push+up+form',wu:false,baseW:0,webp:true},
     {name:'Wide-grip incline push-up',mg:'chest',note:'bodyweight',yt:'wide+grip+incline+push+up+form',wu:false,baseW:0,webp:true},
     {name:'Dumbbell close-grip push-up',mg:'triceps',note:'bodyweight',yt:'dumbbell+close+grip+push+up+form',wu:false,baseW:0,webp:true},
-    {name:'Kettlebell plyometric push-up',mg:'chest',note:'bodyweight',yt:'kettlebell+plyometric+push+up+form',wu:false,baseW:0,webp:true},
     {name:'Reverse-grip incline push-up',mg:'chest',note:'bodyweight',yt:'reverse+grip+incline+push+up+form',wu:false,baseW:0,webp:true},
     {name:'Archer push-up',mg:'chest',note:'bodyweight',yt:'archer+push+up+form',wu:false,baseW:0,webp:true},
     {name:'Push-up plus',mg:'shoulders',note:'bodyweight',yt:'push+up+plus+form',wu:false,baseW:0,webp:true},
@@ -1810,7 +1820,6 @@ const EX={
     {name:'Machine plate-loaded single-arm high row',mg:'back',yt:'machine+plate+loaded+single+arm+high+row+form',wu:false,baseW:20,webp:true,machine:true},
     {name:'Machine plate-loaded iso-lateral row',mg:'back',yt:'machine+plate+loaded+iso+lateral+row+form',wu:false,baseW:30,webp:true,machine:true},
     {name:'Machine plate-loaded single-arm iso-lateral row',mg:'back',yt:'machine+plate+loaded+single+arm+iso+lateral+row+form',wu:false,baseW:20,webp:true,machine:true},
-    {name:'Machine neutral-grip row',mg:'back',yt:'machine+neutral+grip+row+form',wu:false,baseW:30,webp:true,machine:true},
     {name:'Cable bar face pull',mg:'rear_delts',yt:'cable+bar+face+pull+form',wu:false,baseW:15,webp:true,equip:'cable'},
     {name:'Wide-grip pull-up',mg:'back',note:'bodyweight',yt:'wide+grip+pull+up+form',wu:false,baseW:0,webp:true},
     {name:'Neutral-grip pull-up',mg:'back',note:'bodyweight',yt:'neutral+grip+pull+up+form',wu:false,baseW:0,webp:true},
@@ -1841,7 +1850,7 @@ const EX={
     {name:'Barbell hang power clean',mg:'glutes',yt:'barbell+hang+power+clean+form',wu:false,baseW:30,webp:true},
     {name:'Barbell hang clean',mg:'glutes',yt:'barbell+hang+clean+form',wu:false,baseW:30,webp:true},
     {name:'Barbell push jerk',mg:'shoulders',yt:'barbell+push+jerk+form',wu:false,baseW:30,webp:true},
-    {name:'Barbell hang snatch',mg:'glutes',yt:'barbell+hang+snatch+form',wu:false,baseW:20,webp:true},
+    {name:'Barbell hang snatch',mg:'quads',yt:'barbell+hang+snatch+form',wu:false,baseW:20,webp:true},
     {name:'Barbell snatch pull',mg:'glutes',yt:'barbell+snatch+pull+form',wu:false,baseW:40,webp:true},
     {name:'Dumbbell single-arm snatch',mg:'glutes',yt:'dumbbell+single+arm+snatch+form',wu:false,baseW:10,webp:true},
     {name:'Squat thrusts',mg:'quads',note:'bodyweight',yt:'squat+thrusts+form',wu:false,baseW:0,webp:true},
@@ -1952,7 +1961,7 @@ function equipRank(ex){
 // Dumbbells and kettlebells are both fixed weights held in the hand: they
 // snap to a rack of owned sizes instead of a loadable bar.
 function isHandWeight(ex){const r=equipRank(ex);return r===1||r===6;}
-function equipSort(a,b){return EQUIP_ORDER[equipRank(a)]-EQUIP_ORDER[equipRank(b)]||a.name.localeCompare(b.name);}
+function equipSort(a,b){const d=EQUIP_ORDER[equipRank(a)]-EQUIP_ORDER[equipRank(b)];if(d)return d;if(typeof exDisplayName==='function'&&typeof CFG!=='undefined')return exDisplayName(a.name).localeCompare(exDisplayName(b.name),CFG.lang||'en');return a.name.localeCompare(b.name);}
 // Historical metadata is separate from the pool used to build days and pickers.
 // Active customs are already in EXPOOL; a built-in always wins its own name.
 function exerciseMeta(name){return EXPOOL[name]||(CFG.deletedCustom||[]).find(e=>e.name===name);}
@@ -1968,5 +1977,3 @@ buildExercisePool();
 const EXPOOL_F={};Object.keys(EX).filter(k=>/_f$/.test(k)).forEach(k=>EX[k].forEach(e=>{if(EXPOOL_F[e.name]===undefined)EXPOOL_F[e.name]=e.baseW;}));
 // Localized muscle-group label (mg_<id> keys); unknown ids fall back to a tidied id.
 function humanizeMG(mg){const k='mg_'+mg,v=t(k);return v!==k?v:mg.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());}
-// Display name of a built-in exercise: the ja/ko name when one exists, else the stored English name.
-function exLabel(name){const m=CFG.lang==='ja'?EX_NAMES_JA:CFG.lang==='ko'?EX_NAMES_KO:null;return(m&&m[name])||name;}

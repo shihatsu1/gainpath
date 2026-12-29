@@ -123,7 +123,8 @@ struct ContentView: View {
                 title: item.name,
                 prompt: store.label("rate_q", fallback: "rate_prompt"),
                 options: rirOptions,
-                onSelect: { feel in store.rateItem(item, feel: feel) }
+                onSelect: { feel in store.rateItem(item, feel: feel) },
+                onSkip: { store.rateItem(item, feel: nil) }
             )
             .id("rate-\(item.u)")
         case .overall:
@@ -1130,6 +1131,11 @@ private struct RestTimerView: View {
         ScrollView {
             VStack(spacing: 6) {
                 if let rateItem {
+                    Text(rateItem.name)
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+
                     Text(store.label("rate_q", fallback: "rate_prompt"))
                         .font(.caption2)
                         .foregroundStyle(gpMuted)
@@ -1148,6 +1154,18 @@ private struct RestTimerView: View {
                         .tint(gpSurface)
                         .disabled(ratingLocked)
                     }
+                    Button {
+                        guard !ratingLocked else { return }
+                        ratingLocked = true
+                        store.rateItem(rateItem, feel: nil)
+                    } label: {
+                        Text(store.label("skip_rating", fallback: "skip_rating"))
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(gpSurface)
+                    .disabled(ratingLocked)
                 }
 
                 Text(store.label("rest", fallback: "rest_title"))
@@ -1210,6 +1228,7 @@ private struct RateView: View {
     let prompt: String
     let options: [FeelOption]
     let onSelect: (String) -> Void
+    var onSkip: (() -> Void)? = nil
 
     @State private var locked = true
 
@@ -1235,6 +1254,21 @@ private struct RateView: View {
                         Text(store.label(option.labelKey, fallback: option.fallback))
                             .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 38)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(gpSurface)
+                    .disabled(locked)
+                }
+
+                if let onSkip {
+                    Button {
+                        guard !locked else { return }
+                        locked = true
+                        onSkip()
+                    } label: {
+                        Text(store.label("skip_rating", fallback: "skip_rating"))
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 34)
                     }
                     .buttonStyle(.bordered)
                     .tint(gpSurface)

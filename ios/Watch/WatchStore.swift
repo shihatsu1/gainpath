@@ -335,7 +335,7 @@ final class WatchStore: NSObject, ObservableObject {
         commitHold(.markBestAlerted(wid: wid, set: set.u), haptic: .success)
     }
 
-    func rateItem(_ item: WatchItem, feel: String) {
+    func rateItem(_ item: WatchItem, feel: String?) {
         let wid = viewState.wid
         let unit = viewState.unit
         guard !wid.isEmpty else { return }

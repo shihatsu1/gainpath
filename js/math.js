@@ -512,6 +512,9 @@ function getAIEstimatedWeight(ex){
   else if(mg==='shoulders'&&lifts.ohp&&lifts.ohp.w>0){est=Math.round(lifts.ohp.w*0.6*2)/2;}
   else if((mg==='quads'||mg==='hamstrings')&&lifts.squat&&lifts.squat.w>0){est=Math.round(lifts.squat.w*0.7*2)/2;}
   else{est=Math.round(defaultW(ex)*expMult*bwScale()*2)/2||defaultW(ex);}
+  // Known lifts may lower this start, never raise it: the studies need a formula per exercise
+  // (Ebben 2008 and 2010, Wong 2013), so one share of the squat or bench says nothing about a leg curl.
+  if(!ex.custom)est=Math.min(est,defaultW(ex));
   // Snap the estimate up to a weight the user can actually load (no-op if no
   // gym inventory is configured); never propose e.g. a 2.5 kg dumbbell he
   // doesn't own.

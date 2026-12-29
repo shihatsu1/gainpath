@@ -330,12 +330,12 @@ function keepBadWip(){if(WIP_RAW===null)return;try{localStorage.setItem('gp_corr
 function saveInProgress(){
   if(typeof WATCH_SUPPRESS_SAVE!=='undefined'&&WATCH_SUPPRESS_SAVE)return;
   if(!ST.day&&!ST.editDay){saveOK('wip');return;}
-  if(ST.day&&typeof watchOn==='function'&&watchOn()&&typeof ensureWatchIds==='function')ensureWatchIds();
+  if(ST.day){if(typeof watchOn==='function'&&watchOn()&&typeof ensureWatchIds==='function')ensureWatchIds();else if(typeof ensureWorkoutItemIds==='function')ensureWorkoutItemIds();}
   const activeEl=document.querySelector('.screen.active');
   const screen=activeEl?activeEl.id.replace('s-',''):(ST.day?'wo':'dayedit');
-  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,wid:ST.wid||null,watchDone:ST.watchDone||null,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,pauses:ST.pauses||[],pausedAt:ST.pausedAt!=null?ST.pausedAt:null,restExpired:ST.restExpired||null,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,feelQueue:ST.feelQueue,feelTarget:ST.feelTarget,ssGroupEnd:ST.ssGroupEnd,restRated:ST.restRated||false,screen,ts:Date.now()};
-  if(ST.editDay){wip.editDay=ST.editDay;wip.editList=ST.editList;wip.editMid=ST.editMid;wip.editIncludeCurrent=ST.editIncludeCurrent;wip.swapIdx=ST.swapIdx;wip.swapPart=ST.swapPart;wip.swapSearch=ST.swapSearch;wip.deExpanded=DE_EXPANDED;}
-  if(HOLD_IDX!==null){wip.holdIdx=HOLD_IDX;wip.holdStart=HOLD_START;wip.holdTarget=HOLD_TARGET;wip.holdAlerted=HOLD_ALERTED;}
+  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,wid:ST.wid||null,watchDone:ST.watchDone||null,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,pauses:ST.pauses||[],pausedAt:ST.pausedAt!=null?ST.pausedAt:null,restExpired:ST.restExpired||null,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,manualFeelId:ST.manualFeelId||null,restRated:ST.restRated||false,woScreen:ST.woScreen||null,screen,ts:Date.now()};
+  if(ST.editDay){wip.editDay=ST.editDay;wip.editList=ST.editList;wip.editMid=ST.editMid;wip.editIncludeCurrent=ST.editIncludeCurrent;wip.editKeepBoundaryLink=!!ST.editKeepBoundaryLink;wip.swapIdx=ST.swapIdx;wip.swapPart=ST.swapPart;wip.swapSearch=ST.swapSearch;wip.deExpanded=DE_EXPANDED;}
+  if(HOLD_IDX!==null||HOLD_ITEM_U!==null){wip.holdIdx=HOLD_IDX;wip.holdItemU=HOLD_ITEM_U;wip.holdSetU=HOLD_SET_U;wip.holdStart=HOLD_START;wip.holdTarget=HOLD_TARGET;wip.holdAlerted=HOLD_ALERTED;}
   keepBadWip();
   try{lsSave('gp_wip',JSON.stringify(wip));saveOK('wip');}catch(e){saveFailed('wip');}
   try{if(ST.day&&typeof watchPush==='function')watchPush();}catch(e){}
@@ -368,7 +368,7 @@ function restoreInProgress(){
   if(wip.day){
     requestWakeLock();
     ST.deload=wip.deload!==undefined?!!wip.deload:wip.sd.some(it=>it.deload);
-    ST.day=wip.day;ST.wid=wip.wid||(typeof newWatchId==='function'?newWatchId():null);ST.watchDone=wip.watchDone||null;ST.exi=wip.exi;ST.sd=wip.sd;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
+    ST.day=wip.day;ST.wid=wip.wid||(typeof newWatchId==='function'?newWatchId():null);ST.watchDone=wip.watchDone||null;ST.sd=wip.sd;ST.exi=wip.exi;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
     ST.mwQueue=wip.mwQueue||[];ST.mwCurrent=wip.mwCurrent||null;
     // Finish any machine-weight prompt whose value was already saved before an interruption.
     {
@@ -386,7 +386,15 @@ function restoreInProgress(){
     }
     ST.restEnd=wip.restEnd||null;ST.restTotal=wip.restTotal||ST.rs||90;ST.restInfo=wip.restInfo||null;
     ST.plateIdx=wip.plateIdx!==undefined?wip.plateIdx:null;
-    ST.feelQueue=wip.feelQueue||[];ST.feelTarget=wip.feelTarget!==undefined?wip.feelTarget:null;ST.ssGroupEnd=wip.ssGroupEnd!==undefined?wip.ssGroupEnd:null;ST.restRated=wip.restRated||false;
+    ST.manualFeelId=wip.manualFeelId!==undefined?wip.manualFeelId:null;
+    if(ST.manualFeelId==null&&wip.feelTarget!=null&&(wip.screen==='exfeel'||wip.woScreen==='exfeel')){
+      ensureWorkoutItemIds();
+      const fi=sdIndexById(wip.feelTarget);
+      if(fi>=0&&ST.sd[fi]&&ratingGroup(fi).some(hasWorkLeft))ST.manualFeelId=ST.sd[fi].u;
+    }
+    ST.restRated=wip.restRated||false;
+    ST.woScreen=wip.woScreen||null;
+    normalizeRestRefs(ST.sd);
     ST.paused=wip.paused||false;ST.pauses=Array.isArray(wip.pauses)?wip.pauses:[];ST.pausedAt=wip.pausedAt!=null?wip.pausedAt:null;ST.restExpired=wip.restExpired||null;
     if(ST.paused){ST.es=wip.es||0;clearInterval(ST.et);ST.et=null;const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);}
     else{ST.es=Math.floor((Date.now()-ST.t0)/1000);startEtInterval();}
@@ -395,37 +403,32 @@ function restoreInProgress(){
   }
   if(wip.editDay){
     ST.editDay=wip.editDay;ST.editList=wip.editList||[];ST.editMid=wip.editMid||false;ST.editIncludeCurrent=wip.editIncludeCurrent||false;
+    const keptLen=ST.editIncludeCurrent?ST.exi:ST.exi+1;
+    const origPartner=ST.sd&&ST.sd[keptLen]?ST.sd[keptLen].ex:null;
+    const firstRem=ST.editList&&ST.editList[0]?ST.editList[0]:null;
+    const samePartner=!!(origPartner&&firstRem&&(firstRem.sessionId!==undefined?origPartner.sessionId===firstRem.sessionId:origPartner.name===firstRem.name));
+    ST.editKeepBoundaryLink=wip.editKeepBoundaryLink!==undefined?!!wip.editKeepBoundaryLink:!!(ST.editMid&&keptLen>0&&ST.sd[keptLen-1]&&ST.sd[keptLen-1].ex.linkNext&&samePartner);
     ST.swapIdx=wip.swapIdx!==undefined?wip.swapIdx:null;ST.swapPart=wip.swapPart||null;ST.swapSearch=wip.swapSearch||'';
     DE_EXPANDED=wip.deExpanded!==undefined?wip.deExpanded:null;
     gid('de-tit').textContent=ST.editMid?t('de_remaining').replace('{name}',getDayName(ST.editDay)):getDayName(ST.editDay);
     gid('de-commit-btn').innerHTML=ST.editMid?t('btn_save_continue')+' <i class="ti ti-check" aria-hidden="true"></i>':t('btn_start_workout')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>';
     applyDeEditModeUI();
   }
-  if(wip.holdIdx!==undefined&&wip.holdIdx!==null&&wip.holdStart){
-    HOLD_IDX=wip.holdIdx;HOLD_START=wip.holdStart;HOLD_TARGET=wip.holdTarget!==undefined?wip.holdTarget:null;HOLD_ALERTED=wip.holdAlerted||false;
+  if(wip.holdItemU&&wip.holdSetU&&wip.holdStart){
+    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_START=wip.holdStart;HOLD_TARGET=wip.holdTarget!==undefined?wip.holdTarget:null;HOLD_ALERTED=wip.holdAlerted||false;
     startHoldTimerInterval(HOLD_IDX);
   }
   const scr=wip.screen;
-  if(scr==='mw'&&ST.mwCurrent){renderMWScreen();}
-  else if(scr==='plate'&&ST.plateIdx!==null&&ST.sd[ST.exi]){gid('plate-bar-inp').value='';renderPlateCalc();ss('plate');}
-  else if(scr==='fsw'&&ST.sd[ST.exi]){showFSW(ST.sd[ST.exi].ex);}
-  else if(scr==='exfeel'&&ST.sd[ST.exi]){askExFeel(ST.feelTarget!=null?ST.feelTarget:undefined);}
-  else if(scr==='rest'&&ST.restInfo&&ST.sd[ST.exi]){
-    const ex=ST.sd[ST.exi].ex;const{si,done,next,isLastSet}=ST.restInfo;
-    gid('r-en').textContent=exLabel(ex.name);
-    gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,false,ST.sd[ST.exi].sets,ST.exi<ST.sd.length-1);
-    ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();
-    gid('r-feel').style.display='none';renderRestNext(ex,ST.restInfo);
-    ss('rest',true);startRestCountdown();try{if(typeof psOnRestStart==='function')psOnRestStart();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
-  }
-  else if(scr==='feel'){const ni=gid('feel-note-inp');if(ni)ni.value=(ST.pendingRec&&ST.pendingRec.note)||'';ss('feel');}
-  else if(scr==='dayedit'&&ST.editDay){ss('dayedit');renderDayEdit();}
+  if(scr==='dayedit'&&ST.editDay){ss('dayedit');renderDayEdit();}
   else if(scr==='swap'&&ST.editDay&&(ST.swapIdx===null||ST.editList[ST.swapIdx])){
-    gid('sw-tit').textContent=ST.swapIdx===null?t('btn_add_exercise'):t('de_swap_title').replace('{name}',ST.editList[ST.swapIdx].name);
+    gid('sw-tit').textContent=ST.swapIdx===null?t('btn_add_exercise'):t('de_swap_title').replace('{name}',exDisplayName(ST.editList[ST.swapIdx].name));
     renderSwapParts();
     ss('swap');
   }
-  else if(ST.day){ss('wo');renderEx();}
+  else if(ST.day){
+    ST.woScreen=scr&&scr!=='home'?scr:(ST.woScreen||'wo');
+    resumeWorkoutScreen({screen:ST.woScreen,startPS:true});
+  }
   else{ss('home');refreshHome();}
   return true;
 }

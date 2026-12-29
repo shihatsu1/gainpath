@@ -104,6 +104,7 @@ function modalOpen(id,onClose,opts){
   const first=el.querySelector('[data-autofocus]')||modalFocusables(el)[0];
   if(!first)el.setAttribute('tabindex','-1');
   (first||el).focus({preventScroll:true});
+  gpSyncBackGuard();
 }
 function modalClose(id,quiet){
   const i=MODAL_STACK.findIndex(m=>m.id===id);if(i<0)return;
@@ -159,8 +160,67 @@ function ss(id,noPs){
   // Train tab that survived relaunches because gp_wip kept sending boot back
   // down the restore path. refreshHome() never calls ss(), so this can't recurse.
   if(id==='home')refreshHome();
+  if(ST.day&&(id==='wo'||id==='rest'||id==='exfeel'||id==='feel'||id==='mw'||id==='fsw'||id==='plate'))ST.woScreen=id;
   if(id==='setwatch'&&isNative()&&typeof renderHealthSettings==='function')renderHealthSettings();
   if(!noPs){try{if(typeof psOnNav==='function')psOnNav(id);}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
+  gpSyncBackGuard();
+}
+// Browser and Android Back button (web only): one guard history entry renewed
+// only after a user gesture when there is a sheet, screen or tab to go back from.
+let _gpGestureSeen=false,_gpBackArmed=!!(typeof history!=='undefined'&&history.state&&history.state.gpBack);
+function gpBackScreen(){const el=document.querySelector('.screen.active');return el?el.id.replace(/^s-/,''):'';}
+function gpHasBackTarget(){
+  if(MODAL_STACK.length)return true;
+  const s=gpBackScreen();
+  if(!s)return false;
+  if(s==='ob')return OB.step>1;
+  if(s==='home')return['cal','ch','pr'].some(x=>gid('p-'+x)&&gid('p-'+x).style.display==='block');
+  return true;
+}
+function gpSyncBackGuard(){
+  if(isNative()||!_gpGestureSeen||typeof history==='undefined'||!history.pushState)return;
+  if(gpHasBackTarget()&&!_gpBackArmed){
+    try{history.pushState({gpBack:1},'');_gpBackArmed=true;}catch(e){}
+  }
+}
+function gpHandleBack(){
+  if(MODAL_STACK.length){
+    const m=MODAL_STACK[MODAL_STACK.length-1];
+    if(m.escape&&m.onClose)m.onClose();
+    return true;
+  }
+  const s=gpBackScreen();
+  if(s==='setlicences'){ss('setabout');return true;}
+  if(s==='setprofile'||s==='setprefs'||s==='setequip'||s==='setmachines'||s==='setrestplan'||s==='setwatch'||s==='setprivacy'||s==='setnotify'){closeSettingsSection();return true;}
+  if(s==='setabout'||s==='setdata'||s==='feedback'){ss('settings');return true;}
+  if(s==='settings'){ss('home');return true;}
+  if(s==='session'){closeSession();return true;}
+  if(s==='dayedit'){deBack();return true;}
+  if(s==='swap'){closeSwap();return true;}
+  if(s==='customex'){closeCustomEx();return true;}
+  if(s==='plate'){closePlateCalc();return true;}
+  if(s==='prog'){cancelProgram();return true;}
+  if(s==='tutorial'){if(TUT.step>1)tutBack();else tutSkip();return true;}
+  if(s==='sum'){goHome();return true;}
+  if(s==='ob'){if(OB.step>1){obBack(OB.step);return true;}return false;}
+  if(s==='wo'||s==='rest'||s==='exfeel'||s==='feel'||s==='mw'||s==='fsw'||s==='plate'){if(ST.day)ST.woScreen=s;ss('home');return true;}
+  if(s==='home'&&['cal','ch','pr'].some(x=>gid('p-'+x)&&gid('p-'+x).style.display==='block')){stab('wk');return true;}
+  return false;
+}
+if(!isNative()&&typeof window!=='undefined'&&window.history&&history.pushState){
+  const markGesture=()=>{_gpGestureSeen=true;gpSyncBackGuard();};
+  document.addEventListener('pointerdown',markGesture,true);
+  document.addEventListener('click',()=>setTimeout(markGesture,0),true);
+  document.addEventListener('keydown',()=>{_gpGestureSeen=true;setTimeout(gpSyncBackGuard,0);},true);
+  window.addEventListener('popstate',()=>{
+    if(!_gpBackArmed)return;
+    _gpBackArmed=false;
+    if(gpHandleBack()){
+      gpSyncBackGuard();
+    }else{
+      try{history.back();}catch(e){}
+    }
+  });
 }
 let _actx=null;
 function ensureAudio(){try{if(!_actx)_actx=new (window.AudioContext||window.webkitAudioContext)();if(_actx.state==='suspended')_actx.resume();}catch(e){}}
@@ -222,7 +282,7 @@ document.addEventListener('visibilitychange',()=>{
     if(ST.rs<=0){clearInterval(ST.rt);ensureAudio();finalRestAlert(true);endRest(true);}
   }
 });
-function endRest(natural){try{if(typeof psBeforeEndRest==='function')psBeforeEndRest();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}disarmRestAudioKick();const isLastSet=ST.restInfo&&ST.restInfo.isLastSet;const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;if(natural&&ST.restInfo&&ST.restEnd){ST.restExpired={setU:ST.restInfo.setU||null,end:ST.restEnd,total:ST.restTotal||0,isLastSet:!!isLastSet,ssReturn:ssReturn!=null?ssReturn:null,exi:ST.exi};}else{ST.restExpired=null;}ST.restEnd=null;ST.restInfo=null;saveInProgress();if(ssReturn!=null){goToExercise(ssReturn);return;}if(isLastSet){if(ST.restRated){ST.restRated=false;nextEx();}else askExFeel(document.hidden?ST.exi:undefined);}else{ss('wo');renderEx();}}
+function endRest(natural){try{if(typeof psBeforeEndRest==='function')psBeforeEndRest();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}disarmRestAudioKick();const isLastSet=ST.restInfo&&ST.restInfo.isLastSet;const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;if(natural&&ST.restInfo&&ST.restEnd){ST.restExpired={setU:ST.restInfo.setU||null,startedAt:ST.restInfo.startedAt!=null?ST.restInfo.startedAt:null,end:ST.restEnd,total:ST.restTotal||0,isLastSet:!!isLastSet,ssReturn:ssReturn!=null?ssReturn:null,exi:ST.sd&&ST.sd[ST.exi]?ST.sd[ST.exi].u:null};}else{ST.restExpired=null;}ST.restEnd=null;ST.restInfo=null;saveInProgress();if(ssReturn!=null){const ri=sdIndexById(ssReturn);if(ri>=0){goToExercise(ri);return;}}const pending=typeof pendingRatings==='function'?pendingRatings(ST.exi):[];if(pending.length){ST.restRated=false;showExFeelFor(pending[0],false);return;}const curHasWork=ST.sd&&ST.sd[ST.exi]&&typeof hasWorkLeft==='function'?hasWorkLeft(ST.sd[ST.exi]):false;const grp=woGroup(ST.exi);const grpHasWork=grp&&typeof grpHasWorkLeft==='function'?grpHasWorkLeft(grp):curHasWork;if(isLastSet&&!grpHasWork){ST.restRated=false;goToExercise((grp?grp.end:ST.exi)+1);}else{ss('wo');renderEx();}}
 function accentColor(){document.documentElement.style.setProperty('--accent','#C6F24E');document.documentElement.style.setProperty('--accent-ink','#0C1512');const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content='#0C1512';}
 
 // ═══ Accessible names that static markup can't carry on its own ═══

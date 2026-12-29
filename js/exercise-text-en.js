@@ -8898,7 +8898,7 @@ const EX_TIPS={
   ],
   "Smith machine front squat": [
     "Stand with your feet slightly ahead of the bar so your torso stays upright.",
-    "Cross your arms over the bar or use a front-rack grip with high elbows.",
+    "Use a front-rack grip with high elbows, with your hands able to turn the hooks at any time.",
     "Lower straight down along the rails until your thighs reach at least parallel.",
     "Keep your knees tracking over your toes throughout the rep.",
     "Brace your core firmly so your chest does not drop forward.",
@@ -9114,7 +9114,7 @@ const EX_TIPS={
   ],
   "Dumbbell deficit single-leg Romanian deadlift": [
     "Stand on a low, stable platform on one foot with a soft bend in the standing knee.",
-    "Hold the dumbbell close to the front of the working leg.",
+    "Keep both dumbbells close to your standing leg.",
     "Hinge at the hips and sweep the free leg straight back for balance.",
     "Keep both hips square to the floor instead of opening toward the raised leg.",
     "Lower slowly with a flat back and avoid squatting the standing knee.",
@@ -9312,16 +9312,8 @@ const EX_TIPS={
     "Grip the handles firmly and press smoothly until your arms are straight.",
     "Keep your head aligned with your spine throughout the set."
   ],
-  "Kettlebell plyometric push-up": [
-    "Use wide, stable kettlebells on a non-slip floor so they cannot tip.",
-    "Lower under control with your body in a straight plank line.",
-    "Explode upward off the handles just high enough to catch softly.",
-    "Absorb the landing with soft elbows rather than locking them hard.",
-    "Avoid letting your hips sag or hike up during the push-off.",
-    "Keep sets short and crisp so every rep stays explosive."
-  ],
   "Reverse-grip incline push-up": [
-    "Place your hands on a sturdy bench or bar with fingers pointing back toward your feet.",
+    "Plant your palms on a sturdy bench with your fingers pointing back toward your feet.",
     "Keep your wrists comfortable by adjusting the incline height before starting.",
     "Hold a straight line from head to heels with core braced and glutes tight.",
     "Lower your chest smoothly toward the bench with elbows close to your sides.",
@@ -9688,14 +9680,6 @@ const EX_TIPS={
     "Lower slowly until you feel a controlled stretch across your upper back.",
     "Complete all single-arm row reps on one side before matching them on the other."
   ],
-  "Machine neutral-grip row": [
-    "Adjust the chest pad so it supports your sternum while allowing full reach.",
-    "Grip the vertical handles with palms facing each other.",
-    "Keep your torso upright against the pad without slouching forward.",
-    "Pull your elbows straight back behind your ribs rather than stopping early.",
-    "Keep your shoulders pressed down instead of shrugging as you pull.",
-    "Control the return forward without letting the stack slam."
-  ],
   "Cable bar face pull": [
     "Attach a straight bar to a pulley set around upper-chest to eye level.",
     "Grip the bar shoulder-width with palms facing down.",
@@ -9873,7 +9857,7 @@ const EX_TIPS={
     "Return to straight legs without dropping abruptly."
   ],
   "Weighted parallel bar leg raise": [
-    "Hold a light dumbbell securely between your feet while supported on straight arms.",
+    "Ankle weights are the safer choice; never climb onto the bars with a loose dumbbell between your feet.",
     "Push down through the bars so your shoulders stay low away from your ears.",
     "Keep your legs straight and raise them smoothly to at least hip height.",
     "Avoid swinging your torso to throw the weight upward.",
@@ -17512,8 +17496,8 @@ const EX_INSTRUCTIONS={
     "Push firmly through your feet to stand back up cleanly."
   ],
   "Smith machine front squat": [
-    "Stand inside the Smith machine with the bar on your front shoulders and feet slightly forward.",
-    "Unrack the bar and cross your arms or use a front-rack grip with high elbows.",
+    "Set the safety stops just below your lowest squat position and the bar at mid-chest height.",
+    "Rest the bar on your front shoulders, take a front-rack grip that can still turn the hooks, then unrack it with your feet slightly forward.",
     "Squat straight down along the rails until your thighs are parallel or lower.",
     "Drive up smoothly through your feet while keeping your chest tall.",
     "Rotate the bar back onto the hooks once your final rep is complete."
@@ -17701,10 +17685,10 @@ const EX_INSTRUCTIONS={
     "Squeeze your glutes to drive your hips forward back to standing."
   ],
   "Dumbbell deficit single-leg Romanian deadlift": [
-    "Stand on one foot atop a low platform holding a dumbbell close to your working leg.",
+    "Stand on one foot on a low platform with a dumbbell in each hand at your sides.",
     "Set a soft bend in the standing knee and keep your hips square.",
     "Hinge forward at the hips while extending your free leg straight behind you.",
-    "Lower the dumbbell close to your shin until you feel a strong hamstring stretch.",
+    "Lower the dumbbells along your standing leg until you feel a strong hamstring stretch.",
     "Drive through your planted heel to stand tall and reset."
   ],
   "Bodyweight spinal Jefferson curl": [
@@ -17726,14 +17710,14 @@ const EX_INSTRUCTIONS={
     "Brace your core and pull your shoulders down away from your ears.",
     "Walk forward with short, crisp steps keeping the bar completely level.",
     "Stay tall through your upper back and keep your eyes forward.",
-    "Stop walking and lower the bar to the floor using a controlled hinge."
+    "Stop walking, set the bar down with a controlled hinge, then stop the timer."
   ],
   "Dumbbell suitcase carry": [
     "Pick up one dumbbell with a strong grip and let it hang straight at your side.",
     "Stand tall with shoulders completely level and obliques braced tight.",
     "Walk forward with short, steady steps without leaning sideways.",
     "Keep the opposite shoulder relaxed and level with the loaded side.",
-    "Set the weight down with a hinge, switch hands, and repeat evenly."
+    "Set the weight down with a hinge, stop the timer, then switch hands for the same time."
   ],
   "Machine plate-loaded Romanian deadlift": [
     "Load both sides evenly and stand centered over the platform facing the handles.",
@@ -17875,15 +17859,8 @@ const EX_INSTRUCTIONS={
     "Press back up smoothly to straight arms without letting your hips sag.",
     "Reset at the top with a tight core before descending again."
   ],
-  "Kettlebell plyometric push-up": [
-    "Set two stable kettlebells shoulder-width apart on a non-slip floor.",
-    "Grip the handles and form a strong, straight plank line.",
-    "Lower your chest smoothly between the handles under control.",
-    "Push off explosively so your hands lift briefly from the handles.",
-    "Land softly with slightly bent elbows and stabilize before the next rep."
-  ],
   "Reverse-grip incline push-up": [
-    "Stand facing a sturdy bench or low bar and place your hands palms up, fingers pointing toward you.",
+    "Stand facing a sturdy bench and plant your palms on it with your fingers pointing toward your feet.",
     "Walk your feet back into a straight plank line with your wrists comfortable.",
     "Lower your chest smoothly toward the bench with elbows close beside your body.",
     "Press steadily through your palms until your arms straighten fully.",
@@ -18204,13 +18181,6 @@ const EX_INSTRUCTIONS={
     "Pause briefly at the back squeeze without rotating your shoulders.",
     "Extend slowly to full reach and complete matching reps on the opposite side."
   ],
-  "Machine neutral-grip row": [
-    "Adjust the seat and chest pad so your sternum sits solidly against the support.",
-    "Reach forward and grip the vertical handles with palms facing each other.",
-    "Pull your elbows straight back behind your ribs while keeping your shoulders down.",
-    "Pause briefly at full contraction with your upper back squeezed.",
-    "Return the handles smoothly without letting the stack slam."
-  ],
   "Cable bar face pull": [
     "Attach a straight bar to a pulley set at upper-chest to eye level.",
     "Grip the bar shoulder-width apart with palms facing down and step back.",
@@ -18366,11 +18336,11 @@ const EX_INSTRUCTIONS={
     "Lower your legs smoothly back down to the starting position."
   ],
   "Weighted parallel bar leg raise": [
-    "Pinch a light dumbbell firmly between your feet and mount the parallel bars.",
+    "Get into position on straight arms first, with light ankle weights on, or have someone place a light dumbbell between your feet.",
     "Lock your arms straight with your shoulders pushed down away from your ears.",
     "Keep your legs straight and raise them smoothly to at least hip height.",
     "Hold briefly at the top without swinging backward.",
-    "Lower slowly under control back to vertical."
+    "Lower slowly under control. Remove the weight before you step down."
   ],
   "Parallel bar L-sit hold": [
     "Grip the parallel bars and press up until your arms are locked straight.",

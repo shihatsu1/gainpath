@@ -127,7 +127,13 @@ function restoreReconcile(){
 // Set when an unfinished restore could not be undone: this launch reads the data but writes nothing
 // (a later save would make the mix permanent); the next launch tries again.
 let RESTORE_UNDONE=false,RESTORE_PARTIAL=false,RESTORE_STUCK=false;
-function restoreDone(msg){hideLoadRecovery();refreshHome();ss('home');renderBackupStatus();const st=gid('ex-st');if(st){st.textContent=msg;setTimeout(()=>{st.textContent='';},4000);}}
+function restoreDone(msg){
+  const finish=()=>{applyLang();hideLoadRecovery();refreshHome();ss('home');renderBackupStatus();const st=gid('ex-st');if(st){st.textContent=msg;setTimeout(()=>{st.textContent='';},4000);}};
+  const lang=CFG.lang||'en';
+  if(typeof exTextReady==='function'&&exTextReady(lang))finish();
+  else if(typeof loadExText==='function')loadExText(lang).then(finish);
+  else finish();
+}
 // Anything a restore would replace: sessions, a finished set-up, weigh-ins or
 // machine bases. A configured user with no sessions yet is protected too.
 function hasMeaningfulData(){return ST.history.length>0||!!CFG.setup||ST.bw.length>0||Object.keys(ST.mw||{}).length>0;}

@@ -169,23 +169,64 @@ struct Runner {
             s = WatchFlow.apply(s, command: .log(src: "A", n: 3, wid: "ss", at: nowMs + 120_000, unit: "kg", item: "a", set: "a2", w: 0, r: 8))
             expect(s.restEnd == nil && s.exi == 1, "superset A2 -> B2 no rest")
 
-            // B2 -> group done, no rest, rate A then B then move to C
+            // B2 -> group done, normal rest running, rate A then B during rest, then move to C after rest
             s = WatchFlow.apply(s, command: .log(src: "A", n: 4, wid: "ss", at: nowMs + 130_000, unit: "kg", item: "b", set: "b2", w: 0, r: 10))
-            expect(s.restEnd == nil, "superset done -> no rest")
-            if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 131_000) {
-                expect(it.u == "a", "rate first item in group first")
-            } else { fail("expected .rate(a)") }
+            expect(s.restEnd == nowMs + 130_000 + 90_000, "superset done -> normal work rest")
+            if case .rest(_, let ref, let rateItem, let next) = WatchFlow.screen(for: s, now: nowMs + 131_000) {
+                expect(ref == "b2" && rateItem?.u == "a", "rate first item in group during rest")
+                expect(next == .exercise(name: "Curl"), "next target during group rest is exercise after group")
+            } else { fail("expected .rest with rateItem a") }
 
             s = WatchFlow.apply(s, command: .rate(src: "A", n: 5, wid: "ss", at: nowMs + 132_000, unit: "kg", item: "a", feel: "hard"))
-            if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 133_000) {
-                expect(it.u == "b", "rate second item in group next")
-            } else { fail("expected .rate(b)") }
+            if case .rest(_, _, let rateItem, _) = WatchFlow.screen(for: s, now: nowMs + 133_000) {
+                expect(rateItem?.u == "b", "rate second item in group next during rest")
+            } else { fail("expected .rest with rateItem b") }
 
             s = WatchFlow.apply(s, command: .rate(src: "A", n: 6, wid: "ss", at: nowMs + 134_000, unit: "kg", item: "b", feel: "good"))
-            if case .set(let it, let set) = WatchFlow.screen(for: s, now: nowMs + 135_000) {
-                expect(it.u == "c" && set.u == "c1", "after group rated -> item after group")
+            if case .rest(_, _, let rateItem, let next) = WatchFlow.screen(for: s, now: nowMs + 135_000) {
+                expect(rateItem == nil && next == .exercise(name: "Curl"), "all rated during rest -> rest continues to C")
+            } else { fail("expected .rest with nil rateItem") }
+            if case .set(let it, let set) = WatchFlow.screen(for: s, now: nowMs + 230_000) {
+                expect(it.u == "c" && set.u == "c1", "after group rest ends -> item after group")
             } else { fail("expected .set(c, c1)") }
             print("PASS: flow superset")
+        }
+
+        // MARK: - WatchFlow: 3-exercise circuit, unequal sets, skip rest, group last in workout
+        do {
+            let a = WatchItem(u: "a", name: "Bench", g: 0, ge: 2, sets: [
+                WatchSet(u: "a1", t: "x", w: 60, r: 8),
+                WatchSet(u: "a2", t: "x", w: 60, r: 8)
+            ])
+            let b = WatchItem(u: "b", name: "Curl", g: 0, ge: 2, sets: [
+                WatchSet(u: "b1", t: "x", w: 12, r: 10)
+            ])
+            let c = WatchItem(u: "c", name: "Squat", g: 0, ge: 2, sets: [
+                WatchSet(u: "c1", t: "x", w: 80, r: 5)
+            ])
+            var s = WatchState(wid: "cir", exi: 0, rest: WatchRestConfig(work: 90, warm: 60), items: [a, b, c])
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 1, wid: "cir", at: nowMs, unit: "kg", item: "a", set: "a1", w: 60, r: 8))
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 2, wid: "cir", at: nowMs + 1000, unit: "kg", item: "b", set: "b1", w: 12, r: 10))
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 3, wid: "cir", at: nowMs + 2000, unit: "kg", item: "c", set: "c1", w: 80, r: 5))
+            // Between rounds: B and C have no sets left, A still has a2 -> NO rating during rest!
+            if case .rest(_, _, let rateItem, _) = WatchFlow.screen(for: s, now: nowMs + 3000) {
+                expect(rateItem == nil, "no rating during between-round rest with unequal sets")
+            } else { fail("expected between-round .rest") }
+            // Finish A2 -> rest with rating for A, B, C in order; next target is .overall (group is last)
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 4, wid: "cir", at: nowMs + 100_000, unit: "kg", item: "a", set: "a2", w: 60, r: 8))
+            if case .rest(_, let ref, let rateItem, let next) = WatchFlow.screen(for: s, now: nowMs + 101_000) {
+                expect(ref == "a2" && rateItem?.u == "a" && next == .overall, "last group rest rates A and targets overall")
+            } else { fail("expected last group .rest") }
+            // Skip rest before rating -> asks A, B, C on rate screen, then .overall
+            s = WatchFlow.apply(s, command: .skip(src: "A", n: 5, wid: "cir", at: nowMs + 102_000, unit: "kg", ref: "a2"))
+            for (idx, expectedU) in ["a", "b", "c"].enumerated() {
+                if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 103_000) {
+                    expect(it.u == expectedU, "rate \(expectedU) after skipping rest")
+                } else { fail("expected .rate(\(expectedU))") }
+                s = WatchFlow.apply(s, command: .rate(src: "A", n: 6 + idx, wid: "cir", at: nowMs + 104_000, unit: "kg", item: expectedU, feel: "good"))
+            }
+            expect(WatchFlow.screen(for: s, now: nowMs + 105_000) == .overall, "last group all rated -> overall")
+            print("PASS: flow circuit, unequal sets, skip rest, last group")
         }
 
         // MARK: - WatchFlow: pyramid, phoneOnly, skipped set
@@ -375,13 +416,15 @@ struct Runner {
             shs = WatchFlow.apply(shs, command: .log(src: "A", n: 1, wid: "shw", at: nowMs, unit: "kg", item: "sha", set: "sha-x1", w: 0, r: 40))
             expect(shs.exi == 1 && shs.restEnd == nil && shs.items[0].sets[1].r == 0, "superset hold goes to B with no rest and no seconds spread")
 
-            // Skipped set: first undone after last done, else first undone
+            // Skipped set: the first open work set, as on the iPhone
             let sk = WatchItem(u: "sk", name: "Row", sets: [
                 WatchSet(u: "r1", t: "x", w: 50, r: 10, done: false),
                 WatchSet(u: "r2", t: "x", w: 50, r: 10, done: true),
                 WatchSet(u: "r3", t: "x", w: 50, r: 10, done: false)
             ])
-            expect(WatchFlow.nextUndoneSet(in: sk)?.u == "r3", "skipped set selects first undone after last done")
+            expect(WatchFlow.nextUndoneSet(in: sk)?.u == "r1", "a skipped set comes back as the next set")
+            var skW = sk; skW.sets = [WatchSet(u: "w1", t: "w", w: 20, r: 10), WatchSet(u: "r1", t: "x", w: 50, r: 10, done: true)]
+            expect(WatchFlow.nextUndoneSet(in: skW) == nil, "a warm-up left open never comes back")
             // Enqueueing a log for that set clears the persisted hold timer
             let holdDir = root.appendingPathComponent("watch-hold-test", isDirectory: true)
             let holdOutbox = WatchOutbox(baseDirectory: holdDir)
@@ -567,13 +610,13 @@ struct Runner {
             // Logging B1 returns to A because A still has undone DROP set a2!
             s = WatchFlow.apply(s, command: .log(src: "A", n: 2, wid: "ssd", at: nowMs + 10_000, unit: "kg", item: "b", set: "b1", w: 12, r: 12))
             expect(s.exi == 0 && s.restEnd != nil, "superset B1 -> rest then A for undone drop set")
-            // Logging drop set A2 completes the superset (no rest, rate A)
+            // Logging drop set A2 completes the superset: normal rest, and the rating of A on the rest screen
             s = WatchFlow.apply(s, command: .log(src: "A", n: 3, wid: "ssd", at: nowMs + 110_000, unit: "kg", item: "a", set: "a2", w: 35, r: 10))
-            expect(s.restEnd == nil, "logging final drop set finishes superset with no rest")
-            if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 111_000) {
-                expect(it.u == "a", "rate first item in superset after drop set")
+            expect(s.restEnd == nowMs + 110_000 + 90_000 && s.restRef == "a2", "final drop set of a superset starts the normal rest")
+            if case .rest(_, let ref, let rate, _) = WatchFlow.screen(for: s, now: nowMs + 111_000) {
+                expect(ref == "a2" && rate?.u == "a", "rest after a superset asks for the first item's rating")
             } else {
-                fail("expected .rate(a) after superset drop set")
+                fail("expected .rest with the rating of a after the superset's drop set")
             }
             print("PASS: drop set in superset")
         }

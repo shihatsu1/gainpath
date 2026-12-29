@@ -5,6 +5,22 @@
 let UPGRADE216_RAW=null;
 try{UPGRADE216_RAW=lsSnapshot();}catch(e){}
 restoreReconcile();load();
+// First-run language from the phone's preferred list (not saved until setup ends).
+function detectPhoneLang(){
+  const list=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:(navigator.language?[navigator.language]:[]);
+  for(const raw of list){
+    const s=String(raw||'').toLowerCase();
+    if(s.startsWith('ja'))return'ja';
+    if(s.startsWith('ko'))return'ko';
+    if(s.startsWith('en'))return'en';
+  }
+  return'en';
+}
+{
+  let hasSavedLang=false;
+  try{const rc=JSON.parse(localStorage.getItem('gp_cfg')||'null');hasSavedLang=!!(rc&&typeof rc.lang==='string'&&rc.lang);}catch(e){}
+  if(!CFG.setup&&!hasSavedLang)CFG.lang=detectPhoneLang();
+}
 // Anything after load() that throws on a set-up profile must end on the recovery
 // sheet (Download keeps the raw data), never on onboarding, which would invite
 // the user to overwrite gp_cfg.

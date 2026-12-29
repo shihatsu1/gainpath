@@ -104,13 +104,14 @@ function renderSessionEdit(){
     const meta=exerciseMeta(ex.name);const isBW=!!(meta&&meta.note==='bodyweight');const isHold=!!(meta&&meta.holdSecs);let wc=0;
     const rows=ex.sets.map((s,si)=>{
       const isW=s.t==='w';const lbl=isW?'W':String(++wc);const repUnit=isHold?'s':t('hs_unit_reps');
-      const nm=ex.name+', '+t(isW?'aria_setname_w':'aria_setname_n').replace('{n}',isW?si+1:wc)+(s.done?'':', '+t('hs_set_skipped'))+', ',L=k=>'aria-label="'+esc(nm+t(k).replace('{u}',CFG.unit))+'" ';
+      const dName=exDisplayName(ex.name);
+      const nm=dName+', '+t(isW?'aria_setname_w':'aria_setname_n').replace('{n}',isW?si+1:wc)+(s.done?'':', '+t('hs_set_skipped'))+', ',L=k=>'aria-label="'+esc(nm+t(k).replace('{u}',CFG.unit))+'" ';
       return '<div class="sr'+(s.done?'':' not-done')+'"><div class="sn'+(s.done?' d':(isW?' w':''))+'">'+lbl+'</div>'+
         '<input class="wi" '+L('aria_weight')+'type="number" '+(isBW?'':'min="0" ')+'step="0.5" value="'+s.w+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'w\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+CFG.unit+'×</span>'+
         '<input class="ri" '+(isHold?'aria-label="'+esc(nm+t('aria_secs'))+'" ':L('aria_reps'))+'type="number" min="0" value="'+s.r+'" onfocus="this.select()" onchange="updSessionSet('+ei+','+si+',\'r\',this.value)"><span style="font-size:11px;color:var(--txt2)">'+repUnit+'</span>'+
         (s.done?'':'<span class="sr-skip-lbl" style="font-size:11px;color:var(--txt2);margin-left:auto;white-space:nowrap">'+esc(t('hs_set_skipped'))+'</span>')+'</div>';
     }).join('');
-    return '<div class="card"><div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:6px">'+esc(ex.name)+'</div>'+rows+
+    return '<div class="card"><div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:6px">'+esc(exDisplayName(ex.name))+'</div>'+rows+
       '<label style="margin:8px 0 4px">'+t('hs_note')+'</label><textarea class="inp" style="min-height:44px;margin-bottom:0;font-size:13px" oninput="ST.editSessionData.exercises['+ei+'].note=this.value" placeholder="'+esc(t('hs_optional'))+'">'+esc(ex.note||'')+'</textarea></div>';
   }).join('');
 }
@@ -200,7 +201,7 @@ function weekDayMap(history){
 }
 // Newest session by dk (ST.history isn't kept in date order: edits, restores and
 // back-dated sessions land anywhere), optionally of one day id.
-function startSuggested(){openDayEdit(suggested());}
+function startSuggested(){if(ST.day){resumeWorkout();return;}openDayEdit(suggested());}
 function lastSession(day){let best=null;ST.history.forEach(h=>{if(h&&(day===undefined||h.day===day)&&(!best||(h.dk||'')>(best.dk||'')))best=h;});return best;}
 // The weekly target in effect for the week starting wk. CFG.freqLog holds
 // {dk,freq} entries ("from the week starting dk, the target is freq"); a past
@@ -292,13 +293,10 @@ function stab(t){
   const bn=gid('prt-h');if(bn)bn.style.display=home?'':'none';
   ['wk','cal','ch','pr'].forEach(x=>{gid('p-'+x).style.display=x===t?'block':'none';{const b=gid('bn-'+x);b.classList.toggle('on',x===t);if(x===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}});
   if(t==='cal')renderCalSeg();if(t==='ch')initChart();if(t==='pr')renderPrSeg();
+  if(typeof gpSyncBackGuard==='function')gpSyncBackGuard();
 }
 function bnav(t){
-  if(t==='wk'&&ST.day){
-    if(ST.restEnd)ss('rest');
-    else{ss('wo');renderEx();}
-    return;
-  }
+  if(t==='wk'&&ST.day){resumeWorkout();return;}
   ss('home');stab(t);
 }
 function goHome(){
@@ -546,7 +544,7 @@ function refreshHome(){
   // The big streak hero waits for the first full week; until then the card is a quiet one-liner.
   gid('hm-streak').classList.toggle('compact',!(ST.badges&&ST.badges.perfect_week));
   const sug=suggested();
-  gid('h-start-btn').innerHTML='<i class="ti ti-player-play" aria-hidden="true"></i> '+esc(t('start_day_prefix').replace('{day}',getDayName(sug)));const hr=new Date().getHours();
+  gid('h-start-btn').innerHTML='<i class="ti ti-player-play" aria-hidden="true"></i> '+esc(ST.day?t('continue_workout'):t('start_day_prefix').replace('{day}',getDayName(sug)));const hr=new Date().getHours();
   const tod=hr<12?'morning':hr<17?'afternoon':'evening';
   if(ST.history.length){
     const lastDay=lastSession().day,last=getDayName(lastDay);

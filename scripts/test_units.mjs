@@ -715,6 +715,7 @@ async function main() {
     //      which rebuilt #de-list — tearing out the input the user was tapping
     //      into, so the second field edited on a row was silently discarded.
     const pullNames = getDayExercises('pull', 'male').map(e => e.name);
+    ST.day = null;
     ST.history = [{
       day: 'pull', dayName: 'Pull', date: '2026-08-26', dur: '50m', sets: 3, mk: '2026-08', dk: '2026-08-26',
       exercises: pullNames.map(n => ({ name: n, exFeel: 'hard', sets: [{ done: true, t: 'x', w: 40, r: 9 }] }))
@@ -754,7 +755,7 @@ async function main() {
 
     // saveMW() rebuilds a machine exercise's sets once its base weight is
     // known — it must not discard a weight planned before the workout started.
-    ST.history = []; ST.mw = {};
+    ST.day = null; ST.history = []; ST.mw = {};
     CFG.customDays = { legs: ['Machine hack squat', 'Barbell squat'] }; // the default legs day no longer has a machine lift
     openDayEdit('legs');
     const hackIdx = ST.editList.findIndex(e => e.name === 'Machine hack squat');
@@ -860,7 +861,7 @@ async function main() {
     // plannedSets lived solely on the throwaway ST.editList and vanished the
     // moment clearEditState() ran, so the numbers reverted to defaults even
     // seconds later.
-    ST.history = []; CFG.customDays = {}; CFG.dayLinks = {}; CFG.dayPlan = {};
+    ST.day = null; ST.history = []; CFG.customDays = {}; CFG.dayLinks = {}; CFG.dayPlan = {};
     openDayEdit('push');
     const pushFirst = ST.editList[0].name;
     updPlannedEx(0, 'w', '77'); updPlannedEx(0, 'r', '7'); updPlannedEx(0, 'sets', '5');
@@ -876,13 +877,13 @@ async function main() {
       ST.sd[0].sets.filter(s => s.t !== 'w').map(s => ({ w: s.w, r: s.r })),
       Array(5).fill({ w: 77, r: 7 }));
     // Resetting the day must clear the remembered plan, not just the order.
-    openDayEdit('push'); resetDayEdit(); commitDayEdit();
+    ST.day = null; openDayEdit('push'); resetDayEdit(); commitDayEdit();
     check('resetting the day edit screen clears a previously remembered plan',
       CFG.dayPlan.push, undefined);
 
     {
       const keepHistory = ST.history;
-      openDayEdit('push');
+      ST.day = null; openDayEdit('push');
       const keepFirst = ST.editList[0];
       const target = poolEx('Barbell bench press');
       const loggedPress = 'Machine chest press', loggedFly = 'Dumbbell chest fly';
@@ -920,7 +921,7 @@ async function main() {
     // openMidWorkoutEdit() -> doExNow()/delete used to run the same
     // customDays/dayLinks/dayPlan persistence as the pre-start screen, so a
     // one-off reorder permanently replaced the day the user had arranged.
-    ST.history = []; CFG.customDays = {}; CFG.dayLinks = {}; CFG.dayPlan = {};
+    ST.day = null; ST.history = []; CFG.customDays = {}; CFG.dayLinks = {}; CFG.dayPlan = {};
     openDayEdit('push');
     ST.editList.reverse(); // the organized day
     const organizedNames = ST.editList.map(e => e.name);
@@ -2590,7 +2591,7 @@ async function main() {
       check('doExNow: keeps unfinished exercise reachable with logged set intact', !!lp && ST.sd.indexOf(lp) === ST.exi + 1 && lp.sets[0].done === true && lp.sets[1].done === false, true);
 
       // F2 #4: A-B superset case from review (choosing B leaves A-B intact and does not link A to C)
-      ST.day = 'fullbody'; ST.exi = 0; ST.feelQueue = [2]; ST.feelTarget = 1; ST.ssGroupEnd = 1;
+      ST.day = 'fullbody'; ST.exi = 0; ST.manualFeelId = null;
       ST.sd = [
         { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ w: 60, r: 8, t: 'x', done: true }, { w: 60, r: 8, t: 'x', done: false }] },
         { ex: { name: 'Barbell row', mg: 'back', baseW: 20, equip: 'barbell', linkNext: false }, sets: [{ w: 50, r: 8, t: 'x', done: false }] },
@@ -2601,8 +2602,8 @@ async function main() {
       doExNow();
       check('doExNow superset A-B: keeps order and links intact, only moves exi to B', ST.sd.map(it => it.ex.name).join(',') === 'Barbell bench press,Barbell row,Forearm plank' && ST.exi === 1 && ST.sd[0].ex.linkNext === true && ST.sd[1].ex.linkNext === false, true);
 
-      // F2 #4: moving a different superset [D, E] ahead of unfinished [A, B] keeps groups & remaps indexes
-      ST.day = 'fullbody'; ST.exi = 0; ST.feelQueue = [2, 3]; ST.feelTarget = 2; ST.ssGroupEnd = 1;
+      // F2 #4: moving a different superset [D, E] ahead of unfinished [A, B] keeps groups & preserves item IDs
+      ST.day = 'fullbody'; ST.exi = 0; ST.manualFeelId = null;
       ST.sd = [
         { u: 'a', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true, doWU: true }, sets: [{ u: 'as1', w: 60, r: 8, t: 'x', done: true }, { u: 'as2', w: 60, r: 8, t: 'x', done: false }] },
         { u: 'b', ex: { name: 'Barbell row', mg: 'back', baseW: 20, equip: 'barbell', linkNext: false, doWU: true }, sets: [{ u: 'bs1', w: 50, r: 8, t: 'x', done: false }] },
@@ -2616,7 +2617,7 @@ async function main() {
       openMidWorkoutEdit();
       ST.exNowIdx = ST.editList.findIndex(e => e.name === 'Lateral raise');
       doExNow();
-      check('doExNow superset D-E: moves group together, sets exi to E, remaps feel indexes', ST.sd.map(it => it.u).join(',') === 'd,e,a,b,c' && ST.exi === 1 && ST.sd[0].ex.linkNext === true && ST.sd[1].ex.linkNext === false && ST.sd[2].ex.linkNext === true && ST.sd[3].ex.linkNext === false && ST.feelQueue.join(',') === '4,0' && ST.feelTarget === 4 && ST.ssGroupEnd === 3, true);
+      check('doExNow superset D-E: moves group together, sets exi to E, preserves links and item IDs', ST.sd.map(it => it.u).join(',') === 'd,e,a,b,c' && ST.exi === 1 && ST.sd[0].ex.linkNext === true && ST.sd[1].ex.linkNext === false && ST.sd[2].ex.linkNext === true && ST.sd[3].ex.linkNext === false && ST.manualFeelId === null, true);
 
       // F2 #4: same muscle group jump preserves item object, Watch IDs and userNote
       ST.day = 'fullbody'; ST.exi = 0;
@@ -2739,6 +2740,135 @@ async function main() {
       const sJa = !jaTarget || gid('sw-parts').innerHTML.includes(jaTarget);
       check('exercise search: word order, full-width, hyphens, old name, and ja name', sOrder && sFull && sHyphen && sOld && sJa, true);
       ST.day = null; ST.editDay = null; ST.editList = []; clearInProgress();
+
+      // Choice 1: unlogged set propagation (earlier + later, same type only, pyramid & hold exceptions)
+      CFG.setStyle = 'straight'; CFG.unit = 'kg'; CFG.gymPlates = {}; CFG.gymDumbbells = [];
+      ST.day = 'push'; ST.exi = 0; ST.t0 = Date.now();
+      ST.sd = [{
+        ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' },
+        sets: [
+          { t: 'w', w: 30, r: 10, done: false },
+          { t: 'w', w: 30, r: 10, done: false },
+          { t: 'x', w: 60, r: 8, done: true },
+          { t: 'x', w: 60, r: 8, done: false },
+          { t: 'x', w: 60, r: 8, done: false },
+          { t: 'x', w: 60, r: 8, done: false },
+          { t: 'd', w: 40, r: 8, done: false },
+          { t: 'd', w: 40, r: 8, done: false }
+        ]
+      }];
+      updSet(4, 70);
+      updRep(4, 12);
+      const sProp = ST.sd[0].sets;
+      check('set propagation (straight): weight/reps spread to earlier and later unlogged sets of same type only',
+        [sProp[0].w, sProp[1].w, sProp[2].w, sProp[3].w, sProp[4].w, sProp[5].w, sProp[6].w, sProp[7].w,
+         sProp[0].r, sProp[1].r, sProp[2].r, sProp[3].r, sProp[4].r, sProp[5].r, sProp[6].r, sProp[7].r],
+        [30, 30, 60, 70, 70, 70, 40, 40,
+         10, 10, 8, 12, 12, 12, 8, 8]);
+      updSet(1, 35); updRep(1, 6);
+      check('set propagation (warm-up): spreads to earlier unlogged warm-up only',
+        [sProp[0].w, sProp[0].r, sProp[3].w, sProp[6].w], [35, 6, 70, 40]);
+      updSet(7, 45); updRep(7, 15);
+      check('set propagation (drop set): spreads to earlier unlogged drop set only',
+        [sProp[6].w, sProp[6].r, sProp[0].w, sProp[3].w], [45, 15, 35, 70]);
+
+      // Pyramid exception
+      CFG.setStyle = 'pyramid';
+      ST.sd = [{
+        ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' },
+        sets: [
+          { t: 'w', w: 30, r: 10, done: false },
+          { t: 'x', w: 60, r: 12, done: false },
+          { t: 'x', w: 62.5, r: 10, done: false },
+          { t: 'x', w: 65, r: 8, done: false }
+        ]
+      }];
+      updSet(1, 70);
+      updRep(1, 14);
+      const sPyr = ST.sd[0].sets;
+      check('set propagation (pyramid): first work set weight ramps later unlogged sets; reps do not spread',
+        [sPyr[0].w, sPyr[1].w, sPyr[2].w, sPyr[3].w, sPyr[2].r, sPyr[3].r],
+        [30, 70, pyramidWeight(ST.sd[0].ex, 70, 1), pyramidWeight(ST.sd[0].ex, 70, 2), 10, 8]);
+      updSet(2, 80);
+      check('set propagation (pyramid): non-first work set weight does not spread',
+        [sPyr[1].w, sPyr[2].w, sPyr[3].w], [70, 80, pyramidWeight(ST.sd[0].ex, 70, 2)]);
+      CFG.setStyle = 'straight';
+
+      // Hold exception
+      ST.sd = [{
+        ex: { name: 'Barbell overhead hold', mg: 'shoulders', baseW: 20, equip: 'barbell', holdSecs: true },
+        sets: [
+          { t: 'x', w: 20, r: 30, done: false },
+          { t: 'x', w: 20, r: 30, done: false },
+          { t: 'x', w: 20, r: 30, done: false }
+        ]
+      }];
+      updSet(1, 25);
+      updRep(1, 45);
+      const sHold = ST.sd[0].sets;
+      check('set propagation (hold): weight spreads earlier and later; seconds do not spread',
+        [sHold[0].w, sHold[1].w, sHold[2].w, sHold[0].r, sHold[1].r, sHold[2].r],
+        [25, 25, 25, 30, 45, 30]);
+
+      // Choice 4: superset/circuit end starts normal rest with derived pendingRatings, skip per exercise, gp_wip restore
+      ST.restEnd = null; ST.restInfo = null; ST.manualFeelId = null; ST.restRated = false;
+      CFG.prefRest = 90; CFG.lang = 'en';
+      ST.sd = [
+        { u: 'ga', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ u: 'ga1', t: 'x', w: 60, r: 8, done: true }] },
+        { u: 'gb', ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ u: 'gb1', t: 'x', w: 12, r: 10, done: false }] },
+        { u: 'gc', ex: { name: 'Barbell squat', mg: 'quads', baseW: 40, equip: 'barbell', linkNext: false }, sets: [{ u: 'gc1', t: 'x', w: 80, r: 5, done: false }] }
+      ];
+      ST.exi = 1;
+      dset(0);
+      check('superset end: starts normal rest with first unrated exercise and group status line',
+        [!!ST.restEnd, ST.restTotal, pendingRatings(ST.exi).map(x => x.u), gid('r-feel').style.display, /Barbell bench press/.test(gid('r-feel-q').textContent), gid('r-sl').textContent],
+        [true, 90, ['ga', 'gb'], 'block', true, 'Superset done — rest before next exercise']);
+      restRate('hard');
+      check('superset end: rating first exercise shows second unrated exercise while rest continues',
+        [ST.sd[0].exFeel, ST.sd[0].asked, pendingRatings(ST.exi).map(x => x.u), !!ST.restEnd, /Dumbbell curl/.test(gid('r-feel-q').textContent)],
+        ['hard', true, ['gb'], true, true]);
+      // Restore mid-rest with one of two rated
+      saveInProgress();
+      ST.restEnd = null; ST.restInfo = null;
+      restoreInProgress();
+      check('superset end: gp_wip restore mid-rest resumes with remaining unrated exercise',
+        [!!ST.restEnd, pendingRatings(ST.exi).map(x => x.u), /Dumbbell curl/.test(gid('r-feel-q').textContent)],
+        [true, ['gb'], true]);
+      // Skip rest with B still unrated -> asks B on exfeel, then opens C
+      skip();
+      check('superset end: skipping rest asks remaining unrated exercise on exfeel',
+        [gid('s-exfeel').classList.contains('active'), pendingRatings(ST.exi).map(x => x.u)], [true, ['gb']]);
+      submitExFeel('good');
+      check('superset end: finishing exfeel opens exercise after group',
+        [gid('s-wo').classList.contains('active'), ST.exi, ST.sd[1].asked], [true, 2, true]);
+      // Skip rating per exercise during rest
+      ST.sd[0].exFeel = null; delete ST.sd[0].asked; ST.sd[1].exFeel = null; delete ST.sd[1].asked;
+      ST.sd[1].sets[0].done = false;
+      ST.exi = 1;
+      dset(0);
+      restRate(null);
+      check('superset end: skip rating advances to next exercise in group without setting exFeel',
+        [ST.sd[0].exFeel, ST.sd[0].asked, pendingRatings(ST.exi).map(x => x.u), /Dumbbell curl/.test(gid('r-feel-q').textContent)],
+        [null, true, ['gb'], true]);
+      skip();
+      check('superset end: skipped exercise is not re-asked on exfeel after rest',
+        [gid('s-exfeel').classList.contains('active'), pendingRatings(ST.exi).map(x => x.u)], [true, ['gb']]);
+      // Un-log a set clears asked (keeps exFeel)
+      ST.sd[0].exFeel = 'good'; ST.sd[0].asked = true; ST.sd[0].sets[0].done = true;
+      ST.exi = 0;
+      dset(0);
+      check('un-log clears asked and keeps exFeel', [ST.sd[0].asked, ST.sd[0].exFeel], [undefined, 'good']);
+      // Adding a work set clears asked (keeps exFeel)
+      ST.sd[0].asked = true; ST.sd[0].sets[0].done = true;
+      addWorkSet();
+      check('addWorkSet clears asked and keeps exFeel', [ST.sd[0].asked, ST.sd[0].exFeel], [undefined, 'good']);
+      // 3-exercise circuit status line (with and without next exercise)
+      check('restStatusLine: 3-exercise circuit text with and without next exercise',
+        [restStatusLine(0, { t: 'x' }, null, true, false, null, true, 3), restStatusLine(0, { t: 'x' }, null, true, false, null, false, 3)],
+        ['Circuit done — rest before next exercise', 'Circuit done']);
+      ST.restEnd = null; ST.restInfo = null; ST.manualFeelId = null; ST.restRated = false;
+      clearInterval(ST.rt); ST.rt = null;
+      ST.day = null; ST.editDay = null; ST.editList = []; clearInProgress();
     } finally {
       CFG.lang = origLang; CFG.unit = origUnit; window.alert = origAlert;
     }
@@ -2792,6 +2922,26 @@ async function main() {
     results.push({ name: 'equipment: every exercise is listed under the equipment in its name', pass: wrong.length === 0, actual: wrong, expected: [] });
     await ep.close();
   }
+  // Strong known lifts must not raise the first weight of an exercise without its own ratio.
+  {
+    const kp = await browser.newPage();
+    await kp.goto(page.url()); await kp.waitForTimeout(400);
+    const high = await kp.evaluate(() => {
+      const out = [];
+      for (const [unit, f] of [['kg', 1], ['lbs', 2.2]]) for (const sex of ['male', 'female']) for (const exp of ['beginner', 'intermediate', 'advanced']) {
+        const k = (w) => ({ w: Math.round(w * f), r: 5 });
+        CFG = { ...CFG, unit, sex, exp, bw: Math.round(75 * f), setup: true, startingWeights: 'ai', gymDumbbells: [], gymPlates: {}, keyLifts: { squat: k(140), chest: k(110), lat: k(95), ohp: k(70) } };
+        ST.history = []; ST.bw = [];
+        Object.keys(EXPOOL).map(poolEx).filter((e) => !e.custom && e.note !== 'bodyweight' && !LIFT_REL[e.name] && benchStartEstimate(e) === null && e.baseW > 0).forEach((e) => {
+          const w = sessionStartWeight(e, false).w, max = roundToGymWeight(e, fallbackSnap(e, defaultW(e)), 'up');
+          if (w > max + 1e-6) out.push(`${e.name} ${unit} ${sex} ${exp}: ${w} > ${max}`);
+        });
+      }
+      return out;
+    });
+    results.push({ name: 'first weight: strong known lifts never raise an exercise without its own ratio above its normal start', pass: high.length === 0, actual: high.slice(0, 8), expected: [] });
+    await kp.close();
+  }
   // Mid-workout list rebuild: nothing logged, noted or linked is lost.
   {
     const mp = await browser.newPage();
@@ -2815,6 +2965,42 @@ return out; });
     push('mid-edit: a note and the watch ids survive Done after a jump', r.note, ['hi', true, true, [I, B, C], 0]);
     push('mid-edit: removing a superset partner never pairs the other with a new lift', [r.link, r.link2], [[[C, B], 0], [[B, S], 0]]);
     await mp.close();
+  }
+  // Choice 2: first setup picks the phone's language without saving until obFinish().
+  {
+    const cases = [
+      { label: 'languages [fr, ko-KR, en-US] -> ko', langs: ['fr-FR', 'ko-KR', 'en-US'], lang: 'fr-FR', want: 'ko' },
+      { label: 'languages [ja-JP, en] -> ja', langs: ['ja-JP', 'en'], lang: 'ja-JP', want: 'ja' },
+      { label: 'languages [fr-FR, de-DE] -> en', langs: ['fr-FR', 'de-DE'], lang: 'fr-FR', want: 'en' },
+      { label: 'empty languages falls back to language ko', langs: [], lang: 'ko', want: 'ko' },
+      { label: 'native app picks phone language ja', langs: ['ja-JP'], lang: 'ja-JP', want: 'ja', native: true },
+      { label: 'set-up user keeps saved en despite ja phone', langs: ['ja-JP'], lang: 'ja-JP', want: 'en', cfg: { setup: true, lang: 'en' } },
+      { label: 'exercise text failure still opens setup in ja', langs: ['ja-JP'], lang: 'ja-JP', want: 'ja', blockExText: true }
+    ];
+    for (const c of cases) {
+      const ctx = await browser.newContext();
+      const lp = await ctx.newPage();
+      if (c.blockExText) await lp.route('**/exercise-text-ja.js*', (r) => r.abort());
+      await lp.addInitScript(({ langs, lang, native }) => {
+        if (native) window.GP_NATIVE = true;
+        Object.defineProperty(navigator, 'languages', { get: () => langs, configurable: true });
+        Object.defineProperty(navigator, 'language', { get: () => lang, configurable: true });
+      }, { langs: c.langs, lang: c.lang, native: !!c.native });
+      if (c.cfg) {
+        await lp.goto(`http://localhost:${PORT}/index.html`);
+        await lp.evaluate((cfg) => localStorage.setItem('gp_cfg', JSON.stringify(cfg)), c.cfg);
+      }
+      await lp.goto(`http://localhost:${PORT}/index.html`);
+      await lp.waitForSelector(c.cfg && c.cfg.setup ? '#s-home.active' : '#s-ob.active');
+      const got = await lp.evaluate((want) => ({
+        lang: CFG.lang,
+        btnOn: gid('lang-' + want)?.classList.contains('on'),
+        saved: localStorage.getItem('gp_cfg')
+      }), c.want);
+      const ok = got.lang === c.want && (c.cfg && c.cfg.setup ? true : (got.btnOn && got.saved === null));
+      results.push({ name: 'phone lang: ' + c.label, pass: ok, actual: got, expected: { lang: c.want, saved: c.cfg && c.cfg.setup ? 'present' : null } });
+      await ctx.close();
+    }
   }
   await browser.close();
   server.close();

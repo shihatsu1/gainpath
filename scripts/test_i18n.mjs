@@ -35,8 +35,14 @@ const ALLOW_WORDS = ['English', 'GainPath', 'Plate', 'Stack', 'kg', 'lbs', 'lb',
 const CFG0 = { name: 'I18n Test', firstName: 'I', sex: 'male', setup: true, unit: 'kg', exp: 'intermediate', goal: 'definition', split: 'pplul', freq: 5, warmup: true, wuReps: 12, prefReps: 10, prefRest: 90, prefSets: 3, startingWeights: 'manual', keyLifts: {}, lastSeenVersion: '9.9.9', tutorialSeen: true, badgesIntroSeen: true };
 
 // Runs in the page: every visible text node and text-bearing attribute that is English.
-const COLLECT = (allow) => {
+const COLLECT = ({ a: allow, l: lang }) => {
   const exNames = new Set(Object.keys(EXPOOL));
+  const exMap = lang === 'ja' ? EX_NAMES_JA : lang === 'ko' ? EX_NAMES_KO : {};
+  const translatedNames = Object.keys(EXPOOL)
+    .filter((n) => exMap && exMap[n] && exMap[n] !== n && /[A-Za-z]{3,}/.test(n))
+    .sort((a, b) => b.length - a.length);
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const exRes = translatedNames.map((n) => [n, new RegExp('(^|[^A-Za-z])' + escRe(n) + '($|[^A-Za-z])')]);
   const CJK = /[぀-ヿ㐀-鿿가-힯＀-￯]/;
   const visible = (el) => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return true; };
   const english = (text) => {
@@ -45,22 +51,42 @@ const COLLECT = (allow) => {
     allow.forEach((w) => { s = s.replace(new RegExp('\\b' + w + '\\b', 'g'), ' '); });
     return /[A-Za-z]{3,}/.test(s) && !CJK.test(s);
   };
-  const out = [];
+  const findExLeak = (text) => {
+    if (!/[A-Za-z]{3,}/.test(text)) return null;
+    for (const [n, re] of exRes) if (text.includes(n) && re.test(text)) return n;
+    return null;
+  };
+  const out = [], exOut = [];
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName)) continue;
-    if (p.closest('#ch-hist-sel,#ch-sel,#s-setlicences [lang="en"]')) continue; // out of scope: exercise data in the pickers, licence texts in their original English
-    const text = n.textContent.replace(/\s+/g, ' ').trim(); if (!text || !visible(p)) continue;
-    if (!/@/.test(text) && english(text)) out.push({ kind: 'text', text: text.slice(0, 120), where: (p.id ? '#' + p.id : p.tagName.toLowerCase() + (p.className ? '.' + String(p.className).split(' ')[0] : '')) });
+    if (p.closest('#s-setlicences [lang="en"]')) continue; // licence texts stay in their original English
+    const text = n.textContent.replace(/\s+/g, ' ').trim(); if (!text) continue;
+    if (p.closest('#ch-hist-sel,#ch-sel')) {
+      if (visible(p.closest('select'))) { const leak = findExLeak(text); if (leak) exOut.push({ kind: 'option', text: leak, where: '#' + p.closest('select').id }); }
+      continue;
+    }
+    if (!visible(p)) continue;
+    if (!/@/.test(text)) {
+      const leak = findExLeak(text);
+      if (leak) exOut.push({ kind: 'text', text: leak, where: (p.id ? '#' + p.id : p.tagName.toLowerCase() + (p.className ? '.' + String(p.className).split(' ')[0] : '')) });
+      if (english(text)) out.push({ kind: 'text', text: text.slice(0, 120), where: (p.id ? '#' + p.id : p.tagName.toLowerCase() + (p.className ? '.' + String(p.className).split(' ')[0] : '')) });
+    }
   }
   document.querySelectorAll('[aria-label],[placeholder],[title],img[alt]').forEach((el) => {
     if (!visible(el)) return;
     ['aria-label', 'placeholder', 'title', 'alt'].forEach((a) => {
       const v = (el.getAttribute(a) || '').replace(/\s+/g, ' ').trim();
-      if (v && !/@/.test(v) && english(v)) out.push({ kind: a, text: v.slice(0, 120), where: el.id ? '#' + el.id : el.tagName.toLowerCase() });
+      if (v && !/@/.test(v)) {
+        if (a === 'aria-label' || a === 'alt') {
+          const leak = findExLeak(v);
+          if (leak) exOut.push({ kind: a, text: leak, where: el.id ? '#' + el.id : el.tagName.toLowerCase() });
+        }
+        if (english(v)) out.push({ kind: a, text: v.slice(0, 120), where: el.id ? '#' + el.id : el.tagName.toLowerCase() });
+      }
     });
   });
-  return out;
+  return { out, exOut };
 };
 
 const HIST = `(()=>{const mk=(d,n)=>({day:'push',dayName:'Push',date:d,dk:d,mk:d.slice(0,7),dur:'48m',sets:3,feel:'good',exercises:[{name:'Barbell bench press',exFeel:'good',sets:[{done:true,t:'x',w:60+n,r:8},{done:true,t:'x',w:60+n,r:8}]},{name:'Dumbbell lateral raise',exFeel:'good',sets:[{done:true,t:'x',w:8,r:12}]}]});return [mk('2026-09-20',0),mk('2026-09-27',2),mk('2026-10-04',4),mk('2026-10-11',5)];})()`;
@@ -116,8 +142,12 @@ async function crawl(engine, tag, lang) {
   page.setDefaultTimeout(6000);
   page.on('dialog', (d) => d.dismiss());
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-  const found = [];
-  const scan = async (label) => { for (const f of await page.evaluate(COLLECT, ALLOW_WORDS)) found.push({ screen: label, ...f }); };
+  const found = [], exFound = [];
+  const scan = async (label) => {
+    const { out, exOut } = await page.evaluate(COLLECT, { a: ALLOW_WORDS, l: lang });
+    for (const f of out) found.push({ screen: label, ...f });
+    for (const f of exOut) exFound.push({ screen: label, ...f });
+  };
 
   // Onboarding
   await page.goto(`http://localhost:${PORT}/index.html`);
@@ -145,7 +175,7 @@ async function crawl(engine, tag, lang) {
     await page.evaluate(() => { ST.sd[0].sets[0].done = false; const b = document.querySelector('#ex-area .log'); if (b) b.click(); });
     await page.waitForTimeout(300); await scan('rest (after logging a set)');
   } catch (e) { check(`${tag} ${lang} crawl: rest screen opens`, false, String(e).slice(0, 160)); }
-  const restName = await page.evaluate(() => ({ shown: (gid('r-en') || {}).textContent, want: exLabel(ST.sd[0].ex.name), ja: EX_NAMES_JA[ST.sd[0].ex.name], ko: EX_NAMES_KO[ST.sd[0].ex.name] }));
+  const restName = await page.evaluate(() => ({ shown: (gid('r-en') || {}).textContent, want: exDisplayName(ST.sd[0].ex.name), ja: EX_NAMES_JA[ST.sd[0].ex.name], ko: EX_NAMES_KO[ST.sd[0].ex.name] }));
   check(`${tag} ${lang}: the rest screen shows the localized exercise name when one exists`, !restName.want || restName.shown === restName.want, restName);
   // Switching language re-renders what is already on screen (backup status, month picker).
   const sw = await page.evaluate((lang) => { openSettings(); openDataSettings(); setLang('en'); const en = gid('bk-status').textContent; setLang(lang); return { en, now: gid('bk-status').textContent, month: gid('ex-mo').options[0].textContent }; }, lang);
@@ -155,6 +185,9 @@ async function crawl(engine, tag, lang) {
   const seen = new Set(), unique = [];
   for (const f of found) { const k = f.kind + '|' + f.text; if (!seen.has(k)) { seen.add(k); unique.push(f); } }
   check(`${tag} ${lang}: no English text, aria-label, placeholder or title on any screen (${unique.length} found)`, unique.length === 0, unique.map((f) => `[${f.screen}] ${f.kind} ${f.where}: ${f.text}`));
+  const seenEx = new Set(), uniqueEx = [];
+  for (const f of exFound) { const k = f.screen + '|' + f.kind + '|' + f.text; if (!seenEx.has(k)) { seenEx.add(k); uniqueEx.push(f); } }
+  check(`${tag} ${lang}: no untranslated built-in English exercise name visible or in aria-label (${uniqueEx.length} found)`, uniqueEx.length === 0, uniqueEx.map((f) => `[${f.screen}] ${f.kind} ${f.where}: ${f.text}`));
   await browser.close();
 }
 

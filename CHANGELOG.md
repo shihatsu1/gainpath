@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [2.17.0] - 2026-12-29
+## [2.17.0] - 2026-12-30
 
 ### Added
 - **Apple Watch: workout controls one swipe away (`pause`, `resume`, `finish`, `cancel`).** While a workout runs, the watch screens sit inside a horizontally paged `TabView` (`controls | workout | controls`, starting on the workout) so swiping either left or right opens Controls without resetting drum values (horizontal drags pass through to the pager; vertical drags roll the drum). Controls shows the live elapsed time (frozen in lime when paused), the logged/total set count (or "Paused"), a 74 pt lime Pause/Resume button (with `.stop`/`.start` haptic and `HKWorkoutSession` pause/resume), a 50 pt Cancel button (full-screen confirmation with lost-set count, red "Cancel workout" button, and lime "Keep training" bar; `.failure` haptic only after confirming), and a 50 pt Finish button (opens `OverallRatingView` with a Back chevron; disabled with 0 sets logged). Protocol v2 adds optional `paused`, `pausedAt`, `pausedMs` state fields and `pause`, `resume`, `cancel` commands using tap time `at` (no-ops when already in state, rest keeps running while paused, sets can still be logged while paused). `cancel` calls `doCancelWorkout()` (closes the iPhone cancel sheet if open, never touches history, works while overall rating is pending, and turns later commands for that `wid` into `stale`); `ended {how:"cancelled"}` removes all commands for that `wid` from the watch outbox and overlay, with a 20 s recovery if the iPhone still reports that `wid` running. Added en/ja/ko strings, `scripts/test_watch.mjs` tests and `pause_resume`/`cancel` fixtures, `scripts/test_ios_watch.sh` tests, and spec updates.

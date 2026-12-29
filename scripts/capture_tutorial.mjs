@@ -12,12 +12,14 @@
 // aspect-ratio:390/844 with object-fit:cover, so any other ratio gets cropped
 // and shifts every coordinate.
 //
-// Writes: images/tutorial/*.png and scripts/.tutorial-coords.json
+// Writes: images/tutorial/*.webp (lossless, needs cwebp: the app downloads them on first install) and scripts/.tutorial-coords.json
 // Usage: node scripts/capture_tutorial.mjs
 
 import { chromium } from './lib/browsers.mjs';
 import { createServer } from 'http';
-import { readFile, writeFile, mkdir } from 'fs/promises';
+import { readFile, writeFile, mkdir, rm } from 'fs/promises';
+import { execFileSync } from 'child_process';
+import { tmpdir } from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -27,7 +29,7 @@ const COORDS = path.join(ROOT, 'scripts', '.tutorial-coords.json');
 const PORT = 8756;
 const VW = 390, VH = 844;
 
-const MIME = { '.html': 'text/html', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html', '.png': 'image/png', '.webp': 'image/webp', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 function startServer() {
   return new Promise((resolve) => {
@@ -153,7 +155,12 @@ async function main() {
     }
 
     await page.waitForTimeout(500); // .screen.active fades in
-    if (!step.reuse) await page.screenshot({ path: path.join(OUT_DIR, `${step.file}.png`) });
+    if (!step.reuse) {
+      const png = path.join(tmpdir(), `gp-tut-${step.file}.png`);
+      await page.screenshot({ path: png });
+      execFileSync('cwebp', ['-quiet', '-lossless', '-z', '9', png, '-o', path.join(OUT_DIR, `${step.file}.webp`)]);
+      await rm(png, { force: true });
+    }
 
     // Percentages of the capture box, padded slightly so the ring doesn't
     // sit flush against the control it's pointing at.

@@ -771,7 +771,7 @@ function watchApply(cmd){
         const ssReturn=re.ssReturn!=null?re.ssReturn:null;
         const retIdx=sdIndexById(ssReturn);
         const nextItem=ssReturn!=null?(retIdx>=0?ST.sd[retIdx]:null):item;
-        const nextSet=nextItem?(ssReturn!=null?nextItem.sets.find(x=>!x.done&&x.t!=='w'):nextItem.sets.find(x=>!x.done)):null;
+        const nextSet=nextItem?nextItem.sets.find(x=>!x.done):null;
         if(item&&(ssReturn==null||(nextItem&&nextSet))){
           // Only restore the rest; any pending rating questions follow from state.
           ST.manualFeelId=null;

@@ -22,6 +22,9 @@ final class WatchStore: NSObject, ObservableObject {
     let workout = WatchWorkoutManager()
 
     private let outbox = WatchOutbox()
+    private let linkLog: WatchLinkLog
+    private let sendFlags = WatchSendFlags()
+    private var sender: WatchOutboxSender?
     private var src: String = ""
     private var gen: Int64 = 0
     private var rawState: WatchState?
@@ -29,7 +32,8 @@ final class WatchStore: NSObject, ObservableObject {
     private var confirmedWid: String?
     private var endedWid: String?
     private var endedHow: String?
-    private var isSending = false
+    private var isAppActive = true
+    private var lastContextKey: String = ""
     private var activated = false
     private var loadTask: Task<Void, Never>?
     private var loadState: WatchFlow.LoadState = .unknown
@@ -38,8 +42,6 @@ final class WatchStore: NSObject, ObservableObject {
     private var pendingRestEditCount = 0
     private var actionChain: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
-    private var outboxBackoffTask: Task<Void, Never>?
-    private var outboxBackoffAttempt = 0
     private var nudgeTask: Task<Void, Never>?
     private var noStateTimeoutTask: Task<Void, Never>?
     private var restHapticTask: Task<Void, Never>?
@@ -49,10 +51,94 @@ final class WatchStore: NSObject, ObservableObject {
     private var workoutSub: AnyCancellable?
 
     private override init() {
+        self.linkLog = WatchLinkLog(baseDirectory: outbox.directoryURL)
         super.init()
+        sendFlags.setRetryAllowed(isAppActive || workout.isSessionRunning)
         workoutSub = workout.objectWillChange.sink { [weak self] _ in
-            self?.objectWillChange.send()
+            guard let self else { return }
+            self.sendFlags.setRetryAllowed(self.isAppActive || self.workout.isSessionRunning)
+            self.objectWillChange.send()
         }
+        let outboxRef = self.outbox
+        let logRef = self.linkLog
+        let flagsRef = self.sendFlags
+        self.sender = WatchOutboxSender(
+            timeoutNs: WatchOutboxSender.defaultTimeoutNs,
+            peekFirst: {
+                await outboxRef.peekFirst()
+            },
+            isReachable: {
+                WCSession.isSupported()
+                    && WCSession.default.activationState == .activated
+                    && WCSession.default.isReachable
+            },
+            isRetryAllowed: {
+                flagsRef.retryAllowed()
+            },
+            transport: { cmd, onResult in
+                guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
+                    onResult(false)
+                    return
+                }
+                Task { await logRef.record("send", details: "n=\(cmd.n) kind=\(cmd.kind)") }
+                WCSession.default.sendMessage(
+                    cmd.toDictionary(),
+                    replyHandler: { reply in
+                        let ok = (reply["ok"] as? Bool) == true
+                        Task { await logRef.record("reply", details: "n=\(cmd.n) kind=\(cmd.kind) ok=\(ok)") }
+                        onResult(ok)
+                    },
+                    errorHandler: { error in
+                        let nsErr = error as NSError
+                        Task { await logRef.record("err", details: "n=\(cmd.n) kind=\(cmd.kind) domain=\(nsErr.domain) code=\(nsErr.code)") }
+                        onResult(false)
+                    }
+                )
+            },
+            markDelivered: { cmd in
+                let res = await outboxRef.markDelivered(id: cmd.id)
+                switch res {
+                case .removed(let remaining):
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        self.pendingCount = remaining
+                        self.publishOutboxContext(force: true)
+                    }
+                    return true
+                case .writeFailed(let remaining):
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        self.pendingCount = remaining
+                        self.saveError = self.label("not_saved", fallback: "not_saved_try_again")
+                        self.saveErrorCount += 1
+                    }
+                    return false
+                }
+            },
+            onAttemptFinished: { cmd, outcome in
+                switch outcome {
+                case .timedOut:
+                    await logRef.record("timeout", details: "n=\(cmd.n) kind=\(cmd.kind)")
+                    await MainActor.run { [weak self] in
+                        self?.publishOutboxContext(force: true)
+                    }
+                case .failed:
+                    await MainActor.run { [weak self] in
+                        self?.publishOutboxContext(force: true)
+                    }
+                case .delivered:
+                    break
+                }
+            },
+            onBackoffScheduled: { delaySec in
+                await logRef.record("backoff", details: "delay=\(Int(delaySec))s")
+            }
+        )
+    }
+
+    private func logEvent(_ event: String, details: String = "") {
+        let log = self.linkLog
+        Task { await log.record(event, details: details) }
     }
 
     func ensureLoaded() async {
@@ -104,6 +190,8 @@ final class WatchStore: NSObject, ObservableObject {
     }
 
     func onBecomeActive() {
+        isAppActive = true
+        sendFlags.setRetryAllowed(isAppActive || workout.isSessionRunning)
         if loadState == .unknown {
             Task { @MainActor [weak self] in
                 await self?.ensureLoaded()
@@ -113,6 +201,11 @@ final class WatchStore: NSObject, ObservableObject {
         flushOutbox()
         startRetryLoopIfNeeded()
         updateNudgeLoop()
+    }
+
+    func onResignActive() {
+        isAppActive = false
+        sendFlags.setRetryAllowed(isAppActive || workout.isSessionRunning)
     }
 
     func reconcileRestNow() {
@@ -232,6 +325,7 @@ final class WatchStore: NSObject, ObservableObject {
                 self.saveError = nil
                 onSaved?()
                 self.applySnapshot(snap)
+                self.publishOutboxContext(force: true)
                 if let haptic {
                     WKInterfaceDevice.current().play(haptic)
                 }
@@ -452,6 +546,7 @@ final class WatchStore: NSObject, ObservableObject {
             case .saved(_, let snap):
                 self.saveError = nil
                 self.applySnapshot(snap)
+                self.publishOutboxContext(force: true)
                 WKInterfaceDevice.current().play(.click)
                 self.flushOutbox()
                 self.restartNudgeLoop()
@@ -618,6 +713,7 @@ final class WatchStore: NSObject, ObservableObject {
     // MARK: - Transport
 
     fileprivate func handleIncomingEnvelope(_ envelope: WatchEnvelope) {
+        logEvent("env", details: "seq=\(envelope.seq) gen=\(envelope.gen)")
         Task { @MainActor in
             let res = await self.outbox.applyEnvelope(envelope)
             if res.writeFailed {
@@ -632,8 +728,16 @@ final class WatchStore: NSObject, ObservableObject {
             if res.didResetSession || res.didChangeWorkoutWid || res.didEndCurrent {
                 self.workout.endAndDiscard()
             }
+            if res.didResetSession {
+                await self.linkLog.erase()
+                await self.sender?.resetBackoff()
+            }
             self.unsupportedVersion = res.unsupportedVersion
+            let prevPending = self.pendingCount
             self.applySnapshot(res.snapshot)
+            if res.didResetSession || res.snapshot.outbox.count != prevPending {
+                self.publishOutboxContext(force: true)
+            }
 
             let currentWid = self.rawState?.wid ?? ""
             let isActive = !currentWid.isEmpty && currentWid != self.endedWid && !self.viewState.finished
@@ -652,6 +756,7 @@ final class WatchStore: NSObject, ObservableObject {
                         return
                     }
                     self.workout.startSession()
+                    self.sendFlags.setRetryAllowed(self.isAppActive || self.workout.isSessionRunning)
                     self.startRetryLoopIfNeeded()
                 }
             }
@@ -661,63 +766,46 @@ final class WatchStore: NSObject, ObservableObject {
     }
 
     private func flushOutbox() {
-        guard !isSending, outboxBackoffTask == nil, WCSession.isSupported() else { return }
+        guard let sender, WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
+        Task {
+            _ = await sender.flushNow()
+        }
+    }
 
-        isSending = true
+    private func publishOutboxContext(force: Bool = false) {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let logRef = self.linkLog
+        let outboxRef = self.outbox
+        let currentGen = self.gen
         Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.sendNextLoop(session: session)
-            self.isSending = false
-        }
-    }
-
-    private func sendNextLoop(session: WCSession) async {
-        while session.isReachable, let cmd = await outbox.peekFirst() {
-            let ok = await sendOnce(session: session, dict: cmd.toDictionary())
-            guard ok else { return }
-            switch await outbox.markDelivered(id: cmd.id) {
-            case .removed(let remaining):
-                self.pendingCount = remaining
-                self.outboxBackoffAttempt = 0
-                self.outboxBackoffTask?.cancel()
-                self.outboxBackoffTask = nil
-            case .writeFailed(let remaining):
-                self.pendingCount = remaining
-                self.saveError = self.label("not_saved", fallback: "not_saved_try_again")
-                self.saveErrorCount += 1
-                self.scheduleOutboxBackoff()
+            let snap = await outboxRef.load()
+            let ordered = snap.outbox.sorted { $0.n < $1.n }
+            let slice = Array(ordered.prefix(100))
+            let key = "\(currentGen):" + slice.map(\.id).joined(separator: ",")
+            if !force && key == self.lastContextKey {
                 return
             }
-        }
-    }
-
-    private func scheduleOutboxBackoff() {
-        outboxBackoffTask?.cancel()
-        let delaySec = WatchFlow.nextOutboxBackoff(attempt: outboxBackoffAttempt)
-        outboxBackoffAttempt += 1
-        outboxBackoffTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(delaySec * 1_000_000_000))
-            guard !Task.isCancelled, let self else { return }
-            self.outboxBackoffTask = nil
-            self.flushOutbox()
-        }
-    }
-
-    private func sendOnce(session: WCSession, dict: [String: Any]) async -> Bool {
-        await withCheckedContinuation { continuation in
-            let flag = ResumeOnceBox(continuation)
-            session.sendMessage(
-                dict,
-                replyHandler: { reply in
-                    let ok = (reply["ok"] as? Bool) == true
-                    flag.resume(ok)
-                },
-                errorHandler: { _ in
-                    flag.resume(false)
-                }
-            )
+            let encoder = JSONEncoder()
+            let encoded = slice.compactMap { try? encoder.encode($0) }
+            let payload: [String: Any] = [
+                "cmds": encoded,
+                "gen": NSNumber(value: currentGen),
+                "t": Date().timeIntervalSince1970 * 1000.0
+            ]
+            do {
+                try session.updateApplicationContext(payload)
+                self.lastContextKey = key
+                let firstN = slice.first.map { String($0.n) } ?? "-"
+                await logRef.record("ctx_sent", details: "count=\(encoded.count) firstN=\(firstN)")
+            } catch {
+                let nsErr = error as NSError
+                await logRef.record("ctx_err", details: "domain=\(nsErr.domain) code=\(nsErr.code)")
+            }
         }
     }
 
@@ -787,7 +875,7 @@ final class WatchStore: NSObject, ObservableObject {
                 if self.loadState == .unknown {
                     await self.ensureLoaded()
                 }
-                if self.pendingCount > 0 && self.workout.isSessionRunning {
+                if self.pendingCount > 0 && (self.workout.isSessionRunning || self.isAppActive) {
                     self.flushOutbox()
                 }
                 self.recomputeScreen()
@@ -899,20 +987,21 @@ final class WatchStore: NSObject, ObservableObject {
     }
 }
 
-private final class ResumeOnceBox: @unchecked Sendable {
-    private var continuation: CheckedContinuation<Bool, Never>?
+private final class WatchSendFlags: @unchecked Sendable {
     private let lock = NSLock()
+    private var allowed = true
 
-    init(_ continuation: CheckedContinuation<Bool, Never>) {
-        self.continuation = continuation
+    func setRetryAllowed(_ value: Bool) {
+        lock.lock()
+        allowed = value
+        lock.unlock()
     }
 
-    func resume(_ value: Bool) {
+    func retryAllowed() -> Bool {
         lock.lock()
-        let cont = continuation
-        continuation = nil
+        let v = allowed
         lock.unlock()
-        cont?.resume(returning: value)
+        return v
     }
 }
 
@@ -925,8 +1014,10 @@ extension WatchStore: WCSessionDelegate {
         let env = WatchEnvelope.fromDictionary(session.receivedApplicationContext)
         Task { @MainActor in
             if let env {
+                WatchStore.shared.logEvent("ctx_recv", details: "seq=\(env.seq) gen=\(env.gen)")
                 WatchStore.shared.handleIncomingEnvelope(env)
             }
+            WatchStore.shared.publishOutboxContext()
             WatchStore.shared.flushOutbox()
         }
     }
@@ -934,6 +1025,7 @@ extension WatchStore: WCSessionDelegate {
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         let reachable = session.isReachable
         Task { @MainActor in
+            WatchStore.shared.logEvent("reach", details: "reachable=\(reachable)")
             if reachable {
                 WatchStore.shared.flushOutbox()
             }
@@ -944,6 +1036,7 @@ extension WatchStore: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         guard let env = WatchEnvelope.fromDictionary(applicationContext) else { return }
         Task { @MainActor in
+            WatchStore.shared.logEvent("ctx_recv", details: "seq=\(env.seq) gen=\(env.gen)")
             WatchStore.shared.handleIncomingEnvelope(env)
         }
     }

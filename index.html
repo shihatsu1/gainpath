@@ -252,6 +252,48 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .wo-actions .wo-next{flex:1 1 140px;justify-content:center;padding:12px 16px}
 @media(max-width:340px){.sn{width:18px;height:18px}.wi{font-size:13px;flex:1 1 38px;min-width:38px}.ri{font-size:13px;width:30px;min-width:30px}.sst{width:36px;min-width:36px}.log{min-width:36px;padding:0 2px}.sr{overflow:hidden}#s-wo .card{padding:12px 8px}#s-wo .sr{gap:1px;padding:6px 2px}.wo-actions{gap:6px}.wo-actions .wo-next{padding:12px 10px;font-size:14px}}
 @media(max-width:240px){.sr{flex-wrap:wrap;row-gap:6px;overflow:hidden}.sr .wi{flex:1 1 3ch;min-width:3ch}.rest-btns{flex-wrap:wrap}.rest-btns button{flex:1 1 auto;min-width:0;padding:8px 8px}.wo-actions .wo-next{flex:1 1 100%}#ex-area .tt,#r-en,#wo-tit,#de-tit{overflow-wrap:anywhere;word-break:break-word;min-width:0}}
+/* Workout screen (#s-wo): compact single-viewport layout */
+#s-wo .pbw{margin-bottom:8px}
+#s-wo .card{padding:12px;margin-bottom:8px}
+#s-wo .sr{margin-bottom:6px;padding:6px}
+.wo-ex-name{font-size:16px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);line-height:1.15;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.wo-meta-row{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow:hidden;min-height:44px;margin-bottom:8px}
+.wo-howto-btn{min-height:44px;min-width:44px;padding:0 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;white-space:nowrap}
+.wo-ss-chip{min-height:44px;min-width:44px;padding:0 8px;border-radius:10px;border:none;background:var(--accent);color:var(--accent-ink);font-family:var(--font-display);font-weight:800;font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;flex-shrink:0;white-space:nowrap}
+.wo-meta-mid{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto;overflow:hidden}
+.wo-meta-mid .bdg,.wo-meta-mid .mw-inp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.wo-meta-mid .mw-inp{font-size:11px;color:var(--txt2)}
+.wo-meta-sets{font-size:11px;color:var(--txt2);margin-left:auto;white-space:nowrap;flex-shrink:0}
+.wo-notice{display:flex;align-items:center;gap:4px;height:44px;min-height:44px;max-height:44px;margin-bottom:8px;padding:0 4px 0 0;background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;overflow:hidden}
+/* also a .sug-chip (tests and tap handling look for it), whose wrapping and padding would push the buttons out of the 44px line */
+.wo-notice.is-sug{flex-wrap:nowrap;gap:4px;margin:0 0 8px;padding:0 4px 0 0;background:var(--tint-green-1);border-color:var(--tint-green-2)}
+.wo-notice-open{flex:1 1 auto;min-width:0;min-height:44px;height:44px;border:none;background:transparent;color:var(--txt);text-align:left;padding:0 8px;display:flex;align-items:center;gap:6px;cursor:pointer;overflow:hidden}
+.wo-notice-ico{flex-shrink:0;font-size:15px;color:var(--accent)}
+.wo-notice-txt{flex:1 1 auto;min-width:0;font-size:11.5px;line-height:1.25;color:var(--txt2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.wo-notice.is-sug .wo-notice-txt{color:var(--txt)}
+.wo-notice-cnt{flex-shrink:0;font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:1px 6px;line-height:1.4}
+.wo-notice-acts{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.wo-notice-acts .db,.wo-notice-acts .bg{min-width:44px;min-height:44px;padding:0 8px;font-size:12px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.wo-fold-bar{display:none;align-items:center;gap:4px;margin-bottom:6px}
+.wo-fold-bar.show{display:flex}
+.wo-fold-btn{flex:1 1 auto;min-width:44px;height:44px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--bdr);background:var(--bg2);color:var(--txt2);font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
+.wo-fold-pg{min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:10px;border:1px solid var(--bdr);background:var(--bg2);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.wo-fold-pg:disabled{opacity:.35;cursor:default}
+.wo-fold-lbl{font-family:var(--font-mono);font-size:11px;color:var(--txt2);white-space:nowrap;flex-shrink:0}
+.sr.wo-fold-hid,.sr-more.wo-fold-hid{display:none!important}
+#wo-addset-btn{margin:2px 0 0;min-height:44px}
+.wo-actions .wo-add-act{padding:0 12px;flex-shrink:0;display:none;align-items:center;justify-content:center}
+.wo-actions .wo-add-act.show{display:inline-flex}
+#exnotes-sheet{display:none;flex-direction:column;overflow:hidden;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;max-height:82vh;max-height:82dvh;box-shadow:0 -4px 24px rgba(0,0,0,.18)}
+#exnotes-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + var(--sab))}
+.en-item{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px;color:var(--txt);line-height:1.45;display:flex;flex-direction:column;gap:8px}
+.en-item-row{display:flex;align-items:flex-start;gap:8px}
+.en-item-row i{flex-shrink:0;margin-top:2px;color:var(--accent)}
+.en-item-acts{display:flex;gap:8px;flex-wrap:wrap}
+.en-item-acts button{min-height:44px;min-width:44px;padding:0 14px;font-size:13px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.en-ss{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px}
+@media(max-width:400px){#s-wo .sr{padding:6px 4px}#s-wo .card{padding:10px 8px}.wo-howto-btn{padding:0 8px}}
+@media(max-width:340px){#s-wo .card{padding:10px 6px}}
 .de-commit-bar{position:sticky;bottom:calc(var(--nav-h,50px) + var(--sab));z-index:10;background:var(--paper);border-top:1px solid var(--bdr);padding:10px 0 8px;margin-top:8px}
 html:has(#s-dayedit.active){scroll-padding-bottom:calc(var(--nav-h,50px) + var(--sab) + 84px)}
 #s-dayedit .de-row-wrap,#s-dayedit .de-row-wrap button,#s-dayedit .de-row-wrap [tabindex],#s-dayedit .de-detail input,#s-dayedit>div:not(.de-commit-bar) button{scroll-margin-bottom:calc(var(--nav-h,50px) + var(--sab) + 84px)}
@@ -1475,7 +1517,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step active" id="tut-1">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/home.png" alt="GainPath home screen" data-i18n-alt="alt_tut_home">
+      <img loading="lazy" decoding="async" src="images/tutorial/home.webp" alt="GainPath home screen" data-i18n-alt="alt_tut_home">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask1"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="33.5" width="94.9" height="9" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask1)"/>
@@ -1487,7 +1529,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-2">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/day-editor.png" alt="GainPath day editor">
+      <img loading="lazy" decoding="async" src="images/tutorial/day-editor.webp" alt="GainPath day editor">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask2"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="14.9" width="94.9" height="20.9" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask2)"/>
@@ -1499,7 +1541,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-3">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/program-builder.png" alt="GainPath custom program builder">
+      <img loading="lazy" decoding="async" src="images/tutorial/program-builder.webp" alt="GainPath custom program builder">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask3"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="30.6" width="94.9" height="7.2" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask3)"/>
@@ -1511,7 +1553,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-4">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/workout.png" alt="GainPath workout logging screen">
+      <img loading="lazy" decoding="async" src="images/tutorial/workout.webp" alt="GainPath workout logging screen">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask4"><rect width="100" height="100" fill="#fff"/><rect x="65.6" y="35.4" width="14.4" height="6.6" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask4)"/>
@@ -1523,7 +1565,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-5">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/workout.png" alt="GainPath set list showing the add and remove set controls">
+      <img loading="lazy" decoding="async" src="images/tutorial/workout.webp" alt="GainPath set list showing the add and remove set controls">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask5"><rect width="100" height="100" fill="#fff"/><rect x="6.9" y="58.2" width="86.2" height="13.6" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask5)"/>
@@ -1535,7 +1577,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-6">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/plate-calc.png" alt="GainPath plate calculator">
+      <img loading="lazy" decoding="async" src="images/tutorial/plate-calc.webp" alt="GainPath plate calculator">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask6"><rect width="100" height="100" fill="#fff"/><rect x="6.9" y="43.1" width="86.2" height="30" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask6)"/>
@@ -1547,7 +1589,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-7">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/rest-timer.png" alt="GainPath rest timer">
+      <img loading="lazy" decoding="async" src="images/tutorial/rest-timer.webp" alt="GainPath rest timer">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask7"><rect width="100" height="100" fill="#fff"/><ellipse cx="50" cy="20.7" rx="20.8" ry="9.6" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask7)"/>
@@ -1559,7 +1601,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-8">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/climb.png" alt="GainPath Climb tab">
+      <img loading="lazy" decoding="async" src="images/tutorial/climb.webp" alt="GainPath Climb tab">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask8"><rect width="100" height="100" fill="#fff"/><rect x="48.5" y="93.5" width="27.6" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask8)"/>
@@ -1571,7 +1613,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-9">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/prs.png" alt="GainPath personal records list">
+      <img loading="lazy" decoding="async" src="images/tutorial/prs.webp" alt="GainPath personal records list">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask9"><rect width="100" height="100" fill="#fff"/><rect x="72.9" y="93.5" width="27.1" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask9)"/>
@@ -1583,7 +1625,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-10">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/calendar.png" alt="GainPath training history">
+      <img loading="lazy" decoding="async" src="images/tutorial/calendar.webp" alt="GainPath training history">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask10"><rect width="100" height="100" fill="#fff"/><rect x="24" y="93.5" width="27.6" height="6.5" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask10)"/>
@@ -1595,7 +1637,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-11">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/reports.png" alt="GainPath reports and backup screen">
+      <img loading="lazy" decoding="async" src="images/tutorial/reports.webp" alt="GainPath reports and backup screen">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask11"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="16.7" width="47.7" height="6.6" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask11)"/>
@@ -1607,7 +1649,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 
   <div class="ob-step" id="tut-12">
     <div class="tut-ss-wrap">
-      <img loading="lazy" decoding="async" src="images/tutorial/settings.png" alt="GainPath settings screen">
+      <img loading="lazy" decoding="async" src="images/tutorial/settings.webp" alt="GainPath settings screen">
       <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0">
         <defs><mask id="tutmask12"><rect width="100" height="100" fill="#fff"/><rect x="2.6" y="37.8" width="94.9" height="9.2" rx="3" fill="#000"/></mask></defs>
         <rect width="100" height="100" fill="rgba(16,27,23,.6)" mask="url(#tutmask12)"/>
@@ -1823,6 +1865,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
   </div>
   <div id="exinfo-pic"></div>
   <div id="exinfo-scroll" tabindex="0" role="region" aria-labelledby="exinfo-name"><ol id="exinfo-list" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px"></ol></div>
+</div>
+
+<!-- WORKOUT NOTES & TIPS SHEET -->
+<div id="exnotes-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeExNotesSheet()"></div>
+<div id="exnotes-sheet" role="dialog" aria-modal="true" aria-labelledby="exnotes-title">
+  <div data-sheet-head style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
+    <div id="exnotes-title" class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="wo_notes_title">Notes &amp; tips</div>
+    <button type="button" class="bg" onclick="closeExNotesSheet()" aria-label="Close" data-i18n-aria="aria_close" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
+  </div>
+  <div id="exnotes-scroll">
+    <div id="exnotes-notices"></div>
+    <div id="exnotes-editor"></div>
+  </div>
 </div>
 
 <!-- 3D EXERCISE VIEWER -->

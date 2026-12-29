@@ -272,6 +272,7 @@ function ss(id,noPs){
   // down the restore path. refreshHome() never calls ss(), so this can't recurse.
   if(id==='home')refreshHome();
   if(ST.day&&(id==='wo'||id==='rest'||id==='exfeel'||id==='feel'||id==='mw'||id==='fsw'||id==='plate'))ST.woScreen=id;
+  if(id==='wo'&&typeof fitWoSets==='function')fitWoSets();
   if(id==='setwatch'&&isNative()&&typeof renderHealthSettings==='function')renderHealthSettings();
   if(!noPs){try{if(typeof psOnNav==='function')psOnNav(id);}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
   gpSyncBackGuard();

@@ -891,6 +891,8 @@ public enum WatchFlow {
                     next.state = incoming
                     next.overlay = trimOverlay(next.overlay, state: incoming, src: next.meta.src)
                 }
+                // iPhone state.done.n is also a delivery receipt for commands from this src.
+                next.outbox = trimOutbox(next.outbox, state: incoming, src: next.meta.src)
             case .unsupportedVersion:
                 unsupportedVersion = true
                 next.meta.unsupportedVersion = true
@@ -931,6 +933,12 @@ public enum WatchFlow {
             if cmd.wid != state.wid { return true }
             return !(cmd.src == src && cmd.n <= ackedN)
         }
+    }
+
+    /// Removes outbox commands already acknowledged by `state.done` for this `src`.
+    public static func trimOutbox(_ outbox: [WatchCommand], state: WatchState, src: String) -> [WatchCommand] {
+        guard state.done.src == src, state.done.n > 0 else { return outbox }
+        return outbox.filter { !($0.src == src && $0.n <= state.done.n) }
     }
 
     /// Builds the effective view state by applying overlay commands for `state.wid` in `n` order.
@@ -1166,8 +1174,43 @@ public enum WatchFlow {
             }
         }
 
-        // Superset navigation & rest rules: every non-warm-up set counts (work and drop sets).
-        if let range = supersetRange(for: s.items[ii], itemCount: s.items.count), setType != "w" {
+        // Superset navigation & rest rules: any set (warm-up, work, or drop) advances in the group.
+        if let range = supersetRange(for: s.items[ii], itemCount: s.items.count) {
+            if setType == "w" {
+                // 1. First item k > P in the group with an undone warm-up -> go there, no rest.
+                if ii + 1 <= range.upperBound,
+                   let nextWarm = ((ii + 1)...range.upperBound).first(where: { hasUndoneWarmup(s.items[$0]) }) {
+                    s.exi = nextWarm
+                    s.restEnd = nil
+                    s.restStart = nil
+                    s.restRef = nil
+                    s.restTotal = nil
+                    return
+                }
+                // 2. Else first item in the group (from start, P included) with an undone warm-up -> warm rest, then that item.
+                if let firstWarm = range.first(where: { hasUndoneWarmup(s.items[$0]) }) {
+                    s.exi = firstWarm
+                    setRest(&s, ref: setU, at: cmd.at, secs: s.rest.warm)
+                    return
+                }
+                // 3. Else warm rest, then the item with undone non-warm-up sets and fewest done non-warm-up sets (lowest index on tie).
+                if let nextWork = fewestDoneWorkItem(in: s.items, range: range) {
+                    s.exi = nextWork
+                    setRest(&s, ref: setU, at: cmd.at, secs: s.rest.warm)
+                    return
+                }
+                // 4. Nothing left at all -> same as finished group.
+                let pending = pendingRatings(ii, in: s.items)
+                setRest(&s, ref: setU, at: cmd.at, secs: s.rest.work)
+                if !pending.isEmpty {
+                    s.exi = ii
+                } else {
+                    s.exi = min(s.items.count - 1, range.upperBound + 1)
+                }
+                return
+            }
+
+            // Non-warm-up sets (work and drop sets).
             // Next item in the group with an undone work set -> go there, no rest.
             if ii + 1 <= range.upperBound,
                let nextInGroup = ((ii + 1)...range.upperBound).first(where: { hasUndoneWorkSet(s.items[$0]) }) {
@@ -1181,34 +1224,12 @@ public enum WatchFlow {
             // Else first item in the group with an undone work set -> rest, then that item.
             if let firstInGroup = range.first(where: { hasUndoneWorkSet(s.items[$0]) }) {
                 s.exi = firstInGroup
-                let secs = max(0, s.rest.work)
-                if secs > 0 {
-                    s.restRef = setU
-                    s.restStart = cmd.at
-                    s.restTotal = secs
-                    s.restEnd = cmd.at + secs * 1000.0
-                } else {
-                    s.restEnd = nil
-                    s.restStart = nil
-                    s.restRef = nil
-                    s.restTotal = nil
-                }
+                setRest(&s, ref: setU, at: cmd.at, secs: s.rest.work)
                 return
             }
             // Else all work sets in the group are done: normal rest, rate pending items in order during rest, then item after group.
             let pending = pendingRatings(ii, in: s.items)
-            let secs = max(0, s.rest.work)
-            if secs > 0 {
-                s.restRef = setU
-                s.restStart = cmd.at
-                s.restTotal = secs
-                s.restEnd = cmd.at + secs * 1000.0
-            } else {
-                s.restEnd = nil
-                s.restStart = nil
-                s.restRef = nil
-                s.restTotal = nil
-            }
+            setRest(&s, ref: setU, at: cmd.at, secs: s.rest.work)
             if !pending.isEmpty {
                 s.exi = ii // as on the iPhone; screen(for:) asks for the ratings in order
             } else {
@@ -1397,8 +1418,42 @@ public enum WatchFlow {
         return g...ge
     }
 
+    private static func setRest(_ s: inout WatchState, ref: String, at: Double, secs rawSecs: Double) {
+        let secs = max(0, rawSecs)
+        if secs > 0 {
+            s.restRef = ref
+            s.restStart = at
+            s.restTotal = secs
+            s.restEnd = at + secs * 1000.0
+        } else {
+            s.restEnd = nil
+            s.restStart = nil
+            s.restRef = nil
+            s.restTotal = nil
+        }
+    }
+
+    private static func hasUndoneWarmup(_ item: WatchItem) -> Bool {
+        item.sets.contains { $0.t == "w" && !$0.done }
+    }
+
     private static func hasUndoneWorkSet(_ item: WatchItem) -> Bool {
         item.sets.contains { $0.t != "w" && !$0.done }
+    }
+
+    private static func fewestDoneWorkItem(in items: [WatchItem], range: ClosedRange<Int>) -> Int? {
+        var bestIdx: Int?
+        var bestDone = Int.max
+        for idx in range where hasUndoneWorkSet(items[idx]) {
+            let doneCount = items[idx].sets.reduce(0) { acc, set in
+                acc + ((set.t != "w" && set.done) ? 1 : 0)
+            }
+            if doneCount < bestDone {
+                bestDone = doneCount
+                bestIdx = idx
+            }
+        }
+        return bestIdx
     }
 
     private static func itemHasDoneWork(_ item: WatchItem) -> Bool {
@@ -1448,11 +1503,25 @@ public enum WatchFlow {
         }
         if let cur = safeItem(state, at: state.exi) {
             let lastRefIdx = state.restRef.flatMap { ref in cur.sets.firstIndex(where: { $0.u == ref }) }
-            let loggedWarmup = lastRefIdx.map { cur.sets[$0].t == "w" } ?? false
+            let loggedWarmup: Bool = {
+                guard let ref = state.restRef else { return false }
+                for it in state.items {
+                    if let s = it.sets.first(where: { $0.u == ref }) {
+                        return s.t == "w"
+                    }
+                }
+                return false
+            }()
             let setIdx: Int?
-            if loggedWarmup, let li = lastRefIdx,
-               let after = cur.sets[(li + 1)...].firstIndex(where: { !$0.done }) {
-                setIdx = after
+            if loggedWarmup {
+                if let li = lastRefIdx,
+                   let after = cur.sets[(li + 1)...].firstIndex(where: { !$0.done }) {
+                    setIdx = after
+                } else if let warmIdx = cur.sets.firstIndex(where: { !$0.done && $0.t == "w" }) {
+                    setIdx = warmIdx
+                } else {
+                    setIdx = nextUndoneSetIndex(in: cur)
+                }
             } else {
                 setIdx = cur.sets.firstIndex(where: { !$0.done && $0.t != "w" })
             }
@@ -1513,5 +1582,272 @@ public enum WatchFlow {
             }
         }
         return nil
+    }
+}
+
+/// Small ring log (`link-log.txt`, last 300 lines) for watch <-> iPhone transport diagnostics.
+/// Never logs weights, exercise names, heart rate, or health data; errors never fail a command.
+public actor WatchLinkLog {
+    public static let fileName = "link-log.txt"
+    public static let maxLines = 300
+
+    private let baseDirectory: URL
+    private let fileURL: URL
+    private let now: @Sendable () -> Date
+    private var lines: [String] = []
+    private var loaded = false
+
+    public init(baseDirectory: URL, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.baseDirectory = baseDirectory
+        self.fileURL = baseDirectory.appendingPathComponent(Self.fileName, isDirectory: false)
+        self.now = now
+    }
+
+    public func record(_ event: String, details: String = "") {
+        loadIfNeeded()
+        let ms = Int64(now().timeIntervalSince1970 * 1000.0)
+        let entry = details.isEmpty ? "\(ms) \(event)" : "\(ms) \(event) \(details)"
+        lines.append(entry)
+        if lines.count > Self.maxLines {
+            lines.removeFirst(lines.count - Self.maxLines)
+        }
+        persist()
+    }
+
+    public func readLines() -> [String] {
+        loadIfNeeded()
+        return lines
+    }
+
+    public func erase() {
+        loaded = true
+        lines = []
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    private func loadIfNeeded() {
+        guard !loaded else { return }
+        loaded = true
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else {
+            lines = []
+            return
+        }
+        let split = text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+        lines = split.count > Self.maxLines ? Array(split.suffix(Self.maxLines)) : split
+    }
+
+    private func persist() {
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
+            let body = lines.joined(separator: "\n") + "\n"
+            try Data(body.utf8).write(to: fileURL, options: [.atomic])
+            #if os(watchOS) || os(iOS)
+            try? fm.setAttributes(
+                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                ofItemAtPath: fileURL.path
+            )
+            #endif
+        } catch {
+            // Diagnostics must never block or fail a command.
+        }
+    }
+}
+
+/// Pure-Foundation outbox send/timeout/retry coordinator with injected transport and sleep.
+/// Guarantees `isSending` never stays true, a stalled send resolves false on timeout,
+/// and a reply arriving after timeout still marks that command delivered.
+public actor WatchOutboxSender {
+    public enum SendOutcome: Sendable, Equatable {
+        case delivered
+        case failed
+        case timedOut
+    }
+
+    private final class AttemptState: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<SendOutcome, Never>?
+        private var timeoutTask: Task<Void, Never>?
+
+        init(_ continuation: CheckedContinuation<SendOutcome, Never>) {
+            self.continuation = continuation
+        }
+
+        func setTimeoutTask(_ task: Task<Void, Never>) {
+            lock.lock()
+            let done = (continuation == nil)
+            if !done {
+                timeoutTask = task
+            }
+            lock.unlock()
+            if done {
+                task.cancel()
+            }
+        }
+
+        @discardableResult
+        func tryResume(_ outcome: SendOutcome) -> Bool {
+            lock.lock()
+            guard let cont = continuation else {
+                lock.unlock()
+                return false
+            }
+            continuation = nil
+            let task = timeoutTask
+            timeoutTask = nil
+            lock.unlock()
+            task?.cancel()
+            cont.resume(returning: outcome)
+            return true
+        }
+    }
+
+    public static let defaultTimeoutNs: UInt64 = 8_000_000_000
+
+    private let timeoutNs: UInt64
+    private let peekFirst: @Sendable () async -> WatchCommand?
+    private let isReachable: @Sendable () -> Bool
+    private let isRetryAllowed: @Sendable () -> Bool
+    private let transport: @Sendable (WatchCommand, @escaping @Sendable (Bool) -> Void) -> Void
+    private let markDelivered: @Sendable (WatchCommand) async -> Bool
+    private let sleep: @Sendable (UInt64) async -> Void
+    private let onAttemptFinished: @Sendable (WatchCommand, SendOutcome) async -> Void
+    private let onBackoffScheduled: @Sendable (Double) async -> Void
+
+    private var isSending = false
+    private var backoffAttempt = 0
+    private var backoffTask: Task<Void, Never>?
+
+    public init(
+        timeoutNs: UInt64 = WatchOutboxSender.defaultTimeoutNs,
+        peekFirst: @escaping @Sendable () async -> WatchCommand?,
+        isReachable: @escaping @Sendable () -> Bool,
+        isRetryAllowed: @escaping @Sendable () -> Bool = { true },
+        transport: @escaping @Sendable (WatchCommand, @escaping @Sendable (Bool) -> Void) -> Void,
+        markDelivered: @escaping @Sendable (WatchCommand) async -> Bool,
+        sleep: @escaping @Sendable (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) },
+        onAttemptFinished: @escaping @Sendable (WatchCommand, SendOutcome) async -> Void = { _, _ in },
+        onBackoffScheduled: @escaping @Sendable (Double) async -> Void = { _ in }
+    ) {
+        self.timeoutNs = timeoutNs
+        self.peekFirst = peekFirst
+        self.isReachable = isReachable
+        self.isRetryAllowed = isRetryAllowed
+        self.transport = transport
+        self.markDelivered = markDelivered
+        self.sleep = sleep
+        self.onAttemptFinished = onAttemptFinished
+        self.onBackoffScheduled = onBackoffScheduled
+    }
+
+    public func currentlySending() -> Bool { isSending }
+    public func currentBackoffAttempt() -> Int { backoffAttempt }
+    public func hasPendingBackoff() -> Bool { backoffTask != nil }
+
+    public func cancelBackoff() {
+        backoffTask?.cancel()
+        backoffTask = nil
+    }
+
+    public func resetBackoff() {
+        backoffAttempt = 0
+        cancelBackoff()
+    }
+
+    /// Runs one send pass if idle, not waiting on backoff, and reachable.
+    /// Returns true if a send pass actually ran.
+    @discardableResult
+    public func flushNow(ignoreBackoff: Bool = false) async -> Bool {
+        if ignoreBackoff {
+            cancelBackoff()
+        }
+        guard !isSending, backoffTask == nil, isReachable() else {
+            return false
+        }
+        isSending = true
+        defer { isSending = false }
+
+        while isReachable(), let cmd = await peekFirst() {
+            let outcome = await sendOnce(cmd: cmd)
+            await onAttemptFinished(cmd, outcome)
+            switch outcome {
+            case .delivered:
+                let removed = await markDelivered(cmd)
+                if removed {
+                    resetBackoff()
+                } else {
+                    await scheduleBackoff()
+                    return true
+                }
+            case .failed, .timedOut:
+                await scheduleBackoff()
+                return true
+            }
+        }
+        return true
+    }
+
+    private func sendOnce(cmd: WatchCommand) async -> SendOutcome {
+        let timeout = self.timeoutNs
+        let sleepFn = self.sleep
+        let transportFn = self.transport
+        let markFn = self.markDelivered
+        let onFinish = self.onAttemptFinished
+
+        return await withCheckedContinuation { continuation in
+            let state = AttemptState(continuation)
+            let timer = Task {
+                await sleepFn(timeout)
+                guard !Task.isCancelled else { return }
+                state.tryResume(.timedOut)
+            }
+            state.setTimeoutTask(timer)
+
+            transportFn(cmd) { [weak self] ok in
+                if state.tryResume(ok ? .delivered : .failed) {
+                    return
+                }
+                // Late reply after timeout: still mark the command delivered.
+                if ok {
+                    Task {
+                        await onFinish(cmd, .delivered)
+                        let removed = await markFn(cmd)
+                        if removed, let self {
+                            await self.onLateDeliveryCompleted()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func onLateDeliveryCompleted() async {
+        backoffAttempt = 0
+        if await peekFirst() == nil {
+            cancelBackoff()
+        }
+    }
+
+    private func scheduleBackoff() async {
+        guard isRetryAllowed() else { return }
+        backoffTask?.cancel()
+        let delaySec = WatchFlow.nextOutboxBackoff(attempt: backoffAttempt)
+        backoffAttempt += 1
+        await onBackoffScheduled(delaySec)
+        let ns = UInt64(max(0.0, delaySec) * 1_000_000_000.0)
+        let sleepFn = self.sleep
+        backoffTask = Task { [weak self] in
+            await sleepFn(ns)
+            guard !Task.isCancelled, let self else { return }
+            await self.backoffFired()
+        }
+    }
+
+    private func backoffFired() async {
+        backoffTask = nil
+        guard isRetryAllowed() else { return }
+        if await peekFirst() != nil {
+            _ = await flushNow()
+        }
     }
 }

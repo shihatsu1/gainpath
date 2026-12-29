@@ -14,8 +14,33 @@ actor WatchInboxCore {
     struct Meta: Codable, Sendable, Equatable {
         var seq: Int64
         var gen: Int64
+        var removedIds: [String]
 
-        static let empty = Meta(seq: 0, gen: 0)
+        static let empty = Meta(seq: 0, gen: 0, removedIds: [])
+
+        init(seq: Int64, gen: Int64, removedIds: [String] = []) {
+            self.seq = seq
+            self.gen = gen
+            self.removedIds = removedIds
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case seq, gen, removedIds
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.seq = (try? c.decode(Int64.self, forKey: .seq)) ?? 0
+            self.gen = (try? c.decode(Int64.self, forKey: .gen)) ?? 0
+            // Older watch-meta.json files lack `removedIds`.
+            self.removedIds = (try? c.decode([String].self, forKey: .removedIds)) ?? []
+        }
+    }
+
+    struct BatchResult: Sendable, Equatable {
+        let appended: Int
+        let stopped: Bool
+        let results: [AppendResult]
     }
 
     enum AppendResult: Sendable, Equatable {
@@ -34,6 +59,7 @@ actor WatchInboxCore {
     static let fileName = "watch-inbox.json"
     static let metaFileName = "watch-meta.json"
     static let maxEntries = 500
+    static let maxRemovedIds = 200
 
     private let baseDirectory: URL
     private let fileURL: URL
@@ -100,7 +126,7 @@ actor WatchInboxCore {
         guard !id.isEmpty, !json.isEmpty else {
             return .writeFailed
         }
-        if entries.contains(where: { $0.id == id }) {
+        if entries.contains(where: { $0.id == id }) || meta.removedIds.contains(id) {
             return .duplicate
         }
         guard entries.count < Self.maxEntries else {
@@ -115,17 +141,40 @@ actor WatchInboxCore {
         return .appended
     }
 
+    /// Appends commands in order (e.g. from applicationContext), stopping at the first
+    /// command that cannot be stored (`.full` or `.writeFailed`).
+    func appendBatch(_ items: [(id: String, json: String, gen: Int64?)]) -> BatchResult {
+        var appended = 0
+        var results: [AppendResult] = []
+        results.reserveCapacity(items.count)
+        for item in items {
+            let res = append(id: item.id, json: item.json, gen: item.gen)
+            results.append(res)
+            switch res {
+            case .appended:
+                appended += 1
+            case .duplicate, .dropped:
+                break
+            case .full, .writeFailed:
+                return BatchResult(appended: appended, stopped: true, results: results)
+            }
+        }
+        return BatchResult(appended: appended, stopped: false, results: results)
+    }
+
     /// Returns stored commands in arrival order.
     func list() -> [Entry] {
         loadIfNeeded()
         return entries
     }
 
-    /// Removes commands whose `id` is in `ids`.
+    /// Removes commands whose `id` is in `ids`, remembering the last 200 removed IDs in meta.
     func remove(ids: [String]) -> Bool {
         loadIfNeeded()
+        loadMetaIfNeeded()
         guard !ids.isEmpty else { return true }
         let idSet = Set(ids)
+        let removedInOrder = entries.map(\.id).filter { idSet.contains($0) }
         let filtered = entries.filter { !idSet.contains($0.id) }
         if filtered.count == entries.count {
             return true
@@ -136,12 +185,20 @@ actor WatchInboxCore {
             entries = prev
             return false
         }
+        var nextRemoved = meta.removedIds.filter { !idSet.contains($0) }
+        nextRemoved.append(contentsOf: removedInOrder)
+        if nextRemoved.count > Self.maxRemovedIds {
+            nextRemoved.removeFirst(nextRemoved.count - Self.maxRemovedIds)
+        }
+        meta.removedIds = nextRemoved
+        metaDirty = !persistMeta(meta)
         return true
     }
 
-    /// Removes the inbox file and any set-aside corrupt inbox files on Reset.
+    /// Removes the inbox file and any set-aside corrupt inbox files on Reset, and clears removed IDs.
     func eraseAll() -> EraseResult {
         loaded = true
+        loadMetaIfNeeded()
         let fm = FileManager.default
         let names = (try? fm.contentsOfDirectory(atPath: baseDirectory.path)) ?? []
         for name in names where name.hasPrefix("watch-inbox") {
@@ -152,7 +209,15 @@ actor WatchInboxCore {
             }
         }
         entries = []
+        meta.removedIds = []
+        metaDirty = !persistMeta(meta)
         return EraseResult(ok: true, error: nil)
+    }
+
+    /// Returns remembered removed IDs (for tests).
+    func removedIdList() -> [String] {
+        loadMetaIfNeeded()
+        return meta.removedIds
     }
 
     /// Forces a reload from disk (useful for tests).

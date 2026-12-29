@@ -1,6 +1,9 @@
 import Foundation
 import HealthKit
 import WatchConnectivity
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Native iPhone <-> Apple Watch transport.
 /// Activated at app launch so `sendMessage` commands are persisted to `WatchInboxCore`
@@ -16,6 +19,7 @@ final class WatchLink: NSObject {
     }
 
     private let inbox: WatchInboxCore
+    private let linkLog: WatchLinkLog
     private var wakeHandler: (@MainActor () -> Void)?
     private var activated = false
     private var latestStateData: Data?
@@ -31,7 +35,13 @@ final class WatchLink: NSObject {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dir = appSupport.appendingPathComponent("GainPath", isDirectory: true)
         self.inbox = WatchInboxCore(baseDirectory: dir)
+        self.linkLog = WatchLinkLog(baseDirectory: dir)
         super.init()
+    }
+
+    private func logEvent(_ event: String, details: String = "") {
+        let log = self.linkLog
+        Task { await log.record(event, details: details) }
     }
 
     func activate() {
@@ -146,14 +156,19 @@ final class WatchLink: NSObject {
             session.sendMessage(
                 payload,
                 replyHandler: nil,
-                errorHandler: { [weak self] _ in
+                errorHandler: { [weak self] error in
+                    let nsErr = error as NSError
                     Task { @MainActor in
                         guard let self else { return }
+                        self.logEvent("env_err", details: "domain=\(nsErr.domain) code=\(nsErr.code)")
                         self.needsPublish = true
                         self.schedulePublishRetry()
                     }
                 }
             )
+        }
+        if let seq = payload["seq"], let gen = payload["gen"] {
+            logEvent("env", details: "seq=\(seq) gen=\(gen) ctx=\(contextOk)")
         }
         return contextOk ? .queued : .failed
     }
@@ -201,14 +216,28 @@ final class WatchLink: NSObject {
     }
 
     func eraseInbox() async -> WatchInboxCore.EraseResult {
-        await inbox.eraseAll()
+        let res = await inbox.eraseAll()
+        await linkLog.erase()
+        return res
     }
 
-    fileprivate func persistIncoming(id: String, json: String, gen: Int64) async -> (ok: Bool, dropped: Bool) {
+    fileprivate func persistIncoming(
+        id: String,
+        n: Int?,
+        kind: String?,
+        json: String,
+        gen: Int64,
+        wakeNow: Bool = true
+    ) async -> (ok: Bool, dropped: Bool) {
         let result = await inbox.append(id: id, json: json, gen: gen)
+        let nPart = n.map { "n=\($0)" } ?? "n=-"
+        let kPart = kind.map { "kind=\($0)" } ?? "kind=-"
+        logEvent("append", details: "\(nPart) \(kPart) res=\(result)")
         switch result {
         case .appended, .duplicate:
-            wakeHandler?()
+            if wakeNow {
+                wakeHandler?()
+            }
             return (true, false)
         case .dropped:
             return (true, true)
@@ -217,12 +246,61 @@ final class WatchLink: NSObject {
         }
     }
 
-    fileprivate func handleNudge(gen: Int64) async -> Bool {
+    fileprivate func ingestApplicationContext(_ context: [String: Any]) async {
+        guard let rawCmds = context["cmds"] as? [Any], !rawCmds.isEmpty else {
+            return
+        }
+        let ctxGen = WatchLink.int64Value(context["gen"]) ?? 0
+        let curGen = await inbox.currentGen()
+        if ctxGen < curGen {
+            logEvent("ctx_recv", details: "count=\(rawCmds.count) dropped=old_gen")
+            return
+        }
+        var batch: [(id: String, json: String, gen: Int64?)] = []
+        batch.reserveCapacity(rawCmds.count)
+        for raw in rawCmds {
+            let data: Data?
+            if let d = raw as? Data {
+                data = d
+            } else if let s = raw as? String {
+                data = s.data(using: .utf8)
+            } else if let dict = raw as? [String: Any] {
+                data = try? JSONSerialization.data(withJSONObject: dict, options: [])
+            } else {
+                data = nil
+            }
+            guard let data,
+                  let obj = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
+                  let id = obj["id"] as? String, !id.isEmpty,
+                  let json = String(data: data, encoding: .utf8) else {
+                continue
+            }
+            let cmdGen = WatchLink.int64Value(obj["gen"]) ?? ctxGen
+            batch.append((id: id, json: json, gen: cmdGen))
+        }
+        guard !batch.isEmpty else { return }
+        let res = await inbox.appendBatch(batch)
+        logEvent("ctx_recv", details: "count=\(batch.count) appended=\(res.appended) stopped=\(res.stopped)")
+        if res.appended > 0 {
+            wakeHandler?()
+        }
+    }
+
+    fileprivate func triggerWake() {
+        wakeHandler?()
+    }
+
+    fileprivate func handleNudge(gen: Int64, wakeNow: Bool = true) async -> Bool {
         let curGen = await inbox.currentGen()
         if gen < curGen {
+            logEvent("nudge", details: "dropped=old_gen")
             return true // dropped
         }
-        wakeHandler?()
+        logEvent("nudge", details: "gen=\(gen)")
+        _ = publishLatestEnvelope()
+        if wakeNow {
+            wakeHandler?()
+        }
         return false
     }
 
@@ -233,7 +311,50 @@ final class WatchLink: NSObject {
         if let v = raw as? Double, v.isFinite { return Int64(v) }
         return nil
     }
+
+    fileprivate nonisolated static func intValue(_ raw: Any?) -> Int? {
+        if let v = raw as? Int { return v }
+        if let v = raw as? Int64 { return Int(v) }
+        if let v = raw as? NSNumber { return v.intValue }
+        if let v = raw as? Double, v.isFinite { return Int(v) }
+        return nil
+    }
 }
+
+#if canImport(UIKit)
+private final class WatchBgTask: @unchecked Sendable {
+    private let lock = NSLock()
+    private var id: UIBackgroundTaskIdentifier = .invalid
+
+    @MainActor
+    init(name: String) {
+        let taskId = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            self?.end()
+        }
+        lock.lock()
+        id = taskId
+        lock.unlock()
+    }
+
+    func end() {
+        lock.lock()
+        guard id != .invalid else {
+            lock.unlock()
+            return
+        }
+        let finishing = id
+        id = .invalid
+        lock.unlock()
+        Task { @MainActor in
+            UIApplication.shared.endBackgroundTask(finishing)
+        }
+    }
+
+    deinit {
+        end()
+    }
+}
+#endif
 
 private final class WatchReplyBox: @unchecked Sendable {
     private let handler: ([String: Any]) -> Void
@@ -258,15 +379,28 @@ extension WatchLink: WCSessionDelegate {
         error: Error?
     ) {
         guard activationState == .activated else { return }
+        let ctx = session.receivedApplicationContext
         Task { @MainActor in
+            if !ctx.isEmpty {
+                await WatchLink.shared.ingestApplicationContext(ctx)
+            }
             WatchLink.shared.publishLatestEnvelope()
         }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        guard session.isReachable else { return }
+        let reachable = session.isReachable
         Task { @MainActor in
-            WatchLink.shared.publishLatestEnvelope()
+            WatchLink.shared.logEvent("reach", details: "reachable=\(reachable)")
+            if reachable {
+                WatchLink.shared.publishLatestEnvelope()
+            }
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        Task { @MainActor in
+            await WatchLink.shared.ingestApplicationContext(applicationContext)
         }
     }
 
@@ -278,7 +412,9 @@ extension WatchLink: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         let cmdGen = WatchLink.int64Value(message["gen"]) ?? 0
-        if let kind = message["kind"] as? String, kind == "nudge" {
+        let cmdN = WatchLink.intValue(message["n"])
+        let cmdKind = message["kind"] as? String
+        if cmdKind == "nudge" {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 _ = await self.handleNudge(gen: cmdGen)
@@ -293,7 +429,7 @@ extension WatchLink: WCSessionDelegate {
         }
         Task { @MainActor [weak self] in
             guard let self else { return }
-            _ = await self.persistIncoming(id: id, json: json, gen: cmdGen)
+            _ = await self.persistIncoming(id: id, n: cmdN, kind: cmdKind, json: json, gen: cmdGen)
         }
     }
 
@@ -304,14 +440,23 @@ extension WatchLink: WCSessionDelegate {
     ) {
         let box = WatchReplyBox(replyHandler)
         let cmdGen = WatchLink.int64Value(message["gen"]) ?? 0
-        if let kind = message["kind"] as? String, kind == "nudge" {
+        let cmdN = WatchLink.intValue(message["n"])
+        let cmdKind = message["kind"] as? String
+        if cmdKind == "nudge" {
             Task { @MainActor [weak self] in
+                #if canImport(UIKit)
+                let bgTask = WatchBgTask(name: "GainPathWatchNudge")
+                defer { bgTask.end() }
+                #endif
                 guard let self else {
                     box.reply(ok: false)
                     return
                 }
-                let dropped = await self.handleNudge(gen: cmdGen)
+                let dropped = await self.handleNudge(gen: cmdGen, wakeNow: false)
                 box.reply(ok: true, dropped: dropped)
+                if !dropped {
+                    self.triggerWake()
+                }
             }
             return
         }
@@ -323,12 +468,20 @@ extension WatchLink: WCSessionDelegate {
             return
         }
         Task { @MainActor [weak self] in
+            #if canImport(UIKit)
+            let bgTask = WatchBgTask(name: "GainPathWatchCmd")
+            defer { bgTask.end() }
+            #endif
             guard let self else {
                 box.reply(ok: false)
                 return
             }
-            let res = await self.persistIncoming(id: id, json: json, gen: cmdGen)
+            // Reply immediately after the command is persisted, BEFORE waking the web page.
+            let res = await self.persistIncoming(id: id, n: cmdN, kind: cmdKind, json: json, gen: cmdGen, wakeNow: false)
             box.reply(ok: res.ok, dropped: res.dropped)
+            if res.ok && !res.dropped {
+                self.triggerWake()
+            }
         }
     }
 }

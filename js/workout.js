@@ -305,8 +305,10 @@ function exPictureHtml(ex){
   return '<div class="ex-imgbox'+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(builtIn?exImgSrc(imgSlug,ex.webp):'')+'" alt="'+dn+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(builtIn?0:1)+')">'+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+dn+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
 }
 function toggleSetMore(btn){
-  const panel=btn.closest('.sr').nextElementSibling;if(!panel||!panel.classList.contains('sr-more'))return;
+  const sr=btn.closest('.sr'),panel=sr?sr.nextElementSibling:null;if(!panel||!panel.classList.contains('sr-more'))return;
   const open=panel.style.display==='none';panel.style.display=open?'flex':'none';btn.setAttribute('aria-expanded',open?'true':'false');
+  WO_FOLD.openMoreU=open?(sr.dataset.setu||sr.dataset.seti||null):null;
+  fitWoSets();
 }
 function exImgFallback(img,yt,custom){
   // Custom exercises have no bundled image by design — link out to a YouTube
@@ -395,13 +397,257 @@ function deferOrRenderEx(){
   if(WO_DEFER_RENDER){WO_RENDER_DEFERRED=true;syncUnloggedRowInputs();saveInProgress();return;}
   renderEx();
 }
+let WO_FOLD={exKey:'',unfold:null,donePage:0,laterPage:0,openMoreU:null},WO_FIT_RUNNING=false;
+function resetWoFoldFor(item){
+  const key=(ST.wid||'')+':'+(item&&(item.u||ST.exi));
+  if(WO_FOLD.exKey!==key)WO_FOLD={exKey:key,unfold:null,donePage:0,laterPage:0,openMoreU:null};
+}
+function toggleWoFold(part){
+  if(WO_FOLD.unfold===part){WO_FOLD.unfold=null;}
+  else{WO_FOLD.unfold=part;if(part==='done')WO_FOLD.donePage=0;if(part==='later')WO_FOLD.laterPage=0;}
+  fitWoSets();
+}
+function pageWoFold(part,delta){
+  if(part==='done')WO_FOLD.donePage=Math.max(0,WO_FOLD.donePage+delta);
+  else WO_FOLD.laterPage=Math.max(0,WO_FOLD.laterPage+delta);
+  fitWoSets();
+}
+function woGroupBannerText(ssGrp){
+  return ssGrp?t(ssGrp.size>2?'wk_circuit_banner':'wk_superset_banner').replace('{g}',String.fromCharCode(64+woGroupLetter(ST.exi))).replace('{p}',ssGrp.pos).replace('{n}',ssGrp.size):'';
+}
+function buildWoNotices(item,ex,sets,mwBase,isBW,mob){
+  const out=[];
+  if(!item.deload&&item.prefill){
+    const acts=!enteredWorkoutItem(item)?'<button type="button" class="bg" data-act="undo-prefill" onclick="undoPrefill()">'+esc(t('btn_undo'))+'</button>':'';
+    out.push({kind:'prefill',isSug:true,icon:'ti-link',html:t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks),acts});
+  }
+  if(!item.deload&&!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&!mob&&plannedWeight(ex)===undefined){
+    const fw=sets.find(s=>s.t!=='w');const brk=fw?breakSuggest(ex,fw.w):null;const sync=fw&&!brk?syncSuggest(ex,fw.w,fw.r):null;const sug=fw&&!brk&&!sync?suggestWeight(ex,fw.w):null;
+    if(brk){const bd=ex.machine&&mwBase>0?(+(brk.newW-mwBase).toFixed(1)):brk.newW;out.push({kind:'break',isSug:true,icon:'ti-player-pause',html:t('break_chip').replace('{n}',brk.weeks).replace('{w}','<strong>'+bd+CFG.unit+'</strong>'),acts:'<button type="button" class="db ok" onclick="applySuggest('+brk.newW+')">'+esc(t('btn_apply'))+'</button><button type="button" class="bg" onclick="dismissSuggest()">'+esc(t('btn_dismiss'))+'</button>'});}
+    if(sync){out.push({kind:'sync',isSug:true,icon:'ti-link',html:t('sync_chip').replace('{src}',esc(exDisplayName(sync.src))).replace('{w}','<strong>'+sync.newW+CFG.unit+'</strong>'),acts:'<button type="button" class="db ok" onclick="applySuggest('+sync.newW+')">'+esc(t('btn_apply'))+'</button><button type="button" class="bg" onclick="dismissSync('+sync.newW+')">'+esc(t('btn_dismiss'))+'</button>'});}
+    if(sug){const disp=ex.machine&&mwBase>0?(+(sug.newW-mwBase).toFixed(1)):sug.newW;const verb=t({easy:'wk_v_easy',good:'wk_v_good',max:'wk_v_max'}[sug.feel]||'wk_v_adjust');out.push({kind:'sug',isSug:true,icon:'ti-bulb',html:t('wk_sug_chip').replace('{verb}',verb).replace('{w}',disp+CFG.unit).replace('{d}',(sug.delta>0?'+':'')+sug.delta),acts:'<button type="button" class="db ok" onclick="applySuggest('+sug.newW+')">'+esc(t('btn_apply'))+'</button><button type="button" class="bg" onclick="dismissSuggest()">'+esc(t('btn_dismiss'))+'</button>'});}
+  }
+  if(!item.deload&&!item.prefill&&!item.sugDone&&!enteredWorkoutItem(item)){
+    const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
+    if(src)out.push({kind:'first',isSug:true,icon:'ti-bulb',html:t(src==='bench'?'first_bench_note':'first_unlinked_note'),acts:''});
+  }
+  const lastNote=!item.userNote?lastNoteForExercise(ex.name):null;
+  if(lastNote)out.push({kind:'lastnote',isSug:false,icon:'ti-notes',html:t('wk_last_note').replace('{note}',esc(lastNote)),acts:''});
+  if(!item.tipText)item.tipText=tipFor(ex.name);
+  if(item.tipText)out.push({kind:'tip',isSug:false,icon:'ti-bulb',html:item.tipText,acts:''});
+  return out;
+}
+function woNoticeLineHtml(notices){
+  const top=notices[0];if(!top)return '';
+  const cnt=notices.length>1?'<span class="wo-notice-cnt" aria-label="'+esc(t('aria_notice_count').replace('{n}',notices.length))+'">'+notices.length+'</span>':'';
+  return '<div class="wo-notice'+(top.isSug?' is-sug sug-chip':'')+'"><button type="button" class="wo-notice-open" onclick="openExNotesSheet()" aria-label="'+esc(t('aria_open_notes').replace('{n}',notices.length))+'"><i class="ti '+top.icon+' wo-notice-ico" aria-hidden="true"></i><span class="wo-notice-txt">'+top.html+'</span>'+cnt+'</button>'+(top.acts?'<div class="wo-notice-acts">'+top.acts+'</div>':'')+'</div>';
+}
+function renderExNotesSheetContent(){
+  const item=ST.sd&&ST.sd[ST.exi];if(!item)return;
+  const ex=item.ex,sets=item.sets,isBW=ex.note==='bodyweight',mob=isMobility(ex),mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  const ssGrp=woGroup(ST.exi),ssTxt=woGroupBannerText(ssGrp);
+  const notices=buildWoNotices(item,ex,sets,mwBase,isBW,mob);
+  const nEl=gid('exnotes-notices');
+  if(nEl){
+    nEl.innerHTML=(ssTxt?'<div class="en-ss"><i class="ti ti-link" aria-hidden="true"></i><span>'+esc(ssTxt)+'</span></div>':'')+
+      notices.map(n=>'<div class="en-item'+(n.isSug?' is-sug':'')+'"><div class="en-item-row"><i class="ti '+n.icon+'" aria-hidden="true"></i><span>'+n.html+'</span></div>'+(n.acts?'<div class="en-item-acts">'+n.acts+'</div>':'')+'</div>').join('');
+  }
+  const eEl=gid('exnotes-editor');
+  if(eEl&&document.activeElement!==gid('ex-note-inp')){
+    eEl.innerHTML=exNoteHtml(item,ex);
+  }
+}
+function syncExNotesSheet(){
+  const sh=gid('exnotes-sheet');
+  if(!sh||getComputedStyle(sh).display==='none')return;
+  if(!ST.day||!ST.sd||!ST.sd[ST.exi]){closeExNotesSheet();return;}
+  renderExNotesSheetContent();
+}
+function openExNotesSheet(){
+  if(!ST.day||!ST.sd||!ST.sd[ST.exi])return;
+  renderExNotesSheetContent();
+  gid('exnotes-overlay').style.display='block';
+  gid('exnotes-sheet').style.display='flex';
+  document.body.style.overflow='hidden';
+  modalOpen('exnotes-sheet',closeExNotesSheet,{keep:['exnotes-overlay']});
+}
+function closeExNotesSheet(){
+  ST.noteEditIdx=null;
+  gid('exnotes-overlay').style.display='none';
+  gid('exnotes-sheet').style.display='none';
+  if(MODAL_STACK.length<=1)document.body.style.overflow='';
+  modalClose('exnotes-sheet');
+}
+function woFoldBarHtml(part,label,page,pages,expanded){
+  const ico=part==='done'?(expanded?'ti-chevron-up':'ti-chevron-down'):(expanded?'ti-chevron-down':'ti-chevron-up');
+  const pager=expanded&&pages>1?'<button type="button" class="wo-fold-pg" onclick="pageWoFold(\''+part+'\',-1)"'+(page<=0?' disabled':'')+' aria-label="'+esc(t('aria_prev_page'))+'"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><span class="wo-fold-lbl">'+esc(t('wo_page_of').replace('{p}',page+1).replace('{n}',pages))+'</span><button type="button" class="wo-fold-pg" onclick="pageWoFold(\''+part+'\',1)"'+(page>=pages-1?' disabled':'')+' aria-label="'+esc(t('aria_next_page'))+'"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>':'';
+  return '<button type="button" class="wo-fold-btn" aria-expanded="'+(expanded?'true':'false')+'" onclick="toggleWoFold(\''+part+'\')"><i class="ti '+ico+'" aria-hidden="true"></i><span>'+esc(label)+'</span></button>'+pager;
+}
+function paginateWoIdxs(idxs,rowH,budget){
+  const pages=[];let cur=[],sum=0;
+  for(const idx of idxs){
+    const h=rowH[idx]||60;
+    if(cur.length&&sum+h>budget){pages.push(cur);cur=[idx];sum=h;}
+    else{cur.push(idx);sum+=h;}
+  }
+  if(cur.length)pages.push(cur);
+  return pages;
+}
+function fitWoSets(){
+  const scr=gid('s-wo'),area=gid('ex-area');
+  if(!scr||!scr.classList.contains('active')||!area||!ST.day||!ST.sd||!ST.sd[ST.exi])return;
+  if(WO_DEFER_RENDER||woFieldFocused(area,document.activeElement)||WO_FIT_RUNNING)return;
+  const item=ST.sd[ST.exi],sets=item.sets;if(!sets||!sets.length)return;
+  const rows=Array.prototype.slice.call(area.querySelectorAll('.sr'));
+  if(rows.length!==sets.length)return;
+  const topBar=gid('wo-fold-top'),botBar=gid('wo-fold-bot'),addBtn=gid('wo-addset-btn'),addAct=gid('wo-addset-act'),actions=area.querySelector('.wo-actions');
+  if(!topBar||!botBar||!actions)return;
+  WO_FIT_RUNNING=true;
+  try{
+    const nav=gid('bnav'),navShown=nav&&getComputedStyle(nav).display!=='none';
+    const sab=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0;
+    const limit=navShown?nav.getBoundingClientRect().top:(window.innerHeight-sab-14);
+    const maxBottom=limit-6;
+    const firstUndone=sets.findIndex(x=>!x.done);
+    const activeIdx=firstUndone>=0?firstUndone:sets.length-1;
+    const doneIdxs=[],laterIdxs=[];
+    for(let i=0;i<sets.length;i++){
+      if(i===activeIdx)continue;
+      if(i<activeIdx)doneIdxs.push(i);else laterIdxs.push(i);
+    }
+    if(WO_FOLD.unfold==='done'&&!doneIdxs.length){WO_FOLD.unfold=null;WO_FOLD.donePage=0;}
+    if(WO_FOLD.unfold==='later'&&!laterIdxs.length){WO_FOLD.unfold=null;WO_FOLD.laterPage=0;}
+    let openMoreIdx=-1;
+    if(WO_FOLD.openMoreU!=null){
+      openMoreIdx=rows.findIndex(r=>(r.dataset.setu||r.dataset.seti)===String(WO_FOLD.openMoreU));
+      if(openMoreIdx<0)WO_FOLD.openMoreU=null;
+    }
+    // Helper to apply visibility cleanly to rows and their sibling .sr-more panels
+    const panelOf=r=>(r.nextElementSibling&&r.nextElementSibling.classList.contains('sr-more'))?r.nextElementSibling:null;
+    const setVisible=visSet=>{
+      rows.forEach((r,i)=>{
+        const show=visSet.has(i);
+        r.classList.toggle('wo-fold-hid',!show);
+        const p=panelOf(r);
+        if(p){p.classList.toggle('wo-fold-hid',!show);if(show&&openMoreIdx===i)p.style.display='flex';}
+      });
+    };
+    const showAll=()=>{
+      rows.forEach(r=>{r.classList.remove('wo-fold-hid');const p=panelOf(r);if(p)p.classList.remove('wo-fold-hid');});
+      topBar.classList.remove('show');topBar.innerHTML='';
+      botBar.classList.remove('show');botBar.innerHTML='';
+      if(addBtn)addBtn.style.display='';
+      if(addAct)addAct.classList.remove('show');
+    };
+    // First check if everything fits with zero folding
+    showAll();
+    if(actions.getBoundingClientRect().bottom<=maxBottom){WO_FOLD.unfold=null;WO_FOLD.donePage=0;WO_FOLD.laterPage=0;return;}
+    // Measure each row height (outer height including margin-bottom + open .sr-more if any)
+    const rowH=rows.map(r=>{
+      const cs=getComputedStyle(r);
+      let h=r.getBoundingClientRect().height+(parseFloat(cs.marginBottom)||0);
+      const p=panelOf(r);
+      if(p&&getComputedStyle(p).display!=='none'){const pcs=getComputedStyle(p);h+=p.getBoundingClientRect().height+(parseFloat(pcs.marginBottom)||0);}
+      return h;
+    });
+    const totalRowsH=rowH.reduce((a,b)=>a+b,0);
+    // Overhead = current actions.bottom - totalRowsH (with addBtn shown)
+    const addBtnH=addBtn?addBtn.getBoundingClientRect().height+(parseFloat(getComputedStyle(addBtn).marginTop)||0)+(parseFloat(getComputedStyle(addBtn).marginBottom)||0):0;
+    const baseOverhead=actions.getBoundingClientRect().bottom-totalRowsH;
+    // Try keeping in-card addBtn first; if space is tight (< 2 rows), move Add set to actions row
+    const FOLD_H=50; // 44px bar + 6px margin
+    let useAddAct=false;
+    let avail=maxBottom-baseOverhead;
+    const needBars=(doneIdxs.length?FOLD_H:0)+(laterIdxs.length?FOLD_H:0);
+    if(addBtn&&addAct&&(avail-needBars)<(rowH[activeIdx]||60)*1.8){
+      useAddAct=true;
+      addBtn.style.display='none';
+      addAct.classList.add('show');
+      avail=maxBottom-(baseOverhead-addBtnH);
+    }
+    const vis=new Set([activeIdx]);
+    if(openMoreIdx>=0)vis.add(openMoreIdx);
+    const activeCost=rowH[activeIdx]||60;
+    const renderBars=(showTop,topLabel,topPg,topPages,topExp,showBot,botLabel,botPg,botPages,botExp)=>{
+      if(showTop){topBar.innerHTML=woFoldBarHtml('done',topLabel,topPg,topPages,topExp);topBar.classList.add('show');}
+      else{topBar.classList.remove('show');topBar.innerHTML='';}
+      if(showBot){botBar.innerHTML=woFoldBarHtml('later',botLabel,botPg,botPages,botExp);botBar.classList.add('show');}
+      else{botBar.classList.remove('show');botBar.innerHTML='';}
+    };
+    if(WO_FOLD.unfold==='done'&&doneIdxs.length){
+      const botReserve=laterIdxs.length?FOLD_H:0;
+      const budget=Math.max(0,avail-FOLD_H-botReserve-activeCost);
+      const pages=paginateWoIdxs(doneIdxs,rowH,budget);
+      if(openMoreIdx>=0&&doneIdxs.includes(openMoreIdx)){
+        const pi=pages.findIndex(pg=>pg.includes(openMoreIdx));
+        if(pi>=0)WO_FOLD.donePage=pi;
+      }
+      WO_FOLD.donePage=Math.max(0,Math.min(WO_FOLD.donePage,pages.length-1));
+      pages[WO_FOLD.donePage].forEach(i=>vis.add(i));
+      const hiddenLater=laterIdxs.filter(i=>!vis.has(i)).length;
+      renderBars(true,t('wo_hide_sets'),WO_FOLD.donePage,pages.length,true,hiddenLater>0,t('wo_more_sets').replace('{n}',hiddenLater),0,1,false);
+    }else if(WO_FOLD.unfold==='later'&&laterIdxs.length){
+      const topReserve=doneIdxs.length?FOLD_H:0;
+      const budget=Math.max(0,avail-topReserve-FOLD_H-activeCost);
+      const pages=paginateWoIdxs(laterIdxs,rowH,budget);
+      if(openMoreIdx>=0&&laterIdxs.includes(openMoreIdx)){
+        const pi=pages.findIndex(pg=>pg.includes(openMoreIdx));
+        if(pi>=0)WO_FOLD.laterPage=pi;
+      }
+      WO_FOLD.laterPage=Math.max(0,Math.min(WO_FOLD.laterPage,pages.length-1));
+      pages[WO_FOLD.laterPage].forEach(i=>vis.add(i));
+      const hiddenDone=doneIdxs.filter(i=>!vis.has(i)).length;
+      renderBars(hiddenDone>0,t('wo_done_sets').replace('{n}',hiddenDone),0,1,false,true,t('wo_hide_sets'),WO_FOLD.laterPage,pages.length,true);
+    }else{
+      const topReserve=doneIdxs.length?FOLD_H:0;
+      const remNoBot=avail-topReserve-activeCost-(openMoreIdx>=0&&openMoreIdx!==activeIdx?rowH[openMoreIdx]:0);
+      const allLaterH=laterIdxs.reduce((a,i)=>a+(vis.has(i)?0:rowH[i]),0);
+      if(allLaterH<=remNoBot){
+        laterIdxs.forEach(i=>vis.add(i));
+      }else{
+        let used=0;
+        const budget=Math.max(0,remNoBot-FOLD_H);
+        for(const i of laterIdxs){
+          if(vis.has(i))continue;
+          if(used+rowH[i]<=budget){vis.add(i);used+=rowH[i];}
+          else break;
+        }
+      }
+      const hiddenDone=doneIdxs.filter(i=>!vis.has(i)).length;
+      const hiddenLater=laterIdxs.filter(i=>!vis.has(i)).length;
+      renderBars(hiddenDone>0,t('wo_done_sets').replace('{n}',hiddenDone),0,1,false,hiddenLater>0,t('wo_more_sets').replace('{n}',hiddenLater),0,1,false);
+    }
+    setVisible(vis);
+    // Final safety trim against real rendered bottom (protects against sub-pixel/font differences)
+    let guard=0;
+    while(actions.getBoundingClientRect().bottom>maxBottom&&guard++<20){
+      const droppable=[...vis].filter(i=>i!==activeIdx&&i!==openMoreIdx);
+      if(!droppable.length){
+        if(!useAddAct&&addBtn&&addAct){useAddAct=true;addBtn.style.display='none';addAct.classList.add('show');continue;}
+        break;
+      }
+      // Drop the farthest row from the active set (prefer later rows first)
+      const dropLater=droppable.filter(i=>i>activeIdx);
+      const victim=dropLater.length?dropLater[dropLater.length-1]:droppable[0];
+      vis.delete(victim);
+      setVisible(vis);
+      const hd=doneIdxs.filter(i=>!vis.has(i)).length,hl=laterIdxs.filter(i=>!vis.has(i)).length;
+      if(WO_FOLD.unfold!=='done'&&hd>0){topBar.innerHTML=woFoldBarHtml('done',t('wo_done_sets').replace('{n}',hd),0,1,false);topBar.classList.add('show');}
+      if(WO_FOLD.unfold!=='later'&&hl>0){botBar.innerHTML=woFoldBarHtml('later',t('wo_more_sets').replace('{n}',hl),0,1,false);botBar.classList.add('show');}
+    }
+  }finally{WO_FIT_RUNNING=false;}
+}
+window.addEventListener('resize',()=>{if(gid('s-wo')&&gid('s-wo').classList.contains('active'))fitWoSets();});
+if(typeof document!=='undefined'&&document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(gid('s-wo')&&gid('s-wo').classList.contains('active'))fitWoSets();});
 function renderEx(){
   WO_RENDER_DEFERRED=false;clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
+  resetWoFoldFor(item);
   gid('wo-pb').style.width=Math.round((ST.exi/ST.sd.length)*100)+'%';
   gid('wo-pl').textContent=t('exercise_progress_prefix')+(ST.exi+1)+t('exercise_progress_of')+ST.sd.length;
   const ssGrp=woGroup(ST.exi);
-  const ssBanner=ssGrp?'<div style="background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:6px"><i class="ti ti-link" aria-hidden="true"></i>'+esc(t(ssGrp.size>2?'wk_circuit_banner':'wk_superset_banner').replace('{g}',String.fromCharCode(64+woGroupLetter(ST.exi))).replace('{p}',ssGrp.pos).replace('{n}',ssGrp.size))+'</div>':'';
+  const ssFullText=woGroupBannerText(ssGrp);
+  const ssChip=ssGrp?'<button type="button" class="wo-ss-chip" onclick="openExNotesSheet()" aria-label="'+esc(ssFullText)+'"><i class="ti ti-link" aria-hidden="true"></i>'+esc(t('wk_ss_chip').replace('{g}',String.fromCharCode(64+woGroupLetter(ST.exi))).replace('{p}',ssGrp.pos).replace('{n}',ssGrp.size))+'</button>':'';
   const isBW=ex.note==='bodyweight';const mob=isMobility(ex);const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
   // Plate calculator only makes sense when you load plates on a bar/frame:
   // barbell lifts and plate-loaded machines (base weight set). Dumbbells,
@@ -443,35 +689,23 @@ function renderEx(){
     // A row with neither keeps an invisible placeholder so the Log column stays aligned.
     const hasMore=!!(plateBtn||delBtn);
     const moreBtn='<button type="button" class="sst more'+(hasMore?'':' hide')+'"'+(hasMore?'':' tabindex="-1" aria-hidden="true"')+' aria-expanded="false" onclick="toggleSetMore(this)" '+A('aria_set_more')+'><span aria-hidden="true">…</span></button>';
-    const morePanel=hasMore?'<div class="sr-more" style="display:none">'+plateBtn+delBtn+'</div>':'';
-    return '<div class="sr'+(s.done?' done':(active?' active':''))+'"><div class="sn'+snCls+'">'+(isW?wuLabel:(isD?'D':workSeen))+'</div>'+wctrl+rctrl+logBtn+moreBtn+'</div>'+morePanel;
+    const morePanel=hasMore?'<div class="sr-more" style="display:none" data-seti="'+i+'">'+plateBtn+delBtn+'</div>':'';
+    return '<div class="sr'+(s.done?' done':(active?' active':''))+'" data-seti="'+i+'"'+(s.u?' data-setu="'+esc(s.u)+'"':'')+'><div class="sn'+snCls+'">'+(isW?wuLabel:(isD?'D':workSeen))+'</div>'+wctrl+rctrl+logBtn+moreBtn+'</div>'+morePanel;
   }).join('');
-  const addSetHtml='<button type="button" class="addset" onclick="addWorkSet()"><i class="ti ti-plus" aria-hidden="true"></i> '+t('btn_add_set')+'</button>';
+  const addSetHtml='<button type="button" class="addset" id="wo-addset-btn" onclick="addWorkSet()"><i class="ti ti-plus" aria-hidden="true"></i> '+t('btn_add_set')+'</button>';
+  const addSetActHtml='<button type="button" class="bs wo-add-act" id="wo-addset-act" onclick="addWorkSet()" aria-label="'+esc(t('btn_add_set'))+'"><i class="ti ti-plus" aria-hidden="true"></i></button>';
   const dropTarget=(!isBW&&!ex.holdSecs)?sets.findIndex(x=>!x.done&&x.t==='x'):-1;
-  const dropBtnBottom=dropTarget>=0?'<button class="bs wo-drop" style="flex-shrink:0" onclick="addDropSet('+dropTarget+')" aria-label="'+t('aria_add_drop_set')+'"><i class="ti ti-arrow-bar-down" aria-hidden="true"></i> '+t('btn_drop_set')+'</button>':'' ;
+  const dropBtnBottom=dropTarget>=0?'<button class="bs wo-drop" style="flex-shrink:0" onclick="addDropSet('+dropTarget+')" aria-label="'+t('aria_add_drop_set')+'"><i class="ti ti-arrow-bar-down" aria-hidden="true"></i> '+t('btn_drop_set')+'</button>':'';
   const mwNote=ex.machine&&mwBase>0?'<span class="mw-inp"><i class="ti ti-settings-2" aria-hidden="true"></i> '+t('wk_machine_base').replace('{w}',mwBase+CFG.unit)+'</span>':'';
-  if(!item.tipText)item.tipText=tipFor(ex.name);
-  const tipHtml='<div style="font-size:13px;color:var(--txt2);margin-bottom:12px;display:flex;gap:6px;align-items:flex-start"><i class="ti ti-bulb" aria-hidden="true" style="flex-shrink:0;margin-top:1px;color:var(--accent)"></i><span>'+item.tipText+'</span></div>';
-  const noteHtml=exNoteHtml(item,ex);
+  const notices=buildWoNotices(item,ex,sets,mwBase,isBW,mob);
+  const noticeHtml=woNoticeLineHtml(notices);
   const isLast=ST.exi>=ST.sd.length-1;
-  const howtoBtn='<button type="button" class="bs" onclick="this.focus();showExInstructions('+jsArg(ex.name)+')" style="min-height:44px;padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0"><i class="ti ti-player-play" aria-hidden="true"></i> '+esc(t('btn_ex_howto'))+'</button>';
-  let sugHtml='';
-  if(!item.deload&&item.prefill){
-    sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" style="padding:4px 8px" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
-  }
-  if(!item.deload&&!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&!mob&&plannedWeight(ex)===undefined){
-    const fw=sets.find(s=>s.t!=='w');const brk=fw?breakSuggest(ex,fw.w):null;const sync=fw&&!brk?syncSuggest(ex,fw.w,fw.r):null;const sug=fw&&!brk&&!sync?suggestWeight(ex,fw.w):null;
-    if(brk){const bd=ex.machine&&mwBase>0?(+(brk.newW-mwBase).toFixed(1)):brk.newW;sugHtml='<div class="sug-chip"><span><i class="ti ti-player-pause" aria-hidden="true"></i> '+t('break_chip').replace('{n}',brk.weeks).replace('{w}','<strong>'+bd+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+brk.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
-    if(sync)sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('sync_chip').replace('{src}',esc(exDisplayName(sync.src))).replace('{w}','<strong>'+sync.newW+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+sync.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSync('+sync.newW+')">'+t('btn_dismiss')+'</button></div>';
-    if(sug){const disp=ex.machine&&mwBase>0?(+(sug.newW-mwBase).toFixed(1)):sug.newW;const verb=t({easy:'wk_v_easy',good:'wk_v_good',max:'wk_v_max'}[sug.feel]||'wk_v_adjust');
-      sugHtml='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t('wk_sug_chip').replace('{verb}',verb).replace('{w}',disp+CFG.unit).replace('{d}',(sug.delta>0?'+':'')+sug.delta)+'</span><button class="db ok" onclick="applySuggest('+sug.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
-  }
-  if(!item.deload&&!item.prefill&&!item.sugDone&&!enteredWorkoutItem(item)){
-    const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
-    if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
-  }
+  const howtoBtn='<button type="button" class="bs wo-howto-btn" onclick="this.focus();showExInstructions('+jsArg(ex.name)+')"><i class="ti ti-player-play" aria-hidden="true"></i> '+esc(t('btn_ex_howto'))+'</button>';
   const hdrSets=workCount+t('unit_sets_suffix')+(wuCount?' + '+t(wuCount===1?'wu_suffix_1':'wu_suffix_n').replace('{n}',wuCount):'');
-  gid('ex-area').innerHTML=ssBanner+'<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);margin-bottom:8px">'+esc(exDisplayName(ex.name))+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+howtoBtn+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(exNoteLabel(ex.note))+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+esc(hdrSets)+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div class="wo-actions">'+(ST.exi>0?'<button class="bs wo-prev" onclick="prevEx()" aria-label="'+esc(t('aria_prev_ex'))+'"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp wo-next" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
+  const metaMid='<div class="wo-meta-mid">'+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(exNoteLabel(ex.note))+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div>';
+  gid('ex-area').innerHTML='<div class="card"><div class="tt wo-ex-name">'+esc(exDisplayName(ex.name))+'</div><div class="wo-meta-row">'+howtoBtn+ssChip+metaMid+'<span class="wo-meta-sets">'+esc(hdrSets)+'</span></div>'+noticeHtml+'<div id="wo-fold-top" class="wo-fold-bar"></div>'+sh+'<div id="wo-fold-bot" class="wo-fold-bar"></div>'+addSetHtml+'</div><div class="wo-actions">'+(ST.exi>0?'<button class="bs wo-prev" onclick="prevEx()" aria-label="'+esc(t('aria_prev_ex'))+'"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+addSetActHtml+dropBtnBottom+'<button class="bp wo-next" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
+  syncExNotesSheet();
+  fitWoSets();
   // Never over entered sets: accepting the prompt rebuilds them.
   if(item.firstTime&&!mob&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined)showFSW(ex);
   saveInProgress();
@@ -496,23 +730,14 @@ function flushPendingNotes(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingNotes();});
 window.addEventListener('pagehide',flushPendingNotes);
-function exNoteHtml(item,ex){
+function exNoteHtml(item){
   const noteVal=item.userNote||'';
-  const noteOpen=ST.noteEditIdx===ST.exi;
-  const lastNote=noteVal?null:lastNoteForExercise(ex.name);
-  let html='';
-  if(lastNote)html+='<div style="font-size:11px;color:var(--txt3);margin-bottom:6px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-notes" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i><span>'+t('wk_last_note').replace('{note}',esc(lastNote))+'</span></div>';
-  if(noteOpen){
-    html+='<textarea class="inp" id="ex-note-inp" aria-label="'+esc(t('hs_note'))+'" style="min-height:56px;margin-bottom:6px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
-      '<button class="bg" style="padding:4px 8px;font-size:13px;margin-bottom:12px" onclick="closeExNote()">'+t('btn_done')+'</button>';
-  }else{
-    html+='<button type="button" class="bg" style="padding:4px 8px;font-size:13px;margin-bottom:'+(noteVal?'2px':'12px')+'" onclick="openExNote()"><i class="ti ti-notes" aria-hidden="true"></i> '+(noteVal?t('btn_edit_note'):t('btn_add_note'))+'</button>';
-    if(noteVal)html+='<div style="font-size:13px;color:var(--txt2);margin:2px 0 12px">'+esc(noteVal)+'</div>';
-  }
-  return html;
+  return '<label style="margin:8px 0 6px;font-size:12px;font-weight:600;color:var(--txt2)">'+esc(t('wo_your_note'))+'</label>'+
+    '<textarea class="inp" id="ex-note-inp" aria-label="'+esc(t('hs_note'))+'" style="min-height:64px;margin-bottom:8px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
+    '<button type="button" class="bp" style="width:100%;justify-content:center" onclick="closeExNote()">'+esc(t('btn_done'))+'</button>';
 }
-function openExNote(){ST.noteEditIdx=ST.exi;renderEx();gid('ex-note-inp').focus();}
-function closeExNote(){clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;ST.noteEditIdx=null;renderEx();}
+function openExNote(){ST.noteEditIdx=ST.exi;openExNotesSheet();const inp=gid('ex-note-inp');if(inp)inp.focus();}
+function closeExNote(){clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;ST.noteEditIdx=null;saveInProgress();closeExNotesSheet();}
 function showFSW(ex,preserve){
   if(ex.note==='bodyweight'||isMobility(ex)){ST.sd[ST.exi].wSet=true;return;}
   const deload=ST.sd[ST.exi].deload,normal=defaultW(ex);
@@ -635,6 +860,8 @@ function woGroupLetter(P){
   return n;
 }
 function hasWorkLeft(item){return item.sets.some(s=>!s.done&&s.t!=='w');}
+function hasWarmupLeft(item){return !!(item&&Array.isArray(item.sets)&&item.sets.some(s=>!s.done&&s.t==='w'));}
+function doneWorkCount(item){return(item&&Array.isArray(item.sets))?item.sets.filter(s=>s.done&&s.t!=='w').length:0;}
 function grpHasWorkLeft(grp){if(!grp||!Array.isArray(ST.sd))return false;for(let k=grp.start;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k]))return true;}return false;}
 function goToExercise(P){if(P!==ST.exi)finishRunningHold();if(P>=ST.sd.length){finishWo();return;}ST.exi=P;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();saveInProgress();}
 function dset(i){
@@ -644,13 +871,36 @@ function dset(i){
   sets[i].done=true;ST.restExpired=null;const ex=item.ex;const s=sets[i];const isBW=ex.note==='bodyweight';
   if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
   const grp=woGroup(ST.exi);
-  if(grp&&grp.size>1&&s.t!=='w'){supersetAdvance(grp,i);return;}
+  if(grp&&grp.size>1){supersetAdvance(grp,i);return;}
   const nextSet=s.t==='w'?(sets.find((x,j)=>j>i&&!x.done)||sets.find((x,j)=>j!==i&&!x.done&&x.t!=='w')||null):(sets.find((x,j)=>j!==i&&!x.done&&x.t!=='w')||null);
   renderEx();startRest(ex,i,s,nextSet);
 }
 function supersetAdvance(grp,i){
   const P=ST.exi;
   ensureWorkoutItemIds();
+  const s=ST.sd[P].sets[i];
+  if(s&&s.t==='w'){
+    let fwd=null;for(let k=P+1;k<=grp.end;k++){if(hasWarmupLeft(ST.sd[k])){fwd=k;break;}}
+    if(fwd!=null){ST.exi=fwd;ss('wo');renderEx();saveInProgress();return;}
+    let wuTarget=null;for(let k=grp.start;k<=grp.end;k++){if(hasWarmupLeft(ST.sd[k])){wuTarget=k;break;}}
+    if(wuTarget!=null){
+      const nextSet=ST.sd[wuTarget].sets.find(x=>!x.done&&x.t==='w');
+      const retId=wuTarget===P?null:ST.sd[wuTarget].u;
+      startRest(ST.sd[P].ex,i,s,nextSet,retId);return;
+    }
+    let workTarget=null,minDone=Infinity;
+    for(let k=grp.start;k<=grp.end;k++){
+      if(!hasWorkLeft(ST.sd[k]))continue;
+      const c=doneWorkCount(ST.sd[k]);
+      if(c<minDone){minDone=c;workTarget=k;}
+    }
+    if(workTarget!=null){
+      const nextSet=ST.sd[workTarget].sets.find(x=>!x.done&&x.t!=='w');
+      const retId=workTarget===P?null:ST.sd[workTarget].u;
+      startRest(ST.sd[P].ex,i,s,nextSet,retId);return;
+    }
+    startRest(ST.sd[P].ex,i,s,null,null);return;
+  }
   let fwd=null;for(let k=P+1;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k])){fwd=k;break;}}
   if(fwd!=null){ST.exi=fwd;ss('wo');renderEx();saveInProgress();return;}
   let restTarget=null;for(let k=grp.start;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k])){restTarget=k;break;}}
@@ -714,7 +964,10 @@ function restWorkNum(sets,idx){
   return n||1;
 }
 function restStatusLine(si,done,next,isLastSet,ssRound,sets,hasNext,ssGroupSize){
-  if(ssRound)return t('wk_ss_round_done');
+  if(ssRound){
+    if(done&&done.t==='w')return t(next&&next.t==='w'?'wk_ss_wu_round_done':'wk_ss_wu_done_before_work');
+    return t('wk_ss_round_done');
+  }
   const arr=Array.isArray(sets)?sets:(ST.sd&&ST.sd[ST.exi]?ST.sd[ST.exi].sets:null);
   const moreEx=hasNext!==undefined?hasNext:(ST.sd?ST.exi<ST.sd.length-1:true);
   if(ssGroupSize>1){

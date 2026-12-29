@@ -1099,6 +1099,258 @@ struct Runner {
             print("PASS: mobility noRate skips rating")
         }
 
+        // MARK: - Superset warm-up rule (2 and 3 items, unequal warm-ups, first without warm-up)
+        do {
+            // 2 items with equal warm-ups: A(w1,x1) + B(w1,x1) + C(x1)
+            let a2 = WatchItem(u: "a", name: "Bench", g: 0, ge: 1, sets: [
+                WatchSet(u: "a-w1", t: "w", w: 40, r: 8),
+                WatchSet(u: "a-x1", t: "x", w: 60, r: 8)
+            ])
+            let b2 = WatchItem(u: "b", name: "Row", g: 0, ge: 1, sets: [
+                WatchSet(u: "b-w1", t: "w", w: 30, r: 8),
+                WatchSet(u: "b-x1", t: "x", w: 50, r: 8)
+            ])
+            let c2 = WatchItem(u: "c", name: "Curl", sets: [WatchSet(u: "c-x1", t: "x", w: 12, r: 10)])
+            var s2 = WatchState(wid: "ssw2", exi: 0, rest: WatchRestConfig(work: 90, warm: 45), items: [a2, b2, c2])
+            // Rule 1: A-w1 -> B-w1 with NO rest
+            s2 = WatchFlow.apply(s2, command: .log(src: "A", n: 1, wid: "ssw2", at: nowMs, unit: "kg", item: "a", set: "a-w1", w: 40, r: 8))
+            expect(s2.exi == 1 && s2.restEnd == nil, "2-item superset A-w1 -> B-w1 no rest")
+            // Rule 3: B-w1 -> warm rest, then fewest done non-warm-up (tie -> index 0 = A)
+            s2 = WatchFlow.apply(s2, command: .log(src: "A", n: 2, wid: "ssw2", at: nowMs + 5_000, unit: "kg", item: "b", set: "b-w1", w: 30, r: 8))
+            expect(s2.exi == 0 && s2.restEnd == nowMs + 5_000 + 45_000, "2-item superset B-w1 -> warm rest then A")
+
+            // 3 items, unequal warm-ups, first item WITHOUT warm-ups: A(x1,x2), B(w1,w2,x1), C(w1,x1)
+            let a3 = WatchItem(u: "a", name: "A", g: 0, ge: 2, sets: [
+                WatchSet(u: "a-x1", t: "x", w: 60, r: 8),
+                WatchSet(u: "a-x2", t: "x", w: 60, r: 8)
+            ])
+            let b3 = WatchItem(u: "b", name: "B", g: 0, ge: 2, sets: [
+                WatchSet(u: "b-w1", t: "w", w: 20, r: 10),
+                WatchSet(u: "b-w2", t: "w", w: 30, r: 6),
+                WatchSet(u: "b-x1", t: "x", w: 40, r: 8)
+            ])
+            let c3 = WatchItem(u: "c", name: "C", g: 0, ge: 2, sets: [
+                WatchSet(u: "c-w1", t: "w", w: 10, r: 10),
+                WatchSet(u: "c-x1", t: "x", w: 20, r: 10)
+            ])
+            var s3 = WatchState(wid: "ssw3", exi: 1, rest: WatchRestConfig(work: 90, warm: 40), items: [a3, b3, c3])
+            // B-w1 -> Rule 1: C has undone warm-up (c-w1), no rest
+            s3 = WatchFlow.apply(s3, command: .log(src: "A", n: 1, wid: "ssw3", at: nowMs, unit: "kg", item: "b", set: "b-w1", w: 20, r: 10))
+            expect(s3.exi == 2 && s3.restEnd == nil, "3-item B-w1 -> C-w1 no rest")
+            // C-w1 -> Rule 2: wrap to first item with undone warm-up = B (b-w2), warm rest
+            s3 = WatchFlow.apply(s3, command: .log(src: "A", n: 2, wid: "ssw3", at: nowMs + 10_000, unit: "kg", item: "c", set: "c-w1", w: 10, r: 10))
+            expect(s3.exi == 1 && s3.restEnd == nowMs + 10_000 + 40_000, "3-item C-w1 -> warm rest then B-w2")
+            if case .rest(_, _, _, let next) = WatchFlow.screen(for: s3, now: nowMs + 11_000) {
+                expect(next == .set(itemName: "B", setNumber: 2, totalSets: 3, isWarmup: true), "rest next target must point to B warm-up set 2, got \(String(describing: next))")
+            } else {
+                fail("expected .rest after C-w1")
+            }
+            // Pretend A already has 1 done work set and C has 0 done work sets -> Rule 3 picks C? Wait: tie between B(0) and C(0) picks B (lowest index)!
+            s3.items[0].sets[0].done = true
+            s3 = WatchFlow.apply(s3, command: .log(src: "A", n: 3, wid: "ssw3", at: nowMs + 60_000, unit: "kg", item: "b", set: "b-w2", w: 30, r: 6))
+            expect(s3.exi == 1 && s3.restEnd == nowMs + 60_000 + 40_000, "3-item B-w2 -> warm rest then fewest done work (B ties C at 0, lower index wins)")
+
+            // Rule 4: only warm-up left in the group -> finished group behavior
+            var s4 = WatchState(wid: "ssw4", exi: 0, rest: WatchRestConfig(work: 90, warm: 45), items: [
+                WatchItem(u: "a", name: "A", g: 0, ge: 1, sets: [WatchSet(u: "a-w1", t: "w", w: 20, r: 10)]),
+                WatchItem(u: "b", name: "B", g: 0, ge: 1, sets: [WatchSet(u: "b-x1", t: "x", w: 40, r: 8, done: true)])
+            ])
+            s4 = WatchFlow.apply(s4, command: .log(src: "A", n: 1, wid: "ssw4", at: nowMs, unit: "kg", item: "a", set: "a-w1", w: 20, r: 10))
+            expect(s4.restEnd == nowMs + 90_000, "warm-up completing group with nothing left uses finished-group rest")
+            print("PASS: superset warm-up rules (2 and 3 items, unequal, first without warm-up, rule 4)")
+        }
+
+        // MARK: - Outbox receipt by state.done.n in applyEnvelope
+        do {
+            let stDone = WatchState(wid: "wr1", unit: "kg", exi: 0, done: WatchDone(src: "srcA", n: 2), items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8)])
+            ])
+            let stOtherSrc = WatchState(wid: "wr1", unit: "kg", exi: 0, done: WatchDone(src: "srcB", n: 99), items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8)])
+            ])
+            var disk = WatchDiskStore(
+                meta: WatchMeta(src: "srcA", lastN: 3, lastSeq: 10, gen: 0),
+                outbox: [
+                    WatchCommand.log(id: "c1", src: "srcA", n: 1, wid: "wr1", at: nowMs, unit: "kg", item: "i1", set: "s1", w: 60, r: 8),
+                    WatchCommand.log(id: "c2", src: "srcA", n: 2, wid: "wr1", at: nowMs, unit: "kg", item: "i1", set: "s1", w: 60, r: 8),
+                    WatchCommand.log(id: "c3", src: "srcA", n: 3, wid: "wr1", at: nowMs, unit: "kg", item: "i1", set: "s1", w: 60, r: 8)
+                ]
+            )
+            let rOther = WatchFlow.applyEnvelope(WatchEnvelope(seq: 11, gen: 0, stateData: try! JSONEncoder().encode(stOtherSrc), ended: nil), to: disk)
+            expect(rOther.accepted && rOther.store.outbox.map(\.id) == ["c1", "c2", "c3"], "receipt from different src must not trim outbox")
+            disk = rOther.store
+            let rSame = WatchFlow.applyEnvelope(WatchEnvelope(seq: 12, gen: 0, stateData: try! JSONEncoder().encode(stDone), ended: nil), to: disk)
+            expect(rSame.accepted && rSame.store.outbox.map(\.id) == ["c3"], "state.done.n must remove outbox commands with n <= done.n in same atomic write")
+            print("PASS: outbox receipt by state.done.n")
+        }
+
+        // MARK: - WatchInboxCore removed-id memory, old file loading, and batch append
+        do {
+            // Load old watch-meta.json without removedIds
+            let oldMetaDir = root.appendingPathComponent("inbox-old-meta", isDirectory: true)
+            try! fm.createDirectory(at: oldMetaDir, withIntermediateDirectories: true)
+            try! #"{"seq":100,"gen":50}"#.data(using: .utf8)!.write(to: oldMetaDir.appendingPathComponent(WatchInboxCore.metaFileName))
+            try! #"[{"id":"old1","json":"{\"id\":\"old1\"}"}]"#.data(using: .utf8)!.write(to: oldMetaDir.appendingPathComponent(WatchInboxCore.fileName))
+            let oldInbox = WatchInboxCore(baseDirectory: oldMetaDir, now: { nowDate })
+            expect(await oldInbox.currentGen() == 50, "old watch-meta.json loads gen")
+            expect(await oldInbox.list().map(\.id) == ["old1"], "old watch-inbox.json loads entries")
+            expect(await oldInbox.remove(ids: ["old1"]), "remove old1")
+            expect(await oldInbox.append(id: "old1", json: #"{"id":"old1"}"#, gen: 50) == .duplicate, "removed id answered .duplicate")
+
+            // Reload from disk -> removedIds persists
+            let reloadedInbox = WatchInboxCore(baseDirectory: oldMetaDir, now: { nowDate })
+            expect(await reloadedInbox.append(id: "old1", json: #"{"id":"old1"}"#, gen: 50) == .duplicate, "removed id survives restart")
+
+            // Erase clears removedIds
+            expect(await reloadedInbox.eraseAll().ok, "eraseAll ok")
+            expect(await reloadedInbox.removedIdList().isEmpty, "eraseAll clears removedIds")
+            expect(await reloadedInbox.append(id: "old1", json: #"{"id":"old1"}"#, gen: 50) == .appended, "after eraseAll id is accepted again")
+
+            // Cap at 200 removed IDs
+            let capDir = root.appendingPathComponent("inbox-cap-removed", isDirectory: true)
+            let capInbox = WatchInboxCore(baseDirectory: capDir, now: { nowDate })
+            var allIds: [String] = []
+            for i in 1...210 {
+                let id = "rm-\(i)"
+                allIds.append(id)
+                _ = await capInbox.append(id: id, json: #"{"id":"\#(id)"}"#)
+            }
+            expect(await capInbox.remove(ids: allIds), "remove 210 ids")
+            let kept = await capInbox.removedIdList()
+            expect(kept.count == 200 && kept.first == "rm-11" && kept.last == "rm-210", "removedIds capped at last 200: count=\(kept.count)")
+
+            // Batch append order and stop-at-failure (.full)
+            let batchDir = root.appendingPathComponent("inbox-batch", isDirectory: true)
+            let batchInbox = WatchInboxCore(baseDirectory: batchDir, now: { nowDate })
+            for i in 1...499 {
+                let id = "fill-\(i)"
+                _ = await batchInbox.append(id: id, json: #"{"id":"\#(id)"}"#)
+            }
+            let bRes = await batchInbox.appendBatch([
+                (id: "b1", json: #"{"id":"b1"}"#, gen: nil),
+                (id: "b2", json: #"{"id":"b2"}"#, gen: nil),
+                (id: "b3", json: #"{"id":"b3"}"#, gen: nil)
+            ])
+            expect(bRes.appended == 1 && bRes.stopped && bRes.results == [.appended, .full], "batch must append in order and stop at first .full: \(bRes)")
+            let listAfterBatch = await batchInbox.list()
+            expect(listAfterBatch.last?.id == "b1" && listAfterBatch.count == 500, "only b1 added before stop")
+            print("PASS: inbox removed-id memory, old file load, batch order & stop-at-failure")
+        }
+
+        // MARK: - WatchOutboxSender: timeout -> retry, late reply counts, order kept
+        do {
+            actor FakeQueue {
+                var items: [WatchCommand]
+                var delivered: [String] = []
+                var sent: [String] = []
+                var backoffDelays: [Double] = []
+                var callCount = 0
+                var holdReply: (@Sendable (Bool) -> Void)?
+
+                init(_ items: [WatchCommand]) {
+                    self.items = items
+                }
+                func peek() -> WatchCommand? { items.first }
+                func mark(_ id: String) -> Bool {
+                    delivered.append(id)
+                    items.removeAll { $0.id == id }
+                    return true
+                }
+                func recordSend(_ id: String, hold: (@Sendable (Bool) -> Void)? = nil) -> Int {
+                    sent.append(id)
+                    callCount += 1
+                    if let hold { holdReply = hold }
+                    return callCount
+                }
+                func popHeldReply() -> (@Sendable (Bool) -> Void)? {
+                    let h = holdReply
+                    holdReply = nil
+                    return h
+                }
+                func recordBackoff(_ d: Double) { backoffDelays.append(d) }
+            }
+
+            let c1 = WatchCommand.log(id: "s1", src: "A", n: 1, wid: "w", at: nowMs, unit: "kg", item: "i", set: "1", w: 60, r: 8)
+            let c2 = WatchCommand.log(id: "s2", src: "A", n: 2, wid: "w", at: nowMs, unit: "kg", item: "i", set: "2", w: 60, r: 8)
+            let q = FakeQueue([c1, c2])
+
+            // First attempt for s1 never replies -> timeout -> backoff fires -> second attempt succeeds -> s2 succeeds in order
+            let sender = WatchOutboxSender(
+                timeoutNs: 10_000_000,
+                peekFirst: { await q.peek() },
+                isReachable: { true },
+                transport: { cmd, onResult in
+                    Task {
+                        let count = await q.recordSend(cmd.id, hold: cmd.id == "s1" ? onResult : nil)
+                        if cmd.id == "s1" && count == 1 {
+                            // Never reply on first attempt (triggers timeout).
+                            return
+                        }
+                        onResult(true)
+                    }
+                },
+                markDelivered: { cmd in await q.mark(cmd.id) },
+                sleep: { ns in
+                    // Short sleeps for fast deterministic testing
+                    try? await Task.sleep(nanoseconds: min(ns, 25_000_000))
+                },
+                onBackoffScheduled: { d in await q.recordBackoff(d) }
+            )
+            let ran = await sender.flushNow()
+            expect(ran, "first flushNow ran")
+            expect(await sender.currentlySending() == false, "isSending must not stay true after timeout")
+            expect(await q.backoffDelays == [2], "timeout must schedule backoff")
+
+            // Wait for retry pass to run and drain s1 then s2
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            let sentOrder = await q.sent
+            let deliveredOrder = await q.delivered
+            expect(sentOrder == ["s1", "s1", "s2"], "order must retry s1 then send s2: \(sentOrder)")
+            expect(deliveredOrder == ["s1", "s2"], "both delivered in order: \(deliveredOrder)")
+
+            // Late reply after timeout still marks command delivered
+            let cLate = WatchCommand.log(id: "late1", src: "A", n: 3, wid: "w", at: nowMs, unit: "kg", item: "i", set: "3", w: 60, r: 8)
+            let qLate = FakeQueue([cLate])
+            let lateSender = WatchOutboxSender(
+                timeoutNs: 10_000_000,
+                peekFirst: { await qLate.peek() },
+                isReachable: { true },
+                isRetryAllowed: { false }, // disable auto-retry so only the late reply can deliver it
+                transport: { cmd, onResult in
+                    Task { _ = await qLate.recordSend(cmd.id, hold: onResult) }
+                },
+                markDelivered: { cmd in await qLate.mark(cmd.id) },
+                sleep: { ns in try? await Task.sleep(nanoseconds: min(ns, 15_000_000)) }
+            )
+            _ = await lateSender.flushNow()
+            expect(await lateSender.currentlySending() == false, "isSending reset after timeout")
+            expect(await qLate.delivered.isEmpty, "not yet delivered before late reply")
+            if let delayed = await qLate.popHeldReply() {
+                delayed(true)
+            } else {
+                fail("expected held reply closure")
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            expect(await qLate.delivered == ["late1"], "late reply after timeout must still mark command delivered")
+            print("PASS: WatchOutboxSender timeout, retry, late reply, order")
+        }
+
+        // MARK: - WatchLinkLog ring cap and erase
+        do {
+            let logDir = root.appendingPathComponent("link-log", isDirectory: true)
+            let log = WatchLinkLog(baseDirectory: logDir, now: { nowDate })
+            for i in 1...310 {
+                await log.record("ev", details: "n=\(i)")
+            }
+            let lines = await log.readLines()
+            expect(lines.count == 300, "ring log capped at 300 lines: \(lines.count)")
+            expect(lines.first?.hasSuffix("n=11") == true && lines.last?.hasSuffix("n=310") == true, "ring log keeps newest 300 lines")
+            await log.erase()
+            expect(await log.readLines().isEmpty, "erase clears in-memory lines")
+            expect(!fm.fileExists(atPath: logDir.appendingPathComponent(WatchLinkLog.fileName).path), "erase removes link-log.txt")
+            print("PASS: WatchLinkLog ring cap and erase")
+        }
+
         print("ALL WATCH TESTS PASSED")
     }
 }

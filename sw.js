@@ -53,17 +53,17 @@ const LIB_URLS = [
 // tutorial opens), so they are precached here, best-effort, to keep the tutorial
 // working offline for someone who never opened it online.
 const TUTORIAL_IMAGE_URLS = [
-  './images/tutorial/calendar.png',
-  './images/tutorial/climb.png',
-  './images/tutorial/day-editor.png',
-  './images/tutorial/home.png',
-  './images/tutorial/plate-calc.png',
-  './images/tutorial/program-builder.png',
-  './images/tutorial/prs.png',
-  './images/tutorial/reports.png',
-  './images/tutorial/rest-timer.png',
-  './images/tutorial/settings.png',
-  './images/tutorial/workout.png'
+  './images/tutorial/calendar.webp',
+  './images/tutorial/climb.webp',
+  './images/tutorial/day-editor.webp',
+  './images/tutorial/home.webp',
+  './images/tutorial/plate-calc.webp',
+  './images/tutorial/program-builder.webp',
+  './images/tutorial/prs.webp',
+  './images/tutorial/reports.webp',
+  './images/tutorial/rest-timer.webp',
+  './images/tutorial/settings.webp',
+  './images/tutorial/workout.webp'
 ];
 const SHELL_URLS = [
   './', './index.html', './manifest.json', './privacy.html',

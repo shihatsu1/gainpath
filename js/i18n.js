@@ -980,7 +980,20 @@ en:{
 "cal_mk_multi": "+",
 "cal_leg_multi": "Multiple workouts",
 "hs_view_one_named": "{d}: 1 workout — {names}",
-"hs_view_many_named": "{d}: {n} workouts — {names}"
+"hs_view_many_named": "{d}: {n} workouts — {names}",
+"wk_ss_wu_round_done": "Warm-up round done — rest before next warm-up",
+"wk_ss_wu_done_before_work": "Warm-up round done — rest before work sets",
+"wo_notes_title": "Notes & tips",
+"wo_your_note": "Your note",
+"wo_done_sets": "{n} done",
+"wo_more_sets": "+{n} more",
+"wo_hide_sets": "Hide",
+"wo_page_of": "{p}/{n}",
+"aria_prev_page": "Previous sets",
+"aria_next_page": "Next sets",
+"aria_open_notes": "Open all notes and tips ({n})",
+"wk_ss_chip": "{g} {p}/{n}",
+"aria_notice_count": "{n} items"
 },
 ja:{
 "add_custom_ex_title": "カスタム種目を追加",
@@ -1953,7 +1966,20 @@ ja:{
 "cal_mk_multi": "+",
 "cal_leg_multi": "複数のワークアウト",
 "hs_view_one_named": "{d}：1件のワークアウト — {names}",
-"hs_view_many_named": "{d}：{n}件のワークアウト — {names}"
+"hs_view_many_named": "{d}：{n}件のワークアウト — {names}",
+"wk_ss_wu_round_done": "ウォームアップ1周完了 — 次のウォームアップまで休憩",
+"wk_ss_wu_done_before_work": "ウォームアップ完了 — 本セットまで休憩",
+"wo_notes_title": "メモとヒント",
+"wo_your_note": "自分のメモ",
+"wo_done_sets": "{n}セット完了",
+"wo_more_sets": "あと{n}セット",
+"wo_hide_sets": "たたむ",
+"wo_page_of": "{p}/{n}",
+"aria_prev_page": "前のセット",
+"aria_next_page": "次のセット",
+"aria_open_notes": "すべてのメモとヒントを開く（{n}件）",
+"wk_ss_chip": "{g} {p}/{n}",
+"aria_notice_count": "{n}件"
 },
 ko:{
 "add_custom_ex_title": "커스텀 운동 추가",
@@ -2926,7 +2952,20 @@ ko:{
 "cal_mk_multi": "+",
 "cal_leg_multi": "여러 운동",
 "hs_view_one_named": "{d}: 운동 1회 — {names}",
-"hs_view_many_named": "{d}: 운동 {n}회 — {names}"
+"hs_view_many_named": "{d}: 운동 {n}회 — {names}",
+"wk_ss_wu_round_done": "워밍업 1라운드 완료 — 다음 워밍업 전 휴식",
+"wk_ss_wu_done_before_work": "워밍업 완료 — 본 세트 전 휴식",
+"wo_notes_title": "메모 및 팁",
+"wo_your_note": "내 메모",
+"wo_done_sets": "{n}세트 완료",
+"wo_more_sets": "+{n}세트 더",
+"wo_hide_sets": "접기",
+"wo_page_of": "{p}/{n}",
+"aria_prev_page": "이전 세트",
+"aria_next_page": "다음 세트",
+"aria_open_notes": "모든 메모와 팁 열기 ({n})",
+"wk_ss_chip": "{g} {p}/{n}",
+"aria_notice_count": "{n}개"
 }
 };
 const NATIVE_KEYS={
@@ -2983,6 +3022,7 @@ function setLang(lang){
     applyLang();
     if(CFG.setup){saveCFG();refreshHome();}
     renderBackupStatus();if(gid('ex-mo'))initExport();
+    if(typeof ST!=='undefined'&&ST.day&&gid('s-wo')&&gid('s-wo').classList.contains('active')&&typeof renderEx==='function')renderEx();
   };
   if(exTextReady(lang)){go();return Promise.resolve();}
   return loadExText(lang).then(go);

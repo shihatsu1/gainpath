@@ -68,6 +68,7 @@ const SHEETS = [
   { id: 'exnow-sheet', open: "ST.editList=[{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell'}];openExNowSheet(0)", label: 'exercise now' },
   { id: 'exinfo-sheet', open: "showExInstructions('Barbell bench press')", label: 'exercise info' },
   { id: 'exinfo-sheet', open: "showPRHistory('Barbell bench press')", label: 'PR history' },
+  { id: 'exnotes-sheet', open: "ST.day='push';ST.exi=0;ST.sd=[{u:'u1',ex:{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell'},sets:[{u:'s1',w:60,r:8,t:'x',done:false}]}];renderEx();ss('wo');openExNotesSheet()", label: 'workout notes' },
   { id: 'whatsnew-sheet', open: 'showWhatsNew()', label: "what's new" },
   { id: 'bdg-sheet', open: 'showBadge(BADGES[0].id)', label: 'badge' },
   { id: 'prgrp-sheet', open: "ST.prs['Barbell bench press']={w:100,r:5,date:'Jan 1, 2026'};showPRGroup('chest')", label: 'PR group' },
@@ -2070,6 +2071,196 @@ async function summaryLineTests(engine, tag) {
     await browser.close();
   }
 }
+// T2: #s-wo must never scroll at 375x667, 390x844, 393x852 (sat 59/sab 34) and 360x640
+// in en/ja/ko, in both the worst case and a simple case.
+async function woFitTests(engine, tag) {
+  const sizes = [
+    [375, 667, 0, 0],
+    [390, 844, 0, 0],
+    [393, 852, 59, 34],
+    [360, 640, 0, 0],
+  ];
+  const setupWorst = () => {
+    CFG.startingWeights = 'ai';
+    CFG.unit = 'kg';
+    CFG.gymPlates = {};
+    CFG.gymDumbbells = [];
+    ST.mw = { 'Super long plate-loaded machine incline chest press': 20 };
+    const ago = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return dkey(x); };
+    const exObj = { name: 'Super long plate-loaded machine incline chest press', mg: 'chest', machine: true, baseW: 40, equip: 'machine', linkNext: true };
+    ST.history = [{
+      cid: 99, dk: ago(7), mk: ago(7).slice(0, 7), date: 'Dec 1, 2026', day: 'push', dayName: 'Push', dur: '40:00', sets: 3, feel: 'easy',
+      exercises: [{ name: exObj.name, exFeel: 'easy', note: 'Seat at pin 4, slow eccentric down', sets: [{ w: 60, r: 8, t: 'x', done: true }] }]
+    }];
+    ST.day = 'push'; ST.wid = 'wfit'; ST.exi = 0; ST.t0 = Date.now(); ST.deload = false;
+    ST.sd = [
+      {
+        u: 'wf1', ex: exObj, tipText: 'Keep your shoulder blades pinned to the pad and drive through your elbows for every rep.',
+        sets: [
+          { u: 's0', w: 30, r: 10, t: 'w', done: true },
+          { u: 's1', w: 45, r: 6, t: 'w', done: true },
+          { u: 's2', w: 60, r: 8, t: 'x', done: true },
+          { u: 's3', w: 60, r: 8, t: 'x', done: false },
+          { u: 's4', w: 60, r: 8, t: 'x', done: false },
+          { u: 's5', w: 60, r: 8, t: 'x', done: false },
+          { u: 's6', w: 60, r: 8, t: 'x', done: false },
+          { u: 's7', w: 60, r: 8, t: 'x', done: false },
+          { u: 's8', w: 60, r: 8, t: 'x', done: false },
+          { u: 's9', w: 60, r: 8, t: 'x', done: false },
+          { u: 's10', w: 42.5, r: 10, t: 'd', done: false },
+        ],
+        sugDone: false,
+      },
+      { u: 'wf2', ex: { name: 'Barbell bent over row', mg: 'back', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ u: 'b1', w: 50, r: 8, t: 'x', done: false }] },
+      { u: 'wf3', ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ u: 'c1', w: 12, r: 10, t: 'x', done: false }] },
+    ];
+    ss('wo'); renderEx();
+  };
+  const setupSimple = () => {
+    CFG.startingWeights = 'manual'; ST.history = []; ST.mw = {};
+    ST.day = 'push'; ST.wid = 'wsim'; ST.exi = 0; ST.t0 = Date.now(); ST.deload = false;
+    ST.sd = [{
+      u: 'ws1', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' },
+      sets: [
+        { u: 'ss1', w: 60, r: 8, t: 'x', done: false },
+        { u: 'ss2', w: 60, r: 8, t: 'x', done: false },
+        { u: 'ss3', w: 60, r: 8, t: 'x', done: false },
+      ],
+      sugDone: true,
+    }];
+    ss('wo'); renderEx();
+  };
+  const measureWo = (page) => page.evaluate(() => {
+    const navTop = Math.round(gid('bnav').getBoundingClientRect().top);
+    let maxBot = 0;
+    const small = [];
+    document.querySelectorAll('#s-wo *').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') return;
+      if (el.tagName === 'BUTTON' || el.tagName === 'INPUT' || el.classList.contains('card') || el.classList.contains('wo-notice')) {
+        maxBot = Math.max(maxBot, Math.round(r.bottom));
+      }
+      if (el.tagName === 'BUTTON' && !el.disabled && !el.classList.contains('hide') && el.getAttribute('tabindex') !== '-1') {
+        if (r.width < 39.5 || r.height < 39.5) small.push([el.id || el.className, Math.round(r.width), Math.round(r.height)]);
+      }
+    });
+    const active = document.querySelector('#ex-area .sr.active');
+    const activeVis = !!(active && !active.classList.contains('wo-fold-hid') && active.getBoundingClientRect().height > 0 && active.getBoundingClientRect().bottom <= navTop);
+    const over = Math.round(document.documentElement.scrollHeight - innerHeight);
+    return { over, maxBot, navTop, activeVis, small };
+  });
+
+  for (const lang of ['en', 'ja', 'ko']) {
+    for (const [w, h, sat, sab] of sizes) {
+      const { browser, page, errors } = await boot(engine, lang, { width: w, height: h });
+      await page.evaluate(([a, b]) => {
+        document.documentElement.style.setProperty('--sat', a + 'px');
+        document.documentElement.style.setProperty('--sab', b + 'px');
+        localStorage.setItem('gp_ios_warn_dismissed', new Date().toISOString());
+      }, [sat, sab]);
+      // Simple case
+      await page.evaluate(setupSimple);
+      await page.waitForTimeout(100);
+      const ms = await measureWo(page);
+      check(`${tag} woFit ${w}x${h} ${lang} (simple): no scroll, clears tab bar, active visible, >=40x40`,
+        ms.over <= 1 && ms.maxBot <= ms.navTop && ms.activeVis && ms.small.length === 0, ms);
+      // Worst case (note: suggestion only shows when no sets are done, so also check worst with 0 done + suggestion)
+      await page.evaluate(setupWorst);
+      await page.waitForTimeout(100);
+      const mw = await measureWo(page);
+      check(`${tag} woFit ${w}x${h} ${lang} (worst): no scroll, clears tab bar, active visible, >=40x40`,
+        mw.over <= 1 && mw.maxBot <= mw.navTop && mw.activeVis && mw.small.length === 0, mw);
+      // Nothing logged yet: the suggestion line, its whole buttons and its text all inside the 44px line
+      await page.evaluate(() => { ST.sd[0].sets.forEach((x) => { x.done = false; }); ST.sd[0].sugDone = false; renderEx(); });
+      const mz = await measureWo(page);
+      const line = await page.evaluate(() => {
+        const n = document.querySelector('#ex-area .wo-notice'), L = n.getBoundingClientRect();
+        const inside = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= L.top - 1 && r.bottom <= L.bottom + 1 && r.left >= L.left - 1 && r.right <= L.right + 1; };
+        const hit = (el) => { const r = el.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === el || el.contains(h)); };
+        const btns = [...n.querySelectorAll('.wo-notice-acts button')], txt = n.querySelector('.wo-notice-txt');
+        return { h: L.height, btns: btns.map((b) => [b.textContent, inside(b), hit(b)]), txt: inside(txt), txtW: Math.round(txt.getBoundingClientRect().width) };
+      });
+      check(`${tag} woFit ${w}x${h} ${lang} (suggestion): no scroll, text and both buttons whole and tappable`,
+        mz.over <= 1 && mz.maxBot <= mz.navTop && mz.activeVis && mz.small.length === 0 && line.btns.length === 2 && line.btns.every((b) => b[1] && b[2]) && line.txt && line.txtW >= 100, { mz, line });
+      await page.evaluate(setupWorst);
+      // Interactive checks on 360x640 en
+      if (w === 360 && lang === 'en') {
+        // Unfold done sets -> still fits, can edit a done set
+        await page.evaluate(() => { const b = gid('wo-fold-top').querySelector('.wo-fold-btn'); if (b) b.click(); });
+        await page.waitForTimeout(60);
+        const mu = await measureWo(page);
+        check(`${tag} woFit 360x640 en: unfolding done sets still fits and keeps active visible`,
+          mu.over <= 1 && mu.maxBot <= mu.navTop && mu.activeVis, mu);
+        // Edit a visible done set (first visible done row)
+        const edited = await page.evaluate(() => {
+          const row = [...document.querySelectorAll('#ex-area .sr.done')].find((r) => !r.classList.contains('wo-fold-hid'));
+          if (!row) return false;
+          const wi = row.querySelector('input.wi');
+          if (!wi) return false;
+          wi.value = '55';
+          wi.onchange({ target: wi });
+          return ST.sd[0].sets[Number(row.dataset.seti)].w === 75 || ST.sd[0].sets[Number(row.dataset.seti)].w === 55;
+        });
+        check(`${tag} woFit 360x640 en: unfolded done set can be edited`, edited);
+        // Collapse back, test focused input survives resize without refolding
+        await page.evaluate(() => {
+          WO_FOLD.unfold = null; renderEx();
+          const wi = document.querySelector('#ex-area .sr.active input.wi');
+          wi.focus();
+          window.dispatchEvent(new Event('resize'));
+        });
+        const focusKept = await page.evaluate(() => {
+          const ae = document.activeElement;
+          return !!(ae && ae.classList.contains('wi') && !ae.closest('.wo-fold-hid'));
+        });
+        check(`${tag} woFit 360x640 en: focused input survives resize without refolding`, focusKept);
+        // Notice line + #exnotes-sheet with suggestion (0 sets done) + Apply from line and from sheet
+        await page.evaluate(() => {
+          ST.sd[0].sets.forEach((s) => { s.done = false; });
+          ST.sd[0].sugDone = false;
+          renderEx();
+        });
+        const noticeInfo = await page.evaluate(() => {
+          const line = document.querySelector('#ex-area .wo-notice');
+          const cnt = line?.querySelector('.wo-notice-cnt')?.textContent?.trim() || '';
+          const applyLine = !!line?.querySelector('.wo-notice-acts button.ok');
+          return { exists: !!line, h: line ? Math.round(line.getBoundingClientRect().height) : 0, cnt, applyLine };
+        });
+        check(`${tag} woFit 360x640 en: notice line is 44px with count and inline Apply`,
+          noticeInfo.exists && noticeInfo.h === 44 && Number(noticeInfo.cnt) >= 2 && noticeInfo.applyLine, noticeInfo);
+        // Open sheet, verify all notices + circuit banner + note editor reachable
+        await page.evaluate(() => openExNotesSheet());
+        const shInfo = await page.evaluate(() => {
+          const txt = gid('exnotes-notices').innerText;
+          return {
+            open: getComputedStyle(gid('exnotes-sheet')).display !== 'none',
+            hasCircuit: !!gid('exnotes-notices').querySelector('.en-ss'),
+            hasLast: txt.includes('Seat at pin 4'),
+            hasTip: txt.includes('shoulder blades pinned'),
+            hasEditor: !!gid('ex-note-inp'),
+            hasApply: !!gid('exnotes-notices').querySelector('.en-item-acts button.ok'),
+          };
+        });
+        check(`${tag} woFit 360x640 en: #exnotes-sheet lists circuit, last note, tip, Apply and note editor`,
+          shInfo.open && shInfo.hasCircuit && shInfo.hasLast && shInfo.hasTip && shInfo.hasEditor && shInfo.hasApply, shInfo);
+        // Apply from sheet
+        await page.evaluate(() => gid('exnotes-notices').querySelector('.en-item-acts button.ok').click());
+        const appliedSheet = await page.evaluate(() => ST.sd[0].sugDone === true && !gid('exnotes-notices').querySelector('.en-item-acts button.ok'));
+        check(`${tag} woFit 360x640 en: Apply inside #exnotes-sheet works and updates sheet`, appliedSheet);
+        await page.evaluate(() => closeExNotesSheet());
+        // Apply from notice line
+        await page.evaluate(() => { ST.sd[0].sugDone = false; renderEx(); document.querySelector('#ex-area .wo-notice-acts button.ok').click(); });
+        const appliedLine = await page.evaluate(() => ST.sd[0].sugDone === true);
+        check(`${tag} woFit 360x640 en: Apply from notice line works`, appliedLine);
+      }
+      check(`${tag} woFit ${w}x${h} ${lang}: no page errors`, errors.length === 0, errors);
+      await browser.close();
+    }
+  }
+}
+
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
@@ -2086,6 +2277,7 @@ for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await run(exImageTests, engine, tag);
   await run(howtoScrollTests, engine, tag);
   await run(noScrollTests, engine, tag);
+  await run(woFitTests, engine, tag);
   await run(fitTests, engine, tag);
   await run(homeTests, engine, tag);
   await run(tapTargetTests, engine, tag);

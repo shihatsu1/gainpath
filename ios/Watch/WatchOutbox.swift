@@ -75,6 +75,10 @@ actor WatchOutbox {
         self.now = now
     }
 
+    nonisolated var directoryURL: URL {
+        baseDirectory
+    }
+
     func load() -> Snapshot {
         loadIfNeeded()
         return makeSnapshot(store)

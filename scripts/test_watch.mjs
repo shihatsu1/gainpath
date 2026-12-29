@@ -223,6 +223,25 @@ async function captureFlowFixtures(browser) {
       ]
     },
     {
+      key: 'superset_warm',
+      cfg: { warmup: true, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Barbell bench press', { baseW: 60, wu: true, linkNext: true }),
+        makeFixtureEx('Barbell bent over row', { mg: 'back', equip: 'barbell', baseW: 60, wu: true }),
+        makeFixtureEx('Barbell squat', { mg: 'quads', equip: 'barbell', baseW: 80, wu: true })
+      ]
+    },
+    {
+      key: 'circuit_warm_unequal',
+      cfg: { warmup: true, prefSets: 2, prefReps: 8, setStyle: 'straight' },
+      ex: [
+        makeFixtureEx('Dumbbell curl', { mg: 'biceps', equip: 'dumbbell', baseW: 12, linkNext: true }),
+        makeFixtureEx('Barbell bench press', { baseW: 60, wu: true, linkNext: true }),
+        makeFixtureEx('Barbell bent over row', { mg: 'back', equip: 'barbell', baseW: 60, wu: true }),
+        makeFixtureEx('Barbell squat', { mg: 'quads', equip: 'barbell', baseW: 80, wu: true })
+      ]
+    },
+    {
       key: 'superset_unequal',
       cfg: { warmup: false, prefSets: 2, prefReps: 8, setStyle: 'straight' },
       ex: [
@@ -403,6 +422,23 @@ async function captureFlowFixtures(browser) {
           if (ST.restEnd) await send({ kind: 'skip', ref: s.u });
         }
         await send({ kind: 'rate', item: d.u, feel: 'good' });
+      } else if (spec.key === 'superset_warm' || spec.key === 'circuit_warm_unequal') {
+        // Follow the app from set to set: log what it shows, skip each rest, rate at the end.
+        if (spec.key === 'circuit_warm_unequal') { ST.sd[0].sets = ST.sd[0].sets.filter((x) => x.t !== 'w'); ST.sd[2].sets.splice(0, 0, { ...ST.sd[2].sets[0], u: ST.sd[2].u + '-extra' }); }
+        const path = [], last = ST.sd.length - 1;
+        for (let k = 0; k < 30 && ST.exi < last; k++) {
+          const it = ST.sd[ST.exi], set = it.sets.find((x) => !x.done);
+          if (!set) break;
+          path.push(ST.exi + set.t);
+          await send({ kind: 'log', item: it.u, set: set.u, w: set.w, r: set.r });
+          if (ST.restEnd) {
+            path.push('rest');
+            const pend = pendingRatings(ST.exi).map((x) => x.u);
+            for (const u of pend) await send({ kind: 'rate', item: u, feel: 'good' });
+            await send({ kind: 'skip', ref: set.u });
+          }
+        }
+        out.push({ path: path.join(' ') });
       } else if (spec.key === 'superset_unequal') {
         const [a, b, c] = ST.sd;
         await send({ kind: 'log', item: a.u, set: a.sets[0].u, w: a.sets[0].w, r: a.sets[0].r });
@@ -487,6 +523,8 @@ async function captureFlowFixtures(browser) {
       await send({ kind: 'finish', feel: 'good' });
       return out;
     }, sp);
+    const WARM_PATHS = { superset_warm: '0w 1w rest 0x 1x rest 0x 1x rest', circuit_warm_unequal: '0x 1w 2w rest 2w rest 1x 2x rest 0x 1x 2x rest' };
+    if (WARM_PATHS[sp.key]) assert.equal(steps.splice(steps.findIndex((x) => x.path), 1)[0].path, WARM_PATHS[sp.key], `${sp.key}: every set in a group goes to the next exercise, warm-ups too`);
     fixtures[sp.key] = steps;
     await ctx.close();
   }

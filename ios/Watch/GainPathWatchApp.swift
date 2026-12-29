@@ -34,6 +34,8 @@ struct GainPathWatchApp: App {
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
                         store.onBecomeActive()
+                    } else if newPhase == .background {
+                        store.onResignActive()
                     }
                 }
         }

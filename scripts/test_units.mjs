@@ -2871,6 +2871,80 @@ async function main() {
       check('restStatusLine: 3-exercise circuit text with and without next exercise',
         [restStatusLine(0, { t: 'x' }, null, true, false, null, true, 3), restStatusLine(0, { t: 'x' }, null, true, false, null, false, 3)],
         ['Circuit done — rest before next exercise', 'Circuit done']);
+
+      // Rule B: warm-ups in supersets and circuits
+      CFG.prefRest = 90; CFG.lang = 'en';
+      ST.restEnd = null; ST.restInfo = null; ST.manualFeelId = null; ST.restRated = false;
+      clearInterval(ST.rt); ST.rt = null;
+      // 1. 2-item superset, unequal warm-ups: A(w1,w2,x1) + B(w1,x1)
+      ST.sd = [
+        { u: 'wa', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ u: 'wa1', t: 'w', w: 20, r: 10, done: false }, { u: 'wa2', t: 'w', w: 40, r: 5, done: false }, { u: 'wa3', t: 'x', w: 60, r: 8, done: false }] },
+        { u: 'wb', ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ u: 'wb1', t: 'w', w: 6, r: 10, done: false }, { u: 'wb2', t: 'x', w: 12, r: 10, done: false }] }
+      ];
+      ST.exi = 0;
+      dset(0); // log A w1 -> go to B w1, no rest
+      check('superset warm-up (2 items): A w1 goes straight to B w1 with no rest',
+        [ST.exi, ST.restEnd], [1, null]);
+      dset(0); // log B w1 -> warm-up rest, ssReturn = wa, next = wa2
+      check('superset warm-up (2 items): B w1 starts warm-up rest returning to A w2',
+        [!!ST.restEnd, ST.restTotal, ST.restInfo.ssReturn, ST.restInfo.next.u, gid('r-sl').textContent],
+        [true, Math.round(90 * 0.67), 'wa', 'wa2', t('wk_ss_wu_round_done')]);
+      skip(); // lands on A
+      check('superset warm-up (2 items): skip lands on A', ST.exi, 0);
+      dset(1); // log A w2 -> no warm-ups left; A & B tied at 0 done work -> lowest index A -> ssReturn = null
+      check('superset warm-up (2 items): A w2 rests toward A x1 (ssReturn null)',
+        [!!ST.restEnd, ST.restTotal, ST.restInfo.ssReturn, ST.restInfo.next.u, gid('r-sl').textContent],
+        [true, Math.round(90 * 0.67), null, 'wa3', t('wk_rest_wu_before_set').replace('{m}', 1)]);
+      skip();
+
+      // 2. 3-item circuit where first item has NO warm-ups + relaunch during rest
+      ST.sd = [
+        { u: 'ca', ex: { name: 'Barbell squat', mg: 'quads', baseW: 40, equip: 'barbell', linkNext: true }, sets: [{ u: 'ca1', t: 'x', w: 80, r: 5, done: false }, { u: 'ca2', t: 'x', w: 80, r: 5, done: false }] },
+        { u: 'cb', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ u: 'cb1', t: 'w', w: 20, r: 10, done: false }, { u: 'cb2', t: 'x', w: 60, r: 8, done: false }] },
+        { u: 'cc', ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ u: 'cc1', t: 'w', w: 6, r: 10, done: false }, { u: 'cc2', t: 'x', w: 12, r: 10, done: false }] }
+      ];
+      ST.exi = 1;
+      dset(0); // log B w1 -> goes to C w1, no rest
+      check('circuit warm-up (first item no warm-ups): B w1 goes straight to C w1',
+        [ST.exi, ST.restEnd], [2, null]);
+      dset(0); // log C w1 -> no warm-ups left; A/B/C all 0 done work -> lowest index A
+      check('circuit warm-up (first item no warm-ups): C w1 rests toward A x1',
+        [!!ST.restEnd, ST.restTotal, ST.restInfo.ssReturn, ST.restInfo.next.u, gid('r-sl').textContent],
+        [true, Math.round(90 * 0.67), 'ca', 'ca1', t('wk_ss_wu_done_before_work')]);
+      // Relaunch during that warm-up round rest
+      saveInProgress();
+      ST.restEnd = null; ST.restInfo = null;
+      clearInterval(ST.rt); ST.rt = null;
+      restoreInProgress();
+      check('circuit warm-up relaunch: preserves ssReturn, next, status line and lands on A',
+        [!!ST.restEnd, ST.restInfo.ssReturn, ST.restInfo.next.u, /Barbell squat/.test(gid('r-nx').textContent), gid('r-sl').textContent],
+        [true, 'ca', 'ca1', true, t('wk_ss_wu_done_before_work')]);
+      endRest(false);
+      check('circuit warm-up endRest: lands on A', [gid('s-wo').classList.contains('active'), ST.exi], [true, 0]);
+
+      // 3. Fewest done non-warm-up sets (tie -> lowest index)
+      ST.sd = [
+        { u: 'ta', ex: { name: 'Barbell squat', mg: 'quads', baseW: 40, equip: 'barbell', linkNext: true }, sets: [{ u: 'ta1', t: 'x', w: 80, r: 5, done: true }, { u: 'ta2', t: 'x', w: 80, r: 5, done: false }] },
+        { u: 'tb', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell', linkNext: true }, sets: [{ u: 'tb1', t: 'w', w: 20, r: 10, done: false }, { u: 'tb2', t: 'x', w: 60, r: 8, done: false }] },
+        { u: 'tc', ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ u: 'tc1', t: 'x', w: 12, r: 10, done: false }] }
+      ];
+      ST.exi = 1;
+      dset(0); // log B w1 -> A has 1 done, B & C have 0 done -> B wins tie -> ssReturn null
+      check('circuit warm-up: picks fewest done work sets (lowest index on tie)',
+        [!!ST.restEnd, ST.restInfo.ssReturn, ST.restInfo.next.u], [true, null, 'tb2']);
+      skip();
+
+      // 4. Nothing left at all -> group finished
+      ST.sd = [
+        { u: 'fa', ex: { name: 'Barbell squat', mg: 'quads', baseW: 40, equip: 'barbell', linkNext: true }, sets: [{ u: 'fa1', t: 'w', w: 20, r: 10, done: false }, { u: 'fa2', t: 'x', w: 80, r: 5, done: true }] },
+        { u: 'fb', ex: { name: 'Dumbbell curl', mg: 'biceps', baseW: 10, equip: 'dumbbell', linkNext: false }, sets: [{ u: 'fb1', t: 'x', w: 12, r: 10, done: true }] }
+      ];
+      ST.exi = 0;
+      dset(0);
+      check('superset warm-up (nothing left): finishes group as normal',
+        [!!ST.restEnd, ST.restInfo.isLastSet, ST.restInfo.ssReturn, gid('r-sl').textContent],
+        [true, true, null, t('wk_ss_done')]);
+
       ST.restEnd = null; ST.restInfo = null; ST.manualFeelId = null; ST.restRated = false;
       clearInterval(ST.rt); ST.rt = null;
       ST.day = null; ST.editDay = null; ST.editList = []; clearInProgress();

@@ -180,6 +180,41 @@ function doDiscardSession(){
 function closeSession(){guardSessionExit(()=>{refreshHome();ss('home');try{if(typeof watchWake==='function')watchWake();}catch(e){}});}
 
 // ═══ WORKOUT CALENDAR ═══
+function calTypeLabel(id,sessions){
+  if(isCustomDay(id)){
+    const exists=CFG.customProgram&&Array.isArray(CFG.customProgram.days)&&CFG.customProgram.days.some(x=>x.id===id);
+    if(!exists){
+      let best=null;
+      (sessions||[]).forEach(h=>{if(h&&h.day===id&&h.dayName&&(!best||(h.dk||'')>(best.dk||'')||((h.dk||'')===(best.dk||'')&&String(h.cid||'')>=String(best.cid||''))))best=h;});
+      if(best)return best.dayName;
+    }
+  }
+  return getDayName(id);
+}
+function buildCalMarks(types,labels){
+  const marks={},used=new Set([t('cal_mk_multi')]);
+  const pick=id=>{
+    const key='cal_mk_'+id;
+    let cand=STRINGS.en[key]?t(key):'';
+    if(!cand){
+      const nm=String((labels&&labels[id])||getDayName(id)||id).trim();
+      const chars=[...nm.replace(/\s+/g,'')];
+      cand=chars[0]||id[0]||'?';
+      if(used.has(cand)&&chars.length>1)cand=chars[chars.length-1];
+      if(used.has(cand)&&chars.length>1)cand=chars.slice(0,2).join('');
+    }
+    if(used.has(cand)){
+      const nm=String((labels&&labels[id])||getDayName(id)||id).trim().replace(/\s+/g,'');
+      for(const ch of [...nm]){if(!used.has(ch)){cand=ch;break;}}
+    }
+    if(used.has(cand)){
+      for(let n=1;n<=99;n++){const s=String(n);if(!used.has(s)){cand=s;break;}}
+    }
+    marks[id]=cand;used.add(cand);
+  };
+  types.forEach(pick);
+  return marks;
+}
 function calNav(dir){
   const cur=ST.calMonth||mkey(new Date());
   const[y,m]=cur.split('-').map(Number);
@@ -195,6 +230,12 @@ function renderCal(){
   const[Y,M]=cur.split('-').map(Number);
   const byDay={};
   ST.history.forEach((h,i)=>{if(h.mk===cur){if(!byDay[h.dk])byDay[h.dk]=[];byDay[h.dk].push(i);}});
+  const monthSessions=Object.values(byDay).flat().map(i=>ST.history[i]);
+  const types=[...new Set(monthSessions.map(h=>h.day))];
+  const calLabels={};types.forEach(tp=>{calLabels[tp]=calTypeLabel(tp,monthSessions);});
+  const marks=buildCalMarks(types,calLabels);
+  const multiMk=t('cal_mk_multi');
+  const hasMoreMulti=Object.values(byDay).some(arr=>arr.length>3);
   const minMk=ST.history.length?ST.history.reduce((a,h)=>h.mk&&h.mk<a?h.mk:a,curMk):curMk;
   const dim=new Date(Y,M,0).getDate();
   const lead=(new Date(Y,M-1,1).getDay()+6)%7;
@@ -205,7 +246,20 @@ function renderCal(){
     const idxs=byDay[dk];const tod=dk===todayK?' cal-tod':'';const sel=dk===ST.calSel?' cal-sel':'';
     if(idxs){
       const last=idxs[idxs.length-1],h=ST.history[last];
-      grid+='<button class="cal-d cal-on'+tod+sel+'" aria-pressed="'+(dk===ST.calSel)+'" style="background:'+esc(DC[h.day]||'var(--accent)')+'" onclick="selCalDay('+jsArg(dk)+')" aria-label="'+esc(idxs.length>1?t('hs_view_many').replace('{n}',idxs.length).replace('{d}',showDate(h.dk,h.date)):t('hs_view_one').replace('{d}',showDate(h.dk,h.date)))+'">'+d+(idxs.length>1?'<span class="cal-multi"></span>':'')+'</button>';
+      const isMulti=idxs.length>1;
+      const sep=CFG.lang==='ja'?'、':', ';
+      const sessNames=idxs.map(idx=>{const x=ST.history[idx];return (CFG.lang!=='en'&&x.day&&!isCustomDay(x.day))?getDayName(x.day):(x.dayName||calLabels[x.day]||getDayName(x.day));}).join(sep);
+      const aria=isMulti
+        ?t('hs_view_many_named').replace('{n}',idxs.length).replace('{d}',showDate(h.dk,h.date)).replace('{names}',sessNames)
+        :t('hs_view_one_named').replace('{d}',showDate(h.dk,h.date)).replace('{names}',sessNames);
+      if(isMulti){
+        const show=idxs.length>3?idxs.slice(0,2):idxs.slice(0,3);
+        const chips=show.map(idx=>{const tp=ST.history[idx].day;return '<span class="cal-mm" style="background:'+esc(DC[tp]||'#4A6FA5')+'">'+esc(marks[tp]||'')+'</span>';}).join('')+(idxs.length>3?'<span class="cal-mm cal-mm-more">+'+(idxs.length-2)+'</span>':'');
+        grid+='<button class="cal-d cal-on cal-multi'+tod+sel+'" aria-pressed="'+(dk===ST.calSel)+'" onclick="selCalDay('+jsArg(dk)+')" aria-label="'+esc(aria)+'"><span>'+d+'</span><span class="cal-mark cal-multi-marks" aria-hidden="true">'+chips+'</span></button>';
+      }else{
+        const mk=marks[h.day]||'';
+        grid+='<button class="cal-d cal-on'+tod+sel+'" aria-pressed="'+(dk===ST.calSel)+'" style="background:'+esc(DC[h.day]||'#4A6FA5')+'" onclick="selCalDay('+jsArg(dk)+')" aria-label="'+esc(aria)+'"><span>'+d+'</span>'+(mk?'<span class="cal-mark" aria-hidden="true">'+esc(mk)+'</span>':'')+'</button>';
+      }
     }
     else grid+='<div class="cal-d'+tod+'">'+d+'</div>';
   }
@@ -220,12 +274,12 @@ function renderCal(){
     dayPanel='<div class="cal-day-panel">'+rows+'</div>';
   }
   const hasDay=!!dayPanel;
-  const monthSessions=Object.values(byDay).flat().map(i=>ST.history[i]);
   const vol=monthSessions.reduce((a,h)=>a+sessionVolume(h),0);
   const nM=monthSessions.length,volTxt=vol>0?fmtVol(vol,CFG.unit):'';
   const stats='<div class="cal-stats">'+(nM?t('cal_stats_'+(nM>1?'n':'1')+(volTxt?'v':'')).replace('{n}',nM).replace('{v}',volTxt):t(cur===curMk?'cal_none_yet':'cal_none'))+'</div>';
-  const types=[...new Set(monthSessions.map(h=>h.day))];
-  const legend=types.length?'<div class="cal-foot">'+types.map(t=>'<span class="cal-leg"><span class="cal-dot" style="background:'+esc(DC[t]||'var(--accent)')+'"></span>'+esc(getDayName(t))+'</span>').join('')+'</div>':'';
+  const legendItems=types.map(tp=>'<span class="cal-leg"><span class="cal-dot" style="background:'+esc(DC[tp]||'#4A6FA5')+'">'+esc(marks[tp]||'')+'</span>'+esc(calLabels[tp])+'</span>');
+  if(hasMoreMulti)legendItems.push('<span class="cal-leg"><span class="cal-dot cal-dot-multi">'+esc(multiMk)+'</span>'+esc(t('cal_leg_multi'))+'</span>');
+  const legend=types.length?'<div class="cal-foot">'+legendItems.join('')+'</div>':'';
   el.innerHTML='<div class="cal-wrap"><div class="cal-head">'+
     '<button class="cal-nav" onclick="calNav(-1)" aria-label="'+t('aria_prev_month')+'"'+(cur<=minMk?' disabled':'')+'><i class="ti ti-chevron-left" aria-hidden="true"></i></button>'+
     '<div class="cal-tit">'+new Date(Y,M-1,1).toLocaleDateString(locTag(),{year:'numeric',month:'long'})+'</div>'+

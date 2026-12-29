@@ -206,7 +206,63 @@ function plannedFor(ex){
   return{w,r,sets,isBW};
 }
 function dayEditDeload(){return !ST.editProg&&(ST.editMid?ST.deload:deloadOn());}
-function toggleDEExpand(i){DE_EXPANDED=DE_EXPANDED===i?null:i;renderDayEdit();}
+function toggleDEExpand(i,fromBtn){
+  DE_EXPANDED=DE_EXPANDED===i?null:i;
+  renderDayEdit();
+  if(fromBtn){const b=gid('de-title-'+i);if(b)b.focus({preventScroll:true});}
+}
+function moveEditRow(list,i,dir){
+  if(!Array.isArray(list)||i<0||i>=list.length||(dir!==-1&&dir!==1))return{list:Array.isArray(list)?list.slice():[],index:i};
+  const groups=[];
+  for(let k=0;k<list.length;){
+    const start=k;
+    while(k<list.length-1&&list[k].linkNext)k++;
+    groups.push(list.slice(start,k+1));
+    k++;
+  }
+  let gIdx=0,pos=0,off=0;
+  for(let g=0;g<groups.length;g++){
+    if(i<off+groups[g].length){gIdx=g;pos=i-off;break;}
+    off+=groups[g].length;
+  }
+  const grp=groups[gIdx];
+  let targetG=gIdx,targetP=pos;
+  if(pos+dir>=0&&pos+dir<grp.length){
+    const item=grp.splice(pos,1)[0];
+    targetP=pos+dir;
+    grp.splice(targetP,0,item);
+  }else{
+    const ng=gIdx+dir;
+    if(ng<0||ng>=groups.length)return{list:list.slice(),index:i};
+    const moved=groups.splice(gIdx,1)[0];
+    targetG=ng;
+    groups.splice(targetG,0,moved);
+  }
+  const next=[];
+  let index=i;
+  for(let g=0;g<groups.length;g++){
+    const items=groups[g];
+    for(let p=0;p<items.length;p++){
+      if(g===targetG&&p===targetP)index=next.length;
+      next.push({...items[p],linkNext:p<items.length-1});
+    }
+  }
+  return{list:next,index};
+}
+function moveDEEx(i,dir){
+  const canUp=moveEditRow(ST.editList,i,-1).index!==i,canDn=moveEditRow(ST.editList,i,1).index!==i;
+  if((dir<0&&!canUp)||(dir>0&&!canDn))return;
+  const res=moveEditRow(ST.editList,i,dir);
+  ST.editList=res.list;
+  const j=res.index;
+  DE_EXPANDED=ST.editMid?null:j;DE_UNDO=null;renderDayEdit();
+  const wrap=gid('de-list')&&gid('de-list').querySelector('[data-de-row="'+j+'"]');
+  const pref=dir<0?'[data-mv="up"]':'[data-mv="dn"]',alt=dir<0?'[data-mv="dn"]':'[data-mv="up"]';
+  const target=(wrap&&wrap.querySelector(pref+':not(:disabled)'))||(wrap&&wrap.querySelector(alt+':not(:disabled)'))||gid('de-title-'+j);
+  if(target)target.focus({preventScroll:true});
+  const live=gid('de-live');
+  if(live)live.textContent=t('de_moved_pos').replace('{name}',exDisplayName(ST.editList[j].name)).replace('{p}',j+1).replace('{n}',ST.editList.length);
+}
 function editGroupInfo(i){
   const list=ST.editList;
   const linkedWithPrev=i>0&&!!list[i-1].linkNext;
@@ -243,18 +299,24 @@ function renderDayEdit(){
     const weightField=mob?'':p.isBW?
       '<div class="de-detail-field"><label>'+t('de_weight')+'</label><div style="display:flex;gap:4px"><button type="button" class="bw-mode" aria-label="'+esc(t('aria_bw_mode'))+'" onclick="cycleDEBWMode('+i+')">'+bwLabel+'</button>'+(bwMode!=='bw'?'<input type="number" min="0" step="0.5" aria-label="'+wAria+'" value="'+Math.abs(p.w)+'" onfocus="this.select()" onchange="updDEBWMag('+i+',this.value)">':'')+'</div></div>'
       :'<div class="de-detail-field"><label>'+t('de_weight')+' ('+CFG.unit+')</label><input type="number" min="0" step="0.5" aria-label="'+wAria+'" value="'+p.w+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'w\',this.value)"></div>';
-    const detail=expanded?
+    const canUp=moveEditRow(ST.editList,i,-1).index!==i,canDn=moveEditRow(ST.editList,i,1).index!==i;
+    const moveRow='<div class="de-move-row'+(ST.editMid?' de-move-mid':'')+'">'+
+        '<button type="button" class="bs de-mv-up" data-mv="up" onclick="moveDEEx('+i+',-1)" aria-label="'+esc(t('aria_move_ex_up').replace('{name}',dName))+'"'+(!canUp?' disabled':'')+'><i class="ti ti-chevron-up" aria-hidden="true"></i> '+esc(t('aria_move_up'))+'</button>'+
+        '<button type="button" class="bs de-mv-dn" data-mv="dn" onclick="moveDEEx('+i+',1)" aria-label="'+esc(t('aria_move_ex_down').replace('{name}',dName))+'"'+(!canDn?' disabled':'')+'><i class="ti ti-chevron-down" aria-hidden="true"></i> '+esc(t('aria_move_down'))+'</button>'+
+      '</div>';
+    const detail=!ST.editMid&&expanded?
       '<div class="de-detail">'+
         '<div class="de-detail-field"><label>'+t('sum_sets')+'</label><input type="number" min="1" max="8" aria-label="'+esc(t('aria_de_sets').replace('{name}',dName))+'" value="'+p.sets+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'sets\',this.value)"></div>'+
         (ex.holdSecs?'':isPyramidEx(ex)?'<div class="de-detail-field"><label>'+t('de_reps_pyr')+'</label><div id="de-pyr-'+i+'" style="padding:8px 0;font-size:13px;color:var(--txt2)">'+pyramidReps(p.sets).join(' → ')+'</div></div>':'<div class="de-detail-field"><label>'+t('de_reps')+'</label><input type="number" min="1" aria-label="'+esc(t('aria_de_reps').replace('{name}',dName))+'" value="'+p.r+'" onfocus="this.select()" onchange="updPlannedEx('+i+',\'r\',this.value)"></div>')+
         weightField+
-      '</div>':'';
+        moveRow+
+      '</div>':(ST.editMid?moveRow:'');
     const grpTag=grp?'<span class="bdg" style="background:var(--accent);color:var(--accent-ink);margin-right:6px">'+String.fromCharCode(64+groupLetter(i))+(grp.pos)+'</span>':'';
-    return grpLabel+'<div class="de-row-wrap'+(grp?' de-grp'+(grp.isFirst?' de-grp-first':'')+(grp.isLast?' de-grp-last':''):'')+'">'+
+    return grpLabel+'<div class="de-row-wrap'+(grp?' de-grp'+(grp.isFirst?' de-grp-first':'')+(grp.isLast?' de-grp-last':''):'')+'" data-de-row="'+i+'">'+
       '<div class="de-row-actions"><span class="de-act-swap"><i class="ti ti-replace" aria-hidden="true"></i> '+t('de_swap')+'</span><span class="de-act-del"><i class="ti ti-trash" aria-hidden="true"></i> '+t('de_delete')+'</span></div>'+
       '<div class="de-row" onpointerdown="rowSwipeStart(event,'+i+')">'+
         (ST.editMid?'':'<i class="ti ti-grip-vertical de-handle" aria-hidden="true" onpointerdown="rowDragStart(event,'+i+')"></i>')+
-        '<div role="button" tabindex="0" aria-label="'+esc(t('aria_open_ex').replace('{name}',dName))+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();if(ST.editMid)openExNowSheet('+i+');else toggleDEExpand('+i+');}" style="flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-word;cursor:pointer"><div style="font-size:15px;font-weight:600;color:var(--txt)">'+grpTag+esc(dName)+'</div><div id="de-sub-'+i+'" style="font-size:11px;color:var(--txt2)">'+t('de_sub').replace('{mg}',esc(humanizeMG(ex.mg))).replace('{n}',p.sets)+'</div></div>'+
+        '<button type="button" id="de-title-'+i+'" class="de-title-btn"'+(ST.editMid?'':' aria-expanded="'+(expanded?'true':'false')+'"')+' aria-label="'+esc(t('aria_open_ex').replace('{name}',dName))+'" onclick="if(ST.editMid)openExNowSheet('+i+');else toggleDEExpand('+i+',true);"><span style="font-size:15px;font-weight:600;color:var(--txt)">'+grpTag+esc(dName)+'</span><span id="de-sub-'+i+'" style="font-size:11px;color:var(--txt2)">'+t('de_sub').replace('{mg}',esc(humanizeMG(ex.mg))).replace('{n}',p.sets)+'</span></button>'+
         linkBtn+
         '<button class="bg" onclick="openSwap('+i+')" aria-label="'+esc(t('aria_swap_ex'))+'"><i class="ti ti-replace" aria-hidden="true"></i></button>'+
         '<button class="bg" onclick="deleteExFromEdit('+i+')" aria-label="'+esc(t('aria_delete_ex'))+'"'+(ST.editList.length===1?' disabled style="opacity:.3"':'')+'><i class="ti ti-trash" aria-hidden="true"></i></button>'+

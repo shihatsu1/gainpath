@@ -159,6 +159,28 @@ function saveBWLog(){
   saveData();syncBW();closeLogBW();renderBWSection();
 }
 // Chart.js is fetched on demand; when it can't load, the card says so, keeps the numbers as text and offers Retry.
+let CH_DATA={strength:null,body:null};
+function updateChartMeta(kind,rows,colLabel,title,summaryText){
+  const sumEl=gid(kind==='body'?'bw-summary':'ch-summary'),btn=gid(kind==='body'?'bw-data-btn':'ch-data-btn');
+  const ok=!!(rows&&rows.length>=2);
+  CH_DATA[kind]=ok?{title,col:colLabel,rows}:null;
+  if(sumEl){sumEl.textContent=ok?summaryText:'';sumEl.style.display=ok?'block':'none';}
+  if(btn)btn.style.display=ok?'inline-flex':'none';
+}
+function openChartData(kind){
+  const d=CH_DATA[kind];if(!d)return;
+  gid('chdata-title').textContent=d.title;
+  gid('chdata-col').textContent=d.col;
+  gid('chdata-body').innerHTML=d.rows.map(([dt,val])=>'<tr><td>'+esc(dt)+'</td><td>'+esc(val)+'</td></tr>').join('');
+  gid('chdata-overlay').style.display='block';gid('chdata-sheet').style.display='flex';
+  const sc=gid('chdata-scroll');if(sc)sc.scrollTop=0;
+  document.body.style.overflow='hidden';
+  modalOpen('chdata-sheet',closeChartData,{keep:['chdata-overlay']});
+}
+function closeChartData(){
+  gid('chdata-overlay').style.display='none';gid('chdata-sheet').style.display='none';
+  modalClose('chdata-sheet');if(!MODAL_STACK.length)document.body.style.overflow='';
+}
 function chartLoadFailed(canvas,one,summary,retry){
   canvas.style.display='none';one.style.display='block';
   one.innerHTML='<div style="font-size:13px;color:var(--txt2)">'+t('chart_load_failed')+'</div>'+(summary?'<div style="font-size:15px;font-weight:600;color:var(--txt);margin-top:6px">'+esc(summary)+'</div>':'')+'<button class="bs" style="margin-top:10px" onclick="'+retry+'()">'+t('chart_retry')+'</button>';
@@ -177,7 +199,14 @@ function renderBWSection(){
   one.style.display=sorted.length&&inWin.length<2?'block':'none';
   one.textContent=sorted.length>1?t('rng_sparse'):t('bw_one_hint');
   canvas.style.display=inWin.length<2?'none':'block';
-  if(inWin.length>=2){
+  if(inWin.length<2){
+    updateChartMeta('body',null);
+  }else{
+  const fmtV=v=>(Math.round(v*10)/10)+CFG.unit,first=inWin[0],last=inWin[inWin.length-1];
+  const diff=Math.round((last.w-first.w)*10)/10,chg=(diff>0?'+':diff<0?'−':'')+fmtV(Math.abs(diff));
+  const mLbl=t('bodyweight_title');
+  const sum=t('ch_summary_body').replace('{m}',mLbl).replace('{a}',fmtV(first.w)).replace('{da}',dayLabel(dkDay(first.dk),false)).replace('{b}',fmtV(last.w)).replace('{db}',dayLabel(dkDay(last.dk),false)).replace('{c}',chg);
+  updateChartMeta('body',inWin.map(e=>[showDate(e.dk,e.date),fmtV(e.w)]),mLbl,mLbl,sum);
   const theme=chartTheme(canvas,140);
   const bwDays=inWin.map(e=>dkDay(e.dk));
   if(typeof Chart==='undefined'){loadLib('chart').then(renderBWSection).catch(()=>chartLoadFailed(canvas,one,inWin.length?t('chart_summary').replace('{a}',inWin[inWin.length-1].w+CFG.unit).replace('{b}',Math.max(...inWin.map(e=>e.w))+CFG.unit):'','renderBWSection'));return;}
@@ -211,7 +240,7 @@ function drawChart(){
   // Nothing logged yet: no pickers, no empty axes — one card pointing at Train.
   const has=!!name;
   gid('ch-start').style.display=has?'none':'block';gid('ch-has').style.display=has?'block':'none';
-  if(!has)return;
+  if(!has){updateChartMeta('strength',null);return;}
   // Keyed by day, not pushed per session: ST.history is only ever appended, so
   // a back-dated/edited session would otherwise plot out of order, and two
   // sessions of this lift on one day would land on the same x. Volume sums
@@ -236,6 +265,7 @@ function drawChart(){
   const win=chWindow(all.map(p=>p.day));rngChips('ch-rng',win.long);
   const pts=all.filter(p=>win.from===null||p.day>=win.from),isWaypoint=wpAll.slice(all.length-pts.length);
   if(pts.length<2){
+    updateChartMeta('strength',null);
     canvas.style.display='none';one.style.display='block';
     // A single logged day is a starting point, not a line — a lone dot on
     // invented axes says nothing, so show the number and when it was set.
@@ -243,6 +273,13 @@ function drawChart(){
     one.innerHTML=all.length!==1?'<div style="font-size:13px;color:var(--txt2)">'+t(all.length?'rng_sparse':'ch_no_pts')+'</div>':'<div style="font-size:12px;font-weight:600;color:var(--txt2)">'+t('ch_one_label')+'</div><div style="font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--accent);margin-top:4px">'+(metric==='v'?fmtVol(p.w,CFG.unit):(Math.round(p.w*10)/10)+CFG.unit)+'</div><div style="font-size:12px;color:var(--txt2);margin-top:2px">'+esc(mLbl)+' · '+dayLabel(p.day,true)+'</div><div style="font-size:13px;color:var(--txt2);margin-top:12px">'+t('ch_one_hint')+'</div>';
     return;
   }
+  const mEl=gid('ch-metric'),mLbl=mEl.options[mEl.selectedIndex].text;
+  const fmtV=v=>metric==='v'?Math.round(v).toLocaleString('en-US')+' '+CFG.unit:(Math.round(v*10)/10)+CFG.unit;
+  const firstPt=pts[0],lastPt=pts[pts.length-1];
+  const diff=metric==='v'?Math.round(lastPt.w)-Math.round(firstPt.w):Math.round((lastPt.w-firstPt.w)*10)/10;
+  const chg=(diff>0?'+':diff<0?'−':'')+fmtV(Math.abs(diff));
+  const sum=t('ch_summary_line').replace('{m}',mLbl).replace('{a}',fmtV(firstPt.w)).replace('{da}',dayLabel(firstPt.day,false)).replace('{b}',fmtV(lastPt.w)).replace('{db}',dayLabel(lastPt.day,false)).replace('{c}',chg);
+  updateChartMeta('strength',pts.map(p=>[dayLabel(p.day,true),fmtV(p.w)]),mLbl,exDisplayName(name)+' · '+mLbl,sum);
   canvas.style.display='block';one.style.display='none';
   const theme=chartTheme(canvas,180);
   const label=(metric==='v'?'Volume':metric==='e'?'Est. 1RM':'Max weight')+' ('+CFG.unit+')';

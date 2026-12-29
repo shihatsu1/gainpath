@@ -1,21 +1,22 @@
 // GainPath: onboarding and the tutorial
 // A plain script (not a module) sharing one global scope with the other
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
-function setSex(v){OB.sex=v;['male','female'].forEach(x=>gid('sex-'+x[0]).classList.toggle('on',x===v));}
+function setSex(v){OB.sex=v;['male','female'].forEach(x=>{const b=gid('sex-'+x[0]),on=x===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');});}
 function setUnit(v){
   OB.unit=v;
-  gid('unit-kg').classList.toggle('on',v==='kg');gid('unit-lbs').classList.toggle('on',v==='lbs');
+  ['kg','lbs'].forEach(x=>{const b=gid('unit-'+x),on=x===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');});
   ['unit-lbl1','unit-lbl2','unit-lbl3','unit-lbl4','unit-lbl5'].forEach(id=>{const el=gid(id);if(el)el.textContent=v;});
   const bwInp=gid('ob-bw'),b=bwBounds(v);if(bwInp){bwInp.min=String(b.min);bwInp.max=String(b.max);}
   const errEl=gid('ob-bw-err');if(errEl){errEl.textContent='';errEl.style.display='none';}
 }
-function setExp(v){OB.exp=v;['beginner','intermediate','advanced'].forEach(x=>gid('exp-'+x).classList.toggle('on',x===v));}
+function setExp(v){OB.exp=v;['beginner','intermediate','advanced'].forEach(x=>{const b=gid('exp-'+x),on=x===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');});}
 function setFreq(v){
+  const same=OB.freq===v&&!!OB.split;
   OB.freq=v;
-  [2,3,4,5,6,7].forEach(x=>gid('freq-'+x).classList.toggle('on',x===v));
+  [2,3,4,5,6,7].forEach(x=>{const b=gid('freq-'+x),on=x===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');});
   // A beginner trains each muscle about twice a week where the days allow it (2-3 days Full Body, 4 Upper/Lower); 5+ days keep the one-muscle-a-day Bro split.
   const sugId=OB.exp==='beginner'?(v<=3?'fb':v===4?'ul':'bro'):(SPLIT_FREQ[v]||'pplul');
-  OB.split=sugId;
+  if(!same)OB.split=sugId;
   const sugName=t('split_'+sugId+'_name');
   gid('ob-split-suggest').textContent=OB.exp==='beginner'
     ?t(sugId==='bro'?'ob_sug_beginner':'ob_sug_beginner_2x').replace('{name}',sugName)
@@ -38,8 +39,8 @@ function repsVal(){return CFG.prefReps;}
 function setRepsVal(p,v){CFG.prefReps=v;}
 function renderRepOpts(p){
   const v=repsVal(p),custom=REPS_CUSTOM_OPEN[p]||REP_PRESETS.indexOf(v)<0;
-  REP_PRESETS.forEach(x=>gid(p+'-'+x).classList.toggle('on',!custom&&x===v));
-  gid(p+'-custom').classList.toggle('on',custom);
+  REP_PRESETS.forEach(x=>{const b=gid(p+'-'+x),on=!custom&&x===v;b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}});
+  const cb=gid(p+'-custom');cb.classList.toggle('on',custom);if(cb.getAttribute('role')==='radio'){cb.setAttribute('aria-checked',String(custom));cb.setAttribute('tabindex',custom?'0':'-1');}
   gid(p+'-custom-wrap').style.display=custom?'block':'none';
   const inp=gid(p+'-custom-inp');if(document.activeElement!==inp)inp.value=custom?v:'';
 }
@@ -54,19 +55,24 @@ function commitRepsCustom(p){
 
 function renderSplitOpts(containerId,selectedId,onSelect){
   const el=gid(containerId);el.innerHTML='';
-  SPLITS.forEach(sp=>{
+  const all=[...SPLITS.map(s=>s.id)];if(containerId==='set-split-opts'&&CFG.customProgram)all.push('custom');
+  const hasSel=all.indexOf(selectedId)>=0;
+  SPLITS.forEach((sp,idx)=>{
+    const sel=selectedId===sp.id;
     const btn=document.createElement('button');
-    btn.className='opt-btn'+(selectedId===sp.id?' on':'');
-    btn.style.textAlign='left';btn.style.padding='12px 14px';btn.style.marginBottom='8px';
-    btn.innerHTML='<div style="font-size:15px;font-weight:600">'+t('split_'+sp.id+'_name')+'</div><div style="font-size:11px;font-weight:400;color:'+(selectedId===sp.id?'var(--accent-ink)':'var(--txt2)')+';margin-top:4px">'+t('split_'+sp.id+'_desc')+'</div>';
+    btn.type='button';btn.setAttribute('role','radio');btn.setAttribute('data-value',sp.id);btn.setAttribute('aria-checked',String(sel));btn.setAttribute('tabindex',(sel||(!hasSel&&idx===0))?'0':'-1');
+    btn.className='opt-btn'+(sel?' on':'');
+    btn.style.textAlign='left';btn.style.padding='12px 32px 12px 14px';btn.style.marginBottom='8px';
+    btn.innerHTML='<div style="font-size:15px;font-weight:600">'+t('split_'+sp.id+'_name')+'</div><div style="font-size:11px;font-weight:400;color:'+(sel?'var(--accent-ink)':'var(--txt2)')+';margin-top:4px">'+t('split_'+sp.id+'_desc')+'</div>';
     btn.onclick=()=>{OB.split=sp.id;renderSplitOpts(containerId,sp.id,onSelect);if(onSelect)onSelect(sp.id);};
     el.appendChild(btn);
   });
   if(containerId==='set-split-opts'&&CFG.customProgram){
     const sel=selectedId==='custom';
     const btn=document.createElement('button');
+    btn.type='button';btn.setAttribute('role','radio');btn.setAttribute('data-value','custom');btn.setAttribute('aria-checked',String(sel));btn.setAttribute('tabindex',sel?'0':'-1');
     btn.className='opt-btn'+(sel?' on':'');
-    btn.style.textAlign='left';btn.style.padding='12px 14px';btn.style.marginBottom='8px';
+    btn.style.textAlign='left';btn.style.padding='12px 32px 12px 14px';btn.style.marginBottom='8px';
     btn.innerHTML='<div style="font-size:15px;font-weight:600">'+esc(CFG.customProgram.name)+' <span class="bdg" style="background:'+(sel?'var(--accent-ink)':'var(--accent)')+';color:'+(sel?'var(--accent)':'var(--accent-ink)')+'">'+esc(t('ob_custom_badge'))+'</span></div><div style="font-size:11px;font-weight:400;color:'+(sel?'var(--accent-ink)':'var(--txt2)')+';margin-top:4px">'+(CFG.customProgram.days.length===1?t('ob_custom_day'):t('ob_custom_days').replace('{n}',CFG.customProgram.days.length))+'</div>';
     btn.onclick=()=>{renderSplitOpts(containerId,'custom',onSelect);if(onSelect)onSelect('custom');};
     el.appendChild(btn);

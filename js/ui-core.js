@@ -93,12 +93,91 @@ function modalInert(m){
     n=n.parentElement;
   }
 }
+function sheetBindDrag(id){
+  const el=gid(id);if(!el||el._gpDragWired||id==='v3d-dialog'||id==='ph-view')return;
+  if(!el.querySelector('[data-sheet-head],button[onclick*="close"],button[data-i18n-aria*="close"]'))return;
+  el._gpDragWired=true;
+  el.addEventListener('pointerdown',e=>{
+    const m=MODAL_STACK[MODAL_STACK.length-1];
+    if(!m||m.el!==el||!m.escape||!m.onClose)return;
+    if(el._gpDragCleanup)return;
+    if(e.button>0||e.target.closest('button,input,select,textarea,a'))return;
+    const head=el.querySelector('[data-sheet-head]');
+    const rect=el.getBoundingClientRect();
+    const inHead=head?head.contains(e.target):(e.clientY-rect.top<=60);
+    if(!inHead)return;
+    if(el.scrollTop>0||Array.prototype.some.call(el.querySelectorAll('*'),n=>n.scrollTop>0))return;
+    const pid=e.pointerId;
+    const startY=e.clientY,startX=e.clientX,startT=Date.now();
+    let dy=0,active=false,bailed=false;
+    const reduced=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const resetStyle=()=>{
+      if(reduced){el.style.transition='';el.style.transform='';}
+      else{
+        el.style.transition='transform .2s ease-out';
+        el.style.transform='translateY(0)';
+        setTimeout(()=>{if(!el._gpDragCleanup&&(!el.style.transform||el.style.transform==='translateY(0px)'||el.style.transform==='translateY(0)')){el.style.transition='';el.style.transform='';}},220);
+      }
+    };
+    const cleanup=reset=>{
+      document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',end);
+      document.removeEventListener('pointercancel',end);
+      el.removeEventListener('lostpointercapture',onLost);
+      if(el._gpDragCleanup===cleanup)el._gpDragCleanup=null;
+      try{if(el.hasPointerCapture&&el.hasPointerCapture(pid))el.releasePointerCapture(pid);}catch(_){}
+      if(reset){el.style.transition='';el.style.transform='';}
+    };
+    const move=ev=>{
+      if(ev.pointerId!==pid||bailed)return;
+      const ndx=ev.clientX-startX,ndy=ev.clientY-startY;
+      if(!active){
+        if(Math.abs(ndy)<6&&Math.abs(ndx)<6)return;
+        if(ndy<=0||Math.abs(ndx)>Math.abs(ndy)){bailed=true;return;}
+        active=true;
+      }
+      dy=Math.max(0,ndy);
+      el.style.transition='none';
+      el.style.transform='translateY('+dy+'px)';
+    };
+    const end=ev=>{
+      if(ev.pointerId!==pid)return;
+      const canceled=ev.type==='pointercancel';
+      const wasActive=active;
+      cleanup(false);
+      if(!wasActive)return;
+      const vel=dy/Math.max(1,Date.now()-startT);
+      // A touch the system interrupts never closes a sheet; a flick needs 40 px, so a twitch doesn't either.
+      if(!canceled&&(dy>=64||(dy>=40&&vel>=0.6))){
+        el.style.transition='';el.style.transform='';
+        const top=MODAL_STACK[MODAL_STACK.length-1];
+        if(top&&top.el===el&&top.onClose)top.onClose();
+      }else{
+        resetStyle();
+      }
+    };
+    const onLost=ev=>{
+      if(ev.pointerId!==pid)return;
+      const wasActive=active;
+      cleanup(false);
+      if(wasActive)resetStyle();
+    };
+    el._gpDragCleanup=cleanup;
+    try{if(el.setPointerCapture)el.setPointerCapture(pid);}catch(_){}
+    document.addEventListener('pointermove',move);
+    document.addEventListener('pointerup',end);
+    document.addEventListener('pointercancel',end);
+    el.addEventListener('lostpointercapture',onLost);
+  });
+}
 function modalOpen(id,onClose,opts){
   opts=opts||{};const el=gid(id);if(!el)return;
   modalClose(id,true);
   const m={id,el,onClose,escape:opts.escape!==false,keep:opts.keep||[],trigger:opts.trigger||document.activeElement,inerted:[]};
   if(!el.getAttribute('role'))el.setAttribute('role','dialog');
   el.setAttribute('aria-modal','true');
+  el.style.transform='';el.style.transition='';
+  if(m.escape&&m.onClose)sheetBindDrag(id);
   modalInert(m);MODAL_STACK.push(m);
   try{if(typeof psPause==='function')psPause();}catch(e){}
   const first=el.querySelector('[data-autofocus]')||modalFocusables(el)[0];
@@ -109,6 +188,8 @@ function modalOpen(id,onClose,opts){
 function modalClose(id,quiet){
   const i=MODAL_STACK.findIndex(m=>m.id===id);if(i<0)return;
   const m=MODAL_STACK.splice(i,1)[0];
+  if(m.el._gpDragCleanup)m.el._gpDragCleanup(true);
+  m.el.style.transform='';m.el.style.transition='';
   m.inerted.forEach(c=>c.removeAttribute('inert'));
   m.freed.forEach(c=>{if(MODAL_STACK.some(x=>x.inerted.indexOf(c)>=0))c.setAttribute('inert','');});
   if(!quiet&&m.trigger&&m.trigger.isConnected&&m.trigger.focus)m.trigger.focus({preventScroll:true});
@@ -128,8 +209,30 @@ document.addEventListener('keydown',e=>{
       (i<0?(e.shiftKey?f[f.length-1]:f[0]):f[(i+(e.shiftKey?f.length-1:1))%f.length]).focus();
     }
   }
-  // Clickable cards and group headers marked role="button" answer Enter/Space.
+  // Radio groups support arrow keys, Home and End.
   const t0=e.target;
+  if(t0&&t0.getAttribute&&t0.getAttribute('role')==='radio'){
+    const grp=t0.closest('[role="radiogroup"]');
+    if(grp&&/^(ArrowRight|ArrowDown|ArrowLeft|ArrowUp|Home|End)$/.test(e.key)){
+      const radios=Array.prototype.filter.call(grp.querySelectorAll('[role="radio"]'),r=>!r.disabled);
+      const idx=radios.indexOf(t0);
+      if(idx>=0&&radios.length){
+        e.preventDefault();
+        const nextIdx=e.key==='Home'?0:e.key==='End'?radios.length-1:(idx+(e.key==='ArrowRight'||e.key==='ArrowDown'?1:radios.length-1))%radios.length;
+        const target=radios[nextIdx];
+        if(target===t0||target.getAttribute('aria-checked')==='true')return;
+        const val=target.getAttribute('data-value');
+        radios.forEach(r=>r.setAttribute('tabindex',r===target?'0':'-1'));
+        target.focus();target.click();
+        if(!target.isConnected&&val!=null){
+          const rebuilt=Array.prototype.find.call(grp.querySelectorAll('[role="radio"]'),r=>r.getAttribute('data-value')===val);
+          if(rebuilt)rebuilt.focus({preventScroll:true});
+        }
+        return;
+      }
+    }
+  }
+  // Clickable cards and group headers marked role="button" answer Enter/Space.
   if((e.key==='Enter'||e.key===' ')&&t0&&t0.getAttribute&&t0.getAttribute('role')==='button'&&t0.tagName!=='BUTTON'){e.preventDefault();t0.click();}
 });
 // The tab bar's height without the safe-area inset, for the space kept under each screen.
@@ -289,6 +392,17 @@ function accentColor(){document.documentElement.style.setProperty('--accent','#C
 // A <label> sitting directly before its field is tied to it, and each on/off
 // toggle becomes a switch named by its row's title and kept in step with its
 // "on" class (the settings code only flips the class).
+function syncRadioGroups(){
+  document.querySelectorAll('[role="radiogroup"]').forEach(grp=>{
+    const radios=Array.prototype.slice.call(grp.querySelectorAll('[role="radio"]'));
+    const hasOn=radios.some(r=>r.classList.contains('on'));
+    radios.forEach((r,i)=>{
+      const on=r.classList.contains('on');
+      r.setAttribute('aria-checked',String(on));
+      r.setAttribute('tabindex',(on||(!hasOn&&i===0))?'0':'-1');
+    });
+  });
+}
 function linkA11y(){
   document.querySelectorAll('label:not([for])').forEach(l=>{const c=l.nextElementSibling;if(c&&/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)&&c.id)l.setAttribute('for',c.id);});
   document.querySelectorAll('.toggle').forEach(b=>{
@@ -296,6 +410,17 @@ function linkA11y(){
     if(lab&&b.id){lab.id=lab.id||'tl-'+b.id;b.setAttribute('aria-labelledby',lab.id);}
     b.setAttribute('role','switch');b.setAttribute('aria-checked',String(b.classList.contains('on')));
   });
+  syncRadioGroups();
 }
 linkA11y();
-new MutationObserver(ms=>ms.forEach(m=>{const n=m.target;if(n.classList&&n.classList.contains('toggle'))n.setAttribute('aria-checked',String(n.classList.contains('on')));})).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(ms=>ms.forEach(m=>{
+  const n=m.target;
+  if(!n.classList)return;
+  if(n.classList.contains('toggle'))n.setAttribute('aria-checked',String(n.classList.contains('on')));
+  if(n.getAttribute&&n.getAttribute('role')==='radio'){
+    const on=n.classList.contains('on');
+    n.setAttribute('aria-checked',String(on));
+    if(on){const grp=n.closest('[role="radiogroup"]');if(grp)grp.querySelectorAll('[role="radio"]').forEach(r=>r.setAttribute('tabindex',r===n?'0':'-1'));}
+  }
+  if(n.classList.contains('chip-tog'))n.setAttribute('aria-pressed',String(n.classList.contains('on')));
+})).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});

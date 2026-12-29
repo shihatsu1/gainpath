@@ -71,6 +71,7 @@ const SHEETS = [
   { id: 'whatsnew-sheet', open: 'showWhatsNew()', label: "what's new" },
   { id: 'bdg-sheet', open: 'showBadge(BADGES[0].id)', label: 'badge' },
   { id: 'prgrp-sheet', open: "ST.prs['Barbell bench press']={w:100,r:5,date:'Jan 1, 2026'};showPRGroup('chest')", label: 'PR group' },
+  { id: 'chdata-sheet', open: "CH_DATA.strength={title:'Bench',col:'Max',rows:[['Jan 1','60kg'],['Jan 8','65kg']]};openChartData('strength')", label: 'chart data table' },
   { id: 'privacy-sheet', open: 'window.GP_NATIVE=true;openFullPrivacy()', label: 'native privacy policy' },
   { id: 'ph-view', open: "PH_VIEW={p:{dk:'2026-10-01'},blob:new Blob([]),url:'blob:none'};gid('ph-view-date').textContent='1 Oct';gid('ph-view').style.display='flex';modalOpen('ph-view',closePhoto,{trigger:document.activeElement})", label: 'photo viewer' },
   { id: 'v3d-dialog', open: "const k=Object.keys(EX_3D)[0];if(k)openViewer3D(k,'Barbell bench press');else{EX_3D['flat-barbell-bench-press']=['barbell-bench-press',3.6,[1]];openViewer3D('flat-barbell-bench-press','Barbell bench press');delete EX_3D['flat-barbell-bench-press'];}", label: '3D viewer' },
@@ -1699,10 +1700,315 @@ async function g2Tests(engine, tag) {
 }
 
 const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
+async function d1Tests(engine, tag) {
+  for (const lang of ['en', 'ja', 'ko']) {
+    const { browser, page, errors } = await boot(engine, lang, { width: 320, height: 640 });
+    // A1: day editor title is a native button with aria-expanded and >=44px height; Move up/down work with focus & polite announcement
+    const a1 = await page.evaluate(() => {
+      openDayEdit('push');
+      const btn0 = gid('de-title-0');
+      const isBtn = !!btn0 && btn0.tagName === 'BUTTON';
+      const h = btn0 ? Math.round(btn0.getBoundingClientRect().height) : 0;
+      const ariaBefore = btn0 ? btn0.getAttribute('aria-expanded') : null;
+      btn0.click();
+      const btn0After = gid('de-title-0');
+      const ariaAfter = btn0After ? btn0After.getAttribute('aria-expanded') : null;
+      const firstName = ST.editList[0].name;
+      const upDis = !!document.querySelector('#de-list .de-mv-up')?.disabled;
+      const dn = document.querySelector('#de-list .de-mv-dn');
+      dn.click();
+      const movedDown = ST.editList[1].name === firstName;
+      const focusedRow1 = !!(document.activeElement && document.activeElement.closest('.de-row-wrap') === gid('de-list').children[1]);
+      const liveText = (gid('de-live')?.textContent || '').trim();
+      const movedUp = (document.querySelector('#de-list .de-mv-up').click(), ST.editList[0].name === firstName);
+      closeDayEdit();
+      return { isBtn, h, ariaBefore, ariaAfter, upDis, movedDown, focusedRow1, liveText, movedUp };
+    });
+    check(`${tag} D1 A1 (${lang}): day editor title button, move up/down, focus & live announce`, a1.isBtn && a1.h >= 44 && a1.ariaBefore === 'false' && a1.ariaAfter === 'true' && a1.upDis && a1.movedDown && a1.focusedRow1 && a1.liveText.length > 0 && a1.movedUp, a1);
+
+    // A2: Climb strength & body summary and Show data sheet
+    const a2 = await page.evaluate(() => {
+      const ago = (n) => dkey(new Date(Date.now() - n * 864e5));
+      ST.history = [
+        { cid: 1, day: 'push', dayName: 'Push', dk: ago(14), mk: ago(14).slice(0, 7), date: ago(14), dur: '30m', sets: 1, exercises: [{ name: 'Barbell bench press', sets: [{ done: true, t: 'x', w: 60, r: 8 }] }] },
+        { cid: 2, day: 'push', dayName: 'Push', dk: ago(7), mk: ago(7).slice(0, 7), date: ago(7), dur: '30m', sets: 1, exercises: [{ name: 'Barbell bench press', sets: [{ done: true, t: 'x', w: 65, r: 8 }] }] },
+      ];
+      ST.bw = [{ dk: ago(14), date: ago(14), w: 75 }, { dk: ago(7), date: ago(7), w: 74.5 }];
+      stab('ch'); chSeg('strength');
+      const sSum = (gid('ch-summary')?.textContent || '').trim();
+      const sBtnH = Math.round(gid('ch-data-btn').getBoundingClientRect().height);
+      openChartData('strength');
+      const sRows = document.querySelectorAll('#chdata-body tr').length;
+      const hasTh = document.querySelectorAll('#chdata-sheet thead th[scope="col"]').length === 2;
+      const readable = getComputedStyle(document.querySelector('#chdata-body td')).color === getComputedStyle(gid('chdata-title')).color; // was black on dark
+      closeChartData();
+      chSeg('body');
+      const bSum = (gid('bw-summary')?.textContent || '').trim();
+      const bBtnH = Math.round(gid('bw-data-btn').getBoundingClientRect().height);
+      openChartData('body');
+      const bRows = document.querySelectorAll('#chdata-body tr').length;
+      closeChartData();
+      return { sSum, sBtnH, sRows, hasTh, readable, bSum, bBtnH, bRows };
+    });
+    check(`${tag} D1 A2 (${lang}): Climb charts expose summary line and Show data table sheet`, a2.sSum.length > 0 && a2.sBtnH >= 44 && a2.sRows === 2 && a2.hasTh && a2.readable && a2.bSum.length > 0 && a2.bBtnH >= 44 && a2.bRows === 2, a2);
+
+    // A3: weight & reps hit boxes at 320/360/375/390 and no overflow at 320
+    const a3 = {};
+    for (const w of [320, 360, 375, 390]) {
+      await page.setViewportSize({ width: w, height: 640 });
+      a3[w] = await page.evaluate(() => {
+        CFG.startingWeights = 'manual'; ST.day = 'push'; ST.exi = 0; ST.t0 = Date.now();
+        ST.sd = [{ ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, equip: 'barbell' }, sets: [{ w: 60, r: 8, t: 'x', done: false }], sugDone: true }];
+        ss('wo'); renderEx();
+        const wi = document.querySelector('#ex-area .sr .wi'), ri = document.querySelector('#ex-area .sr .ri'), rx = document.querySelector('#ex-area .sr .sr-x');
+        const wr = wi.getBoundingClientRect(), rr = ri.getBoundingClientRect();
+        if (rx) rx.click();
+        return { ww: Math.round(wr.width), wh: Math.round(wr.height), rw: Math.round(rr.width), rh: Math.round(rr.height), oneLine: new Set([...document.querySelectorAll('#ex-area .sr > *')].filter((x) => x.getClientRects().length).map((x) => { const q = x.getBoundingClientRect(); return Math.round((q.top + q.bottom) / 20); })).size === 1, overflow: document.documentElement.scrollWidth - innerWidth };
+      });
+    }
+    check(`${tag} D1 A3 (${lang}): weight/reps >=44px tall, >=40px wide at 360+, no overflow at 320`, a3[320].overflow <= 0 && a3[320].oneLine && [360, 375, 390].every((w) => a3[w].wh >= 44 && a3[w].rh >= 44 && a3[w].ww >= 40 && a3[w].rw >= 40 && a3[w].overflow <= 0), a3);
+
+    // A4: radiogroup states and My gym aria-pressed
+    const a4 = await page.evaluate(() => {
+      openSettings();
+      const langChecked = [...document.querySelectorAll('#s-settings [role="radio"][aria-checked="true"]')].length === 1;
+      ss('setprefs');
+      const prefGroups = [...document.querySelectorAll('#s-setprefs [role="radiogroup"]')].every((g) => g.querySelectorAll('[role="radio"][aria-checked="true"]').length === 1);
+      ss('setequip');
+      const plateChips = [...document.querySelectorAll('#set-plate-inv .chip-tog')];
+      const chipsPressed = plateChips.length > 0 && plateChips.every((c) => c.hasAttribute('aria-pressed'));
+      openDataSettings();
+      const bkChecked = document.querySelectorAll('#s-setdata [role="radio"][aria-checked="true"]').length === 1;
+      ss('feedback');
+      setFBType('Bug report');
+      const fbChecked = gid('fb-bug').getAttribute('aria-checked') === 'true' && gid('fb-feat').getAttribute('aria-checked') === 'false';
+      return { langChecked, prefGroups, chipsPressed, bkChecked, fbChecked };
+    });
+    check(`${tag} D1 A4 (${lang}): radio groups and My gym chips expose selected state`, a4.langChecked && a4.prefGroups && a4.chipsPressed && a4.bkChecked && a4.fbChecked, a4);
+
+    // A5: calendar distinct marks, multi-session mark, accessible day name with workout names & count
+    const a5 = await page.evaluate(() => {
+      const mk = '2026-10';
+      ST.history = [
+        { cid: 1, day: 'push', dayName: getDayName('push'), dk: '2026-10-02', mk, date: 'Oct 2, 2026', dur: '30m', sets: 1, exercises: [] },
+        { cid: 2, day: 'pull', dayName: getDayName('pull'), dk: '2026-10-04', mk, date: 'Oct 4, 2026', dur: '30m', sets: 1, exercises: [] },
+        { cid: 3, day: 'legs', dayName: getDayName('legs'), dk: '2026-10-06', mk, date: 'Oct 6, 2026', dur: '30m', sets: 1, exercises: [] },
+        { cid: 4, day: 'upper', dayName: getDayName('upper'), dk: '2026-10-08', mk, date: 'Oct 8, 2026', dur: '30m', sets: 1, exercises: [] },
+        { cid: 5, day: 'lower', dayName: getDayName('lower'), dk: '2026-10-10', mk, date: 'Oct 10, 2026', dur: '30m', sets: 1, exercises: [] },
+        { cid: 6, day: 'push', dayName: getDayName('push'), dk: '2026-10-12', mk, date: 'Oct 12, 2026', dur: '30m', sets: 1, exercises: [] },
+        { cid: 7, day: 'pull', dayName: getDayName('pull'), dk: '2026-10-12', mk, date: 'Oct 12, 2026', dur: '30m', sets: 1, exercises: [] },
+      ];
+      ST.calMonth = mk; ST.calSel = null;
+      ss('home'); stab('cal'); renderCal();
+      const legMarks = [...document.querySelectorAll('#h-cal .cal-leg .cal-dot')].map((el) => el.textContent.trim());
+      const distinct = new Set(legMarks).size === legMarks.length && legMarks.every((m) => m.length > 0);
+      const cellMarks = [...document.querySelectorAll('#h-cal button.cal-on .cal-mark')].length === 6;
+      const multiBtn = document.querySelector('#h-cal button.cal-on[onclick*="2026-10-12"]');
+      const multiAria = multiBtn ? multiBtn.getAttribute('aria-label') || '' : '';
+      const hasNamesAndCount = multiAria.includes('2') && multiAria.includes(getDayName('push')) && multiAria.includes(getDayName('pull'));
+      return { legMarks, distinct, cellMarks, multiAria, hasNamesAndCount };
+    });
+    check(`${tag} D1 A5 (${lang}): calendar marks are distinct and day names include workouts & count`, a5.distinct && a5.cellMarks && a5.hasNamesAndCount, a5);
+
+    // B2: backup reminder stacks at <=375px with 44px buttons
+    await page.setViewportSize({ width: 375, height: 667 });
+    const b2 = await page.evaluate(() => {
+      window.isIOS = () => false; window.isStandalone = () => true;
+      window.checkBackupNudge = () => true; window.sessionsSinceBackup = () => 3;
+      ss('home'); stab('wk'); renderHomeBanners();
+      const msg = document.querySelector('#prt-h .prt-msg'), acts = document.querySelector('#prt-h .prt-acts');
+      const btns = [...document.querySelectorAll('#prt-h .prt-acts button')];
+      return {
+        stacked: !!(msg && acts && msg.getBoundingClientRect().bottom <= acts.getBoundingClientRect().top + 1),
+        btns44: btns.length === 2 && btns.every((b) => Math.round(b.getBoundingClientRect().height) >= 44),
+        shortText: !/back up now\?/i.test(msg?.textContent || ''),
+      };
+    });
+    check(`${tag} D1 B2 (${lang}): backup reminder stacks with 44px buttons at 375px`, b2.stacked && b2.btns44 && b2.shortText, b2);
+
+    // B5: sheet downward drag closes after >=64px and ignores scrolled content / 3D viewer
+    const b5 = await page.evaluate(() => {
+      showWhatsNew();
+      const sh = gid('whatsnew-sheet'), hd = sh.querySelector('[data-sheet-head]');
+      hd.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 130, bubbles: true }));
+      const moved = sh.style.transform === 'translateY(30px)';
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 130, bubbles: true }));
+      hd.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 220, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+      const stayedOpen = getComputedStyle(sh).display !== 'none'; // after a 30 px twitch and an interrupted 120 px drag
+      hd.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 180, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 180, bubbles: true }));
+      const closed = getComputedStyle(sh).display === 'none';
+      return { moved, stayedOpen, closed };
+    });
+    check(`${tag} D1 B5 (${lang}): sheet header drag follows finger, cancels early, closes at >=64px`, b5.moved && b5.stayedOpen && b5.closed, b5);
+
+    check(`${tag} D1 (${lang}): no page errors`, errors.length === 0, errors);
+    await browser.close();
+  }
+}
+async function d2Tests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 320, height: 640 });
+  // 1. Move up / Move down preserves superset membership, plans, focus via data- attr, and works mid-workout keeping logged sets
+  const m1 = await page.evaluate(() => {
+    const a = { name: 'Barbell bench press', mg: 'chest', baseW: 20, linkNext: true, plannedW: 80 };
+    const b = { name: 'Barbell bent over row', mg: 'back', baseW: 20, linkNext: false, plannedW: 60 };
+    const c = { name: 'Barbell squat', mg: 'quads', baseW: 20, linkNext: false, plannedW: 100 };
+    openDayEdit('push');
+    ST.editList = [a, b, c]; DE_EXPANDED = 0; DE_UNDO = { idx: 0, ex: a }; renderDayEdit();
+    document.querySelector('[data-de-row="0"] [data-mv="dn"]').click();
+    const afterIn = ST.editList.map((e) => [e.name, !!e.linkNext, e.plannedW]);
+    const focusIn = !!(document.activeElement && document.activeElement.matches('[data-de-row="1"] [data-mv="dn"]'));
+    const undoCleared = DE_UNDO === null;
+    document.querySelector('[data-de-row="1"] [data-mv="dn"]').click();
+    const afterEdge = ST.editList.map((e) => [e.name, !!e.linkNext, e.plannedW]);
+    const focusEdge = !!(document.activeElement && document.activeElement.matches('[data-de-row="2"] [data-mv="up"]'));
+    closeDayEdit();
+    // Mid-workout move keeping logged sets
+    ST.day = 'push'; ST.exi = 0; ST.t0 = Date.now();
+    ST.sd = [
+      { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20, linkNext: true }, sets: [{ w: 80, r: 8, t: 'x', done: false }] },
+      { ex: { name: 'Barbell bent over row', mg: 'back', baseW: 20, linkNext: false }, sets: [{ w: 60, r: 8, t: 'x', done: true }] },
+      { ex: { name: 'Barbell squat', mg: 'quads', baseW: 20, linkNext: false }, sets: [{ w: 100, r: 5, t: 'x', done: false }] },
+    ];
+    openMidWorkoutEdit();
+    document.querySelector('[data-de-row="1"] [data-mv="dn"]').click();
+    const midOrder = ST.editList.map((e) => [e.name, !!e.linkNext]);
+    commitDayEdit();
+    const rowItem = ST.sd.find((it) => it.ex.name === 'Barbell bent over row');
+    const keptLogged = !!(rowItem && rowItem.sets.some((s) => s.done && s.w === 60 && s.r === 8));
+    ST.day = null; ST.sd = []; clearInProgress();
+    return { afterIn, focusIn, undoCleared, afterEdge, focusEdge, midOrder, keptLogged };
+  });
+  check(`${tag} D2 #1: move up/down preserves supersets, plans, focus and mid-workout logged sets`,
+    m1.afterIn[0][0] === 'Barbell bent over row' && m1.afterIn[0][1] === true && m1.afterIn[1][0] === 'Barbell bench press' && m1.afterIn[1][1] === false && m1.afterIn[1][2] === 80 &&
+    m1.focusIn && m1.undoCleared &&
+    m1.afterEdge[0][0] === 'Barbell squat' && m1.afterEdge[0][1] === false && m1.afterEdge[1][1] === true && m1.afterEdge[2][1] === false &&
+    m1.focusEdge && m1.midOrder[0][0] === 'Barbell squat' && m1.midOrder[1][1] === true && m1.keptLogged, m1);
+
+  // 2. Sheet swipe: single pointer id, pointercancel, lostpointercapture, close cleanup, inner scroller check
+  const m2 = await page.evaluate(() => {
+    const rows = Array.from({ length: 40 }, (_, i) => ['Day ' + i, i + ' kg']);
+    CH_DATA.strength = { title: 'Vol', col: 'Volume', rows };
+    openChartData('strength');
+    const sh = gid('chdata-sheet'), hd = sh.querySelector('[data-sheet-head]'), sc = gid('chdata-scroll');
+    // Ignore second pointer
+    hd.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100, bubbles: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 100, clientY: 130, bubbles: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 100, clientY: 220, bubbles: true }));
+    const ignoredMove = sh.style.transform === 'translateY(30px)';
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2, clientX: 100, clientY: 220, bubbles: true }));
+    const ignoredUp = getComputedStyle(sh).display !== 'none';
+    document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }));
+    const afterCancel = getComputedStyle(sh).display !== 'none' && !sh._gpDragCleanup;
+    // lostpointercapture ends and resets
+    hd.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, clientX: 100, clientY: 100, bubbles: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 3, clientX: 100, clientY: 180, bubbles: true }));
+    sh.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 3, bubbles: true }));
+    const afterLost = getComputedStyle(sh).display !== 'none' && !sh._gpDragCleanup;
+    // Closing another way cleans up
+    hd.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4, clientX: 100, clientY: 100, bubbles: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 4, clientX: 100, clientY: 150, bubbles: true }));
+    closeChartData();
+    const afterClose = !sh._gpDragCleanup && sh.style.transform === '';
+    // Scrolled content scroller blocks drag on header
+    openChartData('strength');
+    sc.scrollTop = 100;
+    hd.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 5, clientX: 100, clientY: 100, bubbles: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: 100, clientY: 200, bubbles: true }));
+    const blockedByScroll = sh.style.transform === '' && !sh._gpDragCleanup;
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, clientX: 100, clientY: 200, bubbles: true }));
+    closeChartData();
+    return { ignoredMove, ignoredUp, afterCancel, afterLost, afterClose, blockedByScroll };
+  });
+  check(`${tag} D2 #2: sheet swipe tracks one pointer, handles cancel/lostcapture/close and scrolled content`,
+    m2.ignoredMove && m2.ignoredUp && m2.afterCancel && m2.afterLost && m2.afterClose && m2.blockedByScroll, m2);
+
+  // 3. Radio groups: Home on selected does nothing, same freq keeps manual split, rebuilt radio keeps focus
+  const m3 = await page.evaluate(() => {
+    CFG.setup = false; OB.step = 3; OB.exp = 'intermediate'; OB.freq = 2; OB.split = 'ppl';
+    document.querySelectorAll('#s-ob .ob-step').forEach((e) => e.classList.remove('active'));
+    gid('ob-3').classList.add('active'); ss('ob');
+    setFreq(2);
+    const keptAfterSet = OB.split === 'ppl';
+    const f2 = gid('freq-2'); f2.focus();
+    f2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    const keptAfterHome = OB.split === 'ppl';
+    const curSplit = document.querySelector('#split-opts [role="radio"][aria-checked="true"]');
+    curSplit.focus();
+    curSplit.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    const ae = document.activeElement;
+    const focusKept = !!(ae && ae.closest('#split-opts') && ae.getAttribute('role') === 'radio' && ae.getAttribute('aria-checked') === 'true' && ae.getAttribute('data-value') === OB.split);
+    CFG.setup = true; ss('home');
+    return { keptAfterSet, keptAfterHome, focusKept, split: OB.split };
+  });
+  check(`${tag} D2 #3: radio groups ignore selected target, preserve manual split, restore focus after rebuild`,
+    m3.keptAfterSet && m3.keptAfterHome && m3.focusKept, m3);
+
+  // 4. Chart table and summary use full volume precision and same format
+  const m4 = await page.evaluate(() => {
+    const ago = (n) => dkey(new Date(Date.now() - n * 864e5));
+    ST.history = [
+      { cid: 1, day: 'push', dayName: 'Push', dk: ago(14), mk: ago(14).slice(0, 7), date: ago(14), dur: '30m', sets: 1, exercises: [{ name: 'Barbell bench press', sets: [{ done: true, t: 'x', w: 100, r: 10 }] }] },
+      { cid: 2, day: 'push', dayName: 'Push', dk: ago(7), mk: ago(7).slice(0, 7), date: ago(7), dur: '30m', sets: 1, exercises: [{ name: 'Barbell bench press', sets: [{ done: true, t: 'x', w: 104, r: 10 }] }] },
+    ];
+    stab('ch'); chSeg('strength');
+    gid('ch-sel').value = 'Barbell bench press'; gid('ch-metric').value = 'v';
+    drawChart();
+    const sum = (gid('ch-summary')?.textContent || '').trim();
+    openChartData('strength');
+    const cells = [...document.querySelectorAll('#chdata-body td:last-child')].map((td) => td.textContent.trim());
+    closeChartData();
+    return { sum, cells };
+  });
+  check(`${tag} D2 #4: volume summary and table show full precision (1,000 kg / 1,040 kg)`,
+    m4.sum.includes('1,000 kg') && m4.sum.includes('1,040 kg') && m4.sum.includes('+40 kg') && !m4.sum.includes('1k kg') &&
+    m4.cells.includes('1,000 kg') && m4.cells.includes('1,040 kg'), m4);
+
+  // 5. Calendar multi-session marks (up to 3 colored, or 2 + "+n") and deleted custom day legend uses saved dayName
+  const m5 = await page.evaluate(() => {
+    const mk = '2026-10';
+    CFG.customProgram = null;
+    ST.history = [
+      { cid: 1, day: 'push', dayName: 'Push', dk: '2026-10-12', mk, date: 'Oct 12, 2026', dur: '30m', sets: 1, exercises: [] },
+      { cid: 2, day: 'pull', dayName: 'Pull', dk: '2026-10-12', mk, date: 'Oct 12, 2026', dur: '30m', sets: 1, exercises: [] },
+      { cid: 3, day: 'push', dayName: 'Push', dk: '2026-10-14', mk, date: 'Oct 14, 2026', dur: '30m', sets: 1, exercises: [] },
+      { cid: 4, day: 'pull', dayName: 'Pull', dk: '2026-10-14', mk, date: 'Oct 14, 2026', dur: '30m', sets: 1, exercises: [] },
+      { cid: 5, day: 'legs', dayName: 'Legs', dk: '2026-10-14', mk, date: 'Oct 14, 2026', dur: '30m', sets: 1, exercises: [] },
+      { cid: 6, day: 'upper', dayName: 'Upper', dk: '2026-10-14', mk, date: 'Oct 14, 2026', dur: '30m', sets: 1, exercises: [] },
+      { cid: 7, day: 'cd_gone', dayName: 'Legacy leg day', dk: '2026-10-16', mk, date: 'Oct 16, 2026', dur: '30m', sets: 1, exercises: [] },
+    ];
+    ST.calMonth = mk; ST.calSel = null; ss('home'); stab('cal'); renderCal();
+    const b2 = document.querySelector('#h-cal button.cal-on[onclick*="2026-10-12"]');
+    const b4 = document.querySelector('#h-cal button.cal-on[onclick*="2026-10-14"]');
+    const chips2 = b2 ? [...b2.querySelectorAll('.cal-mm')] : [];
+    const chips4 = b4 ? [...b4.querySelectorAll('.cal-mm')] : [];
+    const legText = (document.querySelector('#h-cal .cal-foot')?.textContent || '').trim();
+    return {
+      isMulti2: !!b2 && b2.classList.contains('cal-multi'),
+      count2: chips2.length,
+      distinctColor2: chips2.length === 2 && chips2[0].style.background !== chips2[1].style.background,
+      count4: chips4.length,
+      more4: chips4.length === 3 ? chips4[2].textContent.trim() : '',
+      legHasName: legText.includes('Legacy leg day'),
+      legNoRaw: !legText.includes('cd_gone'),
+    };
+  });
+  check(`${tag} D2 #5: calendar shows colored multi-session marks (+n over 3) and saved dayName for deleted custom day`,
+    m5.isMulti2 && m5.count2 === 2 && m5.distinctColor2 && m5.count4 === 3 && m5.more4 === '+2' && m5.legHasName && m5.legNoRaw, m5);
+
+  check(`${tag} D2: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   if (onlyEngine && onlyEngine !== tag) continue;
   await run(sheetTests, engine, tag);
+  await run(d1Tests, engine, tag);
+  await run(d2Tests, engine, tag);
   await run(f1Tests, engine, tag);
   await run(backButtonTests, engine, tag);
   await run(viewer3dTests, engine, tag);

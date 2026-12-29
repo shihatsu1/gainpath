@@ -225,7 +225,7 @@ function renderBackupStatus(){
   else if(isIOS()&&!isStandalone())lines.push('<span style="color:var(--alert-txt)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+t('bk_ios_risk')+'</span>');
   else lines.push('<i class="ti ti-shield-check" aria-hidden="true"></i> '+(STORAGE_PERSISTED?t('bk_persisted'):t('bk_not_persisted')));
   el.innerHTML=lines.join('<br>');
-  const every=CFG.backupEveryDays||7;[3,7,14,30].forEach(n=>{const b=gid('bkd-'+n);if(b)b.classList.toggle('on',n===every);});
+  const every=CFG.backupEveryDays||7;[3,7,14,30].forEach(n=>{const b=gid('bkd-'+n),on=n===every;if(b){b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}}});
   let pre=null;try{pre=localStorage.getItem('gp_pre_restore');}catch(e){}
   const u=gid('undo-restore-btn');if(u)u.style.display=pre?'':'none';
 }
@@ -248,7 +248,7 @@ function renderHomeBanners(){
   if(deload){el.innerHTML=deloadHomeBanner(true);return;}
   if(checkBackupNudge()){
     const sinceN=sessionsSinceBackup();
-    el.innerHTML='<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text);display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><i class="ti ti-shield-check" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i>'+(sinceN>0?(sinceN===1?t('bn_since_one'):t('bn_since_many').replace('{n}',sinceN)):t('bn_generic'))+'</div><div style="display:flex;gap:6px;flex-shrink:0"><button class="bp" style="padding:8px 12px;font-size:13px" onclick="backupNudgeExport()">'+t('bn_btn')+'</button><button class="bg" style="padding:8px 4px;font-size:13px;color:var(--tint-amber-text)" onclick="dismissBackupNudge()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>';
+    el.innerHTML='<div class="prt prt-row" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><div class="prt-msg"><i class="ti ti-shield-check" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i><span>'+(sinceN>0?(sinceN===1?t('bn_since_one'):t('bn_since_many').replace('{n}',sinceN)):t('bn_generic'))+'</span></div><div class="prt-acts"><button class="bp" onclick="backupNudgeExport()">'+t('bn_btn')+'</button><button class="bg" style="color:var(--tint-amber-text)" onclick="dismissBackupNudge()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>';
     localStorage.setItem('gp_backup_nudge_seen',new Date().toISOString());
     return;
   }
@@ -257,13 +257,13 @@ function renderHomeBanners(){
     return;
   }
   if(checkGymNudge()){
-    el.innerHTML='<div class="prt" style="background:var(--tint-green-1);border:1px solid var(--tint-green-2);color:var(--brand-green);display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><i class="ti ti-barbell" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i>'+t('gn_text')+'</div><div style="display:flex;gap:6px;flex-shrink:0"><button class="bp" style="padding:8px 12px;font-size:13px" onclick="openGymSettings()">'+t('gn_btn')+'</button><button class="bg" style="padding:8px 4px;font-size:13px;color:var(--brand-green)" onclick="dismissGymNudge()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>';
+    el.innerHTML='<div class="prt prt-row" style="background:var(--tint-green-1);border:1px solid var(--tint-green-2);color:var(--brand-green)"><div class="prt-msg"><i class="ti ti-barbell" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i><span>'+t('gn_text')+'</span></div><div class="prt-acts"><button class="bp" onclick="openGymSettings()">'+t('gn_btn')+'</button><button class="bg" style="color:var(--brand-green)" onclick="dismissGymNudge()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>';
     return;
   }
   el.innerHTML='';
 }
 function deloadHomeBanner(active){
-  return '<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text);display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:13px"><i class="ti ti-battery-1" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i>'+t(active?'dl_on_text':'dl_text')+'</div><div style="display:flex;gap:6px;flex-shrink:0"><button class="bp" style="padding:8px 12px;font-size:13px" onclick="'+(active?'endDeload()':'applyDeload()')+'">'+t(active?'dl_end_btn':'dl_btn')+'</button>'+(active?'':'<button class="bg" style="padding:8px 4px;font-size:13px;color:var(--tint-amber-text)" onclick="dismissDeload()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button>')+'</div></div>';
+  return '<div class="prt prt-row" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><div class="prt-msg"><i class="ti ti-battery-1" aria-hidden="true" style="font-size:16px;flex-shrink:0"></i><span>'+t(active?'dl_on_text':'dl_text')+'</span></div><div class="prt-acts"><button class="bp" onclick="'+(active?'endDeload()':'applyDeload()')+'">'+t(active?'dl_end_btn':'dl_btn')+'</button>'+(active?'':'<button class="bg" style="color:var(--tint-amber-text)" onclick="dismissDeload()" aria-label="'+esc(t('btn_dismiss'))+'"><i class="ti ti-x" aria-hidden="true"></i></button>')+'</div></div>';
 }
 // Existing users never saw the onboarding gym step, so nudge the ones with no
 // inventory at all. Opens the full settings screen first: the gym sub-screen's
@@ -314,7 +314,7 @@ let fbType='';
 function setFBType(type){
   fbType=type;
   const map={'Bug report':'bug','Feature request':'feat','General feedback':'gen'};
-  ['bug','feat','gen'].forEach(x=>{const el=gid('fb-'+x);if(el)el.classList.toggle('on',map[type]===x);});
+  ['bug','feat','gen'].forEach((x,idx)=>{const el=gid('fb-'+x),on=map[type]===x;if(el){el.classList.toggle('on',on);if(el.getAttribute('role')==='radio'){el.setAttribute('aria-checked',String(on));el.setAttribute('tabindex',(on||(!type&&idx===0))?'0':'-1');}}});
 }
 async function sendFeedback(){
   if(!fbType){alert(t('fb_pick_type'));return;}
@@ -334,7 +334,7 @@ async function sendFeedback(){
     gid('fb-status').style.color='#3C8464';
     gid('fb-status').textContent=t('fb_sent');
     gid('fb-subject').value='';gid('fb-message').value='';gid('fb-email').value='';
-    fbType='';['bug','feat','gen'].forEach(x=>{const el=gid('fb-'+x);if(el)el.classList.remove('on');});
+    fbType='';['bug','feat','gen'].forEach((x,idx)=>{const el=gid('fb-'+x);if(el){el.classList.remove('on');if(el.getAttribute('role')==='radio'){el.setAttribute('aria-checked','false');el.setAttribute('tabindex',idx===0?'0':'-1');}}});
   }catch(e){
     gid('fb-status').style.color='var(--alert-txt)';
     gid('fb-status').textContent=t('fb_failed');

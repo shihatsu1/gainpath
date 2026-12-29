@@ -429,7 +429,7 @@ function renderEx(){
     const rctrl=ex.holdSecs?
       ((s.done?'':'<button type="button" class="log" style="background:var(--bg3);color:var(--accent);margin-left:6px" onclick="toggleHold('+i+')" '+A(isHoldActive?'aria_hold_stop':'aria_hold_start')+(anyHold&&!isHoldActive?' disabled':'')+'>'+t(isHoldActive?'hold_stop_btn':'hold_start_btn')+'</button>')+
        '<span id="hold-t-'+i+'" class="sr-x" style="min-width:36px;text-align:center;color:var(--txt);font-family:var(--font-mono);font-weight:600">'+(isHoldActive?fmt(Math.round((Date.now()-HOLD_START)/1000)):fmt(s.r))+'</span>')
-      :('<span class="sr-x">×</span><input class="ri" '+A('aria_reps')+' type="number" value="'+s.r+'" min="1" onfocus="this.select()" onchange="updRep('+i+',this.value)">');
+      :('<span class="sr-x" aria-hidden="true" onclick="const r=this.nextElementSibling;if(r&&r.focus)r.focus();">×</span><input class="ri" '+A('aria_reps')+' type="number" value="'+s.r+'" min="1" onfocus="this.select()" onchange="updRep('+i+',this.value)">');
     const plateBtn=(showPlate&&!isBW)?'<button type="button" class="bs sr-act plate" onclick="openPlateCalc('+i+')" '+A('aria_plate')+'><i class="ti ti-stack-2" aria-hidden="true"></i> '+esc(t('btn_plate_calc'))+'</button>':'';
     const doneDisabled=ex.holdSecs&&(isHoldActive||!s.r);
     const snCls=s.done?' d':(active?' on':(isW?' w':''));

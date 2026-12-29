@@ -7,15 +7,16 @@ function openSettings(){
   ['set-ht-err','set-bf-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
   gid('set-ht').value=CFG.ht||'';gid('set-bf').value=CFG.bf||'';
   gid('set-unit-lbl').textContent=CFG.unit;
-  ['kg','lbs'].forEach(v=>gid('sunit-'+v).classList.toggle('on',CFG.unit===v));
+  const _sr=(id,on)=>{const b=gid(id);if(b){b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}}};
+  ['kg','lbs'].forEach(v=>_sr('sunit-'+v,CFG.unit===v));
   REPS_CUSTOM_OPEN.sreps=false;renderRepOpts('sreps');
-  [60,90,120].forEach(v=>gid('srest-'+v).classList.toggle('on',CFG.prefRest===v));
-  [2,3,4].forEach(v=>gid('ssets-'+v).classList.toggle('on',CFG.prefSets===v));
-  [2,3,4,5,6,7].forEach(v=>gid('sfreq-'+v).classList.toggle('on',CFG.freq===v));
-  ['straight','pyramid'].forEach(v=>gid('sstyle-'+v).classList.toggle('on',CFG.setStyle===v));
+  [60,90,120].forEach(v=>_sr('srest-'+v,CFG.prefRest===v));
+  [2,3,4].forEach(v=>_sr('ssets-'+v,CFG.prefSets===v));
+  [2,3,4,5,6,7].forEach(v=>_sr('sfreq-'+v,CFG.freq===v));
+  ['straight','pyramid'].forEach(v=>_sr('sstyle-'+v,CFG.setStyle===v));
   gid('sstyle-desc').textContent=t(CFG.setStyle==='pyramid'?'st_style_pyramid':'st_style_straight');
   gid('stog-wu').classList.toggle('on',CFG.warmup);
-  [1,2,3].forEach(v=>gid('swu-'+v).classList.toggle('on',CFG.wuSteps===v));
+  [1,2,3].forEach(v=>_sr('swu-'+v,CFG.wuSteps===v));
   gid('wu-steps-wrap').style.display=CFG.warmup?'block':'none';
   gid('stog-rs').classList.toggle('on',CFG.restSound);
   gid('stog-wl').classList.toggle('on',CFG.wakeLock);
@@ -42,12 +43,12 @@ function dbId(w){return String(w).replace('.','_');}
 function renderGymSettings(){
   ['set-gym-unit1','set-gym-unit2','set-gym-unit3'].forEach(id=>{const el=gid(id);if(el)el.textContent=CFG.unit;});
   const denoms=PLATES[CFG.unit]||PLATES.kg;
-  gid('set-plate-inv').innerHTML=denoms.map(d=>'<button type="button" class="chip-tog'+(CFG.gymPlates[d]?' on':'')+'" id="set-plate-'+d+'" onclick="toggleSettingPlate('+d+')">'+d+CFG.unit+'</button>').join('');
+  gid('set-plate-inv').innerHTML=denoms.map(d=>{const on=!!CFG.gymPlates[d];return'<button type="button" class="chip-tog'+(on?' on':'')+'" aria-pressed="'+on+'" id="set-plate-'+d+'" onclick="toggleSettingPlate('+d+')">'+d+CFG.unit+'</button>';}).join('');
   const dbList=DUMBBELLS[CFG.unit]||DUMBBELLS.kg;
   const owned=new Set(CFG.gymDumbbells||[]);
-  gid('set-db-inv').innerHTML=dbList.map(w=>'<button type="button" class="chip-tog'+(owned.has(w)?' on':'')+'" id="set-db-'+dbId(w)+'" onclick="toggleSettingDB('+w+')">'+w+'</button>').join('');
+  gid('set-db-inv').innerHTML=dbList.map(w=>{const on=owned.has(w);return'<button type="button" class="chip-tog'+(on?' on':'')+'" aria-pressed="'+on+'" id="set-db-'+dbId(w)+'" onclick="toggleSettingDB('+w+')">'+w+'</button>';}).join('');
   const kbOwned=new Set(CFG.gymKettlebells||[]);
-  gid('set-kb-inv').innerHTML=(KETTLEBELLS[CFG.unit]||KETTLEBELLS.kg).map(w=>'<button type="button" class="chip-tog'+(kbOwned.has(w)?' on':'')+'" id="set-kb-'+w+'" onclick="toggleSettingKB('+w+')">'+w+'</button>').join('');
+  gid('set-kb-inv').innerHTML=(KETTLEBELLS[CFG.unit]||KETTLEBELLS.kg).map(w=>{const on=kbOwned.has(w);return'<button type="button" class="chip-tog'+(on?' on':'')+'" aria-pressed="'+on+'" id="set-kb-'+w+'" onclick="toggleSettingKB('+w+')">'+w+'</button>';}).join('');
 }
 // My-gym chips write straight to CFG.gymPlates/gymDumbbells and save
 // immediately, same reasoning as the setSetting* handlers above — these are
@@ -55,19 +56,22 @@ function renderGymSettings(){
 // so of everything in Settings this is the one most directly "doesn't apply
 // to the workouts" if lost to backgrounding before the back-arrow is tapped.
 function toggleSettingPlate(d){
-  const on=gid('set-plate-'+d).classList.toggle('on');
+  const el=gid('set-plate-'+d),on=el.classList.toggle('on');
+  el.setAttribute('aria-pressed',String(on));
   if(on)CFG.gymPlates[d]=1;else delete CFG.gymPlates[d];
   saveCFG();
 }
 function toggleSettingDB(w){
-  const on=gid('set-db-'+dbId(w)).classList.toggle('on');
+  const el=gid('set-db-'+dbId(w)),on=el.classList.toggle('on');
+  el.setAttribute('aria-pressed',String(on));
   const owned=new Set(CFG.gymDumbbells||[]);
   if(on)owned.add(w);else owned.delete(w);
   CFG.gymDumbbells=(DUMBBELLS[CFG.unit]||DUMBBELLS.kg).filter(x=>owned.has(x));
   saveCFG();
 }
 function toggleSettingKB(w){
-  const on=gid('set-kb-'+w).classList.toggle('on');
+  const el=gid('set-kb-'+w),on=el.classList.toggle('on');
+  el.setAttribute('aria-pressed',String(on));
   const owned=new Set(CFG.gymKettlebells||[]);
   if(on)owned.add(w);else owned.delete(w);
   CFG.gymKettlebells=(KETTLEBELLS[CFG.unit]||KETTLEBELLS.kg).filter(x=>owned.has(x));
@@ -96,10 +100,11 @@ function removeMWSetting(name){delete ST.mw[name];saveData();renderMWSettings();
 // just re-labeled), so switching units without it left "My gym" showing the
 // old unit's chips — found by scripts/simulate.mjs toggling unit and My-gym
 // in the same run, which crashed on a plate id that no longer existed.
-function setSettingUnit(v){convertUnits(CFG.unit,v);const bwb=bwBounds(v),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}['kg','lbs'].forEach(x=>gid('sunit-'+x).classList.toggle('on',x===v));gid('set-unit-lbl').textContent=v;renderGymSettings();saveCFG();}
+function _setRadio(id,on){const b=gid(id);if(b){b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}}}
+function setSettingUnit(v){convertUnits(CFG.unit,v);const bwb=bwBounds(v),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}['kg','lbs'].forEach(x=>_setRadio('sunit-'+x,x===v));gid('set-unit-lbl').textContent=v;renderGymSettings();saveCFG();}
 function setSettingReps(v){setRepsPreset('sreps',v);CFG.prefRepsChangedAt=dkey(new Date());saveCFG();}
-function setSettingRest(v){CFG.prefRest=v;[60,90,120].forEach(x=>gid('srest-'+x).classList.toggle('on',x===v));saveCFG();}
-function setSettingSets(v){CFG.prefSets=v;[2,3,4].forEach(x=>gid('ssets-'+x).classList.toggle('on',x===v));saveCFG();}
+function setSettingRest(v){CFG.prefRest=v;[60,90,120].forEach(x=>_setRadio('srest-'+x,x===v));saveCFG();}
+function setSettingSets(v){CFG.prefSets=v;[2,3,4].forEach(x=>_setRadio('ssets-'+x,x===v));saveCFG();}
 // Weekly target. Past weeks keep the target they had: the old one is logged as
 // the earliest entry, and the new one starts with the current week (changing
 // again the same week replaces that entry).
@@ -110,12 +115,12 @@ function setSettingFreq(n){
   const wk=weekStartDk(dkey(new Date())),i=log.findIndex(e=>e.dk===wk);
   if(i>=0)log[i]={dk:wk,freq:n};else log.push({dk:wk,freq:n});
   CFG.freqLog=log;CFG.freq=n;
-  [2,3,4,5,6,7].forEach(v=>gid('sfreq-'+v).classList.toggle('on',v===n));
+  [2,3,4,5,6,7].forEach(v=>_setRadio('sfreq-'+v,v===n));
   saveCFG();recomputeBadges();refreshHome();
 }
-function setSettingSetStyle(v){CFG.setStyle=v;['straight','pyramid'].forEach(x=>gid('sstyle-'+x).classList.toggle('on',x===v));gid('sstyle-desc').textContent=t(v==='pyramid'?'st_style_pyramid':'st_style_straight');saveCFG();}
+function setSettingSetStyle(v){CFG.setStyle=v;['straight','pyramid'].forEach(x=>_setRadio('sstyle-'+x,x===v));gid('sstyle-desc').textContent=t(v==='pyramid'?'st_style_pyramid':'st_style_straight');saveCFG();}
 function setSettingWU(){CFG.warmup=!CFG.warmup;gid('stog-wu').classList.toggle('on',CFG.warmup);gid('wu-steps-wrap').style.display=CFG.warmup?'block':'none';saveCFG();}
-function setSettingWUSteps(v){CFG.wuSteps=v;[1,2,3].forEach(x=>gid('swu-'+x).classList.toggle('on',x===v));saveCFG();}
+function setSettingWUSteps(v){CFG.wuSteps=v;[1,2,3].forEach(x=>_setRadio('swu-'+x,x===v));saveCFG();}
 function setSettingRestSound(){CFG.restSound=!CFG.restSound;gid('stog-rs').classList.toggle('on',CFG.restSound);saveCFG();}
 function applyTheme(){document.documentElement.dataset.theme='dark';accentColor();}
 function setSettingDarkMode(){/* dark-only: toggle removed */}

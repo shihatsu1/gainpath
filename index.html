@@ -176,19 +176,24 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .cal-nav:disabled{opacity:.35;cursor:default}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-dow{text-align:center;font-size:11px;font-weight:500;color:var(--txt3);padding:2px 0}
-.cal-d{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--txt2);border-radius:8px;border:none;background:none;padding:0}
+.cal-d{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.05;font-size:13px;color:var(--txt2);border-radius:8px;border:none;background:none;padding:0}
 .cal-on{color:#fff;font-weight:600;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .12s}
 .cal-on:active{transform:scale(.92)}
+.cal-mark{font-size:10px;font-weight:700;line-height:1;opacity:.92;letter-spacing:0}
+.cal-d.cal-on.cal-multi{background:var(--bg2);color:var(--txt);border:1px solid var(--bdr)}
+.cal-mark.cal-multi-marks{display:flex;align-items:center;justify-content:center;gap:1px;max-width:calc(100% - 2px);margin-top:1px;opacity:1}
+.cal-mm{display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:8px;height:12px;padding:0 1px;border-radius:3px;font-size:7px;font-weight:700;line-height:1;color:#fff;overflow:hidden;white-space:nowrap}
+.cal-mm-more{background:var(--bg3);color:var(--txt)}
 .cal-tod{outline:2px solid var(--accent);outline-offset:1px;font-weight:600}
 .cal-d.cal-tod:not(.cal-on){color:var(--txt)}
-.cal-multi{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.9)}
 .cal-sel{outline:2px solid var(--txt);outline-offset:1px}
 .cal-day-panel{margin-top:10px;border-top:1px solid var(--bdr);padding-top:10px}
 .cal-sess{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 12px;margin-bottom:6px;cursor:pointer}
 .cal-sess:hover{background:var(--bg2)}
 .cal-foot{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--bdr)}
 .cal-leg{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--txt2)}
-.cal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cal-dot{min-width:16px;height:16px;padding:0 3px;border-radius:4px;font-size:10px;font-weight:700;color:#fff;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
+.cal-dot-multi{background:var(--bg3);color:var(--txt);border:1px solid var(--bdr)}
 .cal-stats{font-size:13px;color:var(--txt2);margin-top:8px;text-align:center}
 .day-btn{width:100%;text-align:left;color:var(--txt);background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;transition:transform .15s,box-shadow .15s,background .15s;box-shadow:var(--shadow-sm);min-width:0}
 .day-btn>div{min-width:0;flex:1;overflow-wrap:anywhere;word-break:break-word}
@@ -217,11 +222,12 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .addset{width:100%;min-height:44px;margin:2px 0 12px;padding:8px 12px;border:1px dashed var(--bdr);border-radius:12px;background:transparent;color:var(--txt2);font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .addset:active{transform:scale(.99)}
 @media (hover:hover) and (pointer:fine){.addset:hover{border-color:var(--accent);color:var(--accent)}}
-.wi{flex:1 1 5ch;min-width:5ch;min-height:40px;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:right;padding:0}
-.ri{width:28px;width:round(up,3.3ch,1px);min-height:40px;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:center;padding:0}
+.wi{flex:1 1 40px;min-width:40px;min-height:44px;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:right;padding:0}
+.ri{flex:0 0 auto;width:40px;min-width:40px;min-height:44px;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:center;padding:0}
 .wi,.ri{-moz-appearance:textfield;appearance:textfield}.wi::-webkit-inner-spin-button,.wi::-webkit-outer-spin-button,.ri::-webkit-inner-spin-button,.ri::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sr-u{font-size:11px;color:var(--txt2);margin:0 2px 0 1px}
-.sr-x{font-size:13px;color:var(--txt2);margin:0 1px 0 4px}
+.ch-table,.ch-table td{color:var(--txt)}.ch-table th{color:var(--txt2)}
+.sr-x{min-height:44px;display:inline-flex;align-items:center;cursor:text;font-size:13px;color:var(--txt2);margin:0 1px 0 4px}
 .bw-mode{min-width:44px;min-height:44px;padding:6px 4px;border:1px solid var(--bdr);border-radius:9px;font-size:13px;font-weight:600;background:var(--bg3);color:var(--accent);cursor:pointer;text-align:center;flex-shrink:0}
 .log{flex-shrink:0;min-width:44px;min-height:44px;background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;padding:0 10px;font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
 /* .wi is the row's flexible element, so it absorbs the slack and leaves .log
@@ -233,17 +239,16 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .sr-more{gap:8px;margin:-2px 0 8px;padding:0 4px}.sr-more .sr-act{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}
 /* Narrow phones: the plate-loaded set row carries ten controls, which overflow
    below ~400px. Tighten every element so the row stays on one line. */
-@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px}.ri{font-size:14px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0}}
+@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px;flex:1 1 40px;min-width:40px}.ri{font-size:14px;width:40px;min-width:40px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0;padding:0 1px}}
 @media(max-width:374px){.sst{width:40px}.log{min-width:40px}}
-/* Sub-340px (iPhone SE 1st gen and similar): even compacted the controls
-   don't fit, so the plate calculator goes too — a clipped, unreachable
-   button is worse than an absent one. */
+/* Sub-340px (iPhone SE 1st gen and similar): wrap actions onto a second line
+   so weight and reps keep usable hit boxes with zero overflow. */
 .wo-actions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
 .wo-actions .bs,.wo-actions .bp{min-width:44px;min-height:44px}
 .wo-actions .wo-prev{padding:0 12px;flex-shrink:0}
 .wo-actions .wo-drop{padding:0 12px;flex-shrink:0}
 .wo-actions .wo-next{flex:1 1 140px;justify-content:center;padding:12px 16px}
-@media(max-width:340px){.sn{width:18px;height:18px}.wi{font-size:13px;flex:1 1 3ch;min-width:3ch}.ri{width:2.4ch}.sst{width:36px;min-width:36px}.log{min-width:36px;padding:0 4px}.sr{overflow:hidden}#s-wo .card{padding:12px 8px}#s-wo .sr{gap:1px;padding:6px 2px}.wo-actions{gap:6px}.wo-actions .wo-next{padding:12px 10px;font-size:14px}}
+@media(max-width:340px){.sn{width:18px;height:18px}.wi{font-size:13px;flex:1 1 38px;min-width:38px}.ri{font-size:13px;width:30px;min-width:30px}.sst{width:36px;min-width:36px}.log{min-width:36px;padding:0 2px}.sr{overflow:hidden}#s-wo .card{padding:12px 8px}#s-wo .sr{gap:1px;padding:6px 2px}.wo-actions{gap:6px}.wo-actions .wo-next{padding:12px 10px;font-size:14px}}
 @media(max-width:240px){.sr{flex-wrap:wrap;row-gap:6px;overflow:hidden}.sr .wi{flex:1 1 3ch;min-width:3ch}.rest-btns{flex-wrap:wrap}.rest-btns button{flex:1 1 auto;min-width:0;padding:8px 8px}.wo-actions .wo-next{flex:1 1 100%}#ex-area .tt,#r-en,#wo-tit,#de-tit{overflow-wrap:anywhere;word-break:break-word;min-width:0}}
 .de-commit-bar{position:sticky;bottom:calc(var(--nav-h,50px) + var(--sab));z-index:10;background:var(--paper);border-top:1px solid var(--bdr);padding:10px 0 8px;margin-top:8px}
 html:has(#s-dayedit.active){scroll-padding-bottom:calc(var(--nav-h,50px) + var(--sab) + 84px)}
@@ -262,6 +267,11 @@ html:has(#s-dayedit.active){scroll-padding-bottom:calc(var(--nav-h,50px) + var(-
 .de-act-swap{color:var(--brand-green);opacity:0}
 .de-act-del{color:#fff;background:#B83232;position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;opacity:0}
 .de-row{position:relative;background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 12px;display:flex;align-items:center;gap:10px;touch-action:pan-y;box-shadow:var(--shadow-sm)}
+.de-title-btn{flex:1;min-width:0;min-height:44px;background:none;border:none;padding:0;margin:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere;word-break:break-word;color:var(--txt)}
+.de-move-row{display:flex;gap:8px;width:100%;margin-top:4px}
+.de-move-row.de-move-mid{padding:4px 8px 8px;margin-top:0;background:var(--bg2);border:1px solid var(--bdr);border-top:none;border-radius:0 0 var(--radius) var(--radius)}
+.de-move-row .bs{flex:1;min-height:44px;padding:8px 10px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.de-move-row .bs:disabled{opacity:.35;cursor:default}
 .de-handle{font-size:17px;color:var(--txt3);cursor:grab;touch-action:none;padding:4px}
 .de-row.dragging{box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .de-detail{background:var(--bg2);border-radius:0 0 var(--radius) var(--radius);padding:12px;margin-top:-1px;display:flex;gap:10px;flex-wrap:wrap}
@@ -390,6 +400,20 @@ svg.bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter
 .ph-view-btns{display:flex;gap:10px}.ph-view-btns button{flex:1;justify-content:center}
 .prt.prt-alert{background:var(--alert-bg);border:1px solid var(--alert-bdr);color:var(--alert-txt);display:block}
 .prt{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);font-weight:500;margin-bottom:10px;animation:si .3s ease}
+.prt-row{justify-content:space-between;gap:10px}
+.prt-row .prt-msg{display:flex;align-items:center;gap:8px;font-size:13px;flex:1;min-width:0}
+.prt-row .prt-acts{display:flex;gap:6px;flex-shrink:0;align-items:center}
+.prt-row .prt-acts .bp{padding:8px 12px;font-size:13px;min-height:44px;white-space:nowrap}
+.prt-row .prt-acts .bg{min-width:44px;min-height:44px;padding:0;font-size:13px}
+@media(max-width:375px){.prt.prt-row{flex-direction:column;align-items:stretch;padding:12px;gap:8px}.prt-row .prt-msg{width:100%}.prt-row .prt-acts{display:flex;gap:8px;width:100%}.prt-row .prt-acts .bp{flex:1;justify-content:center;min-height:44px}.prt-row .prt-acts .bg{min-width:44px;min-height:44px}}
+.ch-sum{font-size:12px;color:var(--txt2);line-height:1.45;margin-top:8px}
+.ch-data-btn{margin-top:8px;min-height:44px;padding:8px 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.ch-table{width:100%;border-collapse:collapse;font-size:13px}
+.ch-table th,.ch-table td{padding:8px 10px;border-bottom:1px solid var(--bdr);text-align:left}
+.ch-table th{font-size:12px;font-weight:600;color:var(--txt2);position:sticky;top:0;background:var(--bg)}
+.ch-table td:last-child,.ch-table th:last-child{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+[data-sheet-head]{position:relative;touch-action:none;cursor:grab}
+[data-sheet-head]::before{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:var(--bdr)}
 @keyframes si{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 .feel-btn{width:100%;padding:12px 16px;border:1px solid var(--bdr);border-radius:var(--radius);background:var(--bg);font-size:15px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;margin-bottom:10px;transition:background-color .15s,border-color .15s,color .15s,opacity .15s;box-shadow:var(--shadow-sm)}
 @media (hover:hover) and (pointer:fine){.feel-btn:hover{border-color:var(--accent);background:var(--tint-green-1)}}
@@ -399,12 +423,16 @@ svg.bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter
 .ob-step{display:none}.ob-step.active{display:block}
 .inp{width:100%;padding:12px 16px;border:1px solid var(--bdr);border-radius:10px;font-size:15px;background:var(--bg);color:var(--txt);margin-bottom:12px;outline:none}
 .inp:focus{border-color:var(--accent)}
-.opt-btn{padding:12px 8px;min-height:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s;width:100%}
+.opt-btn{position:relative;padding:12px 8px;min-height:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s;width:100%}
 @media (hover:hover) and (pointer:fine){.opt-btn:hover{border-color:var(--accent)}}
 .opt-btn.on{border-color:transparent;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-sm)}
-.chip-tog{padding:8px 4px;min-height:44px;min-width:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
+.opt-btn[role="radio"].on::after{content:"\ea5e";font-family:"tabler-icons";position:absolute;top:4px;right:5px;font-size:11px;line-height:1;font-weight:400}
+#split-opts .opt-btn[role="radio"],#set-split-opts .opt-btn[role="radio"]{padding-right:32px}
+#split-opts .opt-btn[role="radio"].on::after,#set-split-opts .opt-btn[role="radio"].on::after{top:50%;transform:translateY(-50%);right:12px;font-size:14px}
+.chip-tog{position:relative;padding:8px 4px;min-height:44px;min-width:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
 @media (hover:hover) and (pointer:fine){.chip-tog:hover{border-color:var(--accent)}}
 .chip-tog.on{border-color:transparent;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-sm)}
+.chip-tog.on::after{content:"\ea5e";font-family:"tabler-icons";position:absolute;top:3px;right:3px;font-size:10px;line-height:1;font-weight:400}
 /* Plate calculator — loaded-barbell visual */
 .pc-stage{display:flex;align-items:center;justify-content:center;min-height:150px;background:var(--bg2);border-radius:12px;padding:16px 8px;overflow-x:auto}
 .pc-bar{display:flex;align-items:center;flex:none}
@@ -475,10 +503,10 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
 
   <div class="ob-step active" id="ob-1">
     <label data-i18n="lang_label">Language</label>
-    <div class="g3" style="margin-bottom:16px">
-      <button class="opt-btn on" id="lang-en" onclick="setLang('en')">English</button>
-      <button class="opt-btn" id="lang-ja" onclick="setLang('ja')">日本語</button>
-      <button class="opt-btn" id="lang-ko" onclick="setLang('ko')">한국어</button>
+    <div class="g3" role="radiogroup" data-i18n-aria="lang_label" aria-label="Language" style="margin-bottom:16px">
+      <button type="button" role="radio" aria-checked="true" class="opt-btn on" id="lang-en" onclick="setLang('en')">English</button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="lang-ja" onclick="setLang('ja')">日本語</button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="lang-ko" onclick="setLang('ko')">한국어</button>
     </div>
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt);margin-bottom:4px" data-i18n="ob1_title">Let's get started</div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:20px" data-i18n="ob1_sub">Tell us about yourself</div>
@@ -486,9 +514,9 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <input class="inp" id="ob-fname" type="text" placeholder="First name" autocomplete="given-name" data-i18n-ph="ph_first_name">
     <label data-i18n="ob_sex_label">Sex</label>
     <div style="font-size:12px;color:var(--txt2);margin:-4px 0 8px" data-i18n="ob_sex_why">Used to estimate your starting weights.</div>
-    <div class="g2">
-      <button class="opt-btn" id="sex-m" onclick="setSex('male')" data-i18n="ob_sex_male">Male</button>
-      <button class="opt-btn" id="sex-f" onclick="setSex('female')" data-i18n="ob_sex_female">Female</button>
+    <div class="g2" role="radiogroup" data-i18n-aria="ob_sex_label" aria-label="Sex">
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sex-m" onclick="setSex('male')" data-i18n="ob_sex_male">Male</button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sex-f" onclick="setSex('female')" data-i18n="ob_sex_female">Female</button>
     </div>
     <button class="bp" style="width:100%;margin-top:8px;justify-content:center" onclick="obNext(1)" data-i18n="btn_continue">Continue</button>
     <div style="text-align:center;margin-top:16px;font-size:13px;color:var(--txt2)"><span data-i18n="ob_already_used">Already used GainPath before?</span> <a href="#" style="color:var(--brand-green);font-weight:600;text-decoration:none" onclick="gid('ob-import-file').click();return false;" data-i18n="btn_restore_backup">Restore from backup</a></div>
@@ -499,16 +527,16 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt);margin-bottom:4px" data-i18n="ob2_title">About you</div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:20px" data-i18n="ob2_sub">Used to estimate your starting weights. You can change any weight during a workout.</div>
     <label data-i18n="ob2_unit_label">Weight unit</label>
-    <div class="g2"><button class="opt-btn on" id="unit-kg" onclick="setUnit('kg')">kg</button><button class="opt-btn" id="unit-lbs" onclick="setUnit('lbs')">lbs</button></div>
+    <div class="g2" role="radiogroup" data-i18n-aria="ob2_unit_label" aria-label="Weight unit"><button type="button" role="radio" aria-checked="true" class="opt-btn on" id="unit-kg" onclick="setUnit('kg')">kg</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="unit-lbs" onclick="setUnit('lbs')">lbs</button></div>
     <label for="ob-bw" data-i18n="ob2_bw_label">Body weight (<span id="unit-lbl1">kg</span>)</label>
     <div style="font-size:12px;color:var(--txt2);margin:-4px 0 8px" data-i18n="ob_bw_why">Used to estimate your starting weights.</div>
     <input class="inp" id="ob-bw" type="number" placeholder="e.g. 75" min="30" max="400" data-i18n-ph="ph_bw_example">
     <div id="ob-bw-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
     <label data-i18n="ob4_exp_label">Experience level</label>
-    <div class="g3" style="margin-bottom:16px">
-      <button class="opt-btn" id="exp-beginner" onclick="setExp('beginner')"><span data-i18n="exp_beginner">Beginner</span><br><span style="font-size:11px;font-weight:400;color:var(--txt2)" data-i18n="exp_beginner_yrs">0–1 yr</span></button>
-      <button class="opt-btn" id="exp-intermediate" onclick="setExp('intermediate')"><span data-i18n="exp_intermediate">Intermediate</span><br><span style="font-size:11px;font-weight:400;color:var(--txt2)" data-i18n="exp_intermediate_yrs">1–3 yrs</span></button>
-      <button class="opt-btn" id="exp-advanced" onclick="setExp('advanced')"><span data-i18n="exp_advanced">Advanced</span><br><span style="font-size:11px;font-weight:400;color:var(--txt2)" data-i18n="exp_advanced_yrs">3+ yrs</span></button>
+    <div class="g3" role="radiogroup" data-i18n-aria="ob4_exp_label" aria-label="Experience level" style="margin-bottom:16px">
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="exp-beginner" onclick="setExp('beginner')"><span data-i18n="exp_beginner">Beginner</span><br><span style="font-size:11px;font-weight:400;color:var(--txt2)" data-i18n="exp_beginner_yrs">0–1 yr</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="exp-intermediate" onclick="setExp('intermediate')"><span data-i18n="exp_intermediate">Intermediate</span><br><span style="font-size:11px;font-weight:400;color:var(--txt2)" data-i18n="exp_intermediate_yrs">1–3 yrs</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="exp-advanced" onclick="setExp('advanced')"><span data-i18n="exp_advanced">Advanced</span><br><span style="font-size:11px;font-weight:400;color:var(--txt2)" data-i18n="exp_advanced_yrs">3+ yrs</span></button>
     </div>
     <button class="bg" id="ob-lifts-btn" style="width:100%;margin-bottom:12px" onclick="obToggleLifts()" data-i18n="ob_lifts_toggle">+ Know your current lifts? (optional)</button>
     <div id="ob-lifts" style="display:none">
@@ -541,20 +569,18 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
   <div class="ob-step" id="ob-3">
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt);margin-bottom:4px" data-i18n="ob_plan_title">Your plan</div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:20px" data-i18n="ob5_sub">How many days per week do you plan to train?</div>
-    <div class="g3" style="margin-bottom:8px">
-      <button class="opt-btn" id="freq-2" onclick="setFreq(2)">2 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="freq-3" onclick="setFreq(3)">3 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="freq-4" onclick="setFreq(4)">4 <span data-i18n="unit_days">days</span></button>
-    </div>
-    <div class="g3">
-      <button class="opt-btn" id="freq-5" onclick="setFreq(5)">5 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="freq-6" onclick="setFreq(6)">6 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="freq-7" onclick="setFreq(7)">7 <span data-i18n="unit_days">days</span></button>
+    <div class="g3" role="radiogroup" data-i18n-aria="st_freq_label" aria-label="Workouts per week" style="margin-bottom:12px">
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="freq-2" onclick="setFreq(2)">2 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="freq-3" onclick="setFreq(3)">3 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="freq-4" onclick="setFreq(4)">4 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="freq-5" onclick="setFreq(5)">5 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="freq-6" onclick="setFreq(6)">6 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="freq-7" onclick="setFreq(7)">7 <span data-i18n="unit_days">days</span></button>
     </div>
     <div id="ob-split-wrap" style="display:none;margin-top:16px">
       <label data-i18n="ob6_title">Choose your split</label>
       <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" id="ob-split-suggest"></div>
-      <div id="split-opts" style="margin-bottom:8px"></div>
+      <div id="split-opts" role="radiogroup" data-i18n-aria="ob6_title" aria-label="Choose your split" style="margin-bottom:8px"></div>
       <div style="font-size:13px;color:var(--txt2);margin-bottom:4px" data-i18n="ob_later_hint">Sets, reps, rest, warm-ups and your gym's plates and dumbbells are in Settings whenever you want them.</div>
     </div>
     <div style="font-size:12px;color:var(--txt2);margin-top:14px;line-height:1.45;text-align:center" data-i18n="safety_ob_line">Training guidance, not medical advice. Stop if something hurts; check with a doctor if you have a health condition.</div>
@@ -633,6 +659,8 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
       <canvas id="ch-cv" height="180"></canvas>
       <div id="ch-one" style="text-align:center;padding:1.5rem 1rem;display:none"></div>
     </div>
+    <div id="ch-summary" class="ch-sum" style="display:none"></div>
+    <button type="button" id="ch-data-btn" class="bs ch-data-btn" style="display:none" onclick="openChartData('strength')"><i class="ti ti-table" aria-hidden="true"></i> <span data-i18n="ch_show_data">Show data</span></button>
     </div>
     </div>
     <div id="ch-seg-balance" style="display:none">
@@ -655,6 +683,8 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
         <div id="bw-empty" style="text-align:center;padding:1.5rem 1rem;font-size:13px;color:var(--txt2);display:none" data-i18n="bw_empty">No weigh-ins logged yet</div>
         <div id="bw-one" style="text-align:center;padding:1.5rem 1rem;font-size:13px;color:var(--txt2);display:none"></div>
       </div>
+      <div id="bw-summary" class="ch-sum" style="display:none"></div>
+      <button type="button" id="bw-data-btn" class="bs ch-data-btn" style="display:none" onclick="openChartData('body')"><i class="ti ti-table" aria-hidden="true"></i> <span data-i18n="ch_show_data">Show data</span></button>
       <div id="bw-list" style="margin-top:10px"></div>
       <div id="bw-log-form" style="display:none;margin-top:16px;border-top:1px solid var(--bdr);padding-top:16px">
         <label data-i18n="date_label">Date</label><input class="inp" type="date" id="bw-date">
@@ -708,6 +738,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
   </div>
   <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" id="de-hint-wrap"><i class="ti ti-hand-grab" aria-hidden="true"></i> <span id="de-hint">Drag to reorder &middot; tap to edit sets/reps/weight &middot; swipe right to swap &middot; swipe left to delete</span></div>
   <div id="de-undo" role="status" aria-live="polite" style="display:none"></div>
+  <div id="de-live" class="ps-sr" role="status" aria-live="polite"></div>
   <div id="de-list"></div>
   <div style="display:flex;gap:8px;margin-bottom:8px">
     <button class="bg" style="flex:1" onclick="openAddEx()"><i class="ti ti-plus" aria-hidden="true"></i> <span data-i18n="btn_add_exercise">Add exercise</span></button>
@@ -827,10 +858,10 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="settings_title">Settings</div>
   </div>
   <label data-i18n="lang_label">Language</label>
-  <div class="g3" style="margin-bottom:16px">
-    <button class="opt-btn" id="setlang-en" onclick="setLang('en')">English</button>
-    <button class="opt-btn" id="setlang-ja" onclick="setLang('ja')">日本語</button>
-    <button class="opt-btn" id="setlang-ko" onclick="setLang('ko')">한국어</button>
+  <div class="g3" role="radiogroup" data-i18n-aria="lang_label" aria-label="Language" style="margin-bottom:16px">
+    <button type="button" role="radio" aria-checked="false" class="opt-btn" id="setlang-en" onclick="setLang('en')">English</button>
+    <button type="button" role="radio" aria-checked="false" class="opt-btn" id="setlang-ja" onclick="setLang('ja')">日本語</button>
+    <button type="button" role="radio" aria-checked="false" class="opt-btn" id="setlang-ko" onclick="setLang('ko')">한국어</button>
   </div>
   <button class="day-btn" onclick="ss('setprofile')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-user" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_profile">Profile</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_profile_sub">Name, body weight, height, body fat</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
   <button class="day-btn" onclick="ss('setprefs')"><div><div class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-adjustments" style="margin-right:8px;color:var(--accent);font-size:16px" aria-hidden="true"></i><span data-i18n="menu_prefs">Preferences</span></div><div style="font-size:13px;color:var(--txt2);margin-top:4px" data-i18n="menu_prefs_sub">Units, reps, rest, split, warm-ups, dark mode</div></div><i class="ti ti-chevron-right" style="color:var(--txt3);font-size:16px" aria-hidden="true"></i></button>
@@ -877,29 +908,29 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
   </div>
   <div class="card">
     <label data-i18n="ob2_unit_label">Weight unit</label>
-    <div class="g2"><button class="opt-btn" id="sunit-kg" onclick="setSettingUnit('kg')">kg</button><button class="opt-btn" id="sunit-lbs" onclick="setSettingUnit('lbs')">lbs</button></div>
+    <div class="g2" role="radiogroup" data-i18n-aria="ob2_unit_label" aria-label="Weight unit"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sunit-kg" onclick="setSettingUnit('kg')">kg</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sunit-lbs" onclick="setSettingUnit('lbs')">lbs</button></div>
     <label data-i18n="pref_reps_label">Preferred reps</label>
-    <div class="g3" style="margin-bottom:8px"><button class="opt-btn" id="sreps-6" onclick="setSettingReps(6)">6</button><button class="opt-btn" id="sreps-8" onclick="setSettingReps(8)">8</button><button class="opt-btn" id="sreps-10" onclick="setSettingReps(10)">10</button><button class="opt-btn" id="sreps-12" onclick="setSettingReps(12)">12</button><button class="opt-btn" id="sreps-15" onclick="setSettingReps(15)">15</button><button class="opt-btn" id="sreps-custom" onclick="openRepsCustom('sreps')" data-i18n="pref_reps_custom">Custom</button></div>
+    <div class="g3" role="radiogroup" data-i18n-aria="pref_reps_label" aria-label="Preferred reps" style="margin-bottom:8px"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-6" onclick="setSettingReps(6)">6</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-8" onclick="setSettingReps(8)">8</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-10" onclick="setSettingReps(10)">10</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-12" onclick="setSettingReps(12)">12</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-15" onclick="setSettingReps(15)">15</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sreps-custom" onclick="openRepsCustom('sreps')" data-i18n="pref_reps_custom">Custom</button></div>
     <div id="sreps-custom-wrap" style="display:none;margin-bottom:12px"><input class="inp" style="margin-bottom:0" id="sreps-custom-inp" type="number" min="1" max="50" placeholder="e.g. 20" data-i18n-ph="ph_custom_reps" oninput="updRepsCustom('sreps',this.value)" onchange="commitRepsCustom('sreps')"></div>
     <label data-i18n="pref_rest_label">Rest time</label>
-    <div class="g3"><button class="opt-btn" id="srest-60" onclick="setSettingRest(60)" data-i18n="rest_60s">60s</button><button class="opt-btn" id="srest-90" onclick="setSettingRest(90)" data-i18n="rest_90s">90s</button><button class="opt-btn" id="srest-120" onclick="setSettingRest(120)" data-i18n="rest_120s">2 min</button></div>
+    <div class="g3" role="radiogroup" data-i18n-aria="pref_rest_label" aria-label="Rest time"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="srest-60" onclick="setSettingRest(60)" data-i18n="rest_60s">60s</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="srest-90" onclick="setSettingRest(90)" data-i18n="rest_90s">90s</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="srest-120" onclick="setSettingRest(120)" data-i18n="rest_120s">2 min</button></div>
     <label data-i18n="pref_work_sets_label">Work sets</label>
-    <div class="g3"><button class="opt-btn" id="ssets-2" onclick="setSettingSets(2)">2</button><button class="opt-btn" id="ssets-3" onclick="setSettingSets(3)">3</button><button class="opt-btn" id="ssets-4" onclick="setSettingSets(4)">4</button></div>
+    <div class="g3" role="radiogroup" data-i18n-aria="pref_work_sets_label" aria-label="Work sets"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="ssets-2" onclick="setSettingSets(2)">2</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="ssets-3" onclick="setSettingSets(3)">3</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="ssets-4" onclick="setSettingSets(4)">4</button></div>
     <label data-i18n="ob7_style_label">Set style</label>
-    <div class="g2" style="margin-bottom:6px"><button class="opt-btn" id="sstyle-straight" onclick="setSettingSetStyle('straight')" data-i18n="setstyle_straight">Straight sets</button><button class="opt-btn" id="sstyle-pyramid" onclick="setSettingSetStyle('pyramid')" data-i18n="setstyle_pyramid">Pyramid sets</button></div>
+    <div class="g2" role="radiogroup" data-i18n-aria="ob7_style_label" aria-label="Set style" style="margin-bottom:6px"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sstyle-straight" onclick="setSettingSetStyle('straight')" data-i18n="setstyle_straight">Straight sets</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="sstyle-pyramid" onclick="setSettingSetStyle('pyramid')" data-i18n="setstyle_pyramid">Pyramid sets</button></div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" id="sstyle-desc"></div>
     <label data-i18n="st_freq_label">Workouts per week</label>
-    <div class="g3" style="margin-bottom:6px">
-      <button class="opt-btn" id="sfreq-2" onclick="setSettingFreq(2)">2 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="sfreq-3" onclick="setSettingFreq(3)">3 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="sfreq-4" onclick="setSettingFreq(4)">4 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="sfreq-5" onclick="setSettingFreq(5)">5 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="sfreq-6" onclick="setSettingFreq(6)">6 <span data-i18n="unit_days">days</span></button>
-      <button class="opt-btn" id="sfreq-7" onclick="setSettingFreq(7)">7 <span data-i18n="unit_days">days</span></button>
+    <div class="g3" role="radiogroup" data-i18n-aria="st_freq_label" aria-label="Workouts per week" style="margin-bottom:6px">
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sfreq-2" onclick="setSettingFreq(2)">2 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sfreq-3" onclick="setSettingFreq(3)">3 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sfreq-4" onclick="setSettingFreq(4)">4 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sfreq-5" onclick="setSettingFreq(5)">5 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sfreq-6" onclick="setSettingFreq(6)">6 <span data-i18n="unit_days">days</span></button>
+      <button type="button" role="radio" aria-checked="false" class="opt-btn" id="sfreq-7" onclick="setSettingFreq(7)">7 <span data-i18n="unit_days">days</span></button>
     </div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" data-i18n="st_freq_hint">Past weeks keep the target they had; a new target applies from this week.</div>
     <label data-i18n="split_type_label">Split type</label>
-    <div id="set-split-opts" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
+    <div id="set-split-opts" role="radiogroup" data-i18n-aria="split_type_label" aria-label="Split type" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
     <button class="bg" id="set-prog-btn" style="width:100%;justify-content:center;margin-bottom:12px" onclick="openProgramBuilder()"></button>
     <div class="toggle-row">
       <div><div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="warmup_sets_label">Warm-up sets</div></div>
@@ -907,7 +938,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     </div>
     <div id="wu-steps-wrap">
       <label data-i18n="ramping_warmup_label">Ramping warm-up steps</label>
-      <div class="g3"><button class="opt-btn" id="swu-1" onclick="setSettingWUSteps(1)">1</button><button class="opt-btn" id="swu-2" onclick="setSettingWUSteps(2)">2</button><button class="opt-btn" id="swu-3" onclick="setSettingWUSteps(3)">3</button></div>
+      <div class="g3" role="radiogroup" data-i18n-aria="ramping_warmup_label" aria-label="Ramping warm-up steps"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="swu-1" onclick="setSettingWUSteps(1)">1</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="swu-2" onclick="setSettingWUSteps(2)">2</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="swu-3" onclick="setSettingWUSteps(3)">3</button></div>
     </div>
     <div class="toggle-row">
       <div><div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="rest_timer_sound_label">Rest timer sound & vibration</div></div>
@@ -1366,7 +1397,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 <!-- IN-APP PRIVACY SHEET (native) -->
 <div id="privacy-overlay" onclick="closeFullPrivacy()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:260"></div>
 <div id="privacy-sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-sheet-title" style="display:none;flex-direction:column;position:fixed;left:0;right:0;bottom:0;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 16px);max-width:520px;margin:0 auto;background:var(--bg);border-radius:16px 16px 0 0;z-index:261;overflow:hidden;border-top:1px solid var(--bdr)">
-  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0">
+  <div data-sheet-head style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0">
     <div id="privacy-sheet-title" class="tt" style="font-size:15px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="menu_privacy">Privacy</div>
     <button type="button" class="bs" style="padding:8px 14px;min-height:44px;min-width:44px" onclick="closeFullPrivacy()" data-i18n="btn_close">Close</button>
   </div>
@@ -1418,7 +1449,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
       <h2 data-i18n="data_safety_title">Data safety</h2>
       <div id="bk-status" style="font-size:13px;color:var(--txt2);line-height:1.55;margin-bottom:12px"></div>
       <div style="font-size:13px;color:var(--txt2);margin-bottom:8px" data-i18n="backup_remind_label">Remind me to back up every (days)</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><button class="opt-btn" id="bkd-3" onclick="setBackupEvery(3)">3</button><button class="opt-btn" id="bkd-7" onclick="setBackupEvery(7)">7</button><button class="opt-btn" id="bkd-14" onclick="setBackupEvery(14)">14</button><button class="opt-btn" id="bkd-30" onclick="setBackupEvery(30)">30</button></div>
+      <div role="radiogroup" data-i18n-aria="backup_remind_label" aria-label="Remind me to back up every (days)" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><button type="button" role="radio" aria-checked="false" class="opt-btn" id="bkd-3" onclick="setBackupEvery(3)">3</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="bkd-7" onclick="setBackupEvery(7)">7</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="bkd-14" onclick="setBackupEvery(14)">14</button><button type="button" role="radio" aria-checked="false" class="opt-btn" id="bkd-30" onclick="setBackupEvery(30)">30</button></div>
     </div>
     <div style="margin-top:16px;border-top:1px solid var(--bdr);padding-top:16px">
     <h2 data-i18n="pdf_report_title">Monthly PDF report</h2>
@@ -1610,10 +1641,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="btn_send_feedback">Send feedback</div>
   </div>
   <label data-i18n="feedback_type_label">Feedback type</label>
-  <div class="g3" style="margin-bottom:16px">
-    <button class="opt-btn" id="fb-bug" onclick="setFBType('Bug report')"><i class="ti ti-bug" aria-hidden="true"></i> <span data-i18n="fb_bug">Bug</span></button>
-    <button class="opt-btn" id="fb-feat" onclick="setFBType('Feature request')"><i class="ti ti-bulb" aria-hidden="true"></i> <span data-i18n="fb_feature">Feature</span></button>
-    <button class="opt-btn" id="fb-gen" onclick="setFBType('General feedback')"><i class="ti ti-message-circle" aria-hidden="true"></i> <span data-i18n="fb_general">General</span></button>
+  <div class="g3" role="radiogroup" data-i18n-aria="feedback_type_label" aria-label="Feedback type" style="margin-bottom:16px">
+    <button type="button" role="radio" aria-checked="false" class="opt-btn" id="fb-bug" onclick="setFBType('Bug report')"><i class="ti ti-bug" aria-hidden="true"></i> <span data-i18n="fb_bug">Bug</span></button>
+    <button type="button" role="radio" aria-checked="false" class="opt-btn" id="fb-feat" onclick="setFBType('Feature request')"><i class="ti ti-bulb" aria-hidden="true"></i> <span data-i18n="fb_feature">Feature</span></button>
+    <button type="button" role="radio" aria-checked="false" class="opt-btn" id="fb-gen" onclick="setFBType('General feedback')"><i class="ti ti-message-circle" aria-hidden="true"></i> <span data-i18n="fb_general">General</span></button>
   </div>
   <label data-i18n="subject_label">Subject</label>
   <input class="inp" id="fb-subject" type="text" placeholder="Brief description" data-i18n-ph="ph_brief_description">
@@ -1762,17 +1793,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 <!-- PR GROUP SHEET (before #exinfo-overlay so PR history stacks above it) -->
 <div id="prgrp-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closePRGroup()"></div>
 <div id="prgrp-sheet" role="dialog" aria-modal="true" aria-labelledby="prgrp-title" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;flex-direction:column;overflow:hidden;max-height:78vh;max-height:78dvh;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
-  <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
+  <div data-sheet-head style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
     <div id="prgrp-title" class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)"></div>
     <button class="bg" onclick="closePRGroup()" aria-label="Close" data-i18n-aria="aria_close" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
   <div id="prgrp-scroll" style="flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + var(--sab))"><div id="prgrp-list"></div></div>
 </div>
 
+<!-- CHART DATA TABLE SHEET -->
+<div id="chdata-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeChartData()"></div>
+<div id="chdata-sheet" role="dialog" aria-modal="true" aria-labelledby="chdata-title" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;flex-direction:column;overflow:hidden;max-height:78vh;max-height:78dvh;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
+  <div data-sheet-head style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
+    <div id="chdata-title" class="tt" style="font-size:16px;font-weight:800;text-transform:uppercase;color:var(--txt);min-width:0;overflow-wrap:anywhere"></div>
+    <button type="button" class="bg" onclick="closeChartData()" aria-label="Close" data-i18n-aria="aria_close" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
+  </div>
+  <div id="chdata-scroll" tabindex="0" role="region" aria-labelledby="chdata-title" style="flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + var(--sab))">
+    <table class="ch-table"><thead><tr><th scope="col" data-i18n="date_label">Date</th><th scope="col" id="chdata-col"></th></tr></thead><tbody id="chdata-body"></tbody></table>
+  </div>
+</div>
+
 <!-- EXERCISE INSTRUCTIONS OVERLAY -->
 <div id="exinfo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeExInfoSheet()"></div>
 <div id="exinfo-sheet" role="dialog" aria-modal="true" aria-labelledby="exinfo-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
-  <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
+  <div data-sheet-head style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
     <div style="font-size:17px;font-weight:600;color:var(--txt)" id="exinfo-name"></div>
     <button class="bg" onclick="closeExInfoSheet()" aria-label="Close instructions" data-i18n-aria="aria_close_instructions" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
@@ -1814,7 +1857,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 </div>
 <div id="whatsnew-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeWhatsNew()"></div>
 <div id="whatsnew-sheet" role="dialog" aria-modal="true" aria-labelledby="whatsnew-version" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:20px 16px 32px;max-height:78vh;overflow-y:auto;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+  <div data-sheet-head style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)"><i class="ti ti-sparkles" style="color:var(--brand-forge);margin-right:6px" aria-hidden="true"></i><span id="whatsnew-version"></span></div>
     <button class="bg" onclick="closeWhatsNew()" aria-label="Close" data-i18n-aria="aria_close" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
@@ -1849,7 +1892,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 <!-- BADGE DETAIL -->
 <div id="bdg-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeBadge()"></div>
 <div id="bdg-sheet" role="dialog" aria-modal="true" aria-labelledby="bdg-sheet-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:20px 16px 32px;max-height:78vh;overflow-y:auto;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
-  <div style="display:flex;justify-content:flex-end"><button class="bg" onclick="closeBadge()" aria-label="Close" data-i18n-aria="aria_close"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+  <div data-sheet-head style="display:flex;justify-content:flex-end"><button class="bg" onclick="closeBadge()" aria-label="Close" data-i18n-aria="aria_close"><i class="ti ti-x" aria-hidden="true"></i></button></div>
   <div style="text-align:center;padding:0 8px 4px">
     <div id="bdg-sheet-art" style="width:88px;margin:0 auto 16px"></div>
     <div id="bdg-sheet-name" class="tt" style="font-size:19px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt)"></div>

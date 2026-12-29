@@ -217,8 +217,8 @@ en:{
 "a2hs_steps": "1. Open your browser’s menu (usually ⋮ or ⋯)<br>2. Tap “Install app” or “Add to Home screen”<br>3. Tap “Install” or “Add” to confirm",
 "a2hs_how": "How to add",
 "a2hs_later": "Maybe later",
-"bn_since_many": "{n} sessions since your last backup — back up now?",
-"bn_since_one": "1 session since your last backup — back up now?",
+"bn_since_many": "{n} sessions since your last backup",
+"bn_since_one": "1 session since your last backup",
 "bn_generic": "Back up your data to keep it safe.",
 "bn_btn": "Back up now",
 "dl_text": "Feeling worn out? A deload can help you recover with weights about 10% lighter and fewer sets.",
@@ -954,7 +954,31 @@ en:{
 "v3d_reset_view": "Reset view",
 "v3d_frame_aria": "Position in the movement",
 "v3d_canvas_aria": "{name}, 3D model. Arrow keys turn it, plus and minus zoom.",
-"v3d_credit": "3D by TalktoFit"
+"v3d_credit": "3D by TalktoFit",
+"aria_move_ex_up": "Move {name} up",
+"aria_move_ex_down": "Move {name} down",
+"de_moved_pos": "{name}, position {p} of {n}",
+"ch_show_data": "Show data",
+"ch_summary_line": "{m}: {a} ({da}) to {b} ({db}), {c}",
+"ch_summary_body": "{m}: {a} ({da}) to {b} ({db}), {c}",
+"cal_mk_push": "Ps",
+"cal_mk_pull": "Pl",
+"cal_mk_legs": "L",
+"cal_mk_legs-a": "LA",
+"cal_mk_legs-b": "LB",
+"cal_mk_upper": "U",
+"cal_mk_lower": "Lw",
+"cal_mk_lower-a": "A",
+"cal_mk_lower-b": "B",
+"cal_mk_chest": "C",
+"cal_mk_back": "Bk",
+"cal_mk_shoulders": "S",
+"cal_mk_arms": "Ar",
+"cal_mk_fullbody": "F",
+"cal_mk_multi": "+",
+"cal_leg_multi": "Multiple workouts",
+"hs_view_one_named": "{d}: 1 workout — {names}",
+"hs_view_many_named": "{d}: {n} workouts — {names}"
 },
 ja:{
 "add_custom_ex_title": "カスタム種目を追加",
@@ -1164,8 +1188,8 @@ ja:{
 "a2hs_steps": "1. ブラウザのメニュー（通常は ⋮ または ⋯）を開く<br>2. 「アプリをインストール」または「ホーム画面に追加」をタップ<br>3. 「インストール」または「追加」をタップして確認",
 "a2hs_how": "追加方法",
 "a2hs_later": "あとで",
-"bn_since_many": "前回のバックアップから{n}回のセッションがあります。今すぐバックアップしますか？",
-"bn_since_one": "前回のバックアップから1回のセッションがあります。今すぐバックアップしますか？",
+"bn_since_many": "前回のバックアップから{n}回",
+"bn_since_one": "前回のバックアップから1回",
 "bn_generic": "データを安全に保つため、バックアップしてください。",
 "bn_btn": "今すぐバックアップ",
 "dl_text": "疲れが溜まってきたら、ディロードで重量を約10%軽くし、セット数を減らして回復を促しましょう。",
@@ -1901,7 +1925,31 @@ ja:{
 "v3d_reset_view": "視点をリセット",
 "v3d_frame_aria": "動作の位置",
 "v3d_canvas_aria": "{name}、3Dモデル。矢印キーで回転、プラスとマイナスで拡大・縮小。",
-"v3d_credit": "3D by TalktoFit"
+"v3d_credit": "3D by TalktoFit",
+"aria_move_ex_up": "{name}を上へ移動",
+"aria_move_ex_down": "{name}を下へ移動",
+"de_moved_pos": "{name}、{n}件中{p}番目",
+"ch_show_data": "データを表示",
+"ch_summary_line": "{m}：{a}（{da}）→ {b}（{db}）、{c}",
+"ch_summary_body": "{m}：{a}（{da}）→ {b}（{db}）、{c}",
+"cal_mk_push": "押",
+"cal_mk_pull": "引",
+"cal_mk_legs": "脚",
+"cal_mk_legs-a": "脚A",
+"cal_mk_legs-b": "脚B",
+"cal_mk_upper": "上",
+"cal_mk_lower": "下",
+"cal_mk_lower-a": "下A",
+"cal_mk_lower-b": "下B",
+"cal_mk_chest": "胸",
+"cal_mk_back": "背",
+"cal_mk_shoulders": "肩",
+"cal_mk_arms": "腕",
+"cal_mk_fullbody": "全",
+"cal_mk_multi": "+",
+"cal_leg_multi": "複数のワークアウト",
+"hs_view_one_named": "{d}：1件のワークアウト — {names}",
+"hs_view_many_named": "{d}：{n}件のワークアウト — {names}"
 },
 ko:{
 "add_custom_ex_title": "커스텀 운동 추가",
@@ -2111,8 +2159,8 @@ ko:{
 "a2hs_steps": "1. 브라우저 메뉴(보통 ⋮ 또는 ⋯)를 여세요<br>2. “앱 설치” 또는 “홈 화면에 추가”를 누르세요<br>3. “설치” 또는 “추가”를 눌러 확인하세요",
 "a2hs_how": "추가 방법",
 "a2hs_later": "나중에",
-"bn_since_many": "마지막 백업 이후 {n}회 세션이 있습니다. 지금 백업할까요?",
-"bn_since_one": "마지막 백업 이후 1회 세션이 있습니다. 지금 백업할까요?",
+"bn_since_many": "마지막 백업 이후 {n}회",
+"bn_since_one": "마지막 백업 이후 1회",
 "bn_generic": "데이터를 안전하게 지키려면 백업하세요.",
 "bn_btn": "지금 백업",
 "dl_text": "피로가 쌓였다면 디로드로 무게를 약 10% 낮추고 세트 수를 줄여 회복을 돕는 건 어떨까요?",
@@ -2848,7 +2896,31 @@ ko:{
 "v3d_reset_view": "시점 초기화",
 "v3d_frame_aria": "동작 위치",
 "v3d_canvas_aria": "{name}, 3D 모델. 화살표 키로 회전, 더하기와 빼기로 확대/축소.",
-"v3d_credit": "3D by TalktoFit"
+"v3d_credit": "3D by TalktoFit",
+"aria_move_ex_up": "{name} 위로 이동",
+"aria_move_ex_down": "{name} 아래로 이동",
+"de_moved_pos": "{name}, {n}개 중 {p}번째",
+"ch_show_data": "데이터 보기",
+"ch_summary_line": "{m}: {a}({da}) → {b}({db}), {c}",
+"ch_summary_body": "{m}: {a}({da}) → {b}({db}), {c}",
+"cal_mk_push": "미",
+"cal_mk_pull": "당",
+"cal_mk_legs": "하",
+"cal_mk_legs-a": "하A",
+"cal_mk_legs-b": "하B",
+"cal_mk_upper": "상",
+"cal_mk_lower": "다",
+"cal_mk_lower-a": "다A",
+"cal_mk_lower-b": "다B",
+"cal_mk_chest": "가",
+"cal_mk_back": "등",
+"cal_mk_shoulders": "어",
+"cal_mk_arms": "팔",
+"cal_mk_fullbody": "전",
+"cal_mk_multi": "+",
+"cal_leg_multi": "여러 운동",
+"hs_view_one_named": "{d}: 운동 1회 — {names}",
+"hs_view_many_named": "{d}: 운동 {n}회 — {names}"
 }
 };
 const NATIVE_KEYS={
@@ -2892,8 +2964,8 @@ function applyLang(){
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',t(el.getAttribute('data-i18n-aria')));});
   document.documentElement.lang=CFG.lang||'en';
   const lang=CFG.lang||'en';
-  document.querySelectorAll('#lang-en,#lang-ja,#lang-ko').forEach(b=>b.classList.toggle('on',b.id==='lang-'+lang));
-  document.querySelectorAll('#setlang-en,#setlang-ja,#setlang-ko').forEach(b=>b.classList.toggle('on',b.id==='setlang-'+lang));
+  document.querySelectorAll('#lang-en,#lang-ja,#lang-ko').forEach(b=>{const on=b.id==='lang-'+lang;b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}});
+  document.querySelectorAll('#setlang-en,#setlang-ja,#setlang-ko').forEach(b=>{const on=b.id==='setlang-'+lang;b.classList.toggle('on',on);if(b.getAttribute('role')==='radio'){b.setAttribute('aria-checked',String(on));b.setAttribute('tabindex',on?'0':'-1');}});
   applyNativeUI();
 }
 // The new language's exercise text is loaded before anything is re-rendered, so

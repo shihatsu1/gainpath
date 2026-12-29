@@ -98,6 +98,7 @@ const SCREENS = [
   ['tab days by exercise', "stab('cal');calSeg('ex')"],
   ['tab climb', "stab('ch')"],
   ['tab climb body', "stab('ch');chSeg('body')"],
+  ['chart data sheet', "stab('ch');chSeg('strength');CH_DATA.strength={title:t('metric_e1rm'),col:t('metric_e1rm'),rows:[['2026-10-04','70kg'],['2026-10-11','72.5kg']]};openChartData('strength')"],
   ['tab prs', "stab('pr');prSeg('rec')"],
   ['tab prs badges', "stab('pr');prSeg('bdg')"],
   ['pr group sheet', "stab('pr');prSeg('rec');ST.prs={'Barbell bench press':{w:60,r:8,date:'Oct 11, 2026'}};renderPRs();showPRGroup('chest')"],

@@ -3256,6 +3256,27 @@ return out; });
     const climbSrc = await readFile(path.join(ROOT, 'js', 'climb.js'), 'utf8');
     const pdfUsesCounts = /genPDF[\s\S]*?sessionSetCounts\(h\)/.test(climbSrc) && /Work sets \(\+/.test(climbSrc);
     results.push({ name: 'H1-9: monthly PDF totals sets through sessionSetCounts with warm-ups separate', pass: pdfUsesCounts, actual: pdfUsesCounts, expected: true });
+    // D2 #1: pure moveEditRow helper preserves superset membership, plans and linkNext
+    const deSrc = await readFile(path.join(ROOT, 'js', 'day-edit.js'), 'utf8');
+    const mvMatch = deSrc.match(/function moveEditRow\([\s\S]*?\n\}/);
+    const mvCtx = {};
+    if (mvMatch) vm.runInNewContext(mvMatch[0] + ';', mvCtx);
+    const hasMv = typeof mvCtx.moveEditRow === 'function';
+    const base = [{ name: 'A', linkNext: true, plannedW: 80 }, { name: 'B', linkNext: false, plannedW: 60 }, { name: 'C', linkNext: false, plannedW: 100 }];
+    const rIn = hasMv ? mvCtx.moveEditRow(base, 0, 1) : { list: [], index: -1 };
+    const rEdge = hasMv ? mvCtx.moveEditRow(base, 1, 1) : { list: [], index: -1 };
+    const rUp = hasMv ? mvCtx.moveEditRow(base, 2, -1) : { list: [], index: -1 };
+    const rNoop = hasMv ? mvCtx.moveEditRow(base, 0, -1) : { list: [], index: -1 };
+    results.push({
+      name: 'D2 #1: moveEditRow swaps inside group and moves whole group at edge without mutating input',
+      pass: hasMv &&
+        rIn.index === 1 && rIn.list.map(e => `${e.name}:${e.linkNext?1:0}:${e.plannedW}`).join(',') === 'B:1:60,A:0:80,C:0:100' &&
+        rEdge.index === 2 && rEdge.list.map(e => `${e.name}:${e.linkNext?1:0}:${e.plannedW}`).join(',') === 'C:0:100,A:1:80,B:0:60' &&
+        rUp.index === 0 && rUp.list.map(e => `${e.name}:${e.linkNext?1:0}:${e.plannedW}`).join(',') === 'C:0:100,A:1:80,B:0:60' &&
+        rNoop.index === 0 && base[0].name === 'A' && base[0].linkNext === true,
+      actual: { rIn, rEdge, rUp, rNoop },
+      expected: 'B:1:60,A:0:80,C:0:100 / C:0:100,A:1:80,B:0:60'
+    });
   }
 
   // Known bugs (see the [Bn] ids) are reported but don't fail the run; one

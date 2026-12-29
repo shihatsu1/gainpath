@@ -173,10 +173,33 @@ function beep(freq,dur){if(!CFG.restSound||!_actx)return;try{const osc=_actx.cre
 function vib(pattern){if(CFG.restSound&&navigator.vibrate){try{navigator.vibrate(pattern);}catch(e){}}}
 function startEtInterval(){clearInterval(ST.et);ST.et=setInterval(()=>{ST.es=Math.floor((Date.now()-ST.t0)/1000);const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);},1000);}
 function updWoPauseBtn(){const ic=gid('wo-pause-icon');if(ic)ic.className='ti '+(ST.paused?'ti-player-play':'ti-player-pause');const btn=gid('wo-pause-btn');if(btn)btn.setAttribute('aria-label',t(ST.paused?'aria_resume_timer':'aria_pause_timer'));}
-function toggleWoPause(){if(ST.paused){ST.t0=Date.now()-ST.es*1000;ST.paused=false;startEtInterval();}else{ST.es=Math.floor((Date.now()-ST.t0)/1000);clearInterval(ST.et);ST.paused=true;}updWoPauseBtn();saveInProgress();}
+function toggleWoPause(){
+  const now=Date.now();
+  if(ST.paused){
+    const dur=typeof ST.pausedAt==='number'?Math.max(0,now-ST.pausedAt):Math.max(0,now-ST.t0-ST.es*1000);
+    if(!Array.isArray(ST.pauses))ST.pauses=[];
+    if(typeof ST.pausedAt==='number')ST.pauses.push({at:ST.pausedAt,ms:dur});
+    ST.t0=typeof ST.pausedAt==='number'?ST.t0+dur:now-ST.es*1000;
+    ST.pausedAt=null;ST.paused=false;startEtInterval();
+  }else{
+    ST.pausedAt=now;ST.es=Math.floor((now-ST.t0)/1000);clearInterval(ST.et);ST.paused=true;
+  }
+  updWoPauseBtn();saveInProgress();
+}
+function woElapsed(at){
+  if(!ST.t0||typeof at!=='number'||!isFinite(at))return Math.max(0,ST.es||0);
+  let ms=at-ST.t0;
+  (ST.pauses||[]).forEach(p=>{
+    if(!p||typeof p.at!=='number'||typeof p.ms!=='number')return;
+    if(at<=p.at)ms+=p.ms;
+    else if(at<p.at+p.ms)ms+=(p.at+p.ms-at);
+  });
+  if(ST.paused&&typeof ST.pausedAt==='number'&&at>ST.pausedAt)ms-=(at-ST.pausedAt);
+  return Math.max(0,Math.floor(ms/1000));
+}
 // Last 5 seconds: a beep + vibration every second; at zero a triple-beep
 // alarm with a long vibration pattern, plus a notification if backgrounded.
-function startRestCountdown(){clearInterval(ST.rt);ST.rt=setInterval(()=>{ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();if(ST.rs>=1&&ST.rs<=5){beep(880,.15);vib(100);}if(ST.rs<=0){clearInterval(ST.rt);finalRestAlert();endRest();}},1000);}
+function startRestCountdown(){clearInterval(ST.rt);ST.rt=setInterval(()=>{ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();if(ST.rs>=1&&ST.rs<=5){beep(880,.15);vib(100);}if(ST.rs<=0){clearInterval(ST.rt);finalRestAlert();endRest(true);}},1000);}
 function finalRestAlert(missed){beep(1320,.28);setTimeout(()=>beep(1320,.28),350);setTimeout(()=>beep(1760,.4),700);vib([300,120,300,120,600]);notifyRestDone(missed);}
 // Background rest notification (best effort): fires via the service worker
 // when the timer ends while the tab/app is hidden. Android PWAs get a real
@@ -194,10 +217,10 @@ function notifyRestDone(missed){
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&ST.restEnd&&ST.rt){
     ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();
-    if(ST.rs<=0){clearInterval(ST.rt);ensureAudio();finalRestAlert(true);endRest();}
+    if(ST.rs<=0){clearInterval(ST.rt);ensureAudio();finalRestAlert(true);endRest(true);}
   }
 });
-function endRest(){try{if(typeof psBeforeEndRest==='function')psBeforeEndRest();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}disarmRestAudioKick();const isLastSet=ST.restInfo&&ST.restInfo.isLastSet;const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;ST.restEnd=null;ST.restInfo=null;saveInProgress();if(ssReturn!=null){goToExercise(ssReturn);return;}if(isLastSet){if(ST.restRated){ST.restRated=false;nextEx();}else askExFeel();}else{ss('wo');renderEx();}}
+function endRest(natural){try{if(typeof psBeforeEndRest==='function')psBeforeEndRest();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}disarmRestAudioKick();const isLastSet=ST.restInfo&&ST.restInfo.isLastSet;const ssReturn=ST.restInfo?ST.restInfo.ssReturn:null;if(natural&&ST.restInfo&&ST.restEnd){ST.restExpired={setU:ST.restInfo.setU||null,end:ST.restEnd,total:ST.restTotal||0,isLastSet:!!isLastSet,ssReturn:ssReturn!=null?ssReturn:null,exi:ST.exi};}else{ST.restExpired=null;}ST.restEnd=null;ST.restInfo=null;saveInProgress();if(ssReturn!=null){goToExercise(ssReturn);return;}if(isLastSet){if(ST.restRated){ST.restRated=false;nextEx();}else askExFeel(document.hidden?ST.exi:undefined);}else{ss('wo');renderEx();}}
 function accentColor(){document.documentElement.style.setProperty('--accent','#C6F24E');document.documentElement.style.setProperty('--accent-ink','#0C1512');const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content='#0C1512';}
 
 // ═══ Accessible names that static markup can't carry on its own ═══

@@ -1,0 +1,2 @@
+"NSHealthShareUsageDescription" = "GainPath reads heart rate and active energy during your workouts to show live stats on your Apple Watch and iPhone. These numbers are not stored by GainPath.";
+"NSHealthUpdateUsageDescription" = "GainPath runs a workout session on Apple Watch to measure live heart rate and active energy while you train. Finished workouts are saved to Apple Health from your iPhone when enabled.";

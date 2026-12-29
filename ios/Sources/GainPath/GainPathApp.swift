@@ -12,6 +12,7 @@ struct GainPathApp: App {
     init() {
         NotificationManager.shared.configure()
         NotificationManager.shared.refreshSigningExpiryReminder()
+        WatchLink.shared.activate()
     }
 
     var body: some Scene {

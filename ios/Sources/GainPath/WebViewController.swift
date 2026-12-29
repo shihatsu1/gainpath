@@ -26,6 +26,7 @@ final class GainPathWebViewController: UIViewController {
     private var webDelegates: WebViewDelegates!
     private var errorOverlay: UIView?
     private var userContentController: WKUserContentController?
+    private var activeWakeRunners: [ObjectIdentifier: WatchWakeRunner] = [:]
     nonisolated(unsafe) private var keyboardObserver: NSObjectProtocol?
     nonisolated(unsafe) private var activeObserver: NSObjectProtocol?
 
@@ -66,6 +67,7 @@ final class GainPathWebViewController: UIViewController {
         configuration.userContentController = contentController
         configuration.setURLSchemeHandler(schemeHandler, forURLScheme: "gainpath")
         configuration.allowsInlineMediaPlayback = true
+        configuration.preferences.inactiveSchedulingPolicy = .none
 
         webView = WKWebView(frame: view.bounds, configuration: configuration)
         webView.translatesAutoresizingMaskIntoConstraints = false
@@ -127,7 +129,21 @@ final class GainPathWebViewController: UIViewController {
             self.pushTextScale()
         }
 
+        WatchLink.shared.registerWakeHandler { [weak self] in
+            self?.wakeWebForWatch()
+        }
+
         loadInitialPage()
+    }
+
+    private func wakeWebForWatch() {
+        guard let webView else { return }
+        let runner = WatchWakeRunner(webView: webView)
+        let key = ObjectIdentifier(runner)
+        activeWakeRunners[key] = runner
+        runner.start { [weak self] in
+            self?.activeWakeRunners.removeValue(forKey: key)
+        }
     }
 
     private func pushTextScale() {
@@ -231,5 +247,142 @@ final class GainPathWebViewController: UIViewController {
 
     @objc private func retryTapped() {
         loadInitialPage()
+    }
+}
+
+/// Owns a UIBackgroundTaskIdentifier and guarantees it is ended exactly once,
+/// regardless of view controller lifecycle or expiration timing.
+private final class WatchBackgroundTaskGuard: @unchecked Sendable {
+    private let lock = NSLock()
+    private var taskID: UIBackgroundTaskIdentifier = .invalid
+    private var ended = false
+
+    func begin(name: String, onExpire: @escaping @Sendable () -> Void) {
+        lock.lock()
+        guard !ended, taskID == .invalid else {
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+
+        let newID = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            onExpire()
+            self?.end()
+        }
+
+        lock.lock()
+        if ended {
+            lock.unlock()
+            if newID != .invalid {
+                DispatchQueue.main.async {
+                    UIApplication.shared.endBackgroundTask(newID)
+                }
+            }
+            return
+        }
+        taskID = newID
+        lock.unlock()
+    }
+
+    func end() {
+        lock.lock()
+        guard !ended else {
+            lock.unlock()
+            return
+        }
+        ended = true
+        let id = taskID
+        taskID = .invalid
+        lock.unlock()
+        if id != .invalid {
+            if Thread.isMainThread {
+                UIApplication.shared.endBackgroundTask(id)
+            } else {
+                DispatchQueue.main.async {
+                    UIApplication.shared.endBackgroundTask(id)
+                }
+            }
+        }
+    }
+
+    deinit {
+        end()
+    }
+}
+
+@MainActor
+private final class WatchWakeRunner {
+    private let webView: WKWebView
+    private let bgGuard = WatchBackgroundTaskGuard()
+    private var finished = false
+    private var answered = false
+    private var retryTask: Task<Void, Never>?
+    private var onFinish: (@MainActor () -> Void)?
+    private let maxAttempts = 4
+    private let script = """
+    if (typeof window.gpWatchWake !== 'function') return false;
+    try {
+        await window.gpWatchWake();
+        return true;
+    } catch (e) {
+        return false;
+    }
+    """
+
+    init(webView: WKWebView) {
+        self.webView = webView
+    }
+
+    func start(onFinish: @escaping @MainActor () -> Void) {
+        self.onFinish = onFinish
+        bgGuard.begin(name: "GainPathWatchWake") { [weak self] in
+            Task { @MainActor in
+                self?.finish()
+            }
+        }
+        invoke(attempt: 1)
+    }
+
+    private func invoke(attempt: Int) {
+        guard !answered, !finished else { return }
+        webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [weak self] result in
+            Task { @MainActor in
+                guard let self, !self.answered, !self.finished else { return }
+                switch result {
+                case .success(let value):
+                    if (value as? Bool) == true {
+                        self.answered = true
+                        self.retryTask?.cancel()
+                        self.retryTask = nil
+                        self.finish()
+                    } else if attempt >= self.maxAttempts {
+                        self.finish()
+                    }
+                case .failure:
+                    if attempt >= self.maxAttempts {
+                        self.finish()
+                    }
+                }
+            }
+        }
+        if attempt < maxAttempts {
+            retryTask?.cancel()
+            retryTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard !Task.isCancelled, let self, !self.answered, !self.finished else { return }
+                self.invoke(attempt: attempt + 1)
+            }
+        }
+    }
+
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        retryTask?.cancel()
+        retryTask = nil
+        bgGuard.end()
+        let cb = onFinish
+        onFinish = nil
+        cb?()
     }
 }

@@ -103,7 +103,24 @@ function saveData(){
 // retry idempotent. Runs at boot and after any later successful saveData().
 function hasCid(cid){return cid!=null&&ST.history.some(h=>h&&h.cid===cid);}
 // Transport metadata stays on pending work, never on history records.
-function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;return out;}
+function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;delete out.wid;delete out.kcal;delete out.watchMap;delete out.watchItemMap;return out;}
+function readDoneRecords(){
+  let raw=null;try{raw=localStorage.getItem('gp_done');}catch(e){return{ok:true,list:[]};}
+  if(!raw)return{ok:true,list:[]};
+  let parsed=null;try{parsed=JSON.parse(raw);}catch(e){return{ok:false,list:[]};}
+  const list=Array.isArray(parsed)?parsed:[parsed];
+  if(!list.length||!list.every(validSession))return{ok:false,list:[]};
+  return{ok:true,list};
+}
+function parkDoneRecord(rec){
+  const cur=readDoneRecords();
+  if(!cur.ok)return false;
+  const list=cur.list.slice();
+  const idx=rec.cid!=null?list.findIndex(r=>r&&r.cid===rec.cid):-1;
+  if(idx>=0)list[idx]=rec;else list.push(rec);
+  gpSetItem('gp_done',list.length===1?JSON.stringify(list[0]):JSON.stringify(list));
+  return true;
+}
 function completeDeload(rec){
   let chg=false,deload=false;
   (rec.exercises||[]).forEach(e=>{
@@ -118,21 +135,38 @@ let SETTLING=false;
 function settlePendingDone(){
   if(SETTLING)return;SETTLING=true;
   try{
-    let done=null,wip=null;
-    try{done=JSON.parse(localStorage.getItem('gp_done')||'null');}catch(e){}
-    try{wip=JSON.parse(localStorage.getItem('gp_wip')||'null');}catch(e){}
+    let wip=null;
+    const doneRes=readDoneRecords();
     // A parked record that isn't a whole session is left where it is, untouched.
-    if(done&&!validSession(done))return false;
-    if(done){
-      convertUnfinishedWeights(done.exercises,done.unit,CFG.unit);done.unit=CFG.unit;
-      const rec=historyRecord(done),added=!hasCid(done.cid);
-      if(added)ST.history.push(rec);
+    if(!doneRes.ok)return false;
+    const doneList=doneRes.list;
+    try{wip=JSON.parse(localStorage.getItem('gp_wip')||'null');}catch(e){}
+    if(doneList.length){
+      const addedRecs=[];
+      doneList.forEach(done=>{
+        convertUnfinishedWeights(done.exercises,done.unit,CFG.unit);done.unit=CFG.unit;
+        if(!hasCid(done.cid)){
+          const rec=historyRecord(done);
+          ST.history.push(rec);
+          addedRecs.push(rec);
+        }
+      });
       recomputePRs();recomputeBadges();
       // An in-memory cid may be from a failed write: re-save even on a retry.
-      if(!saveData()){if(added)ST.history=ST.history.filter(h=>h!==rec);recomputePRs();recomputeBadges();return false;}
-      completeDeload(done);
+      if(!saveData()){
+        if(addedRecs.length)ST.history=ST.history.filter(h=>addedRecs.indexOf(h)===-1);
+        recomputePRs();recomputeBadges();return false;
+      }
+      doneList.forEach(done=>completeDeload(done));
       try{localStorage.removeItem('gp_done');}catch(e){}
-      healthSaveWorkout(done);
+      doneList.forEach(done=>{
+        try{if(typeof watchOnFinishSaved==='function')watchOnFinishSaved(done);}catch(e){}
+        healthSaveWorkout(done);
+      });
+      if(wip){
+        const match=doneList.some(done=>(done.wid&&wip.wid)?done.wid===wip.wid:(done.cid!=null&&wip.pendingRec&&wip.pendingRec.cid===done.cid));
+        if(match){clearInProgress();wip=null;}
+      }
     }
     const pid=wip&&wip.pendingRec?wip.pendingRec.cid:null;
     if(pid!=null&&hasCid(pid))clearInProgress();
@@ -289,24 +323,40 @@ async function idbErase(){
   catch(e){return false;}
 }
 async function idbClear(){try{if(!IDB)IDB=await idbOpen();await idbTx(['kv','meta'],'readwrite',tx=>{tx.objectStore('kv').clear();tx.objectStore('meta').clear();});}catch(e){}}
+// The raw text of a gp_wip that isn't even an object: nothing is written at launch, it is
+// copied aside only when something is about to replace or remove it.
+let WIP_RAW=null;
+function keepBadWip(){if(WIP_RAW===null)return;try{localStorage.setItem('gp_corrupt_gp_wip',WIP_RAW);}catch(e){}WIP_RAW=null;}
 function saveInProgress(){
+  if(typeof WATCH_SUPPRESS_SAVE!=='undefined'&&WATCH_SUPPRESS_SAVE)return;
   if(!ST.day&&!ST.editDay){saveOK('wip');return;}
+  if(ST.day&&typeof watchOn==='function'&&watchOn()&&typeof ensureWatchIds==='function')ensureWatchIds();
   const activeEl=document.querySelector('.screen.active');
   const screen=activeEl?activeEl.id.replace('s-',''):(ST.day?'wo':'dayedit');
-  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,feelQueue:ST.feelQueue,feelTarget:ST.feelTarget,ssGroupEnd:ST.ssGroupEnd,restRated:ST.restRated||false,screen,ts:Date.now()};
+  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,wid:ST.wid||null,watchDone:ST.watchDone||null,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,pauses:ST.pauses||[],pausedAt:ST.pausedAt!=null?ST.pausedAt:null,restExpired:ST.restExpired||null,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,feelQueue:ST.feelQueue,feelTarget:ST.feelTarget,ssGroupEnd:ST.ssGroupEnd,restRated:ST.restRated||false,screen,ts:Date.now()};
   if(ST.editDay){wip.editDay=ST.editDay;wip.editList=ST.editList;wip.editMid=ST.editMid;wip.editIncludeCurrent=ST.editIncludeCurrent;wip.swapIdx=ST.swapIdx;wip.swapPart=ST.swapPart;wip.swapSearch=ST.swapSearch;wip.deExpanded=DE_EXPANDED;}
   if(HOLD_IDX!==null){wip.holdIdx=HOLD_IDX;wip.holdStart=HOLD_START;wip.holdTarget=HOLD_TARGET;wip.holdAlerted=HOLD_ALERTED;}
+  keepBadWip();
   try{lsSave('gp_wip',JSON.stringify(wip));saveOK('wip');}catch(e){saveFailed('wip');}
+  try{if(ST.day&&typeof watchPush==='function')watchPush();}catch(e){}
 }
-function clearInProgress(){try{localStorage.removeItem('gp_wip');}catch(e){}idbMirrorDelete('gp_wip');}
+function clearInProgress(){keepBadWip();try{localStorage.removeItem('gp_wip');}catch(e){}idbMirrorDelete('gp_wip');}
 function restoreInProgress(){
-  let wip;
+  let wip=null;
   let raw=null;
-  try{raw=localStorage.getItem('gp_wip');wip=JSON.parse(raw||'null');}catch(e){wip=null;}
-  if(!wip||(!wip.day&&!wip.editDay))return false;
+  try{raw=localStorage.getItem('gp_wip');}catch(e){return false;}
+  if(raw===null||raw==='')return false;
+  let parseErr=false;
+  try{wip=JSON.parse(raw);}catch(e){parseErr=true;wip=null;}
+  if(parseErr||!isPlainObj(wip)){
+    if(wip!==null||parseErr){WIP_BAD=true;WIP_RAW=raw;} // the text "null" is just no workout
+    return false;
+  }
+  if(!wip.day&&!wip.editDay)return false;
   // A workout that can't be resumed is kept as raw text and the app starts
   // without one; gp_wip itself is left alone until the next workout replaces it.
   if(!validWip(wip)){
+    WIP_BAD=true;
     try{localStorage.setItem('gp_corrupt_gp_wip',raw);}catch(e){}
     alert(t('wip_unreadable'));
     return false;
@@ -318,12 +368,12 @@ function restoreInProgress(){
   if(wip.day){
     requestWakeLock();
     ST.deload=wip.deload!==undefined?!!wip.deload:wip.sd.some(it=>it.deload);
-    ST.day=wip.day;ST.exi=wip.exi;ST.sd=wip.sd;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
+    ST.day=wip.day;ST.wid=wip.wid||(typeof newWatchId==='function'?newWatchId():null);ST.watchDone=wip.watchDone||null;ST.exi=wip.exi;ST.sd=wip.sd;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
     ST.mwQueue=wip.mwQueue||[];ST.mwCurrent=wip.mwCurrent||null;
     ST.restEnd=wip.restEnd||null;ST.restTotal=wip.restTotal||ST.rs||90;ST.restInfo=wip.restInfo||null;
     ST.plateIdx=wip.plateIdx!==undefined?wip.plateIdx:null;
     ST.feelQueue=wip.feelQueue||[];ST.feelTarget=wip.feelTarget!==undefined?wip.feelTarget:null;ST.ssGroupEnd=wip.ssGroupEnd!==undefined?wip.ssGroupEnd:null;ST.restRated=wip.restRated||false;
-    ST.paused=wip.paused||false;
+    ST.paused=wip.paused||false;ST.pauses=Array.isArray(wip.pauses)?wip.pauses:[];ST.pausedAt=wip.pausedAt!=null?wip.pausedAt:null;ST.restExpired=wip.restExpired||null;
     if(ST.paused){ST.es=wip.es||0;clearInterval(ST.et);ST.et=null;const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);}
     else{ST.es=Math.floor((Date.now()-ST.t0)/1000);startEtInterval();}
     updWoPauseBtn();

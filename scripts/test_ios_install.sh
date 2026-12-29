@@ -260,4 +260,264 @@ EOF
 }
 run_case "check_signing_account guards missing, mismatched, and logged-out states" case_signing_account_guard
 
+# --- Watch build & watch-install tests (fake xcodebuild/codesign/devicectl) ---
+
+# Case 9: extract_team_from_bundle_id
+case_extract_team() {
+  local team
+  team="$(extract_team_from_bundle_id "XTL-VQ6DNFCKAT.io.github.shihatsu1.gainpath")"
+  [ "$team" = "VQ6DNFCKAT" ]
+  if extract_team_from_bundle_id "io.github.shihatsu1.gainpath" >/dev/null 2>&1; then
+    echo "should fail without XTL-<TEAM> prefix" >&2; return 1
+  fi
+  if extract_team_from_bundle_id "XTL-VQ6DNFCKAT.io.github.shihatsu1.gainpath.clone" >/dev/null 2>&1; then
+    echo "should fail on suffix lookalike" >&2; return 1
+  fi
+}
+run_case "extract_team_from_bundle_id parses exact XTL-<TEAM> prefix" case_extract_team
+
+# Case 10: resolve_watch_install_preflight STOP cases
+setup_fake_devicectl_watch() {
+  rm -f "$FAKE_BIN/ideviceinstaller"
+  cat > "$FAKE_BIN/xcrun" <<'EOF'
+#!/usr/bin/env bash
+if [ "${1:-}" = "devicectl" ] && [ "${2:-}" = "--help" ]; then
+  exit 0
+fi
+if [ "${1:-}" = "devicectl" ] && [ "${2:-}" = "list" ] && [ "${3:-}" = "devices" ]; then
+  printf '%s\n' "${FAKE_DEVICES:-}"
+  exit 0
+fi
+if [ "${1:-}" = "devicectl" ] && [ "${2:-}" = "device" ] && [ "${3:-}" = "info" ] && [ "${4:-}" = "apps" ]; then
+  printf '%s\n' "${FAKE_APPS:-}"
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/xcrun"
+}
+
+case_watch_preflight_stops() {
+  setup_fake_devicectl_watch
+  export FAKE_DEVICES="" FAKE_APPS="" # the fake xcrun is a child process
+  local dev1="00008110-001A2B3C4D5E001E"
+  local dev2="00008110-001A2B3C4D5E002F"
+  local watch1="11112222-3333-4444-5555-666677778888"
+  local id1="XTL-TEAM123456.io.github.shihatsu1.gainpath"
+
+  # 0 iPhones -> STOP
+  FAKE_DEVICES="Apple Watch ($watch1)"
+  FAKE_APPS="$id1"
+  write_install_record "$dev1" "$id1" "hash1"
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP with 0 iPhones" >&2; return 1
+  fi
+
+  # 2 iPhones -> STOP
+  FAKE_DEVICES=$'My iPhone (00008110-001A2B3C4D5E001E)\nSecond iPhone (00008110-001A2B3C4D5E002F)'
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP with 2 iPhones" >&2; return 1
+  fi
+
+  # Device differs from record -> STOP
+  FAKE_DEVICES="Other iPhone ($dev2)"
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP when device differs from record" >&2; return 1
+  fi
+
+  # 0 GainPath apps installed -> STOP
+  FAKE_DEVICES="My iPhone ($dev1)"
+  FAKE_APPS="com.apple.mobilesafari Safari"
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP with 0 GainPath apps" >&2; return 1
+  fi
+
+  # >1 GainPath apps installed -> STOP
+  FAKE_APPS=$'GainPath XTL-TEAM123456.io.github.shihatsu1.gainpath\nGainPath io.github.shihatsu1.gainpath'
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP with 2 GainPath apps" >&2; return 1
+  fi
+
+  # Installed ID differs from record -> STOP
+  FAKE_APPS="GainPath XTL-OTHERTEAM1.io.github.shihatsu1.gainpath"
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP when installed ID differs from record" >&2; return 1
+  fi
+
+  # Team cannot be determined -> STOP
+  FAKE_APPS="GainPath io.github.shihatsu1.gainpath"
+  write_install_record "$dev1" "io.github.shihatsu1.gainpath" "hash1"
+  if resolve_watch_install_preflight >/dev/null 2>&1; then
+    echo "expected STOP when team ID cannot be determined" >&2; return 1
+  fi
+
+  # Happy path (paired watch ignored when picking iPhone)
+  FAKE_DEVICES=$'My iPhone (00008110-001A2B3C4D5E001E)\nApple Watch Ultra (11112222-3333-4444-5555-666677778888)'
+  FAKE_APPS="GainPath $id1"
+  write_install_record "$dev1" "$id1" "hash1"
+  resolve_watch_install_preflight
+  [ "$DEVICE_ID" = "$dev1" ]
+  [ "$INSTALLED_BUNDLE_ID" = "$id1" ]
+  [ "$TEAM_ID" = "TEAM123456" ]
+  [ "$RECORDED_AUTH_SHA256" = "hash1" ]
+}
+run_case "resolve_watch_install_preflight enforces every pre-build STOP" case_watch_preflight_stops
+
+# Case 11: verify_watch_signed_bundle STOP cases (fake codesign)
+make_fake_codesign() {
+  cat > "$FAKE_BIN/codesign" <<'EOF'
+#!/usr/bin/env bash
+target="${@: -1}"
+is_watch=0
+case "$target" in
+  *GainPathWatch.app*) is_watch=1 ;;
+esac
+if [ "${1:-}" = "-dv" ]; then
+  if [ "$is_watch" -eq 1 ]; then
+    echo "TeamIdentifier=${FAKE_WATCH_TEAM:-TEAM123456}"
+  else
+    echo "TeamIdentifier=${FAKE_PHONE_TEAM:-TEAM123456}"
+  fi
+  exit 0
+fi
+if [ "${1:-}" = "-d" ] && [ "${2:-}" = "--entitlements" ]; then
+  if [ "$is_watch" -eq 1 ]; then
+    app_id="${FAKE_WATCH_APPID:-TEAM123456.XTL-TEAM123456.io.github.shihatsu1.gainpath.watchkitapp}"
+    hk="${FAKE_WATCH_HK:-true}"
+  else
+    app_id="${FAKE_PHONE_APPID:-TEAM123456.XTL-TEAM123456.io.github.shihatsu1.gainpath}"
+    hk="${FAKE_PHONE_HK:-true}"
+  fi
+  printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>'
+  printf '<key>application-identifier</key><string>%s</string>' "$app_id"
+  if [ "$hk" = "true" ]; then
+    printf '<key>com.apple.developer.healthkit</key><true/>'
+  fi
+  printf '</dict></plist>\n'
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/codesign"
+}
+
+case_watch_signed_stops() {
+  make_fake_codesign
+  local phone_app="$TMP_DIR/SignedGainPath.app"
+  local watch_app="$phone_app/Watch/GainPathWatch.app"
+  mkdir -p "$watch_app"
+  local id1="XTL-TEAM123456.io.github.shihatsu1.gainpath"
+
+  # Phone team mismatch -> STOP
+  if FAKE_PHONE_TEAM="WRONGTEAM1" verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1" >/dev/null 2>&1; then
+    echo "expected STOP on phone team mismatch" >&2; return 1
+  fi
+  # Watch team mismatch -> STOP
+  if FAKE_WATCH_TEAM="WRONGTEAM1" verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1" >/dev/null 2>&1; then
+    echo "expected STOP on watch team mismatch" >&2; return 1
+  fi
+  # Phone application-identifier mismatch -> STOP
+  if FAKE_PHONE_APPID="TEAM123456.io.github.shihatsu1.gainpath" verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1" >/dev/null 2>&1; then
+    echo "expected STOP on phone app-id mismatch" >&2; return 1
+  fi
+  # Watch application-identifier mismatch -> STOP
+  if FAKE_WATCH_APPID="TEAM123456.XTL-TEAM123456.io.github.shihatsu1.gainpath.other" verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1" >/dev/null 2>&1; then
+    echo "expected STOP on watch app-id mismatch" >&2; return 1
+  fi
+  # Missing healthkit on phone -> STOP
+  if FAKE_PHONE_HK="false" verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1" >/dev/null 2>&1; then
+    echo "expected STOP when phone healthkit missing" >&2; return 1
+  fi
+  # Missing healthkit on watch -> STOP
+  if FAKE_WATCH_HK="false" verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1" >/dev/null 2>&1; then
+    echo "expected STOP when watch healthkit missing" >&2; return 1
+  fi
+  # Valid signed pair -> PASS
+  verify_watch_signed_bundle "$phone_app" "$watch_app" "TEAM123456" "$id1"
+}
+run_case "verify_watch_signed_bundle enforces team, app-id, and healthkit checks" case_watch_signed_stops
+
+# Case 12: watch-install without GP_CONFIRM_INSTALL=yes stops with "ready, not installed"
+case_watch_ready_not_installed() {
+  local stage="$TMP_DIR/watch-stage"
+  local install_calls="$TMP_DIR/devicectl-install.log"
+  local dev1="00008110-001A2B3C4D5E001E"
+  local id1="XTL-TEAM123456.io.github.shihatsu1.gainpath"
+  mkdir -p "$stage"
+  touch "$stage/.gainpath-ios-build-sentinel"
+  printf 'DEVICE_ID=%s\nBUNDLE_ID=%s\nAUTH_SHA256=keepme123\n' "$dev1" "$id1" > "$stage/.gainpath-install-record"
+
+  make_fake_codesign
+  cat > "$FAKE_BIN/xcrun" <<EOF
+#!/usr/bin/env bash
+if [ "\${1:-}" = "devicectl" ] && [ "\${2:-}" = "--help" ]; then exit 0; fi
+if [ "\${1:-}" = "devicectl" ] && [ "\${2:-}" = "list" ] && [ "\${3:-}" = "devices" ]; then
+  echo "My iPhone ($dev1)"
+  exit 0
+fi
+if [ "\${1:-}" = "devicectl" ] && [ "\${2:-}" = "device" ] && [ "\${3:-}" = "info" ] && [ "\${4:-}" = "apps" ]; then
+  echo "GainPath $id1"
+  exit 0
+fi
+if [ "\${1:-}" = "devicectl" ] && [ "\${2:-}" = "device" ] && [ "\${3:-}" = "install" ]; then
+  echo "\$*" >> "$install_calls"
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/xcrun"
+
+  cat > "$FAKE_BIN/xcodebuild" <<'EOF'
+#!/usr/bin/env bash
+dd="" mv="" bv="" bid=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -derivedDataPath) dd="$2"; shift 2 ;;
+    MARKETING_VERSION=*) mv="${1#*=}"; shift ;;
+    CURRENT_PROJECT_VERSION=*) bv="${1#*=}"; shift ;;
+    GP_BUNDLE_ID=*) bid="${1#*=}"; shift ;;
+    *) shift ;;
+  esac
+done
+stage_dir="$(dirname "$dd")"
+app="$dd/Build/Products/Release-iphoneos/GainPath.app"
+wapp="$app/Watch/GainPathWatch.app"
+mkdir -p "$wapp"
+cp -R "$stage_dir/www" "$app/www"
+cat > "$app/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>$bid</string>
+  <key>CFBundleShortVersionString</key><string>$mv</string>
+  <key>CFBundleVersion</key><string>$bv</string>
+</dict></plist>
+PLIST
+cat > "$wapp/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>${bid}.watchkitapp</string>
+  <key>WKCompanionAppBundleIdentifier</key><string>$bid</string>
+  <key>CFBundleShortVersionString</key><string>$mv</string>
+  <key>CFBundleVersion</key><string>$bv</string>
+  <key>WKBackgroundModes</key><array><string>workout-processing</string></array>
+  <key>NSHealthShareUsageDescription</key><string>Share</string>
+  <key>NSHealthUpdateUsageDescription</key><string>Update</string>
+</dict></plist>
+PLIST
+exit 0
+EOF
+  chmod +x "$FAKE_BIN/xcodebuild"
+
+  local out
+  out="$(GP_IOS_BUILD="$stage" GP_CONFIRM_INSTALL="" bash "$INSTALL_SH" watch-install)"
+  printf '%s\n' "$out" | grep -q "ready, not installed"
+  if [ -f "$install_calls" ]; then
+    echo "devicectl device install was called without GP_CONFIRM_INSTALL=yes" >&2
+    return 1
+  fi
+}
+run_case "watch-install stops with 'ready, not installed' without GP_CONFIRM_INSTALL=yes" case_watch_ready_not_installed
+
 echo "ALL INSTALL SCRIPT CHECKS PASSED"

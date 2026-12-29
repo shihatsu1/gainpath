@@ -1,0 +1,5 @@
+// Shared bundle ID configuration for GainPath iPhone + Apple Watch.
+// Default is the frozen App Store / production bundle ID.
+// Personal installs override GP_BUNDLE_ID on the command line with:
+//   XTL-<TEAM>.io.github.shihatsu1.gainpath
+GP_BUNDLE_ID = io.github.shihatsu1.gainpath

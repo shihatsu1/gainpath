@@ -1,0 +1,573 @@
+import Combine
+import Foundation
+import HealthKit
+import WatchConnectivity
+import WatchKit
+
+/// Main view model driving the watch UI, WCSession delivery, and rest haptics.
+@MainActor
+final class WatchStore: NSObject, ObservableObject {
+    static let shared = WatchStore()
+
+    @Published private(set) var screen: WatchFlow.Screen = .waiting
+    @Published private(set) var viewState: WatchState = WatchState()
+    @Published private(set) var pendingCount: Int = 0
+    @Published private(set) var unsupportedVersion: Bool = false
+    @Published private(set) var isConfirmedSaved: Bool = false
+    @Published private(set) var saveError: String?
+    @Published private(set) var saveErrorCount: Int = 0
+
+    let workout = WatchWorkoutManager()
+
+    private let outbox = WatchOutbox()
+    private var src: String = ""
+    private var gen: Int64 = 0
+    private var rawState: WatchState?
+    private var overlayCommands: [WatchCommand] = []
+    private var confirmedWid: String?
+    private var endedWid: String?
+    private var endedHow: String?
+    private var isSending = false
+    private var activated = false
+    private var actionChain: Task<Void, Never>?
+    private var retryTask: Task<Void, Never>?
+    private var nudgeTask: Task<Void, Never>?
+    private var noStateTimeoutTask: Task<Void, Never>?
+    private var restHapticTask: Task<Void, Never>?
+    private var lastHapticRestEnd: Double?
+    private var workoutSub: AnyCancellable?
+
+    private override init() {
+        super.init()
+        workoutSub = workout.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+    }
+
+    func activate() {
+        guard !activated else { return }
+        activated = true
+
+        Task { @MainActor in
+            let snap = await outbox.load()
+            self.applySnapshot(snap)
+            let expectedWid = self.rawState?.wid ?? ""
+            let expectedGen = self.gen
+            await workout.recoverIfActive { [weak self] in
+                guard let self else { return false }
+                guard self.gen == expectedGen else { return false }
+                guard let cur = self.rawState, !cur.wid.isEmpty else { return false }
+                if cur.wid == self.endedWid || self.viewState.finished { return false }
+                if !expectedWid.isEmpty && cur.wid != expectedWid { return false }
+                return true
+            }
+            // Re-check after await that the same workout is still current and not ended.
+            if let cur = self.rawState,
+               !cur.wid.isEmpty,
+               cur.wid != self.endedWid,
+               !self.viewState.finished,
+               !self.workout.isSessionRunning {
+                self.workout.startSession()
+            }
+            self.startRetryLoopIfNeeded()
+            self.flushOutbox()
+            self.updateNudgeLoop()
+        }
+
+        if WCSession.isSupported() {
+            let session = WCSession.default
+            session.delegate = self
+            session.activate()
+        }
+    }
+
+    func onBecomeActive() {
+        recomputeScreen()
+        flushOutbox()
+        startRetryLoopIfNeeded()
+        updateNudgeLoop()
+    }
+
+    func recoverActiveWorkout() async {
+        let expectedWid = self.rawState?.wid ?? ""
+        let expectedGen = self.gen
+        await workout.recoverIfActive { [weak self] in
+            guard let self else { return false }
+            guard self.gen == expectedGen else { return false }
+            guard let cur = self.rawState, !cur.wid.isEmpty else { return false }
+            if cur.wid == self.endedWid || self.viewState.finished { return false }
+            if !expectedWid.isEmpty && cur.wid != expectedWid { return false }
+            return true
+        }
+        startRetryLoopIfNeeded()
+        updateNudgeLoop()
+    }
+
+    func handleWorkoutConfiguration(_ config: HKWorkoutConfiguration) {
+        Task { @MainActor in
+            let expectedWid = self.rawState?.wid ?? ""
+            await workout.requestAuthorization()
+            // Re-check after await: if a workout is current and already ended, or switched, do not start.
+            if let cur = self.rawState, !cur.wid.isEmpty {
+                if cur.wid == self.endedWid || self.viewState.finished {
+                    return
+                }
+                if !expectedWid.isEmpty && cur.wid != expectedWid {
+                    return
+                }
+            }
+            workout.startSession(configuration: config)
+            startRetryLoopIfNeeded()
+            updateNudgeLoop()
+            if self.rawState == nil || self.rawState?.wid.isEmpty == true {
+                self.scheduleNoStateTimeout()
+            }
+        }
+    }
+
+    private func scheduleNoStateTimeout() {
+        noStateTimeoutTask?.cancel()
+        noStateTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 20 * 1_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            let hasActiveState: Bool
+            if let cur = self.rawState, !cur.wid.isEmpty {
+                hasActiveState = (cur.wid != self.endedWid && !self.viewState.finished)
+            } else {
+                hasActiveState = false
+            }
+            if !hasActiveState && self.workout.isSessionRunning {
+                self.workout.endAndDiscard()
+                self.updateNudgeLoop()
+            }
+        }
+    }
+
+    func label(_ key: String, fallback: String) -> String {
+        if let custom = viewState.str[key], !custom.isEmpty {
+            return custom
+        }
+        return NSLocalizedString(fallback, comment: "")
+    }
+
+    func formatLabel(_ key: String, fallback: String, args: [String: String]) -> String {
+        var out = label(key, fallback: fallback)
+        for (k, v) in args {
+            out = out.replacingOccurrences(of: "{\(k)}", with: v)
+        }
+        return out
+    }
+
+    // MARK: - User Actions (one serial queue; wid and unit captured before first await)
+
+    private func enqueueSerial(_ work: @escaping @MainActor () async -> Void) {
+        let prev = actionChain
+        actionChain = Task { @MainActor in
+            await prev?.value
+            await work()
+        }
+    }
+
+    private func submitAction(
+        haptic: WKHapticType?,
+        make: @escaping @Sendable (_ src: String, _ n: Int, _ gen: Int64) -> WatchCommand
+    ) {
+        enqueueSerial { [weak self] in
+            guard let self else { return }
+            let result = await self.outbox.enqueueCommand(make: make)
+            switch result {
+            case .saved(_, let snap):
+                self.saveError = nil
+                self.applySnapshot(snap)
+                if let haptic {
+                    WKInterfaceDevice.current().play(haptic)
+                }
+                self.flushOutbox()
+                self.restartNudgeLoop()
+            case .writeFailed:
+                // Do not advance screen or play success haptic; let the user retry.
+                WKInterfaceDevice.current().play(.failure)
+                self.saveError = self.label("not_saved", fallback: "not_saved_try_again")
+                self.saveErrorCount += 1
+            }
+        }
+    }
+
+    func logSet(item: WatchItem, set: WatchSet, weight: Double, reps: Int) {
+        let wid = viewState.wid
+        let unit = viewState.unit
+        guard !wid.isEmpty else { return }
+        let at = Date().timeIntervalSince1970 * 1000.0
+        let itemU = item.u
+        let setU = set.u
+        submitAction(haptic: .click) { src, n, gen in
+            WatchCommand.log(
+                src: src,
+                n: n,
+                wid: wid,
+                at: at,
+                unit: unit,
+                gen: gen,
+                item: itemU,
+                set: setU,
+                w: weight,
+                r: reps
+            )
+        }
+    }
+
+    func rateItem(_ item: WatchItem, feel: String) {
+        let wid = viewState.wid
+        let unit = viewState.unit
+        guard !wid.isEmpty else { return }
+        let at = Date().timeIntervalSince1970 * 1000.0
+        let itemU = item.u
+        submitAction(haptic: .click) { src, n, gen in
+            WatchCommand.rate(
+                src: src,
+                n: n,
+                wid: wid,
+                at: at,
+                unit: unit,
+                gen: gen,
+                item: itemU,
+                feel: feel
+            )
+        }
+    }
+
+    func addRest(ref: String, secs: Double = 15) {
+        let wid = viewState.wid
+        let unit = viewState.unit
+        guard !wid.isEmpty else { return }
+        let at = Date().timeIntervalSince1970 * 1000.0
+        submitAction(haptic: nil) { src, n, gen in
+            WatchCommand.add(
+                src: src,
+                n: n,
+                wid: wid,
+                at: at,
+                unit: unit,
+                gen: gen,
+                ref: ref,
+                secs: secs
+            )
+        }
+    }
+
+    func skipRest(ref: String) {
+        let wid = viewState.wid
+        let unit = viewState.unit
+        guard !wid.isEmpty else { return }
+        let at = Date().timeIntervalSince1970 * 1000.0
+        submitAction(haptic: nil) { src, n, gen in
+            WatchCommand.skip(
+                src: src,
+                n: n,
+                wid: wid,
+                at: at,
+                unit: unit,
+                gen: gen,
+                ref: ref
+            )
+        }
+    }
+
+    func finishWorkout(feel: String) {
+        let wid = viewState.wid
+        let unit = viewState.unit
+        guard !wid.isEmpty else { return }
+        let at = Date().timeIntervalSince1970 * 1000.0
+        submitAction(haptic: .success) { src, n, gen in
+            WatchCommand.finish(
+                src: src,
+                n: n,
+                wid: wid,
+                at: at,
+                unit: unit,
+                gen: gen,
+                feel: feel
+            )
+        }
+    }
+
+    // MARK: - Transport
+
+    fileprivate func handleIncomingEnvelope(_ envelope: WatchEnvelope) {
+        Task { @MainActor in
+            let res = await self.outbox.applyEnvelope(envelope)
+            if res.writeFailed {
+                self.saveError = self.label("not_saved", fallback: "not_saved_try_again")
+                self.saveErrorCount += 1
+                return
+            }
+            guard res.accepted else { return }
+            self.saveError = nil
+
+            // Discard old session and its metrics BEFORE applying a new workout or reset.
+            if res.didResetSession || res.didChangeWorkoutWid || res.didEndCurrent {
+                self.workout.endAndDiscard()
+            }
+            self.unsupportedVersion = res.unsupportedVersion
+            self.applySnapshot(res.snapshot)
+
+            let currentWid = self.rawState?.wid ?? ""
+            let isActive = !currentWid.isEmpty && currentWid != self.endedWid && !self.viewState.finished
+            if isActive {
+                self.noStateTimeoutTask?.cancel()
+                self.noStateTimeoutTask = nil
+                if !self.workout.isSessionRunning {
+                    await self.workout.requestAuthorization()
+                    // Re-check after await that the same wid is still current and not ended.
+                    guard let after = self.rawState,
+                          after.wid == currentWid,
+                          after.wid != self.endedWid,
+                          !self.viewState.finished,
+                          !self.workout.isSessionRunning else {
+                        self.updateNudgeLoop()
+                        return
+                    }
+                    self.workout.startSession()
+                    self.startRetryLoopIfNeeded()
+                }
+            }
+            self.flushOutbox()
+            self.updateNudgeLoop()
+        }
+    }
+
+    private func flushOutbox() {
+        guard !isSending, WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+
+        isSending = true
+        Task { @MainActor in
+            await self.sendNextLoop(session: session)
+            self.isSending = false
+        }
+    }
+
+    private func sendNextLoop(session: WCSession) async {
+        while session.isReachable, let cmd = await outbox.peekFirst() {
+            let ok = await sendOnce(session: session, dict: cmd.toDictionary())
+            guard ok else { return }
+            let remaining = await outbox.markDelivered(id: cmd.id)
+            self.pendingCount = remaining.count
+        }
+    }
+
+    private func sendOnce(session: WCSession, dict: [String: Any]) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let flag = ResumeOnceBox(continuation)
+            session.sendMessage(
+                dict,
+                replyHandler: { reply in
+                    let ok = (reply["ok"] as? Bool) == true
+                    flag.resume(ok)
+                },
+                errorHandler: { _ in
+                    flag.resume(false)
+                }
+            )
+        }
+    }
+
+    private func sendNudge() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated,
+              WatchFlow.shouldNudge(
+                  overlayEmpty: overlayCommands.isEmpty,
+                  sessionRunning: workout.isSessionRunning,
+                  reachable: session.isReachable
+              ) else {
+            return
+        }
+        session.sendMessage(
+            ["kind": "nudge", "gen": gen],
+            replyHandler: { _ in },
+            errorHandler: { _ in }
+        )
+    }
+
+    private func restartNudgeLoop() {
+        nudgeTask?.cancel()
+        nudgeTask = nil
+        updateNudgeLoop()
+    }
+
+    private func updateNudgeLoop() {
+        let reachable = WCSession.isSupported() && WCSession.default.isReachable
+        guard WatchFlow.shouldNudge(
+            overlayEmpty: overlayCommands.isEmpty,
+            sessionRunning: workout.isSessionRunning,
+            reachable: reachable
+        ) else {
+            nudgeTask?.cancel()
+            nudgeTask = nil
+            return
+        }
+        guard nudgeTask == nil else { return }
+        nudgeTask = Task { @MainActor [weak self] in
+            var idx = 0
+            while !Task.isCancelled {
+                let delaySec = WatchFlow.nextNudgeDelay(afterIndex: idx)
+                try? await Task.sleep(nanoseconds: UInt64(delaySec * 1_000_000_000))
+                guard !Task.isCancelled, let self else { return }
+                let nowReachable = WCSession.isSupported() && WCSession.default.isReachable
+                guard WatchFlow.shouldNudge(
+                    overlayEmpty: self.overlayCommands.isEmpty,
+                    sessionRunning: self.workout.isSessionRunning,
+                    reachable: nowReachable
+                ) else {
+                    self.nudgeTask = nil
+                    return
+                }
+                self.sendNudge()
+                idx += 1
+            }
+        }
+    }
+
+    private func startRetryLoopIfNeeded() {
+        guard retryTask == nil else { return }
+        retryTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 10 * 1_000_000_000)
+                guard let self else { return }
+                if self.pendingCount > 0 && self.workout.isSessionRunning {
+                    self.flushOutbox()
+                }
+                self.recomputeScreen()
+            }
+        }
+    }
+
+    private func applySnapshot(_ snap: WatchOutbox.Snapshot) {
+        self.src = snap.meta.src
+        self.gen = snap.meta.gen
+        self.confirmedWid = snap.meta.confirmedWid
+        self.endedWid = snap.meta.endedWid
+        self.endedHow = snap.meta.endedHow
+        self.rawState = snap.state
+        self.overlayCommands = snap.overlay
+        self.pendingCount = snap.outbox.count
+        self.recomputeScreen()
+    }
+
+    private func recomputeScreen() {
+        guard let rawState else {
+            self.viewState = WatchState()
+            self.isConfirmedSaved = false
+            self.screen = .waiting
+            return
+        }
+        if !rawState.wid.isEmpty && rawState.wid == endedWid {
+            if endedHow == "saved" {
+                var finishedState = rawState
+                finishedState.finished = true
+                self.viewState = finishedState
+                self.isConfirmedSaved = true
+                self.screen = .finished
+                scheduleRestHapticIfNeeded(screen: self.screen)
+                return
+            } else {
+                self.viewState = WatchState()
+                self.isConfirmedSaved = false
+                self.screen = .waiting
+                scheduleRestHapticIfNeeded(screen: self.screen)
+                return
+            }
+        }
+        let view = WatchFlow.view(state: rawState, overlay: overlayCommands, src: src)
+        self.viewState = view
+        self.isConfirmedSaved = (!view.wid.isEmpty && confirmedWid == view.wid)
+        let now = Date().timeIntervalSince1970 * 1000.0
+        self.screen = WatchFlow.screen(for: view, now: now)
+        scheduleRestHapticIfNeeded(screen: self.screen)
+    }
+
+    private func scheduleRestHapticIfNeeded(screen: WatchFlow.Screen) {
+        guard case .rest(let until, _, _, _) = screen else {
+            restHapticTask?.cancel()
+            restHapticTask = nil
+            return
+        }
+        if lastHapticRestEnd == until {
+            return
+        }
+        restHapticTask?.cancel()
+        let remainingMs = until - (Date().timeIntervalSince1970 * 1000.0)
+        guard remainingMs > 0 else {
+            lastHapticRestEnd = until
+            WKInterfaceDevice.current().play(.notification)
+            return
+        }
+        restHapticTask = Task { @MainActor [weak self] in
+            let ns = UInt64(remainingMs * 1_000_000.0)
+            try? await Task.sleep(nanoseconds: ns)
+            guard !Task.isCancelled, let self else { return }
+            self.lastHapticRestEnd = until
+            WKInterfaceDevice.current().play(.notification)
+            self.recomputeScreen()
+        }
+    }
+}
+
+private final class ResumeOnceBox: @unchecked Sendable {
+    private var continuation: CheckedContinuation<Bool, Never>?
+    private let lock = NSLock()
+
+    init(_ continuation: CheckedContinuation<Bool, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ value: Bool) {
+        lock.lock()
+        let cont = continuation
+        continuation = nil
+        lock.unlock()
+        cont?.resume(returning: value)
+    }
+}
+
+extension WatchStore: WCSessionDelegate {
+    nonisolated func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        let env = WatchEnvelope.fromDictionary(session.receivedApplicationContext)
+        Task { @MainActor in
+            if let env {
+                WatchStore.shared.handleIncomingEnvelope(env)
+            }
+            WatchStore.shared.flushOutbox()
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in
+            if reachable {
+                WatchStore.shared.flushOutbox()
+            }
+            WatchStore.shared.updateNudgeLoop()
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        guard let env = WatchEnvelope.fromDictionary(applicationContext) else { return }
+        Task { @MainActor in
+            WatchStore.shared.handleIncomingEnvelope(env)
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let env = WatchEnvelope.fromDictionary(message) else { return }
+        Task { @MainActor in
+            WatchStore.shared.handleIncomingEnvelope(env)
+        }
+    }
+}

@@ -8,6 +8,15 @@ actor HealthQueueCore {
         let cid: Double
         let start: Double
         let end: Double
+        /// Kept decodable for older queue files; never written as a HealthKit energy sample.
+        let kcal: Double?
+
+        init(cid: Double, start: Double, end: Double, kcal: Double? = nil) {
+            self.cid = cid
+            self.start = start
+            self.end = end
+            self.kcal = kcal
+        }
     }
 
     struct State: Codable, Sendable, Equatable {
@@ -56,6 +65,13 @@ actor HealthQueueCore {
         self.state = .empty
     }
 
+    static func sanitizeKcal(_ kcal: Double?) -> Double? {
+        guard let kcal, kcal.isFinite, kcal > 0, kcal <= 5000 else {
+            return nil
+        }
+        return kcal
+    }
+
     static func validate(cid: Double, start: Double, end: Double, nowMs: Double) -> String? {
         guard cid.isFinite, start.isFinite, end.isFinite else {
             return "invalid"
@@ -87,7 +103,7 @@ actor HealthQueueCore {
         return state.savedCids
     }
 
-    func enqueue(cid: Double, start: Double, end: Double, nowMs: Double? = nil) -> EnqueueResult {
+    func enqueue(cid: Double, start: Double, end: Double, kcal: Double? = nil, nowMs: Double? = nil) -> EnqueueResult {
         loadIfNeeded()
         let refMs = nowMs ?? (now().timeIntervalSince1970 * 1000.0)
         if let reason = Self.validate(cid: cid, start: start, end: end, nowMs: refMs) {
@@ -104,7 +120,7 @@ actor HealthQueueCore {
             return .duplicate
         }
         let prev = state
-        state.pending.append(Entry(cid: cid, start: start, end: end))
+        state.pending.append(Entry(cid: cid, start: start, end: end, kcal: Self.sanitizeKcal(kcal)))
         if state.lastError == "tooLong" {
             state.lastError = nil
         }

@@ -7,13 +7,13 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   restDays:[],restWeeks:[],
   wakeLock:false,
   healthSync:false,healthSyncStartShortcut:'GainPath Start Workout',healthSyncEndShortcut:'GainPath End Workout',
-  healthSave:false,healthSince:0,
+  healthSave:false,healthSince:0,healthMetricsAsked:false,watchOn:false,
   leadEmail:'',leadSubmitted:false,
   lastSeenVersion:'0',tutorialSeen:false,badgesIntroSeen:false,badgeRoster:0,
   exportedAtHistoryLen:0,backupNudgeDismissedAtLen:0,
   syncDismiss:{},deloadActive:false,deloadDk:null,
   deloadDismissedAtLen:-99};
-let ST={day:null,exi:0,sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,plateIdx:null,bw:[],bwChart:null,feelQueue:[],feelTarget:null,ssGroupEnd:null,editProg:false,progDraft:null,restRated:false,calMonth:null};
+let ST={day:null,wid:null,watchDone:null,exi:0,sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,plateIdx:null,bw:[],bwChart:null,feelQueue:[],feelTarget:null,ssGroupEnd:null,editProg:false,progDraft:null,restRated:false,calMonth:null};
 let HOLD_TIMER=null,HOLD_START=null,HOLD_IDX=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
 function startHoldTimerInterval(i){
   HOLD_TIMER=setInterval(()=>{
@@ -38,6 +38,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&ST.day&&CFG.wakeLock&&!wakeLockSentinel)requestWakeLock();
   // Left open overnight, Home would still say yesterday's deload is on.
   if(document.visibilityState==='visible'&&!deloadOn()&&document.querySelector('#prt-h [onclick="endDeload()"]'))renderHomeBanners();
+  if(document.visibilityState==='visible'){try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 });
 
 // ═══ APPLE WATCH SYNC (via Shortcuts — GainPath has no direct HealthKit access) ═══
@@ -76,6 +77,26 @@ function healthSaveWorkout(rec){
     healthPost({action:'save',cid,start,end});
   }catch(e){}
 }
+// Live read from Apple Health for a workout's start..end period; never stored by GainPath.
+async function healthMetrics(rec){
+  try{
+    if(!isNative()||(!CFG.healthSave&&!CFG.watchOn)||!rec)return null;
+    const start=rec.cid,end=rec.fin;
+    if(typeof start!=='number'||typeof end!=='number'||!isFinite(start)||!isFinite(end)||end<=start)return null;
+    const m=await healthPost({action:'metrics',start,end});
+    if(!m||typeof m!=='object')return null;
+    const norm=v=>(typeof v==='number'&&isFinite(v)&&v>0)?v:null;
+    return{kcal:norm(m.kcal),hrAvg:norm(m.hrAvg),hrMax:norm(m.hrMax)};
+  }catch(e){return null;}
+}
+function formatHealthMetrics(m){
+  if(!m)return '';
+  const parts=[];
+  if(typeof m.hrAvg==='number'&&isFinite(m.hrAvg)&&m.hrAvg>0)parts.push(t('health_metric_hr_avg').replace('{n}',String(Math.round(m.hrAvg))));
+  if(typeof m.hrMax==='number'&&isFinite(m.hrMax)&&m.hrMax>0)parts.push(t('health_metric_hr_max').replace('{n}',String(Math.round(m.hrMax))));
+  if(typeof m.kcal==='number'&&isFinite(m.kcal)&&m.kcal>0)parts.push(t('health_metric_kcal').replace('{n}',String(Math.round(m.kcal))));
+  return parts.join(', ');
+}
 let OB={firstName:'',lang:'en',sex:'',unit:'kg',exp:'',freq:0,split:'',keyLifts:{},step:1};
 const OB_STEPS=3;
 
@@ -84,6 +105,7 @@ const OB_STEPS=3;
 // refuses to write it — so a damaged original is never replaced by defaults.
 // Boot shows the recovery sheet (showLoadRecovery) for any key listed here.
 const LOAD_BAD={};
+let WIP_BAD=false;
 const isPlainObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 // A finished session the rest of the app can iterate without throwing. One bad
 // record sends the whole gp_h to the recovery sheet; nothing is dropped silently.

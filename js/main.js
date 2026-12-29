@@ -29,6 +29,7 @@ try{
 if(RESTORE_UNDONE||RESTORE_PARTIAL){const m=t(RESTORE_UNDONE?'ds_restore_undone':'ds_restore_partial');RESTORE_UNDONE=RESTORE_PARTIAL=false;setTimeout(()=>alert(m),300);}
 if(RESTORE_STUCK)saveFailed('data');
 if(Object.keys(LOAD_BAD).length){saveFailed('lock');showLoadRecovery();}
+try{if(typeof watchMarkReady==='function')watchMarkReady();if(CFG.setup&&typeof watchSyncBoot==='function')watchSyncBoot();}catch(e){}
 }
 // The current language's exercise text first (a cached file; English is already loaded), then start.
 // A hung network must not hold the app back: after 3 s it starts with the English text.

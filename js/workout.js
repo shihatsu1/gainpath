@@ -8,19 +8,25 @@ function repeatLastWorkout(){
 function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
 function newWorkoutItem(ex){
   const start=sessionStartWeight(ex,ST.deload);
-  const item={sets:buildSets(ex,start.w,start.deload),ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+  const sets=buildSets(ex,start.w,start.deload);
+  if(typeof newWatchId==='function')sets.forEach(s=>{if(!s.u)s.u=newWatchId();});
+  const item={sets,ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+  if(typeof newWatchId==='function')item.u=newWatchId();
   if(start.prefill)item.prefill=start.prefill;
   return item;
 }
 function startDay(k,exList){
+  if(typeof WIP_BAD!=='undefined')WIP_BAD=false;
   try{if(typeof psOnStartDay==='function')psOnStartDay();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
-  ST.day=k;ST.exi=0;
+  ST.day=k;ST.wid=typeof newWatchId==='function'?newWatchId():null;ST.watchDone=null;ST.exi=0;
   ST.deload=deloadOn();
   ST.sd=exWithWU.map(ex=>newWorkoutItem(ex));
   ST.mwQueue=[...new Set(exWithWU.filter(ex=>ex.machine&&ST.mw[mwKey(ex.name)]===undefined).map(ex=>mwKey(ex.name)))];
-  ST.feelQueue=[];ST.feelTarget=null;ST.ssGroupEnd=null;ST.restRated=false;ST.noteEditIdx=null;
-  ST.es=0;ST.t0=Date.now();ST.paused=false;startEtInterval();updWoPauseBtn();
+  clearInterval(ST.rt);ST.rt=null;
+  ST.pendingRec=null;ST.restInfo=null;ST.restEnd=null;ST.restRated=false;ST.restExpired=null;
+  ST.feelQueue=[];ST.feelTarget=null;ST.ssGroupEnd=null;ST.plateIdx=null;ST.noteEditIdx=null;
+  ST.es=0;ST.t0=Date.now();ST.paused=false;ST.pauses=[];ST.pausedAt=null;startEtInterval();updWoPauseBtn();
   if(!isNative()&&CFG.restSound&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}
   gid('wo-tit').textContent=getDayName(k);
   woBanner();
@@ -28,6 +34,7 @@ function startDay(k,exList){
   healthSyncTrigger('start');
   track('session_start');
   if(ST.mwQueue.length){processMWQueue();}else{ss('wo');renderEx();saveInProgress();}
+  try{if(typeof watchStarted==='function')watchStarted();}catch(e){}
 }
 function woBanner(){
   gid('prt-w').innerHTML=ST.deload?'<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><i class="ti ti-battery-1" aria-hidden="true"></i> '+t('wk_deload_banner')+'</div>':'';
@@ -80,7 +87,7 @@ function renderPlateCalc(){
     (remaining>0.01?'<div class="pc-msg">'+t('pc_cant_make').replace('{w}',(Math.round(remaining*100)/100)+CFG.unit)+'</div>':'');
 }
 function processMWQueue(){
-  if(!ST.mwQueue.length){ST.mwCurrent=null;ss('wo');renderEx();saveInProgress();return;}
+  if(!ST.mwQueue.length){ST.mwCurrent=null;ss('wo');renderEx();saveInProgress();try{if(typeof watchWake==='function')watchWake();}catch(e){}return;}
   ST.mwCurrent=ST.mwQueue.shift();renderMWScreen();
 }
 function renderMWScreen(){
@@ -243,7 +250,7 @@ function showFSW(ex){
   else aiEl.style.display='none';
   ss('fsw');saveInProgress();
 }
-function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(w>=0){item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true}));item.wSet=true;delete item.prefill;}ss('wo');renderEx();}
+function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(w>=0){item.sets=buildSets(item.ex,w,item.deload,true).map(s=>({...s,m:true,u:typeof newWatchId==='function'?newWatchId():undefined}));item.wSet=true;delete item.prefill;}ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function updSet(i,v){
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
@@ -286,6 +293,7 @@ function toggleHold(i){
     const secs=Math.round((Date.now()-HOLD_START)/1000);
     clearInterval(HOLD_TIMER);HOLD_TIMER=null;HOLD_IDX=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
     ST.sd[ST.exi].sets[i].r=secs;renderEx();
+    try{if(typeof watchWake==='function')watchWake();}catch(e){}
   }else{
     if(HOLD_IDX!==null)return;
     const ex=ST.sd[ST.exi].ex;const pr=ST.prs[ex.name];
@@ -321,7 +329,7 @@ function goToExercise(P){if(P>=ST.sd.length){finishWo();return;}ST.exi=P;ST.note
 function dset(i){
   const item=ST.sd[ST.exi];const sets=item.sets;
   if(sets[i].done){sets[i].done=false;renderEx();saveInProgress();return;}
-  sets[i].done=true;const ex=item.ex;const s=sets[i];const isBW=ex.note==='bodyweight';
+  sets[i].done=true;ST.restExpired=null;const ex=item.ex;const s=sets[i];const isBW=ex.note==='bodyweight';
   if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
   const grp=woGroup(ST.exi);
   if(grp&&grp.size>1&&s.t!=='w'){supersetAdvance(grp,i);return;}
@@ -351,7 +359,9 @@ function addDropSet(i){
   sets[i].done=true;
   const isBW=ex.note==='bodyweight';
   if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
-  sets.splice(i+1,0,{t:'d',w:dropWeight(ex,s.w),r:s.r,done:false});
+  const ds={t:'d',w:dropWeight(ex,s.w),r:s.r,done:false};
+  if(typeof newWatchId==='function')ds.u=newWatchId();
+  sets.splice(i+1,0,ds);
   renderEx();saveInProgress();
 }
 // Mid-workout set count changes. A new set clones the last work set (pyramid
@@ -366,7 +376,9 @@ function addWorkSet(){
   // The next step from the first work set (steps can repeat a weight), unless the last one was changed by hand.
   const xs=work.filter(x=>x.t==='x'),n=xs.length;
   if(isPyramidEx(ex)&&n)w=xs[n-1].w===pyramidWeight(ex,xs[0].w,n-1)?pyramidWeight(ex,xs[0].w,n):pyramidWeight(ex,xs[n-1].w,1);
-  sets.push({t:'x',w,r,done:false});
+  const ns={t:'x',w,r,done:false};
+  if(typeof newWatchId==='function')ns.u=newWatchId();
+  sets.push(ns);
   renderEx();saveInProgress();
 }
 function delSet(i){
@@ -404,7 +416,7 @@ function renderRestFeel(P){
   gid('r-feel-q').textContent=sel!=null?t('wk_rated'):t('wk_last_set_q').replace('{name}',item.ex.name);
   gid('r-feel-btns').innerHTML=FEEL_OPTS.map(o=>'<button class="feel-btn" style="margin-bottom:0'+(sel===o.k?';border-color:var(--accent);background:var(--tint-green-1)':'')+'" onclick="restRate(\''+o.k+'\')"><span class="feel-icon">'+o.icon+'</span><div><div style="font-size:13px;font-weight:600;color:'+o.color+'">'+o.label+'</div><div style="font-size:11px;color:var(--txt2);margin-top:2px">'+o.sub+'</div></div></button>').join('');
 }
-function restRate(feel){const P=ST.exi;if(!ST.sd[P])return;ST.sd[P].exFeel=feel;ST.restRated=true;renderRestFeel(P);saveInProgress();try{if(typeof psOnRestRated==='function')psOnRestRated();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
+function restRate(feel){const P=ST.exi;if(!ST.sd[P])return;ST.sd[P].exFeel=feel;ST.restRated=true;ST.restExpired=null;renderRestFeel(P);saveInProgress();try{if(typeof psOnRestRated==='function')psOnRestRated();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
 // The "next" card and tip on the rest screen, from the saved rest state. Also
 // used when a workout is resumed, so gp_wip never has to hold ready-made HTML.
 function renderRestNext(ex,info){
@@ -438,11 +450,11 @@ function renderRestNext(ex,info){
 }
 function startRest(ex,si,done,next,ssReturn){
   const isLastSet=!next;const ssRound=ssReturn!=null;
-  ST.restRated=false;gid('r-feel').style.display='none';
+  ST.restRated=false;ST.restExpired=null;gid('r-feel').style.display='none';
   gid('r-en').textContent=exLabel(ex.name);
   gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,ssRound);
   ST.rs=done.t==='w'?Math.round(CFG.prefRest*0.67):CFG.prefRest;ST.restTotal=ST.rs;updT();
-  ST.restEnd=Date.now()+ST.rs*1000;ST.restInfo={si,done,next,isLastSet,ssReturn:ssReturn!=null?ssReturn:null};
+  ST.restEnd=Date.now()+ST.rs*1000;ST.restInfo={si,done,next,isLastSet,ssReturn:ssReturn!=null?ssReturn:null,setU:done&&done.u||null};
   renderRestNext(ex,ST.restInfo);
   ss('rest',true);ensureAudio();armRestAudioKick();startRestCountdown();
   saveInProgress();
@@ -450,7 +462,7 @@ function startRest(ex,si,done,next,ssReturn){
 }
 function updT(){const el=gid('t-dsp');if(el)el.textContent=ST.rs;try{if(typeof psOnRestTick==='function')psOnRestTick();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}const c=gid('t-cir');if(!c)return;const pct=ST.restTotal>0?Math.max(0,Math.min(100,Math.round(ST.rs/ST.restTotal*100))):0;c.style.setProperty('--ring-pct',pct+'%');c.style.setProperty('--ring-color',ST.rs<=10?'var(--accent)':'var(--brand-amber)');}
 function adj(d){ST.restEnd=(ST.restEnd||Date.now())+d*1000;ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));ST.restTotal=Math.max(ST.rs,(ST.restTotal||ST.rs)+d);updT();saveInProgress();}
-function skip(){clearInterval(ST.rt);endRest();}
+function skip(){clearInterval(ST.rt);endRest(false);}
 function prevEx(){if(ST.exi>0){ST.exi--;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();}}
 function nextEx(){if(ST.exi<ST.sd.length-1){ST.exi++;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();}else finishWo();}
 function askExFeel(target){
@@ -465,26 +477,66 @@ function askExFeel(target){
 }
 function submitExFeel(feel){
   const P=ST.feelTarget!=null?ST.feelTarget:ST.exi;
-  ST.sd[P].exFeel=feel;ST.feelTarget=null;
+  ST.sd[P].exFeel=feel;ST.feelTarget=null;ST.restExpired=null;
   if(ST.ssGroupEnd!=null){drainFeelQueue();return;}
   nextEx();
 }
-function finishWo(){clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec();releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();}
-function buildRec(){
-  const dayName=getDayName(ST.day);const done=ST.sd.reduce((a,item)=>a+item.sets.filter(s=>s.done).length,0);const now=new Date();
-  return{unit:CFG.unit,deload:ST.deload||undefined,day:ST.day,cid:ST.t0||null,fin:now.getTime(),dayName,date:now.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),dk:dkey(now),mk:mkey(now),dur:fmt(ST.es),sets:done,feel:null,note:null,exercises:ST.sd.map(item=>({name:item.ex.name,exFeel:item.exFeel||null,note:item.userNote||null,deload:item.deload,sets:item.sets.map(s=>({w:s.w,r:s.r,done:s.done,t:s.t}))}))};
+let FINISH_BUSY=false;
+function finishWo(atTime){
+  if(atTime===undefined&&typeof watchOn==='function'&&watchOn()){
+    if(FINISH_BUSY)return;
+    FINISH_BUSY=true;
+    const day=ST.day,wid=ST.wid;
+    const btns=Array.prototype.slice.call(document.querySelectorAll('#s-wo .bp, #s-exfeel .feel-btn, #s-exfeel .bs, #s-rest .bp'));
+    btns.forEach(b=>{b.disabled=true;});
+    const gate=typeof watchDrainBeforeFinish==='function'?watchDrainBeforeFinish():null;
+    Promise.resolve(gate).finally(()=>{
+      FINISH_BUSY=false;
+      btns.forEach(b=>{b.disabled=false;});
+      if(!ST.day||ST.day!==day||ST.wid!==wid||ST.pendingRec)return;
+      finishWoCore();
+    });
+    return;
+  }
+  finishWoCore(atTime);
 }
-function submitFeel(feel){
-  const rec=ST.pendingRec;rec.feel=feel;rec.note=(gid('feel-note-inp').value||'').trim()||null;gid('feel-note-inp').value='';
+function finishWoCore(atTime){
+  clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec(atTime);releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();
+}
+function buildRec(atTime){
+  const dayName=getDayName(ST.day);const done=ST.sd.reduce((a,item)=>a+item.sets.filter(s=>s.done).length,0);
+  const hasAt=typeof atTime==='number'&&isFinite(atTime);
+  const now=hasAt?new Date(atTime):new Date();
+  const durSecs=hasAt?woElapsed(atTime):ST.es;
+  return{unit:CFG.unit,deload:ST.deload||undefined,day:ST.day,cid:ST.t0||null,fin:now.getTime(),dayName,date:now.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}),dk:dkey(now),mk:mkey(now),dur:fmt(durSecs),sets:done,feel:null,note:null,exercises:ST.sd.map(item=>({name:item.ex.name,exFeel:item.exFeel||null,note:item.userNote||null,deload:item.deload,sets:item.sets.map(s=>({w:s.w,r:s.r,done:s.done,t:s.t}))}))};
+}
+function submitFeel(feel,opts){
+  const fromWatch=!!(opts&&opts.fromWatch);
+  const rec=ST.pendingRec;if(!rec)return false;
+  const noteEl=gid('feel-note-inp'),typed=noteEl?(noteEl.value||'').trim():'';
+  rec.feel=feel;
+  if(fromWatch){rec.note=typed||rec.note||null;}
+  else{rec.note=typed||null;if(noteEl)noteEl.value='';}
+  if(ST.wid){
+    rec.wid=ST.wid;
+    if(typeof watchBuildMap==='function'){
+      const wm=watchBuildMap();
+      rec.watchMap=wm.map;
+      rec.watchItemMap=wm.itemMap;
+    }
+  }
   const hadBadges=Object.keys(ST.badges||{}),beforePRs=historyPRs();
   // cid (the workout's start time) makes a retry or relaunch idempotent. If the
   // history write fails, the finished record is parked in gp_done and gp_wip is
   // kept; settlePendingDone() saves it as soon as storage works again.
-  if(!hasCid(rec.cid))ST.history.push(historyRecord(rec));
+  const added=!hasCid(rec.cid);
+  if(added)ST.history.push(historyRecord(rec));
   recomputePRs();recomputeBadges();
-  if(saveData()){completeDeload(rec);clearInProgress();healthSaveWorkout(rec);}
-  else{try{gpSetItem('gp_done',JSON.stringify(rec));}catch(e){}}
-  ST.day=null;
+  let persisted=false;
+  if(saveData()){persisted=true;completeDeload(rec);clearInProgress();try{if(typeof watchOnFinishSaved==='function')watchOnFinishSaved(rec);}catch(e){}healthSaveWorkout(rec);}
+  else{try{if(parkDoneRecord(rec)){persisted=true;clearInProgress();}}catch(e){}}
+  if(fromWatch&&!persisted){if(added)ST.history=ST.history.filter(h=>h.cid!==rec.cid);recomputePRs();recomputeBadges();return false;}
+  ST.day=null;ST.wid=null;ST.watchDone=null;ST.pendingRec=null;ST.pauses=[];ST.pausedAt=null;ST.restExpired=null;
   // Diff the derived badge set around the push — whatever appeared is what this
   // session earned. Backfill can't leak in here: that happens once, in load().
   const newBadges=BADGES.filter(b=>ST.badges[b.id]&&hadBadges.indexOf(b.id)===-1);
@@ -497,6 +549,27 @@ function submitFeel(feel){
   ST.lastSummary={rec,newPRs,newBadges:newBadges.map(b=>t('bdg_'+b.id+'_name'))};
   track('workout_complete');
   ss('sum');
+  loadSumMetrics(rec);
+  return persisted;
+}
+let SUM_METRICS_TIMERS=[],SUM_METRICS_SEQ=0;
+function clearSumMetricsTimers(){SUM_METRICS_TIMERS.forEach(clearTimeout);SUM_METRICS_TIMERS=[];}
+function loadSumMetrics(rec){
+  clearSumMetricsTimers();
+  const seq=++SUM_METRICS_SEQ;
+  const el=gid('su-metrics');if(el){el.textContent='';el.style.display='none';}
+  if(!isNative()||(!CFG.healthSave&&!CFG.watchOn)||!rec)return;
+  const run=async()=>{
+    if(seq!==SUM_METRICS_SEQ)return;
+    const sumEl=gid('s-sum');if(!sumEl||!sumEl.classList.contains('active'))return;
+    const m=await healthMetrics(rec);
+    if(seq!==SUM_METRICS_SEQ||!sumEl.classList.contains('active'))return;
+    const text=formatHealthMetrics(m);
+    const out=gid('su-metrics');
+    if(out){out.textContent=text;out.style.display=text?'block':'none';}
+  };
+  run();
+  [5000,20000,60000].forEach(ms=>{SUM_METRICS_TIMERS.push(setTimeout(run,ms));});
 }
 async function shareSessionCard(){
   const summary=ST.lastSummary;if(!summary)return;

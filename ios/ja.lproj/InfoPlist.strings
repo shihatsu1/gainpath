@@ -1,3 +1,4 @@
 "NSCameraUsageDescription" = "トレーニングの進捗を記録するプログレス写真をGainPath内で撮影するために使用します。写真はこのiPhone内に保存されます。";
-"NSHealthUpdateUsageDescription" = "GainPathは完了したワークアウトを開始時刻と終了時刻とともにAppleヘルスケアに保存します。";
+"NSHealthShareUsageDescription" = "GainPathはワークアウト中の心拍数とアクティブエネルギーを読み取り、iPhoneとApple Watchでのライブ表示および保存するワークアウトへの紐づけに使用します。これらの数値はiPhone内にとどまり、GainPathには保存されません。";
+"NSHealthUpdateUsageDescription" = "GainPathは完了したワークアウトを開始時刻と終了時刻とともにAppleヘルスケアに保存し、許可されている場合はその期間の心拍数とアクティブエネルギーも紐づけます。";
 "NSPhotoLibraryAddUsageDescription" = "書き出したワークアウトカードやプログレス写真を写真ライブラリに保存するために使用します。";

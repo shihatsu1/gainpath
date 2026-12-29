@@ -19,6 +19,7 @@
     "ios-verify": "node scripts/ios_verify.mjs",
     "ios-chaos": "node scripts/ios_chaos.mjs",
     "test:ios-bridge": "node scripts/test_ios_bridge.mjs",
+    "test:watch": "node scripts/test_watch.mjs",
     "test:ios-store": "bash scripts/test_ios_store.sh"
   },
   "devDependencies": {

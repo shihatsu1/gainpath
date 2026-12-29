@@ -1,0 +1,2 @@
+"NSHealthShareUsageDescription" = "GainPathはワークアウト中の心拍数とアクティブエネルギーを読み取り、Apple WatchとiPhoneにライブ表示します。これらの数値はGainPathには保存されません。";
+"NSHealthUpdateUsageDescription" = "GainPathはトレーニング中にApple Watchでワークアウトセッションを実行し、心拍数とアクティブエネルギーを計測します。完了したワークアウトは有効な場合にiPhoneからAppleヘルスケアに保存されます。";

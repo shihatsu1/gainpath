@@ -1108,6 +1108,36 @@ async function main() {
   await privacyTests(webkit, 'webkit', check, errors);
   await upgradeTests(chromium, 'chromium', check, errors);
   await upgradeTests(webkit, 'webkit', check, errors);
+  // ── 7. gp_done keeps multiple parked workouts (single object, multiple array).
+  {
+    const bd = await chromium.launch();
+    const [cDone, pDone] = await (async () => {
+      const c = await bd.newContext({ viewport: { width: 390, height: 844 } });
+      const p = await c.newPage(); p.on('pageerror', e => errors.push(String(e)));
+      return [c, p];
+    })();
+    await seed(pDone, bigUser(135));
+    const dRes = await pDone.evaluate(() => {
+      const mk = (cid, wid, w) => ({
+        unit: 'kg', day: 'push', cid, wid, fin: cid + 60000, dayName: 'Push',
+        date: 'Dec 29, 2026', dk: '2026-12-29', mk: '2026-12', dur: '1:00',
+        sets: 1, feel: 'good', note: null,
+        exercises: [{ name: 'Barbell bench press', sets: [{ w, r: 8, done: true, t: 'x' }] }]
+      });
+      const before = ST.history.length;
+      localStorage.removeItem('gp_done');
+      parkDoneRecord(mk(900001, 'd-1', 60));
+      const oneObj = !Array.isArray(JSON.parse(localStorage.getItem('gp_done')));
+      parkDoneRecord(mk(900002, 'd-2', 70));
+      const twoArr = Array.isArray(JSON.parse(localStorage.getItem('gp_done'))) && JSON.parse(localStorage.getItem('gp_done')).length === 2;
+      settlePendingDone();
+      return { oneObj, twoArr, added: ST.history.length - before, cleared: localStorage.getItem('gp_done') === null };
+    });
+    check('gp_done: single record stays object, multiple stored as array, settlePendingDone saves all and clears',
+      dRes.oneObj && dRes.twoArr && dRes.added === 2 && dRes.cleared, dRes);
+    await cDone.close();
+    await bd.close();
+  }
   server.close();
 
   printAndExit(results, errors);

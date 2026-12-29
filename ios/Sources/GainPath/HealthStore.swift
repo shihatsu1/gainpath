@@ -1,9 +1,14 @@
 import Foundation
 import HealthKit
 
-/// Write-only Apple Health workout saver backed by `HealthQueueCore`.
-/// Never requests read access and never writes energy, distance or heart-rate samples.
+/// Apple Health workout saver and live metrics reader backed by `HealthQueueCore`.
+/// Reads only heart rate and active energy for a workout's start..end period (never stored by GainPath).
+/// Links existing Health samples when authorized and never creates or writes energy samples.
 actor HealthStore {
+    private static let activeEnergyType = HKQuantityType(.activeEnergyBurned)
+    private static let heartRateType = HKQuantityType(.heartRate)
+    private static let bpmUnit = HKUnit.count().unitDivided(by: .minute())
+
     struct StatusPayload: Sendable {
         let status: String
         let pending: Int
@@ -13,6 +18,14 @@ actor HealthStore {
     struct EnqueuePayload: Sendable {
         let ok: Bool
         let reason: String?
+    }
+
+    struct MetricsPayload: Sendable {
+        let kcal: Double?
+        let hrAvg: Double?
+        let hrMax: Double?
+
+        static let empty = MetricsPayload(kcal: nil, hrAvg: nil, hrMax: nil)
     }
 
     private let core: HealthQueueCore
@@ -60,7 +73,10 @@ actor HealthStore {
             return await status()
         }
         do {
-            try await store.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [])
+            try await store.requestAuthorization(
+                toShare: [HKObjectType.workoutType(), Self.activeEnergyType, Self.heartRateType],
+                read: [Self.heartRateType, Self.activeEnergyType]
+            )
         } catch {
             // Status read below reflects actual authorization state.
         }
@@ -71,8 +87,74 @@ actor HealthStore {
         return current
     }
 
-    func enqueue(cid: Double, start: Double, end: Double) async -> EnqueuePayload {
-        let result = await core.enqueue(cid: cid, start: start, end: end)
+    func metrics(start: Double, end: Double) async -> MetricsPayload {
+        guard let store = hkStore,
+              HKHealthStore.isHealthDataAvailable(),
+              start.isFinite, end.isFinite, end > start else {
+            return .empty
+        }
+        let startDate = Date(timeIntervalSince1970: start / 1000.0)
+        let endDate = Date(timeIntervalSince1970: end / 1000.0)
+        let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate, options: [.strictStartDate, .strictEndDate])
+
+        let kcal = await queryEnergySum(store: store, predicate: predicate)
+        let hr = await queryHeartRateStats(store: store, predicate: predicate)
+        return MetricsPayload(kcal: kcal, hrAvg: hr.avg, hrMax: hr.max)
+    }
+
+    private func queryEnergySum(store: HKHealthStore, predicate: NSPredicate) async -> Double? {
+        await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: Self.activeEnergyType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { _, stats, _ in
+                guard let q = stats?.sumQuantity() else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let kcal = q.doubleValue(for: .kilocalorie())
+                continuation.resume(returning: (kcal.isFinite && kcal > 0) ? kcal : nil)
+            }
+            store.execute(query)
+        }
+    }
+
+    private func queryHeartRateStats(store: HKHealthStore, predicate: NSPredicate) async -> (avg: Double?, max: Double?) {
+        await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: Self.heartRateType,
+                quantitySamplePredicate: predicate,
+                options: [.discreteAverage, .discreteMax]
+            ) { _, stats, _ in
+                let avgRaw = stats?.averageQuantity()?.doubleValue(for: Self.bpmUnit)
+                let maxRaw = stats?.maximumQuantity()?.doubleValue(for: Self.bpmUnit)
+                let avg = avgRaw.flatMap { ($0.isFinite && $0 > 0) ? $0 : nil }
+                let max = maxRaw.flatMap { ($0.isFinite && $0 > 0) ? $0 : nil }
+                continuation.resume(returning: (avg: avg, max: max))
+            }
+            store.execute(query)
+        }
+    }
+
+    private func querySamples(type: HKQuantityType, store: HKHealthStore, predicate: NSPredicate) async -> [HKQuantitySample] {
+        await withCheckedContinuation { continuation in
+            let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: [sort]
+            ) { _, samples, _ in
+                let out = (samples as? [HKQuantitySample]) ?? []
+                continuation.resume(returning: out)
+            }
+            store.execute(query)
+        }
+    }
+
+    func enqueue(cid: Double, start: Double, end: Double, kcal: Double? = nil) async -> EnqueuePayload {
+        let result = await core.enqueue(cid: cid, start: start, end: end, kcal: kcal)
         switch result {
         case .queued:
             Task { await self.flush() }
@@ -155,14 +237,83 @@ actor HealthStore {
     }
 
     private func saveWorkout(_ entry: HealthQueueCore.Entry, store: HKHealthStore, run: Int) async throws {
+        let startDate = Date(timeIntervalSince1970: entry.start / 1000.0)
+        let endDate = Date(timeIntervalSince1970: entry.end / 1000.0)
+        let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate, options: [.strictStartDate, .strictEndDate])
+
+        let canShareEnergy = store.authorizationStatus(for: Self.activeEnergyType) == .sharingAuthorized
+        let canShareHR = store.authorizationStatus(for: Self.heartRateType) == .sharingAuthorized
+
+        var energySamples: [HKQuantitySample] = canShareEnergy
+            ? await querySamples(type: Self.activeEnergyType, store: store, predicate: predicate)
+            : []
+        var hrSamples: [HKQuantitySample] = canShareHR
+            ? await querySamples(type: Self.heartRateType, store: store, predicate: predicate)
+            : []
+
+        // Watch samples can sync late. For freshly finished workouts, wait up to 60 s while awake
+        // until both types that may be shared have samples; query errors count as "none" and the
+        // workout is still saved.
+        let nowMs = Date().timeIntervalSince1970 * 1000.0
+        func missingAny() -> Bool {
+            (canShareEnergy && energySamples.isEmpty) || (canShareHR && hrSamples.isEmpty)
+        }
+        if (canShareEnergy || canShareHR),
+           missingAny(),
+           (nowMs - entry.end) < 120_000 {
+            let deadline = Date().addingTimeInterval(60)
+            while run == stopCount && Date() < deadline && missingAny() {
+                let remaining = deadline.timeIntervalSinceNow
+                let step = min(10.0, max(0.0, remaining))
+                if step <= 0 { break }
+                try? await Task.sleep(nanoseconds: UInt64(step * 1_000_000_000))
+                guard run == stopCount else { throw Stopped() }
+                if canShareEnergy && energySamples.isEmpty {
+                    energySamples = await querySamples(type: Self.activeEnergyType, store: store, predicate: predicate)
+                }
+                if canShareHR && hrSamples.isEmpty {
+                    hrSamples = await querySamples(type: Self.heartRateType, store: store, predicate: predicate)
+                }
+            }
+        }
+
+        // Only link existing heartRate and activeEnergyBurned samples; never write an energy sample.
+        var toAttach: [HKSample] = []
+        if canShareHR && !hrSamples.isEmpty {
+            toAttach.append(contentsOf: hrSamples)
+        }
+        if canShareEnergy && !energySamples.isEmpty {
+            toAttach.append(contentsOf: energySamples)
+        }
+
+        if !toAttach.isEmpty {
+            do {
+                try await buildAndFinishWorkout(entry: entry, store: store, startDate: startDate, endDate: endDate, samples: toAttach, run: run)
+                return
+            } catch is Stopped {
+                throw Stopped()
+            } catch {
+                // Attaching samples failed: fall back to saving the workout without samples
+                // so a workout is never lost over this.
+            }
+        }
+
+        try await buildAndFinishWorkout(entry: entry, store: store, startDate: startDate, endDate: endDate, samples: [], run: run)
+    }
+
+    private func buildAndFinishWorkout(
+        entry: HealthQueueCore.Entry,
+        store: HKHealthStore,
+        startDate: Date,
+        endDate: Date,
+        samples: [HKSample],
+        run: Int
+    ) async throws {
         let config = HKWorkoutConfiguration()
         config.activityType = .traditionalStrengthTraining
         config.locationType = .indoor
 
         let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: nil)
-        let startDate = Date(timeIntervalSince1970: entry.start / 1000.0)
-        let endDate = Date(timeIntervalSince1970: entry.end / 1000.0)
-
         try await builder.beginCollection(at: startDate)
         let syncId = String(format: "gainpath-%.0f", entry.cid)
         try await builder.addMetadata([
@@ -170,6 +321,14 @@ actor HealthStore {
             HKMetadataKeySyncVersion: 1,
             HKMetadataKeyWorkoutBrandName: "GainPath"
         ])
+        if !samples.isEmpty {
+            do {
+                try await builder.addSamples(samples)
+            } catch {
+                builder.discardWorkout()
+                throw error
+            }
+        }
         try await builder.endCollection(at: endDate)
         guard run == stopCount else {
             builder.discardWorkout()

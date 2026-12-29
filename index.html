@@ -903,14 +903,28 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div class="tt" style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" data-i18n="menu_watch">Apple Watch sync</div>
   </div>
   <div class="card" id="hs-native-card" style="display:none">
-    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_intro">Each finished workout is saved as Traditional Strength Training with its start and end times. GainPath reads nothing from Health and adds no calories.</div>
+    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_intro">Save workouts to Apple Health saves each finished workout as Traditional Strength Training with its start and end times, linking any heart rate and active energy samples Apple Health already recorded during that period. Use Apple Watch does not save workouts to Health by itself. GainPath reads heart rate and active energy only to show them live on your phone and link them to saved workouts, never stores them, and never writes calories or heart rate itself.</div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_edit_note">Editing or deleting a workout here doesn't change it in Health.</div>
-    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_watch_note">If you also start a workout on your Apple Watch, Health will show both.</div>
+    <div style="font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.5" data-i18n="health_watch_note">If you also start a workout in Apple's Workout app on your Apple Watch, Health will show both.</div>
     <div class="toggle-row">
       <div><div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="health_save_label">Save workouts to Apple Health</div></div>
       <button class="toggle" id="stog-health" onclick="setSettingHealthSave()"></button>
     </div>
+    <div id="hs-metrics-row" style="display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px dashed var(--bdr)">
+      <div style="font-size:13px;color:var(--txt2);line-height:1.4" data-i18n="health_metrics_allow_hint">Allow GainPath to read heart rate and active energy to show them live on workout summaries and link existing samples to saved workouts.</div>
+      <button type="button" class="bs" id="hs-metrics-btn" style="flex-shrink:0;padding:8px 12px;font-size:13px" onclick="allowHealthMetrics()" data-i18n="health_metrics_allow_btn">Allow heart rate and calories</button>
+    </div>
     <div id="hs-native-status" role="status" aria-live="polite" style="display:none;font-size:13px;color:var(--tint-amber-text);background:var(--tint-amber-1);border-radius:10px;padding:12px;margin-top:12px;line-height:1.5"></div>
+    <div style="border-top:1px solid var(--bdr);margin-top:16px;padding-top:16px">
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:15px;font-weight:500;color:var(--txt)" data-i18n="watch_on_label">Use Apple Watch</div>
+          <div style="font-size:12px;color:var(--txt2);margin-top:2px" data-i18n="watch_on_hint">Log sets, rest and finish from your wrist while your iPhone stays locked.</div>
+        </div>
+        <button class="toggle" id="stog-watch" onclick="setSettingWatchOn()"></button>
+      </div>
+      <div id="watch-native-status" role="status" aria-live="polite" style="display:none;font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5"></div>
+    </div>
   </div>
   <div class="card" id="hs-web-card">
     <div style="font-size:13px;color:var(--txt2);margin-bottom:10px" data-i18n="watch_intro">GainPath is a web app and can't write to Health directly — but it can trigger a Shortcut you build once, which starts/ends a "Traditional Strength Training" workout on your Watch automatically, so you never touch the Watch by hand. Calories still come from the Watch's own sensors.</div>
@@ -1447,6 +1461,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
     <button class="bg" onclick="closeSession()" aria-label="Back" data-i18n-aria="aria_back"><i class="ti ti-arrow-left" style="font-size:20px" aria-hidden="true"></i></button>
     <div style="flex:1"><div style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" id="se-tit"></div><div style="font-size:13px;color:var(--txt2)" id="se-sub"></div></div>
   </div>
+  <div id="se-metrics" style="display:none;font-size:13px;color:var(--txt2);margin:0 0 10px"></div>
   <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" data-i18n="session_edit_hint">Fix a mis-logged weight or reps, or delete the session. PRs recalculate automatically.</div>
   <div id="se-list"></div>
   <button class="bp" style="width:100%;justify-content:center;margin-top:6px" onclick="saveSessionEdit()" data-i18n="btn_save_changes">Save changes</button>
@@ -1738,6 +1753,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
     <div class="sc c3"><div class="sv" id="su-ex"></div><div class="sl" data-i18n="exercises_label">Exercises</div></div>
     <div class="sc c4"><div class="sv" id="su-se"></div><div class="sl" data-i18n="sets_done_label">Sets done</div></div>
   </div>
+  <div id="su-metrics" style="display:none;text-align:center;font-size:13px;color:var(--txt2);margin:-6px 0 16px"></div>
   <div style="margin-top:20px;display:flex;gap:8px">
     <button class="bs" style="flex:1;justify-content:center" onclick="shareSessionCard()"><i class="ti ti-share" aria-hidden="true"></i> <span data-i18n="btn_share">Share</span></button>
     <button class="bp" style="flex:1;justify-content:center" onclick="goHome()" data-i18n="btn_back_to_home">Back to home</button>
@@ -1775,6 +1791,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 <script src="js/settings.js?v=2.16.0"></script>
 <script src="js/day-edit.js?v=2.16.0"></script>
 <script src="js/workout.js?v=2.16.0"></script>
+<script src="js/watch.js?v=2.16.0"></script>
 <script src="js/game.js?v=2.16.0"></script>
 <script src="js/climb.js?v=2.16.0"></script>
 <script src="js/photos.js?v=2.16.0"></script>

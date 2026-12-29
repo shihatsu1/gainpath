@@ -5,12 +5,13 @@ import WebKit
 /// Handles all JS -> native bridge messages after verifying the main frame and `gainpath://app` origin.
 @MainActor
 final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
-    static let handlerNames = ["gpShare", "gpHaptics", "gpWakeLock", "gpNotify", "gpBackup", "gpHealth", "gpReset"]
+    static let handlerNames = ["gpShare", "gpHaptics", "gpWakeLock", "gpNotify", "gpBackup", "gpHealth", "gpWatch", "gpReset"]
 
     private weak var presenter: UIViewController?
     private let presentationCoordinator: PresentationCoordinator
     private let backupStore: BackupStore
     private let healthStore: HealthStore
+    private let watchLink: WatchLink
     private let notifications: NotificationManager
     private var saveGeneration: UInt64 = 0
 
@@ -19,12 +20,14 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         presentationCoordinator: PresentationCoordinator,
         backupStore: BackupStore = BackupStore(),
         healthStore: HealthStore = HealthStore(),
+        watchLink: WatchLink = .shared,
         notifications: NotificationManager = .shared
     ) {
         self.presenter = presenter
         self.presentationCoordinator = presentationCoordinator
         self.backupStore = backupStore
         self.healthStore = healthStore
+        self.watchLink = watchLink
         self.notifications = notifications
         super.init()
     }
@@ -69,6 +72,8 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
             handleBackup(body: body, replyHandler: replyHandler)
         case "gpHealth":
             handleHealth(body: body, replyHandler: replyHandler)
+        case "gpWatch":
+            handleWatch(body: body, replyHandler: replyHandler)
         case "gpReset":
             handleReset(replyHandler: replyHandler)
         default:
@@ -349,11 +354,27 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
                 replyHandler(["ok": false, "reason": "invalid"], nil)
                 return
             }
+            let kcal = (body["kcal"] as? NSNumber)?.doubleValue
             Task { @MainActor in
-                let res = await store.enqueue(cid: cid, start: start, end: end)
+                let res = await store.enqueue(cid: cid, start: start, end: end, kcal: kcal)
                 let reply: [String: Any] = [
                     "ok": res.ok,
                     "reason": res.reason.map { $0 as Any } ?? NSNull()
+                ]
+                replyHandler(reply, nil)
+            }
+        } else if action == "metrics" {
+            guard let start = (body["start"] as? NSNumber)?.doubleValue,
+                  let end = (body["end"] as? NSNumber)?.doubleValue else {
+                replyHandler(["kcal": NSNull(), "hrAvg": NSNull(), "hrMax": NSNull()], nil)
+                return
+            }
+            Task { @MainActor in
+                let m = await store.metrics(start: start, end: end)
+                let reply: [String: Any] = [
+                    "kcal": m.kcal.map { $0 as Any } ?? NSNull(),
+                    "hrAvg": m.hrAvg.map { $0 as Any } ?? NSNull(),
+                    "hrMax": m.hrMax.map { $0 as Any } ?? NSNull()
                 ]
                 replyHandler(reply, nil)
             }
@@ -373,6 +394,52 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
     }
 
+    // MARK: - Apple Watch
+
+    private func handleWatch(
+        body: [String: Any],
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        let action = body["action"] as? String ?? ""
+        let watch = watchLink
+        switch action {
+        case "state":
+            guard let state = body["state"] as? [String: Any] else {
+                replyHandler(["ok": false, "reason": "invalid"], nil)
+                return
+            }
+            Task { @MainActor in
+                let ok = await watch.pushState(state)
+                replyHandler(["ok": ok], nil)
+            }
+        case "ended":
+            let wid = body["wid"] as? String ?? ""
+            let how = body["how"] as? String ?? "saved"
+            Task { @MainActor in
+                await watch.pushEnded(wid: wid, how: how)
+                replyHandler(["ok": true], nil)
+            }
+        case "pull":
+            Task { @MainActor in
+                let cmds = await watch.pullCommands()
+                replyHandler(["cmds": cmds], nil)
+            }
+        case "done":
+            let ids = body["ids"] as? [String] ?? []
+            Task { @MainActor in
+                let ok = await watch.removeCommands(ids: ids)
+                replyHandler(["ok": ok], nil)
+            }
+        case "start":
+            watch.startWatchApp()
+            replyHandler(["ok": true], nil)
+        case "status":
+            replyHandler(watch.status(), nil)
+        default:
+            replyHandler(["ok": false, "reason": "unknownAction"], nil)
+        }
+    }
+
     // MARK: - Reset
 
     private func handleReset(
@@ -384,13 +451,20 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         UIApplication.shared.isIdleTimerDisabled = false
         let store = backupStore
         let health = healthStore
+        let watch = watchLink
         Task { @MainActor in
             let backupResult = await store.eraseAll(minGeneration: resetGen)
             let healthResult = await health.eraseAll()
-            if backupResult.ok && healthResult.ok {
-                replyHandler(["ok": true], nil)
+            let watchResult = await watch.eraseInbox()
+            if backupResult.ok && healthResult.ok && watchResult.ok {
+                let resetOk = await watch.pushReset()
+                if resetOk {
+                    replyHandler(["ok": true], nil)
+                } else {
+                    replyHandler(["ok": false, "error": "Could not save watch reset state"], nil)
+                }
             } else {
-                let msg = backupResult.error ?? healthResult.error ?? "Erase failed"
+                let msg = backupResult.error ?? healthResult.error ?? watchResult.error ?? "Erase failed"
                 replyHandler(["ok": false, "error": msg], nil)
             }
         }

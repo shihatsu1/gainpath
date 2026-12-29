@@ -10,10 +10,7 @@ function dismissSync(w){CFG.syncDismiss=CFG.syncDismiss||{};CFG.syncDismiss[ST.s
 const FEEL_META={easy:{get l(){return t('feel_too_easy');},c:'#3C8464',e:'<i class="feel-dot sm" style="background:#3C8464" aria-hidden="true"></i>'},good:{get l(){return t('feel_just_right');},c:'#4A6FA5',e:'<i class="feel-dot sm" style="background:#4A6FA5" aria-hidden="true"></i>'},hard:{get l(){return t('feel_hard');},c:'#A5822B',e:'<i class="feel-dot sm" style="background:#A5822B" aria-hidden="true"></i>'},max:{get l(){return t('feel_too_much');},c:'#C05A3E',e:'<i class="feel-dot sm" style="background:#C05A3E" aria-hidden="true"></i>'}};
 const RIR_META={easy:{get l(){return t('rir_5plus');},c:'#3C8464',e:'<i class="feel-dot sm" style="background:#3C8464" aria-hidden="true"></i>'},good:{get l(){return t('rir_3_4');},c:'#4A6FA5',e:'<i class="feel-dot sm" style="background:#4A6FA5" aria-hidden="true"></i>'},hard:{get l(){return t('rir_1_2');},c:'#A5822B',e:'<i class="feel-dot sm" style="background:#A5822B" aria-hidden="true"></i>'},max:{get l(){return t('rir_0');},c:'#C05A3E',e:'<i class="feel-dot sm" style="background:#C05A3E" aria-hidden="true"></i>'}};
 function feelChip(feel){const m=RIR_META[feel];return m?'<span class="bdg" style="background:var(--bg2);color:'+m.c+'">'+m.e+' '+m.l+'</span>':'';}
-function stepWeight(i,delta){
-  const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
-  const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
-  const dispW=ex.machine&&mwBase>0?+(sets[i].w-mwBase).toFixed(1):sets[i].w;
+function stepTarget(ex,dispW,delta){
   // Dumbbells are a fixed rack, not a continuously-loadable bar/plate stack —
   // a flat +/- step can land between two owned weights, and pressing the
   // opposite arrow then jumps by the same flat step from that in-between
@@ -23,10 +20,15 @@ function stepWeight(i,delta){
   const owned=isHandWeight(ex)?handOwned(ex):null;
   if(owned&&owned.length){
     const next=delta>0?owned.find(d=>d>dispW+1e-6):owned.slice().reverse().find(d=>d<dispW-1e-6);
-    updSet(i,next!==undefined?next:(delta>0?owned[owned.length-1]:owned[0]));
-    return;
+    return next!==undefined?next:(delta>0?owned[owned.length-1]:owned[0]);
   }
-  updSet(i,Math.max(0,Math.round((dispW+delta)*2)/2));
+  return Math.max(0,Math.round((dispW+delta)*2)/2);
+}
+function stepWeight(i,delta){
+  const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
+  const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  const dispW=ex.machine&&mwBase>0?+(sets[i].w-mwBase).toFixed(1):sets[i].w;
+  updSet(i,stepTarget(ex,dispW,delta));
 }
 function historyPRs(){
   const prs={};
@@ -79,7 +81,22 @@ function moreBtn(total,cap,open,fn){
   if(total<=cap)return'';
   return'<button class="bs" style="width:100%;font-size:13px;margin-top:4px" onclick="'+fn+'">'+(open?t('show_less'):t('show_all').replace('{n}',total))+'</button>';
 }
-function openSession(idx){const rec=ST.history[idx];if(!rec)return;ST.editSession=idx;ST.editSessionData=JSON.parse(JSON.stringify(rec));gid('se-tit').textContent=(CFG.lang!=='en'&&rec.day&&!isCustomDay(rec.day))?getDayName(rec.day):rec.dayName;gid('se-sub').textContent=showDate(rec.dk,rec.date)+' · '+rec.dur;renderSessionEdit();ss('session');}
+function openSession(idx){
+  const rec=ST.history[idx];if(!rec)return;
+  ST.editSession=idx;ST.editSessionData=JSON.parse(JSON.stringify(rec));
+  gid('se-tit').textContent=(CFG.lang!=='en'&&rec.day&&!isCustomDay(rec.day))?getDayName(rec.day):rec.dayName;
+  gid('se-sub').textContent=showDate(rec.dk,rec.date)+' · '+rec.dur;
+  const me=gid('se-metrics');if(me){me.textContent='';me.style.display='none';}
+  renderSessionEdit();ss('session');
+  if(isNative()&&(CFG.healthSave||CFG.watchOn)&&typeof healthMetrics==='function'){
+    healthMetrics(rec).then(m=>{
+      if(ST.editSession!==idx)return;
+      const el=gid('se-metrics');if(!el)return;
+      const text=formatHealthMetrics(m);
+      el.textContent=text;el.style.display=text?'block':'none';
+    });
+  }
+}
 function renderSessionEdit(){
   const rec=ST.editSessionData;
   gid('se-list').innerHTML='<div class="card"><label style="margin-bottom:4px">'+t('hs_session_note')+'</label><textarea class="inp" style="min-height:50px;margin-bottom:0" oninput="ST.editSessionData.note=this.value" placeholder="'+esc(t('hs_optional'))+'">'+esc(rec.note||'')+'</textarea></div>'+
@@ -97,14 +114,14 @@ function renderSessionEdit(){
   }).join('');
 }
 function updSessionSet(ei,si,field,val){const s=ST.editSessionData.exercises[ei].sets[si];if(field==='w')s.w=parseFloat(val)||0;else s.r=parseInt(val)||0;}
-function saveSessionEdit(){const d=ST.editSessionData;d.sets=d.exercises.reduce((a,ex)=>a+ex.sets.filter(s=>s.done).length,0);ST.history[ST.editSession]=d;recomputePRs();recomputeBadges();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
+function saveSessionEdit(){const d=ST.editSessionData;d.sets=d.exercises.reduce((a,ex)=>a+ex.sets.filter(s=>s.done).length,0);ST.history[ST.editSession]=d;recomputePRs();recomputeBadges();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function deleteSession(){
   if(!confirm(t('hs_delete_confirm')))return;
   ST.history.splice(ST.editSession,1);
   if(CFG.deloadDk===dkey(new Date())&&!ST.history.some(h=>h.dk===CFG.deloadDk&&(h.exercises||[]).some(e=>e.deload)))CFG.deloadDk=null;
   clampHistoryCounters();recomputePRs();recomputeBadges();saveCFG();saveData();ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');
 }
-function closeSession(){ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');}
+function closeSession(){ST.editSession=null;ST.editSessionData=null;refreshHome();ss('home');try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 
 // ═══ WORKOUT CALENDAR ═══
 function calNav(dir){
@@ -269,6 +286,7 @@ function stab(t){
 }
 function bnav(t){if(t==='wk'&&ST.day){ss(ST.restEnd?'rest':'wo');return;}ss('home');stab(t);}
 function goHome(){
+  try{if(typeof clearSumMetricsTimers==='function')clearSumMetricsTimers();}catch(e){}
   clearInterval(ST.rt);clearInterval(ST.et);ST.rt=null;ST.et=null;ST.paused=false;refreshHome();ss('home');
 }
 function streakMsg(n){

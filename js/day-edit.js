@@ -51,9 +51,11 @@ function closeCancelWorkoutSheet(){
   modalClose('cancelwo-sheet');
 }
 function doCancelWorkout(){
+  const wid=ST.wid;
   closeCancelWorkoutSheet();
-  ST.day=null;clearEditState();clearInProgress();releaseWakeLock();healthSyncTrigger('end');
+  ST.day=null;ST.wid=null;ST.watchDone=null;ST.pendingRec=null;ST.restInfo=null;ST.restEnd=null;ST.restExpired=null;ST.pauses=[];ST.pausedAt=null;clearEditState();clearInProgress();releaseWakeLock();healthSyncTrigger('end');
   clearInterval(ST.rt);clearInterval(ST.et);ST.rt=null;ST.et=null;ST.paused=false;
+  try{if(typeof watchOnCancelled==='function')watchOnCancelled(wid);}catch(e){}
   refreshHome();ss('home');
 }
 function openExNowSheet(i){
@@ -108,7 +110,7 @@ function closeDayEdit(){
     saveDayLinks(ST.editDay,ST.editList);saveDayPlan(ST.editDay,ST.editList);saveCFG();
   }
   clearEditState();
-  if(wasMid){ss('wo');saveInProgress();}else{ss('home');if(!ST.day)clearInProgress();}
+  if(wasMid){ss('wo');saveInProgress();try{if(typeof watchWake==='function')watchWake();}catch(e){}}else{ss('home');if(!ST.day)clearInProgress();}
 }
 function plannedFor(ex){
   const isBW=ex.note==='bodyweight';
@@ -249,7 +251,7 @@ function commitDayEdit(){
   if(ST.editMid){
     rebuildMidWorkout();
     // Session-only — see closeDayEdit(); renderEx() persists the session via saveInProgress().
-    clearEditState();ss('wo');renderEx();return;
+    clearEditState();ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}return;
   }
   const def=getDayExercises(ST.editDay,CFG.sex).map(e=>e.name);
   const cur=ST.editList.map(e=>e.name);

@@ -59,7 +59,8 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 - Settings → Privacy lists exactly what leaves your device. Your training data stays on your device unless you choose to share it.
 - English, 日本語 and 한국어.
 - Optional Apple Watch workout start and end through Shortcuts (may not work on iOS 27).
-- Optional Apple Health workout saving in the iPhone app (start and end times only, write-only, no Shortcut needed).
+- Optional Apple Health workout saving in the iPhone app, no Shortcut needed; heart rate and calories Health recorded are shown with your workout, never stored or estimated.
+- Optional Apple Watch app with the iPhone app: log sets, rest, rate and finish from the wrist.
 
 ## Getting started
 

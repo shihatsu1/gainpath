@@ -1,0 +1,2 @@
+"NSHealthShareUsageDescription" = "GainPath는 운동 중 심박수와 활동 에너지를 읽어 Apple Watch와 iPhone에 실시간으로 표시합니다. 이 수치는 GainPath에 저장되지 않습니다.";
+"NSHealthUpdateUsageDescription" = "GainPath는 운동 중 Apple Watch에서 운동 세션을 실행하여 심박수와 활동 에너지를 측정합니다. 완료된 운동은 설정이 켜진 경우 iPhone에서 Apple 건강에 저장됩니다.";

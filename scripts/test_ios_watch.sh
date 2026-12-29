@@ -1,0 +1,533 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Compiles the pure-Foundation watch protocol, flow reducer, inbox core,
+# and HealthQueueCore for macOS and runs unit tests in a temporary directory.
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gainpath-ios-watch-test.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+cat > "$TMP_DIR/main.swift" <<'EOF'
+import Foundation
+
+func fail(_ msg: String) -> Never {
+    fputs("FAIL: \(msg)\n", stderr)
+    exit(1)
+}
+
+func expect(_ cond: Bool, _ msg: String) {
+    if !cond { fail(msg) }
+}
+
+@main
+struct Runner {
+    static func main() async {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("gp-watch-test-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let nowMs: Double = 1_800_000_000_000
+        let nowDate = Date(timeIntervalSince1970: nowMs / 1000.0)
+
+        // MARK: - WatchModel tolerant decode & version check
+        do {
+            let validJSON = """
+            {"v":1,"wid":"w1","rev":2,"startedAt":1000,"unit":"kg","exi":0,"block":null,"restRef":null,"restEnd":null,"restTotal":null,"pending":false,"health":true,"extraField":"ignored","done":{"src":"s1","n":1,"extra":true},"rest":{"work":90,"warm":60},"str":{"log":"Log"},"items":[{"u":"i1","name":"Bench","phoneOnly":false,"bw":false,"pyr":false,"setup":false,"base":0,"feel":null,"opts":[60,62.5],"sets":[{"u":"set1","t":"x","w":60,"r":8,"done":false,"unknown":42}]}]}
+            """.data(using: .utf8)!
+            guard case .ok(let st) = WatchState.decode(from: validJSON) else {
+                fail("expected .ok for valid v1 state with unknown fields")
+            }
+            expect(st.wid == "w1" && st.items.count == 1 && st.items[0].sets[0].r == 8, "decoded state mismatch")
+
+            let badVersionJSON = """
+            {"v":99,"wid":"w1","items":[]}
+            """.data(using: .utf8)!
+            guard case .unsupportedVersion(let ver, let msg) = WatchState.decode(from: badVersionJSON) else {
+                fail("expected .unsupportedVersion for v99")
+            }
+            expect(ver == 99 && msg == "update GainPath", "unexpected version message: \(ver) \(msg)")
+            print("PASS: model tolerant decode and version check")
+        }
+
+        // MARK: - WatchInboxCore tests
+        do {
+            let dir = root.appendingPathComponent("inbox", isDirectory: true)
+            let inbox = WatchInboxCore(baseDirectory: dir, now: { nowDate })
+
+            expect(await inbox.append(id: "c1", json: #"{"id":"c1","n":1}"#) == .appended, "append c1")
+            expect(await inbox.append(id: "c2", json: #"{"id":"c2","n":2}"#) == .appended, "append c2")
+            expect(await inbox.append(id: "c1", json: #"{"id":"c1","n":1}"#) == .duplicate, "dedupe c1")
+
+            let listed = await inbox.list()
+            expect(listed.map(\.id) == ["c1", "c2"], "order preserved")
+
+            // Restart (fresh actor instance reading same file)
+            let inbox2 = WatchInboxCore(baseDirectory: dir, now: { nowDate })
+            expect(await inbox2.list().map(\.id) == ["c1", "c2"], "survives restart")
+
+            expect(await inbox2.remove(ids: ["c1"]), "remove c1")
+            expect(await inbox2.list().map(\.id) == ["c2"], "only c2 remains")
+
+            // Corrupt file set aside
+            let corruptDir = root.appendingPathComponent("inbox-corrupt", isDirectory: true)
+            try! fm.createDirectory(at: corruptDir, withIntermediateDirectories: true)
+            try! "{broken".data(using: .utf8)!.write(to: corruptDir.appendingPathComponent(WatchInboxCore.fileName))
+            let corruptInbox = WatchInboxCore(baseDirectory: corruptDir, now: { nowDate })
+            expect(await corruptInbox.list().isEmpty, "corrupt yields empty")
+            let corruptFiles = try! fm.contentsOfDirectory(atPath: corruptDir.path)
+            expect(corruptFiles.contains(where: { $0.hasPrefix("watch-inbox.corrupt-") }), "corrupt file quarantined")
+
+            // Erase removes main and corrupt files
+            let eraseRes = await corruptInbox.eraseAll()
+            expect(eraseRes.ok, "eraseAll ok")
+            let afterErase = try! fm.contentsOfDirectory(atPath: corruptDir.path)
+            expect(!afterErase.contains(where: { $0.hasPrefix("watch-inbox") }), "eraseAll removes all watch-inbox files")
+            print("PASS: inbox dedupe, order, remove, restart, corrupt, erase")
+        }
+
+        // MARK: - WatchFlow: normal + warm-up + rate + overall + finished
+        do {
+            let warm = WatchSet(u: "s0", t: "w", w: 40, r: 10, done: false)
+            let w1 = WatchSet(u: "s1", t: "x", w: 60, r: 8, done: false)
+            let w2 = WatchSet(u: "s2", t: "x", w: 60, r: 8, done: false)
+            let item = WatchItem(u: "i1", name: "Bench Press", opts: [60, 62.5], sets: [warm, w1, w2])
+            let base = WatchState(wid: "w1", rev: 1, unit: "kg", exi: 0, rest: WatchRestConfig(work: 90, warm: 45), items: [item])
+
+            // Warm-up uses warm rest (45 s)
+            let afterWarm = WatchFlow.apply(base, command: .log(src: "A", n: 1, wid: "w1", at: nowMs, unit: "kg", item: "i1", set: "s0", w: 40, r: 10))
+            expect(afterWarm.restEnd == nowMs + 45_000, "warm-up must use warm rest")
+            expect(afterWarm.items[0].sets[0].done, "warm-up done")
+
+            // Work set 1 changes weight & reps -> spreads to later undone work set 2
+            let afterW1 = WatchFlow.apply(afterWarm, command: .log(src: "A", n: 2, wid: "w1", at: nowMs + 50_000, unit: "kg", item: "i1", set: "s1", w: 62.5, r: 6))
+            expect(afterW1.restEnd == nowMs + 50_000 + 90_000, "work set uses work rest")
+            expect(afterW1.items[0].sets[2].w == 62.5 && afterW1.items[0].sets[2].r == 6, "w/r spread to later undone work set")
+
+            // Work set 2 (last set) -> rest screen shows rating due
+            let afterW2 = WatchFlow.apply(afterW1, command: .log(src: "A", n: 3, wid: "w1", at: nowMs + 200_000, unit: "kg", item: "i1", set: "s2", w: 62.5, r: 6))
+            if case .rest(_, let ref, let rateItem, _) = WatchFlow.screen(for: afterW2, now: nowMs + 201_000) {
+                expect(ref == "s2" && rateItem?.u == "i1", "rating due during rest after last set")
+            } else {
+                fail("expected .rest with rating due after last set")
+            }
+
+            // Rating keeps the rest running, as the iPhone does; after it, overall (last exercise)
+            let afterRate = WatchFlow.apply(afterW2, command: .rate(src: "A", n: 4, wid: "w1", at: nowMs + 205_000, unit: "kg", item: "i1", feel: "good"))
+            if case .rest(_, _, let rateItem, _) = WatchFlow.screen(for: afterRate, now: nowMs + 206_000) {
+                expect(rateItem == nil, "rated once, not asked again")
+            } else {
+                fail("rest must go on after the rating")
+            }
+            expect(WatchFlow.screen(for: afterRate, now: nowMs + 291_000) == .overall, "last exercise rated, rest over -> overall")
+
+            // Finish -> finished
+            let afterFinish = WatchFlow.apply(afterRate, command: .finish(src: "A", n: 5, wid: "w1", at: nowMs + 210_000, unit: "kg", feel: "good", kcal: 210))
+            expect(WatchFlow.screen(for: afterFinish, now: nowMs + 211_000) == .finished, "finish -> finished")
+
+            // Repeated command ignored
+            let repeatLog = WatchFlow.apply(afterW1, command: .log(src: "A", n: 9, wid: "w1", at: nowMs + 60_000, unit: "kg", item: "i1", set: "s1", w: 100, r: 1))
+            expect(repeatLog.items[0].sets[1].w == 62.5, "repeated log on done set must be ignored")
+
+            // Stale wid ignored
+            let staleWid = WatchFlow.apply(base, command: .log(src: "A", n: 1, wid: "old", at: nowMs, unit: "kg", item: "i1", set: "s0", w: 99, r: 1))
+            expect(!staleWid.items[0].sets[0].done, "stale wid must be ignored")
+            print("PASS: flow normal, warm-up, last exercise, overall, finished, repeat, stale wid")
+        }
+
+        // MARK: - WatchFlow: superset
+        do {
+            let a = WatchItem(u: "a", name: "Pull-up", g: 0, ge: 1, sets: [
+                WatchSet(u: "a1", t: "x", w: 0, r: 8),
+                WatchSet(u: "a2", t: "x", w: 0, r: 8)
+            ])
+            let b = WatchItem(u: "b", name: "Dip", g: 0, ge: 1, sets: [
+                WatchSet(u: "b1", t: "x", w: 0, r: 10),
+                WatchSet(u: "b2", t: "x", w: 0, r: 10)
+            ])
+            let c = WatchItem(u: "c", name: "Curl", sets: [WatchSet(u: "c1", t: "x", w: 12, r: 12)])
+            var s = WatchState(wid: "ss", exi: 0, rest: WatchRestConfig(work: 90, warm: 60), items: [a, b, c])
+
+            // A1 -> B1 with NO rest
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 1, wid: "ss", at: nowMs, unit: "kg", item: "a", set: "a1", w: 0, r: 8))
+            expect(s.restEnd == nil && s.exi == 1, "superset A1 -> B1 no rest")
+
+            // B1 -> rest -> A2
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 2, wid: "ss", at: nowMs + 10_000, unit: "kg", item: "b", set: "b1", w: 0, r: 10))
+            expect(s.restEnd != nil && s.exi == 0, "superset B1 -> rest then A2")
+
+            // A2 -> B2 no rest
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 3, wid: "ss", at: nowMs + 120_000, unit: "kg", item: "a", set: "a2", w: 0, r: 8))
+            expect(s.restEnd == nil && s.exi == 1, "superset A2 -> B2 no rest")
+
+            // B2 -> group done, no rest, rate A then B then move to C
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 4, wid: "ss", at: nowMs + 130_000, unit: "kg", item: "b", set: "b2", w: 0, r: 10))
+            expect(s.restEnd == nil, "superset done -> no rest")
+            if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 131_000) {
+                expect(it.u == "a", "rate first item in group first")
+            } else { fail("expected .rate(a)") }
+
+            s = WatchFlow.apply(s, command: .rate(src: "A", n: 5, wid: "ss", at: nowMs + 132_000, unit: "kg", item: "a", feel: "hard"))
+            if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 133_000) {
+                expect(it.u == "b", "rate second item in group next")
+            } else { fail("expected .rate(b)") }
+
+            s = WatchFlow.apply(s, command: .rate(src: "A", n: 6, wid: "ss", at: nowMs + 134_000, unit: "kg", item: "b", feel: "good"))
+            if case .set(let it, let set) = WatchFlow.screen(for: s, now: nowMs + 135_000) {
+                expect(it.u == "c" && set.u == "c1", "after group rated -> item after group")
+            } else { fail("expected .set(c, c1)") }
+            print("PASS: flow superset")
+        }
+
+        // MARK: - WatchFlow: pyramid, phoneOnly, skipped set
+        do {
+            let pyr = WatchItem(
+                u: "p",
+                name: "Squat",
+                pyr: true,
+                ramp: ["100": [90, 80]],
+                sets: [
+                    WatchSet(u: "p1", t: "x", w: 95, r: 5),
+                    WatchSet(u: "p2", t: "x", w: 85, r: 8),
+                    WatchSet(u: "p3", t: "x", w: 75, r: 10)
+                ]
+            )
+            var s = WatchState(wid: "pw", exi: 0, items: [pyr])
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 1, wid: "pw", at: nowMs, unit: "kg", item: "p", set: "p1", w: 100, r: 6))
+            expect(s.items[0].sets[1].w == 90 && s.items[0].sets[2].w == 80, "pyr ramp updates later undone work sets")
+            expect(s.items[0].sets[1].r == 8 && s.items[0].sets[2].r == 10, "pyr reps never spread")
+
+            // Other weight change in pyr stays on that set
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 2, wid: "pw", at: nowMs + 100_000, unit: "kg", item: "p", set: "p2", w: 92.5, r: 7))
+            expect(s.items[0].sets[2].w == 80, "pyr non-first set weight does not spread")
+
+            // phoneOnly -> onPhone
+            let ph = WatchItem(u: "ph", name: "Plank", phoneOnly: true, sets: [WatchSet(u: "ph1", t: "x", w: 0, r: 60)])
+            let ps = WatchState(wid: "p2", exi: 0, items: [ph])
+            if case .onPhone(let item) = WatchFlow.screen(for: ps, now: nowMs) {
+                expect(item?.u == "ph", "phoneOnly shows onPhone")
+            } else { fail("expected .onPhone") }
+
+            // Skipped set: first undone after last done, else first undone
+            let sk = WatchItem(u: "sk", name: "Row", sets: [
+                WatchSet(u: "r1", t: "x", w: 50, r: 10, done: false),
+                WatchSet(u: "r2", t: "x", w: 50, r: 10, done: true),
+                WatchSet(u: "r3", t: "x", w: 50, r: 10, done: false)
+            ])
+            expect(WatchFlow.nextUndoneSet(in: sk)?.u == "r3", "skipped set selects first undone after last done")
+            print("PASS: flow pyramid, phoneOnly, skipped set")
+        }
+
+        // MARK: - Overlay trimming by done.n, src, and different wid
+        do {
+            let cmd1 = WatchCommand.log(id: "o1", src: "srcA", n: 1, wid: "w1", at: nowMs, unit: "kg", item: "i1", set: "s1", w: 60, r: 8)
+            let cmd2 = WatchCommand.log(id: "o2", src: "srcA", n: 2, wid: "w1", at: nowMs, unit: "kg", item: "i1", set: "s2", w: 60, r: 8)
+            let st1 = WatchState(wid: "w1", done: WatchDone(src: "srcA", n: 1))
+            expect(WatchFlow.trimOverlay([cmd1, cmd2], state: st1, src: "srcA").map(\.id) == ["o2"], "overlay drops n <= done.n")
+            let st2 = WatchState(wid: "w1", done: WatchDone(src: "srcB", n: 99))
+            expect(WatchFlow.trimOverlay([cmd1, cmd2], state: st2, src: "srcA").map(\.id) == ["o1", "o2"], "different src done.n does not drop srcA")
+            let stOtherWid = WatchState(wid: "w2", done: WatchDone(src: "srcA", n: 99))
+            expect(WatchFlow.trimOverlay([cmd1, cmd2], state: stOtherWid, src: "srcA").map(\.id) == ["o1", "o2"], "different wid state must never drop w1 overlay")
+            print("PASS: overlay trim by done.n, src, and different wid")
+        }
+
+        // MARK: - Envelope ordering (old after new, new before old end, end+start unreachable, reset, reinstall)
+        do {
+            func encodeState(_ s: WatchState) -> Data {
+                try! JSONEncoder().encode(s)
+            }
+            let stA = WatchState(wid: "wA", unit: "kg", exi: 0, items: [WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8)])])
+            let stB = WatchState(wid: "wB", unit: "kg", exi: 0, items: [WatchItem(u: "i2", name: "Squat", sets: [WatchSet(u: "s2", t: "x", w: 100, r: 5)])])
+
+            var disk = WatchDiskStore(meta: WatchMeta(src: "srcA", lastN: 1, lastSeq: 0, gen: 0))
+            // Start wA at seq 100
+            let r1 = WatchFlow.applyEnvelope(WatchEnvelope(seq: 100, gen: 0, stateData: encodeState(stA), ended: nil), to: disk)
+            expect(r1.accepted && r1.store.state?.wid == "wA" && r1.store.meta.lastSeq == 100, "accept wA seq 100")
+            disk = r1.store
+            disk.overlay.append(WatchCommand.log(id: "cA1", src: "srcA", n: 1, wid: "wA", at: nowMs, unit: "kg", gen: 0, item: "i1", set: "s1", w: 60, r: 8))
+
+            // Old after new: seq 90 dropped
+            let rOld = WatchFlow.applyEnvelope(WatchEnvelope(seq: 90, gen: 0, stateData: encodeState(stB), ended: nil), to: disk)
+            expect(!rOld.accepted && rOld.store.state?.wid == "wA", "old envelope seq <= lastSeq must be dropped")
+
+            // New workout before old end / end + start while unreachable: seq 200 carries state=wB and ended=wA
+            let rBoth = WatchFlow.applyEnvelope(WatchEnvelope(seq: 200, gen: 0, stateData: encodeState(stB), ended: WatchEnded(wid: "wA", how: "saved")), to: disk)
+            expect(rBoth.accepted && rBoth.didChangeWorkoutWid, "switching wA->wB flags didChangeWorkoutWid")
+            expect(rBoth.store.state?.wid == "wB", "state becomes wB")
+            expect(rBoth.store.meta.endedWid == "wA" && rBoth.store.meta.endedHow == "saved", "wA marked ended")
+            expect(rBoth.store.overlay.isEmpty, "wA overlay cleared because wA ended")
+            disk = rBoth.store
+
+            // Old end for wA arriving late (seq 150) is dropped
+            let rLateEnd = WatchFlow.applyEnvelope(WatchEnvelope(seq: 150, gen: 0, stateData: nil, ended: WatchEnded(wid: "wA", how: "saved")), to: disk)
+            expect(!rLateEnd.accepted && rLateEnd.store.state?.wid == "wB", "late end for wA dropped")
+
+            // Reset with command under way: gen advances clock-based 0 -> 1
+            disk.outbox.append(WatchCommand.log(id: "inflight", src: "srcA", n: 2, wid: "wB", at: nowMs, unit: "kg", gen: 0, item: "i2", set: "s2", w: 100, r: 5))
+            disk.overlay.append(WatchCommand.log(id: "inflight", src: "srcA", n: 2, wid: "wB", at: nowMs, unit: "kg", gen: 0, item: "i2", set: "s2", w: 100, r: 5))
+            let rReset = WatchFlow.applyEnvelope(WatchEnvelope(seq: 300, gen: 1, stateData: nil, ended: nil), to: disk)
+            expect(rReset.accepted && rReset.didResetSession, "reset envelope accepted")
+            expect(rReset.store.state == nil && rReset.store.outbox.isEmpty && rReset.store.overlay.isEmpty, "reset wipes state/outbox/overlay")
+            expect(rReset.store.meta.gen == 1 && rReset.store.meta.src == "srcA" && rReset.store.meta.lastN == 1, "reset bumps gen and keeps src/lastN")
+
+            // Phone side: clock-based gen & seq survive eraseAll and drop older-gen command
+            let inboxDir = root.appendingPathComponent("inbox-gen", isDirectory: true)
+            let genInbox = WatchInboxCore(baseDirectory: inboxDir, now: { nowDate })
+            let s1 = await genInbox.nextSeq()
+            let g1 = await genInbox.currentGen()
+            expect(g1 == Int64(nowMs), "first creation gen comes from clock: \(g1)")
+            expect(s1 == Int64(nowMs) + 1, "seq advances monotonically past initial clock: \(s1)")
+            let s2 = await genInbox.nextSeq()
+            expect(s2 == s1 + 1, "next seq monotonically increments past clock")
+            _ = await genInbox.eraseAll()
+            let resetPair = await genInbox.advanceGenForReset()
+            expect(resetPair.ok && resetPair.gen == g1 + 1 && resetPair.seq > s2, "gen bumped and seq kept advancing across eraseAll")
+            expect(await genInbox.append(id: "oldGen", json: #"{"id":"oldGen","gen":0}"#, gen: g1) == .dropped, "older gen command dropped and not stored")
+            expect(await genInbox.list().isEmpty, "dropped command must not be stored")
+            expect(await genInbox.append(id: "newGen", json: #"{"id":"newGen","gen":1}"#, gen: resetPair.gen) == .appended, "current gen command accepted")
+            print("PASS: envelope ordering, clock-based reset generation, and reinstall seq from clock")
+        }
+
+        // MARK: - WatchFlow.screen block priority + ended A does not stop B + finish omits kcal
+        do {
+            let item = WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8)])
+            let blockedPending = WatchState(
+                wid: "wb",
+                unit: "kg",
+                exi: 0,
+                block: "phone",
+                restRef: "s1",
+                restEnd: nowMs + 60_000,
+                pending: true,
+                items: [item]
+            )
+            if case .onPhone = WatchFlow.screen(for: blockedPending, now: nowMs) {
+                // expected
+            } else {
+                fail("block:'phone' must take priority over pending and rest screen")
+            }
+
+            // ended: A with state: B must keep B running (didEndCurrent == false)
+            let stB = WatchState(wid: "wB", unit: "kg", exi: 0, items: [item])
+            let curB = WatchDiskStore(meta: WatchMeta(src: "srcA", lastN: 0, lastSeq: 10, gen: 1), state: stB)
+            let envEndA = WatchEnvelope(seq: 20, gen: 1, stateData: try! JSONEncoder().encode(stB), ended: WatchEnded(wid: "wA", how: "saved"))
+            let resEndA = WatchFlow.applyEnvelope(envEndA, to: curB)
+            expect(resEndA.accepted && !resEndA.didEndCurrent && resEndA.store.state?.wid == "wB", "ended A must never end B")
+
+            // finish omits kcal in both toDictionary and encode, while older JSON with kcal still decodes
+            let finCmd = WatchCommand.finish(src: "srcA", n: 1, wid: "wB", at: nowMs, unit: "kg", gen: 1, feel: "good", kcal: 250)
+            expect(finCmd.toDictionary()["kcal"] == nil, "finish toDictionary must omit kcal")
+            let encodedFin = try! JSONEncoder().encode(finCmd)
+            let encodedObj = try! JSONSerialization.jsonObject(with: encodedFin) as! [String: Any]
+            expect(encodedObj["kcal"] == nil, "finish encode must omit kcal")
+            let legacyJSON = #"{"id":"leg1","src":"s","n":1,"wid":"w","at":1000,"kind":"finish","unit":"kg","feel":"good","kcal":180.5}"#.data(using: .utf8)!
+            let decodedLegacy = try! JSONDecoder().decode(WatchCommand.self, from: legacyJSON)
+            expect(decodedLegacy.kcal == 180.5, "older finish command with kcal must still decode")
+            print("PASS: block priority, ended A preserves B, finish omits kcal")
+        }
+
+        // MARK: - WatchOutbox single-file storage failure keeps state/screen
+        do {
+            let storeDir = root.appendingPathComponent("watch-store-fail", isDirectory: true)
+            let outbox = WatchOutbox(baseDirectory: storeDir)
+            let st = WatchState(wid: "wf", unit: "kg", exi: 0, items: [WatchItem(u: "i1", name: "Press", sets: [WatchSet(u: "s1", t: "x", w: 40, r: 8)])])
+            let env = WatchEnvelope(seq: 1000, gen: 0, stateData: try! JSONEncoder().encode(st), ended: nil)
+            let loadedRes = await outbox.applyEnvelope(env)
+            expect(loadedRes.accepted && !loadedRes.writeFailed, "initial envelope persisted to single file")
+            expect(fm.fileExists(atPath: storeDir.appendingPathComponent("watch-store.json").path), "watch-store.json exists")
+
+            // Block future writes by replacing the directory with a regular file
+            try! fm.removeItem(at: storeDir)
+            try! Data("block".utf8).write(to: storeDir)
+            let failRes = await outbox.enqueueCommand { @Sendable src, n, gen in
+                WatchCommand.log(src: src, n: n, wid: "wf", at: nowMs, unit: "kg", gen: gen, item: "i1", set: "s1", w: 40, r: 8)
+            }
+            if case .writeFailed = failRes {
+                // expected
+            } else {
+                fail("expected .writeFailed when watch-store.json cannot be written")
+            }
+            let snapAfter = await outbox.load()
+            expect(snapAfter.outbox.isEmpty && snapAfter.overlay.isEmpty && snapAfter.meta.lastN == 0, "failed write must not advance outbox, overlay, or lastN")
+            print("PASS: watch single-file storage failure keeps screen and counters unchanged")
+        }
+
+        // MARK: - Unit change with a pending log (matches watchConvertWeight)
+        do {
+            expect(WatchFlow.convertWeight(100, from: "kg", to: "lbs") == 220.5, "100 kg -> 220.5 lbs")
+            expect(WatchFlow.convertWeight(220.5, from: "lbs", to: "kg") == 100.0, "220.5 lbs -> 100.0 kg")
+            let stKg = WatchState(wid: "wu", unit: "kg", exi: 0, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [
+                    WatchSet(u: "s1", t: "x", w: 60, r: 8),
+                    WatchSet(u: "s2", t: "x", w: 60, r: 8)
+                ])
+            ])
+            let afterLbsCmd = WatchFlow.apply(stKg, command: .log(src: "A", n: 1, wid: "wu", at: nowMs, unit: "lbs", item: "i1", set: "s1", w: 135, r: 8))
+            expect(afterLbsCmd.items[0].sets[0].w == 61.2, "135 lbs pending log converts to 61.2 kg: got \(afterLbsCmd.items[0].sets[0].w)")
+            expect(afterLbsCmd.items[0].sets[1].w == 61.2, "converted weight spreads to next undone work set")
+            print("PASS: unit conversion with pending log")
+        }
+
+        // MARK: - Drop set in a superset counts as non-warm-up work set
+        do {
+            let a = WatchItem(u: "a", name: "Row", g: 0, ge: 1, sets: [
+                WatchSet(u: "a1", t: "x", w: 50, r: 10),
+                WatchSet(u: "a2", t: "d", w: 35, r: 10)
+            ])
+            let b = WatchItem(u: "b", name: "Fly", g: 0, ge: 1, sets: [
+                WatchSet(u: "b1", t: "x", w: 12, r: 12)
+            ])
+            var s = WatchState(wid: "ssd", exi: 0, rest: WatchRestConfig(work: 90, warm: 60), items: [a, b])
+            // Logging A1 advances to B1 (no rest)
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 1, wid: "ssd", at: nowMs, unit: "kg", item: "a", set: "a1", w: 50, r: 10))
+            expect(s.exi == 1 && s.restEnd == nil, "superset A1 -> B1 no rest")
+            // Logging B1 returns to A because A still has undone DROP set a2!
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 2, wid: "ssd", at: nowMs + 10_000, unit: "kg", item: "b", set: "b1", w: 12, r: 12))
+            expect(s.exi == 0 && s.restEnd != nil, "superset B1 -> rest then A for undone drop set")
+            // Logging drop set A2 completes the superset (no rest, rate A)
+            s = WatchFlow.apply(s, command: .log(src: "A", n: 3, wid: "ssd", at: nowMs + 110_000, unit: "kg", item: "a", set: "a2", w: 35, r: 10))
+            expect(s.restEnd == nil, "logging final drop set finishes superset with no rest")
+            if case .rate(let it) = WatchFlow.screen(for: s, now: nowMs + 111_000) {
+                expect(it.u == "a", "rate first item in superset after drop set")
+            } else {
+                fail("expected .rate(a) after superset drop set")
+            }
+            print("PASS: drop set in superset")
+        }
+
+        // MARK: - Set screen draft rule (finding 11)
+        do {
+            var d = WatchFlow.SetDraft(shownWeight: 60, opts: [55, 60, 62.5, 65], reps: 8, unit: "kg")
+            expect(d.weightIndex == 1 && d.reps == 8, "initial draft matches server")
+
+            // Untouched fields follow server updates
+            d.syncFromServer(shownWeight: 62.5, opts: [55, 60, 62.5, 65], reps: 10, unit: "kg")
+            expect(d.weightIndex == 2 && d.reps == 10, "untouched fields follow server")
+
+            // Touch weight only; server updates both w and r -> weight kept, reps follows
+            d.touchWeight(index: 3) // 65
+            d.syncFromServer(shownWeight: 55, opts: [55, 60, 62.5, 65], reps: 12, unit: "kg")
+            expect(d.weightIndex == 3 && d.reps == 12, "touched weight kept while opts/unit unchanged; untouched reps follows")
+
+            // Touch reps too; unit changes -> BOTH reset to new server values
+            d.touchReps(6)
+            d.syncFromServer(shownWeight: 135, opts: [125, 135, 145], reps: 8, unit: "lbs")
+            expect(d.weightIndex == 1 && d.reps == 8 && !d.weightTouched && !d.repsTouched, "unit change resets touched fields")
+
+            // Touch again; opts change with same unit -> resets to new server values
+            d.touchWeight(index: 2)
+            d.touchReps(5)
+            d.syncFromServer(shownWeight: 130, opts: [120, 130, 140], reps: 9, unit: "lbs")
+            expect(d.weightIndex == 1 && d.reps == 9 && !d.weightTouched && !d.repsTouched, "opts change resets touched fields")
+            print("PASS: set screen draft rule")
+        }
+
+        // MARK: - Pure nudge schedule tests
+        do {
+            let seq = (0..<6).map { WatchFlow.nextNudgeDelay(afterIndex: $0) }
+            expect(seq == [2, 5, 10, 20, 30, 30], "nudge schedule mismatch: \(seq)")
+            expect(WatchFlow.shouldNudge(overlayEmpty: false, sessionRunning: true, reachable: true), "should nudge when pending, running, reachable")
+            expect(!WatchFlow.shouldNudge(overlayEmpty: true, sessionRunning: true, reachable: true), "stop nudging when overlay catches up")
+            expect(!WatchFlow.shouldNudge(overlayEmpty: false, sessionRunning: false, reachable: true), "do not nudge without active session")
+            expect(!WatchFlow.shouldNudge(overlayEmpty: false, sessionRunning: true, reachable: false), "do not nudge when unreachable")
+            print("PASS: pure nudge schedule and catch-up stop")
+        }
+
+        // MARK: - HealthQueueCore kcal tests
+        do {
+            let dir = root.appendingPathComponent("health-kcal", isDirectory: true)
+            try! fm.createDirectory(at: dir, withIntermediateDirectories: true)
+
+            // Old queue file without kcal still decodes
+            let oldJSON = """
+            {"pending":[{"cid":1000,"start":1000,"end":2000}],"savedCids":[],"lastError":null}
+            """.data(using: .utf8)!
+            try! oldJSON.write(to: dir.appendingPathComponent(HealthQueueCore.fileName))
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let loaded = await q.nextPending()
+            expect(loaded?.cid == 1000 && loaded?.kcal == nil, "old health-queue.json must decode with nil kcal")
+            expect(await q.markSaved(cid: 1000), "markSaved old entry")
+
+            // Valid kcal kept
+            let s1 = nowMs - 300_000
+            let e1 = nowMs - 10_000
+            expect(await q.enqueue(cid: s1, start: s1, end: e1, kcal: 320.5, nowMs: nowMs) == .queued, "valid kcal queued")
+            expect(await q.nextPending()?.kcal == 320.5, "valid kcal persisted")
+            expect(await q.markSaved(cid: s1), "markSaved valid kcal")
+
+            // Out-of-range / invalid kcal dropped, workout still queued
+            let badValues: [Double] = [0, -10, 5001, .nan, .infinity]
+            for (idx, bad) in badValues.enumerated() {
+                let c = nowMs - Double(600_000 + idx * 10_000)
+                expect(await q.enqueue(cid: c, start: c, end: c + 5_000, kcal: bad, nowMs: nowMs) == .queued, "bad kcal still queues workout")
+                expect(await q.nextPending()?.kcal == nil, "bad kcal \(bad) must be dropped")
+                expect(await q.markSaved(cid: c), "markSaved bad kcal \(idx)")
+            }
+            print("PASS: health queue kcal decode and sanitization")
+        }
+
+        // MARK: - Optional shared fixture check
+        if let fixturePath = ProcessInfo.processInfo.environment["GP_WATCH_FIXTURE"],
+           fm.fileExists(atPath: fixturePath) {
+            // Written by `UPDATE_FIXTURES=1 npm run test:watch`: what the real js/watch.js did after each command.
+            struct FixtureStep: Decodable {
+                let state: WatchState
+                let command: WatchCommand
+                let stateAfter: WatchState? // null once the workout has finished
+            }
+            let data = try! Data(contentsOf: URL(fileURLWithPath: fixturePath))
+            let flows = try! JSONDecoder().decode([String: [FixtureStep]].self, from: data)
+            var bad: [String] = []
+            for (name, steps) in flows.sorted(by: { $0.key < $1.key }) {
+                for (idx, step) in steps.enumerated() {
+                    guard let want = step.stateAfter else { continue }
+                    let got = WatchFlow.apply(step.state, command: step.command)
+                    let at = "\(name)[\(idx)] \(step.command.kind)"
+                    if step.command.kind == "finish" { continue }
+                    for (g, w) in zip(got.items, want.items) {
+                        if g.feel != w.feel { bad.append("\(at): \(w.name) feel \(g.feel ?? "-") want \(w.feel ?? "-")") }
+                        for (si, (gs, ws)) in zip(g.sets, w.sets).enumerated() where gs.done != ws.done || abs(gs.w - ws.w) > 0.001 || gs.r != ws.r {
+                            bad.append("\(at): \(w.name) set \(si) \(gs.w)x\(gs.r) \(gs.done) want \(ws.w)x\(ws.r) \(ws.done)")
+                        }
+                    }
+                    if got.items.count != want.items.count { bad.append("\(at): item count") }
+                    if got.exi != want.exi { bad.append("\(at): exi \(got.exi) want \(want.exi)") }
+                    if got.restRef != want.restRef { bad.append("\(at): restRef \(got.restRef ?? "-") want \(want.restRef ?? "-")") }
+                    if let ge = got.restEnd, let we = want.restEnd, abs(ge - we) > 1500 { bad.append("\(at): restEnd off by \((ge - we) / 1000) s") }
+                    // Next exercise / rating screen must be the same once the rest is over.
+                    let later = step.command.at + 3_600_000
+                    func key(_ s: WatchState) -> String {
+                        switch WatchFlow.screen(for: s, now: later) {
+                        case .set(let i, let st): return "set \(i.u) \(st.u)"
+                        case .rate(let i): return "rate \(i.u)"
+                        case .overall: return "overall"
+                        case .onPhone(let i): return "phone \(i?.u ?? "-")"
+                        default: return "other"
+                        }
+                    }
+                    if key(got) != key(want) { bad.append("\(at): screen \(key(got)) want \(key(want))") }
+                }
+            }
+            bad.forEach { print("MISMATCH \($0)") }
+            expect(bad.isEmpty, "\(bad.count) fixture mismatches")
+            print("PASS: fixtures, \(flows.values.map(\.count).reduce(0, +)) real commands predicted the same")
+        } else {
+            print("SKIP: scripts/fixtures/watch-flow.json not present")
+        }
+
+        print("ALL WATCH TESTS PASSED")
+    }
+}
+EOF
+
+swiftc -swift-version 6 -parse-as-library \
+  "$REPO_ROOT/ios/Shared/WatchModel.swift" \
+  "$REPO_ROOT/ios/Shared/WatchFlow.swift" \
+  "$REPO_ROOT/ios/Watch/WatchOutbox.swift" \
+  "$REPO_ROOT/ios/Sources/GainPath/WatchInboxCore.swift" \
+  "$REPO_ROOT/ios/Sources/GainPath/HealthQueueCore.swift" \
+  "$TMP_DIR/main.swift" \
+  -o "$TMP_DIR/test-watch"
+
+GP_WATCH_FIXTURE="$REPO_ROOT/scripts/fixtures/watch-flow.json" "$TMP_DIR/test-watch"

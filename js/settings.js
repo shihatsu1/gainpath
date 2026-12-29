@@ -127,13 +127,81 @@ function updateHealthUI(st){
   }
   el.textContent=msgs.join(' ');
   el.style.display=msgs.length?'block':'none';
+  const mr=gid('hs-metrics-row');
+  if(mr)mr.style.display=((CFG.healthSave||CFG.watchOn)&&!CFG.healthMetricsAsked)?'flex':'none';
+}
+async function allowHealthMetrics(){
+  if(!isNative())return;
+  const btn=gid('hs-metrics-btn');if(btn)btn.disabled=true;
+  try{
+    const st=await healthPost({action:'request'});
+    CFG.healthMetricsAsked=true;
+    saveCFG();
+    updateHealthUI(st);
+  }finally{
+    if(btn)btn.disabled=false;
+  }
 }
 async function renderHealthSettings(){
   if(!isNative())return;
   updateHealthUI(null);
+  updateWatchUI(null);
   const st=await healthPost({action:'status'});
   if(st&&st.status==='unavailable'&&CFG.healthSave){CFG.healthSave=false;saveCFG();}
   updateHealthUI(st);
+  renderWatchSettings();
+}
+function updateWatchUI(st){
+  const b=gid('stog-watch');
+  if(b){b.classList.toggle('on',!!CFG.watchOn);b.setAttribute('aria-checked',String(!!CFG.watchOn));}
+  const el=gid('watch-native-status');if(!el)return;
+  if(!CFG.watchOn||!st){el.textContent='';el.style.display='none';return;}
+  let msg='';
+  if(!st.supported||!st.paired)msg=t('watch_status_not_paired');
+  else if(!st.installed)msg=t('watch_status_not_installed');
+  else msg=t('watch_status_ready');
+  el.textContent=msg;el.style.display=msg?'block':'none';
+}
+async function renderWatchSettings(){
+  if(!isNative())return;
+  updateWatchUI(null);
+  if(!CFG.watchOn)return;
+  const st=typeof watchPost==='function'?await watchPost({action:'status'}):null;
+  updateWatchUI(st);
+}
+async function setSettingWatchOn(){
+  if(!isNative())return;
+  const turningOff=!!CFG.watchOn;
+  if(turningOff){
+    try{if(typeof watchWake==='function')await Promise.race([watchWake(),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
+    CFG.watchOn=false;
+    saveCFG();
+    if(ST.day&&typeof watchPost==='function'){
+      try{
+        const st=watchState();
+        let savedDone=null;
+        try{
+          const wip=JSON.parse(localStorage.getItem('gp_wip')||'null');
+          if(wip&&wip.wid===ST.wid&&wip.watchDone)savedDone={src:wip.watchDone.src,n:wip.watchDone.n};
+        }catch(e){}
+        st.done=savedDone;
+        st.block='phone';WATCH_REV++;st.rev=WATCH_REV;WATCH_LAST_JSON='';
+        watchPost({action:'state',state:st});
+      }catch(e){}
+    }
+    await renderWatchSettings();
+    return;
+  }
+  CFG.watchOn=true;
+  saveCFG();
+  if(!CFG.healthMetricsAsked){
+    const st=await healthPost({action:'request'});
+    CFG.healthMetricsAsked=true;
+    saveCFG();
+    updateHealthUI(st);
+  }
+  await renderWatchSettings();
+  try{if(ST.day&&typeof watchPush==='function'){WATCH_LAST_JSON='';watchPush(true);}if(typeof watchWake==='function')watchWake();}catch(e){}
 }
 async function setSettingHealthSave(){
   if(!isNative())return;
@@ -142,7 +210,7 @@ async function setSettingHealthSave(){
     if(!CFG.healthSave){
       const st=await healthPost({action:'request'});
       const granted=!!(st&&st.status==='authorized');
-      CFG.healthSave=granted;if(granted)CFG.healthSince=Date.now();
+      CFG.healthSave=granted;CFG.healthMetricsAsked=true;if(granted)CFG.healthSince=Date.now();
       saveCFG();
       updateHealthUI(st);
     }else{

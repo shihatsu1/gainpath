@@ -118,7 +118,7 @@ function renderSessionEdit(){
 }
 function updSessionSet(ei,si,field,val){
   const ex=ST.editSessionData.exercises[ei],s=ex.sets[si];
-  if(String(val).trim()===''){renderSessionEdit();return;} // an emptied field keeps its number
+  if(keptBlank(val,s[field]))return;
   const meta=exerciseMeta(ex.name),isBW=!!(meta&&meta.note==='bodyweight');
   if(field==='w'){
     const raw=parseFloat(val);
@@ -564,7 +564,7 @@ function recomputeBadges(){
         if(meta){
           if(meta.mg&&!isMobility(meta)){a.mgWeek[a.wk].add(meta.mg);a.mgs.add(meta.mg);
             // The barbell deadlift moved from Hamstrings to Back in 2.17.0; it still counts for both here, so no earned badge is lost.
-            if(ex.name==='Barbell deadlift'){a.mgWeek[a.wk].add('hamstrings');a.mgs.add('hamstrings');}}
+            if(ex.name==='Barbell deadlift'&&!meta.custom){a.mgWeek[a.wk].add('hamstrings');a.mgs.add('hamstrings');}}
           const eq=equipRank(meta);
           if(eq!==4)a.equips.add(eq);
         }

@@ -2770,7 +2770,7 @@ async function main() {
       updSet(1, 35); updRep(1, 6);
       check('set propagation (warm-up): spreads to earlier unlogged warm-up only',
         [sProp[0].w, sProp[0].r, sProp[3].w, sProp[6].w], [35, 6, 70, 40]);
-      updSet(4, ''); updRep(4, '');
+      updSet(4, ''); updRep(4, ''); updBWMag(4, '');
       check('an emptied weight or reps field keeps its number, on every set',
         [sProp[3].w, sProp[4].w, sProp[5].w, sProp[3].r, sProp[4].r, sProp[5].r], [70, 70, 70, 12, 12, 12]);
       updSet(7, 45); updRep(7, 15);

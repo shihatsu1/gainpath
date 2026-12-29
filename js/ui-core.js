@@ -170,6 +170,12 @@ function sheetBindDrag(id){
     el.addEventListener('lostpointercapture',onLost);
   });
 }
+// An emptied number field gets its number back in place: a redraw here would take away the field tapped next.
+function keptBlank(v,cur){
+  if(String(v).trim()!=='')return false;
+  const el=window.event&&window.event.target;if(el&&el.tagName==='INPUT')el.value=cur;
+  return true;
+}
 function modalOpen(id,onClose,opts){
   opts=opts||{};const el=gid(id);if(!el)return;
   modalClose(id,true);

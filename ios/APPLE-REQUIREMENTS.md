@@ -1,7 +1,7 @@
 # Apple requirements for the GainPath iPhone app
 
 Checked against Apple's App Review Guidelines (last updated October 16, 2026), Human Interface Guidelines and "Upcoming
-requirements" page on 2026-12-28. Re-read all three before any submission. Meeting this list does not guarantee approval: App Review decides.
+requirements" page on 2026-12-28; guidelines date and upcoming requirements re-checked 2026-12-29 (unchanged). Re-read all three before any submission. Meeting this list does not guarantee approval: App Review decides.
 Status is one of: todo, done (with the test or file that proves it), store only.
 
 ## Applies now
@@ -33,6 +33,17 @@ Status is one of: todo, done (with the test or file that proves it), store only.
 | HIG layout | safe areas, home indicator, keyboard, launch screen, no sideways scroll | check on phone (safe areas and no sideways scroll pass `npm run test:a11y`; keyboard and launch screen are left) |
 | Privacy manifest | `PrivacyInfo.xcprivacy` at the bundle root, no tracking, only APIs really used, with approved reasons | done (`ios/PrivacyInfo.xcprivacy`, `ios/xtool.yml`, verified in `ios/install.sh store-check`) |
 | Build | current SDK (Xcode 26 or later is required; we use 27), 1024 px icon with no transparency, version and build number | done (`ios/install.sh store-check`: SDK 27.3, icon, version; needs rerunning on a store build) |
+
+## Checked with five outside tools (2026-12-29, version 2.17.0)
+| Tool | Result |
+|---|---|
+| Apple Design skill | findings fixed in commit 4ed1689; the app's own look (dark, lime, capital titles) kept on purpose |
+| SwiftUI Pro 2.0.0 | findings fixed in commit a71d694; advice that needs newer than iOS 17 or watchOS 10 skipped |
+| Greenlight 0.2.0 (offline) | no critical or high finding; the app size (over 200 MB) is real, its launch screen and tracking notes are false alarms |
+| Mobile Build | clean simulator build; one full iPhone workout on iOS 27.3: setup, Health permission, sets, ratings, 3D view, hold, forced restart, finish, exactly one workout in Health |
+| App Store Screenshots | English draft in Apple's sizes, outside the repo; waiting for the owner's opinion |
+
+Not proven on a simulator: the iPhone and watch talking to each other (Apple's connection service crashed there twice). It needs the real devices.
 
 ## Store only (needs the paid Apple Developer Program, not done)
 Developer account and agreements; final signing (xtool adds a prefix to the bundle ID, so the store build is a separate app and

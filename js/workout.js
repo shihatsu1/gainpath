@@ -532,9 +532,9 @@ function applyFirstWeight(idx,w){
 }
 function saveFSW(){const item=ST.sd[ST.exi],v=gid('fsw-inp').value,w=v===''&&!defaultW(item.ex)?0:parseFloat(v);if(isFinite(w)&&w>maxWeight()){alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));return;}if(w>=0)applyFirstWeight(ST.exi,w);ss('wo');renderEx();try{if(typeof watchWake==='function')watchWake();}catch(e){}}
 function updSet(i,v){
-  if(String(v).trim()===''){deferOrRenderEx();return;} // an emptied field keeps its number
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  if(keptBlank(v,Math.max(0,+(sets[i].w-mwBase).toFixed(2))))return;
   const raw=parseFloat(v);
   if(isFinite(raw)&&(raw>maxWeight()||(mwBase>0?raw+mwBase:raw)>maxWeight())){
     alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));
@@ -556,8 +556,7 @@ function updSet(i,v){
   deferOrRenderEx();
 }
 function updRep(i,v){
-  if(!(parseInt(v)>=1)){deferOrRenderEx();return;} // an emptied field keeps its number
-  const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;const r=Math.max(1,parseInt(v)||1);const setType=sets[i].t;
+  const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;if(keptBlank(v,sets[i].r))return;const r=Math.max(1,parseInt(v)||1);const setType=sets[i].t;
   sets[i].r=r;sets[i].m=true;
   if(!ex.holdSecs&&!(isPyramidEx(ex)&&setType==='x')){
     sets.forEach((s,j)=>{if(j!==i&&s.t===setType&&!s.done){s.r=r;s.m=true;}});
@@ -574,6 +573,7 @@ function cycleBWMode(i){
 }
 function updBWMag(i,v){
   const sets=ST.sd[ST.exi].sets;const s=sets[i];const setType=s.t;
+  if(keptBlank(v,Math.abs(s.w)))return;
   const raw=parseFloat(v);
   if(isFinite(raw)&&Math.abs(raw)>maxWeight()){
     alert(t('err_weight_max').replace('{max}',maxWeight()+CFG.unit));

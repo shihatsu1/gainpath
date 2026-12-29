@@ -14,6 +14,7 @@ const ownsCache = (name) => /^gainpath-(v|img-v)\d+$/.test(name);
 // Look in our own caches only, never caches.match(), which searches every cache
 // on the origin and could return another app's response for the same URL.
 async function cachedResponse(req) {
+  if (req.url && isAppPage(req)) req = './index.html'; // the page installed with its scripts, whatever the query string
   for (const name of [CACHE_NAME, IMG_CACHE]) {
     const hit = await (await caches.open(name)).match(req);
     if (hit) return hit;

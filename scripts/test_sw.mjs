@@ -152,6 +152,7 @@ async function run(engine, tag) {
   const sawNext = (await page.title().catch(() => '')).startsWith('NEXT');
   state.nextPage = false; state.down = true;
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+  await page.goto(URL0 + '?ref=home', { waitUntil: 'domcontentloaded' }).catch(() => {});
   const oldBoots = await until(() => page.evaluate(() => typeof load === 'function' && !!document.querySelector('#s-home.active')).catch(() => false));
   check(`${tag} sw update: an update cut off halfway still starts offline with the installed version`, sawNext && oldBoots && !(await page.title()).startsWith('NEXT'), { sawNext, oldBoots });
   state.down = true; // (Playwright's setOffline isn't honoured for service-worker fetches in WebKit)

@@ -47,7 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - **iPhone: tapping a number field no longer zooms the page in and leaves it there**, and weight and reps fields open the number pad.
-- **Emptying a weight or reps field keeps the old number.** Before, every unlogged set dropped to 0 kg or 1 rep.
+- **Emptying a weight, added weight or reps field keeps the old number**, also when editing a past workout. Before, every unlogged set dropped to 0 kg or 1 rep.
 - **Log looks inactive on a timed hold until there is a time to log.**
 - **An update cut off halfway no longer breaks offline start:** the service worker keeps the app's page only together with its own scripts, so a phone that loses its connection during an update opens the installed version.
 - **The barbell deadlift still counts for hamstrings in the badges** after its move to Back, and the website no longer keeps Apple Watch bookkeeping.

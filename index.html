@@ -67,7 +67,7 @@
   --tint-gold-1:#EEF4DD;--tint-gold-2:#D3E3A8;
   --font-mono:'Space Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
   --font-display:'Archivo','Space Grotesk',system-ui,sans-serif;
-  --topo-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140'%3E%3Cpath d='M-10 24 Q45 4 110 24 T230 24' stroke='%23CDD0C0' stroke-width='1' fill='none' opacity='.5'/%3E%3Cpath d='M-10 74 Q45 54 110 74 T230 74' stroke='%23CDD0C0' stroke-width='1' fill='none' opacity='.5'/%3E%3Cpath d='M-10 118 Q45 98 110 118 T230 118' stroke='%23CDD0C0' stroke-width='1' fill='none' opacity='.5'/%3E%3C/svg%3E");
+  --topo-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140'%3E%3Cpath d='M0 24 Q55 10 110 24 T220 24' stroke='%23CDD0C0' stroke-width='1' fill='none' opacity='.5'/%3E%3Cpath d='M0 70 Q55 56 110 70 T220 70' stroke='%23CDD0C0' stroke-width='1' fill='none' opacity='.5'/%3E%3Cpath d='M0 116 Q55 102 110 116 T220 116' stroke='%23CDD0C0' stroke-width='1' fill='none' opacity='.5'/%3E%3C/svg%3E");
 }
 html[data-theme="dark"]{
   --paper:#0A100D;--contour:#22332A;
@@ -88,7 +88,7 @@ html[data-theme="dark"]{
   --tint-forge-1:#1D3326;--tint-forge-2:#2A4A3B;
   --tint-gold-1:#1D3326;--tint-gold-2:#2A4A3B;
   --alert-bg:#2B1813;--alert-bdr:#9A4A33;--alert-txt:#FFD0C2;
-  --topo-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140'%3E%3Cpath d='M-10 24 Q45 4 110 24 T230 24' stroke='%2322332A' stroke-width='1' fill='none' opacity='.55'/%3E%3Cpath d='M-10 74 Q45 54 110 74 T230 74' stroke='%2322332A' stroke-width='1' fill='none' opacity='.55'/%3E%3Cpath d='M-10 118 Q45 98 110 118 T230 118' stroke='%2322332A' stroke-width='1' fill='none' opacity='.55'/%3E%3C/svg%3E");
+  --topo-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140'%3E%3Cpath d='M0 24 Q55 10 110 24 T220 24' stroke='%2322332A' stroke-width='1' fill='none' opacity='.55'/%3E%3Cpath d='M0 70 Q55 56 110 70 T220 70' stroke='%2322332A' stroke-width='1' fill='none' opacity='.55'/%3E%3Cpath d='M0 116 Q55 102 110 116 T220 116' stroke='%2322332A' stroke-width='1' fill='none' opacity='.55'/%3E%3C/svg%3E");
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 /* Elastic overscroll ("rubber-band") bounce past the top/bottom of the page
@@ -100,7 +100,7 @@ html[data-theme="dark"]{
 html,body{overscroll-behavior-y:none}
 html[lang="ko"],html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
 body{background:var(--page-bg);min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:0}
-.app{background:var(--paper);background-image:var(--topo-bg);background-repeat:repeat;width:100%;max-width:480px;min-height:100vh;min-height:100dvh;padding:calc(var(--sat) + 20px) 16px calc(var(--sab) + 20px);position:relative}
+.app{background:var(--paper);background-image:var(--topo-bg);background-repeat:repeat;width:100%;max-width:480px;min-height:100vh;min-height:100dvh;padding:calc(var(--sat) + 20px) 16px calc(var(--sab) + 20px);position:relative;overflow-x:clip}
 .screen{display:none}.screen.active{display:block;animation:screen-in .16s ease-out}
 @keyframes screen-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pr-stamp{from{opacity:0;transform:rotate(-1.5deg) scale(1.35)}to{opacity:1;transform:rotate(-1.5deg) scale(1)}}
@@ -136,7 +136,8 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .card{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:16px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
 .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pr-tile{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:6px 12px;cursor:pointer;box-shadow:var(--shadow-sm);text-align:left;transition:border-color .15s}
-.pr-tile:hover,.pr-tile:focus-visible{border-color:var(--accent)}
+.pr-tile:focus-visible{border-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.pr-tile:hover{border-color:var(--accent)}}
 .pr-tile-t{font-family:var(--font-display);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .pr-tile-w{font-family:var(--font-mono);font-size:11px;color:var(--txt2);margin-top:2px;white-space:nowrap}
 .pr-tile-n{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 8px;flex-shrink:0}
@@ -189,8 +190,9 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .cal-leg{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--txt2)}
 .cal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .cal-stats{font-size:13px;color:var(--txt2);margin-top:8px;text-align:center}
-.day-btn{width:100%;text-align:left;color:var(--txt);background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;transition:transform .15s,box-shadow .15s,background .15s;box-shadow:var(--shadow-sm)}
-.day-btn:hover{background:var(--bg2);transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.day-btn{width:100%;text-align:left;color:var(--txt);background:var(--bg);border:1px solid var(--bdr);border-radius:var(--radius);padding:12px 16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;transition:transform .15s,box-shadow .15s,background .15s;box-shadow:var(--shadow-sm);min-width:0}
+.day-btn>div{min-width:0;flex:1;overflow-wrap:anywhere;word-break:break-word}
+@media (hover:hover) and (pointer:fine){.day-btn:hover{background:var(--bg2);transform:translateY(-2px);box-shadow:var(--shadow-md)}}
 .day-btn:active{transform:translateY(0);box-shadow:var(--shadow-sm)}
 .day-btn.sug{border:2px solid var(--brand-forge);background:var(--bg);box-shadow:var(--shadow-sm)}
 .bp,.bs{min-height:44px}
@@ -213,9 +215,10 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .sdel{width:44px;height:44px;flex-shrink:0;border-radius:9px;background:transparent;border:1px solid var(--bdr);color:var(--txt2);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .sdel:active{transform:scale(.92)}.sdel.hide{visibility:hidden;pointer-events:none}
 .addset{width:100%;min-height:44px;margin:2px 0 12px;padding:8px 12px;border:1px dashed var(--bdr);border-radius:12px;background:transparent;color:var(--txt2);font-family:var(--font-display);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-.addset:active{transform:scale(.99)}.addset:hover{border-color:var(--accent);color:var(--accent)}
-.wi{flex:1 1 5ch;min-width:5ch;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:right;padding:0}
-.ri{width:28px;width:round(up,3.3ch,1px);border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:center;padding:0}
+.addset:active{transform:scale(.99)}
+@media (hover:hover) and (pointer:fine){.addset:hover{border-color:var(--accent);color:var(--accent)}}
+.wi{flex:1 1 5ch;min-width:5ch;min-height:40px;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:right;padding:0}
+.ri{width:28px;width:round(up,3.3ch,1px);min-height:40px;border:none;background:transparent;font-family:var(--font-mono);font-weight:600;font-size:15px;color:var(--txt);text-align:center;padding:0}
 .wi,.ri{-moz-appearance:textfield;appearance:textfield}.wi::-webkit-inner-spin-button,.wi::-webkit-outer-spin-button,.ri::-webkit-inner-spin-button,.ri::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sr-u{font-size:11px;color:var(--txt2);margin:0 2px 0 1px}
 .sr-x{font-size:13px;color:var(--txt2);margin:0 1px 0 4px}
@@ -240,7 +243,15 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .wo-actions .wo-prev{padding:0 12px;flex-shrink:0}
 .wo-actions .wo-drop{padding:0 12px;flex-shrink:0}
 .wo-actions .wo-next{flex:1 1 140px;justify-content:center;padding:12px 16px}
-@media(max-width:340px){.sn{width:18px;height:18px}.wi{font-size:13px;flex-basis:3.8ch;min-width:3.8ch}.ri{width:2.6ch}#s-wo .card{padding:12px 8px}#s-wo .sr{gap:1px;padding:6px 2px}.wo-actions{gap:6px}.wo-actions .wo-next{padding:12px 10px;font-size:14px}}
+@media(max-width:340px){.sn{width:18px;height:18px}.wi{font-size:13px;flex:1 1 3ch;min-width:3ch}.ri{width:2.4ch}.sst{width:36px;min-width:36px}.log{min-width:36px;padding:0 4px}.sr{overflow:hidden}#s-wo .card{padding:12px 8px}#s-wo .sr{gap:1px;padding:6px 2px}.wo-actions{gap:6px}.wo-actions .wo-next{padding:12px 10px;font-size:14px}}
+@media(max-width:240px){.sr{flex-wrap:wrap;row-gap:6px;overflow:hidden}.sr .wi{flex:1 1 3ch;min-width:3ch}.rest-btns{flex-wrap:wrap}.rest-btns button{flex:1 1 auto;min-width:0;padding:8px 8px}.wo-actions .wo-next{flex:1 1 100%}#ex-area .tt,#r-en,#wo-tit,#de-tit{overflow-wrap:anywhere;word-break:break-word;min-width:0}}
+.de-commit-bar{position:sticky;bottom:calc(var(--nav-h,50px) + var(--sab));z-index:10;background:var(--paper);border-top:1px solid var(--bdr);padding:10px 0 8px;margin-top:8px}
+html:has(#s-dayedit.active){scroll-padding-bottom:calc(var(--nav-h,50px) + var(--sab) + 84px)}
+#s-dayedit .de-row-wrap,#s-dayedit .de-row-wrap button,#s-dayedit .de-row-wrap [tabindex],#s-dayedit .de-detail input,#s-dayedit>div:not(.de-commit-bar) button{scroll-margin-bottom:calc(var(--nav-h,50px) + var(--sab) + 84px)}
+.app.has-nav #s-dayedit.active{padding-bottom:calc(var(--nav-h,50px) + 12px)}
+#de-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px;color:var(--txt)}
+#h-tour{min-height:40px;align-items:center;padding:8px 0}
+#h-gr,#wo-tit,#de-tit,#sw-tit,#se-tit,#ef-name{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .db{padding:8px 12px;border-radius:8px;border:1px solid var(--bdr);background:var(--bg2);font-size:13px;cursor:pointer;color:var(--txt);white-space:nowrap;transition:transform .12s,box-shadow .15s}
 .db:active{transform:scale(.95)}
 .db.ok{background:var(--tint-green-2);color:var(--brand-green);border-color:transparent;box-shadow:var(--shadow-sm)}
@@ -332,17 +343,18 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 /* ═══ BADGES ═══ One drawing per badge, two states. Earned fills the hexagon
    with the accent and knocks the glyph out in --accent-ink; .lock empties the
    fill and drops everything to grey. Never a second set of artwork. */
-.bdg{--fg:var(--accent);--ink:var(--accent-ink);--line:var(--accent);display:block;width:100%;height:auto}
-.bdg.lock{--fg:none;--ink:var(--lock-fg);--line:var(--lock-line)}
-.bdg .hex{fill:var(--fg);stroke:var(--line);stroke-width:2.4;stroke-linejoin:round}
-.bdg .gf{fill:var(--ink)}
-.bdg .cut{fill:var(--fg)}
-.bdg .gs{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
-.bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter-spacing:-.5px}
+svg.bdg{--fg:var(--accent);--ink:var(--accent-ink);--line:var(--accent);display:block;width:100%;height:auto}
+svg.bdg.lock{--fg:none;--ink:var(--lock-fg);--line:var(--lock-line)}
+svg.bdg .hex{fill:var(--fg);stroke:var(--line);stroke-width:2.4;stroke-linejoin:round}
+svg.bdg .gf{fill:var(--ink)}
+svg.bdg .cut{fill:var(--fg)}
+svg.bdg .gs{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+svg.bdg text{font-family:var(--font-mono);font-weight:600;fill:var(--ink);letter-spacing:-.5px}
 .bdg-grp-item{margin-bottom:6px}
 .bdg-grp-item:last-child{margin-bottom:0}
 .bdg-grp{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:8px 12px;cursor:pointer;color:var(--txt);text-align:left;transition:border-color .15s}
-.bdg-grp:hover,.bdg-grp.on{border-color:var(--accent)}
+.bdg-grp.on{border-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.bdg-grp:hover{border-color:var(--accent)}}
 .bdg-grp-t{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bdg-grp-c{font-family:var(--font-mono);font-size:12px;color:var(--txt2);flex-shrink:0}
 .bdg-grp i{color:var(--txt2);font-size:16px;flex-shrink:0}
@@ -380,7 +392,7 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .prt{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);font-weight:500;margin-bottom:10px;animation:si .3s ease}
 @keyframes si{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 .feel-btn{width:100%;padding:12px 16px;border:1px solid var(--bdr);border-radius:var(--radius);background:var(--bg);font-size:15px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;margin-bottom:10px;transition:background-color .15s,border-color .15s,color .15s,opacity .15s;box-shadow:var(--shadow-sm)}
-.feel-btn:hover{border-color:var(--accent);background:var(--tint-green-1)}
+@media (hover:hover) and (pointer:fine){.feel-btn:hover{border-color:var(--accent);background:var(--tint-green-1)}}
 .feel-icon{width:36px;display:flex;justify-content:center;flex-shrink:0}
 .feel-dot{display:inline-block;width:12px;height:12px;border-radius:50%}
 .feel-dot.sm{width:8px;height:8px;margin-right:4px}
@@ -388,10 +400,10 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .inp{width:100%;padding:12px 16px;border:1px solid var(--bdr);border-radius:10px;font-size:15px;background:var(--bg);color:var(--txt);margin-bottom:12px;outline:none}
 .inp:focus{border-color:var(--accent)}
 .opt-btn{padding:12px 8px;min-height:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:500;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s;width:100%}
-.opt-btn:hover{border-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.opt-btn:hover{border-color:var(--accent)}}
 .opt-btn.on{border-color:transparent;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-sm)}
 .chip-tog{padding:8px 4px;min-height:44px;min-width:44px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--txt);transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
-.chip-tog:hover{border-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.chip-tog:hover{border-color:var(--accent)}}
 .chip-tog.on{border-color:transparent;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow-sm)}
 /* Plate calculator — loaded-barbell visual */
 .pc-stage{display:flex;align-items:center;justify-content:center;min-height:150px;background:var(--bg2);border-radius:12px;padding:16px 8px;overflow-x:auto}
@@ -435,6 +447,10 @@ textarea{resize:vertical;min-height:100px}
 /* Dynamic Type reflow (130%..200% on iPhone) */
 html.gp-large-text .sr{flex-wrap:wrap;row-gap:6px}
 html.gp-large-text .sr .wi{flex:1 1 60px}
+html.gp-large-text .rest-btns{flex-wrap:wrap}
+html.gp-large-text .rest-btns button{flex:1 1 auto;min-width:0;padding:8px 10px}
+html.gp-large-text .wo-actions .wo-next{flex:1 1 100%}
+html.gp-large-text #ex-area .tt,html.gp-large-text #r-en,html.gp-large-text #wo-tit,html.gp-large-text #de-tit{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 html.gp-large-text .streak-hero{flex-wrap:wrap}
 html.gp-large-text .streak-hero-r{white-space:normal;text-align:left;align-items:flex-start}
 html.gp-large-text .bottom-nav .bn-item{height:auto;min-height:49px;padding:6px 4px}
@@ -484,7 +500,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div style="font-size:13px;color:var(--txt2);margin-bottom:20px" data-i18n="ob2_sub">Used to estimate your starting weights. You can change any weight during a workout.</div>
     <label data-i18n="ob2_unit_label">Weight unit</label>
     <div class="g2"><button class="opt-btn on" id="unit-kg" onclick="setUnit('kg')">kg</button><button class="opt-btn" id="unit-lbs" onclick="setUnit('lbs')">lbs</button></div>
-    <label data-i18n="ob2_bw_label">Body weight (<span id="unit-lbl1">kg</span>)</label>
+    <label for="ob-bw" data-i18n="ob2_bw_label">Body weight (<span id="unit-lbl1">kg</span>)</label>
     <div style="font-size:12px;color:var(--txt2);margin:-4px 0 8px" data-i18n="ob_bw_why">Used to estimate your starting weights.</div>
     <input class="inp" id="ob-bw" type="number" placeholder="e.g. 75" min="30" max="400" data-i18n-ph="ph_bw_example">
     <div id="ob-bw-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
@@ -500,22 +516,22 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <label data-i18n="ob3_squat_label">Hack squat / Squat (<span id="unit-lbl2">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <input class="inp" style="margin-bottom:0" id="ob-sq-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:80px" id="ob-sq-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-sq-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     <label data-i18n="ob3_chest_label">Chest press (<span id="unit-lbl3">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <input class="inp" style="margin-bottom:0" id="ob-cp-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:80px" id="ob-cp-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-cp-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     <label data-i18n="ob3_lat_label">Lat pulldown (<span id="unit-lbl4">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <input class="inp" style="margin-bottom:0" id="ob-lp-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:80px" id="ob-lp-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-lp-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     <label data-i18n="ob3_ohp_label">Overhead press (<span id="unit-lbl5">kg</span>) × reps</label>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <input class="inp" style="margin-bottom:0" id="ob-op-w" type="number" placeholder="weight" min="0" data-i18n-ph="ph_weight">
-      <input class="inp" style="margin-bottom:0;width:80px" id="ob-op-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
+      <input class="inp" style="margin-bottom:0;width:96px;flex-shrink:0" id="ob-op-r" type="number" placeholder="reps" min="1" max="30" data-i18n-ph="ph_reps">
     </div>
     </div>
     <button class="bp" style="width:100%;justify-content:center" onclick="obNext(2)" data-i18n="btn_continue">Continue</button>
@@ -607,7 +623,7 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div id="ch-has">
     <div style="font-size:13px;color:var(--txt2);margin-bottom:10px" data-i18n="progress_hint">Pick any lift you've logged — most-trained first — to see how it's climbing.</div>
     <select id="ch-sel" aria-label="Exercise" data-i18n-aria="aria_exercise" onchange="drawChart()"></select>
-    <select id="ch-metric" onchange="drawChart()">
+    <select id="ch-metric" aria-label="Measure" data-i18n-aria="aria_measure" onchange="drawChart()">
       <option value="w" data-i18n="metric_max_weight">Max weight</option>
       <option value="e" selected data-i18n="metric_e1rm">Estimated 1RM</option>
       <option value="v" data-i18n="metric_volume">Session volume</option>
@@ -691,12 +707,13 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
     <div style="font-size:17px;font-weight:800;text-transform:uppercase;color:var(--txt)" id="de-tit"></div>
   </div>
   <div style="font-size:13px;color:var(--txt2);margin-bottom:12px" id="de-hint-wrap"><i class="ti ti-hand-grab" aria-hidden="true"></i> <span id="de-hint">Drag to reorder &middot; tap to edit sets/reps/weight &middot; swipe right to swap &middot; swipe left to delete</span></div>
+  <div id="de-undo" role="status" aria-live="polite" style="display:none"></div>
   <div id="de-list"></div>
-  <div style="display:flex;gap:8px;margin-bottom:16px">
+  <div style="display:flex;gap:8px;margin-bottom:8px">
     <button class="bg" style="flex:1" onclick="openAddEx()"><i class="ti ti-plus" aria-hidden="true"></i> <span data-i18n="btn_add_exercise">Add exercise</span></button>
     <button class="bg" id="de-reset-btn" style="flex:1" onclick="resetDayEdit()"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> <span data-i18n="btn_reset_default">Reset to default</span></button>
   </div>
-  <button class="bp" id="de-commit-btn" style="width:100%;justify-content:center" onclick="commitDayEdit()"><span data-i18n="btn_start_workout">Start workout</span> <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+  <div class="de-commit-bar"><button class="bp" id="de-commit-btn" style="width:100%;justify-content:center" onclick="commitDayEdit()"><span data-i18n="btn_start_workout">Start workout</span> <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
 </div>
 
 <!-- REPLACE RUNNING WORKOUT CONFIRMATION -->
@@ -709,6 +726,18 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
   </div>
   <button class="bp" data-autofocus style="width:100%;justify-content:center" onclick="closeReplaceWorkoutSheet()" data-i18n="continue_workout">Continue workout</button>
   <button class="bs" style="width:100%;justify-content:center;margin-top:10px;color:#E24B4A" onclick="doReplaceWorkout()" data-i18n="replacewo_end_btn">End and start new</button>
+</div>
+
+<!-- DISCARD SESSION EDIT CONFIRMATION -->
+<div id="discardse-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeDiscardSessionSheet()"></div>
+<div id="discardse-sheet" role="alertdialog" aria-modal="true" aria-labelledby="discardse-title" aria-describedby="discardse-body" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:20px 16px 32px;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
+  <div style="text-align:center;margin-bottom:16px">
+    <i class="ti ti-alert-triangle" style="font-size:32px;color:var(--brand-amber)" aria-hidden="true"></i>
+    <div id="discardse-title" class="tt" style="font-size:19px;font-weight:600;margin-top:10px;color:var(--txt)" data-i18n="se_discard_title">Discard unsaved changes?</div>
+    <div id="discardse-body" style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5" data-i18n="se_discard_body">Your edits to this session haven't been saved yet.</div>
+  </div>
+  <button class="bp" data-autofocus style="width:100%;justify-content:center" onclick="closeDiscardSessionSheet()" data-i18n="se_keep_btn">Keep editing</button>
+  <button class="bs" style="width:100%;justify-content:center;margin-top:10px;color:#E24B4A" onclick="doDiscardSession()" data-i18n="se_discard_btn">Discard changes</button>
 </div>
 
 <!-- CANCEL WORKOUT CONFIRMATION -->
@@ -828,13 +857,15 @@ html.gp-large-text .screen,html.gp-large-text .card{overflow-wrap:anywhere}
   <div class="card">
     <label data-i18n="set_name_label">Name</label>
     <div class="g2">
-      <input class="inp" id="set-fname" type="text" placeholder="First name" autocomplete="given-name" data-i18n-ph="ph_first_name">
-      <input class="inp" id="set-lname" type="text" placeholder="Last name" autocomplete="family-name" data-i18n-ph="ph_last_name">
+      <input class="inp" id="set-fname" type="text" placeholder="First name" autocomplete="given-name" aria-label="First name" data-i18n-aria="ph_first_name" data-i18n-ph="ph_first_name">
+      <input class="inp" id="set-lname" type="text" placeholder="Last name" autocomplete="family-name" aria-label="Last name" data-i18n-aria="ph_last_name" data-i18n-ph="ph_last_name">
     </div>
     <label data-i18n="profile_bw_label">Body weight (<span id="set-unit-lbl">kg</span>)</label><input class="inp" id="set-bw" type="number" min="30" max="400" onchange="validateProfileBW(this)">
     <div id="set-bw-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
-    <label data-i18n="ob2_ht_label">Height (cm)</label><input class="inp" id="set-ht" type="number">
-    <label data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" id="set-bf" type="number">
+    <label data-i18n="ob2_ht_label">Height (cm)</label><input class="inp" id="set-ht" type="number" min="100" max="250" onchange="validateProfileHT(this)">
+    <div id="set-ht-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
+    <label data-i18n="ob2_bf_label">Body fat % <span style="font-weight:400;color:var(--txt3)" data-i18n="optional_paren">(optional)</span></label><input class="inp" id="set-bf" type="number" min="3" max="70" onchange="validateProfileBF(this)">
+    <div id="set-bf-err" role="alert" style="display:none;font-size:12px;color:var(--alert-txt);margin:-8px 0 12px"></div>
   </div>
 </div>
 
@@ -1739,11 +1770,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 </div>
 
 <!-- EXERCISE INSTRUCTIONS OVERLAY -->
-<div id="exinfo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeExInfo()"></div>
+<div id="exinfo-overlay" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45)" onclick="closeExInfoSheet()"></div>
 <div id="exinfo-sheet" role="dialog" aria-modal="true" aria-labelledby="exinfo-name" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:901;background:var(--bg);border-radius:16px 16px 0 0;padding:0 16px;box-shadow:0 -4px 24px rgba(0,0,0,.18)">
   <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px">
     <div style="font-size:17px;font-weight:600;color:var(--txt)" id="exinfo-name"></div>
-    <button class="bg" onclick="closeExInfo()" aria-label="Close instructions" data-i18n-aria="aria_close_instructions" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
+    <button class="bg" onclick="closeExInfoSheet()" aria-label="Close instructions" data-i18n-aria="aria_close_instructions" style="flex-shrink:0"><i class="ti ti-x" aria-hidden="true"></i></button>
   </div>
   <div id="exinfo-pic"></div>
   <div id="exinfo-scroll" tabindex="0" role="region" aria-labelledby="exinfo-name"><ol id="exinfo-list" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px"></ol></div>

@@ -74,7 +74,7 @@ function watchAsk(){
 }
 function watchSetup(item){
   const ex=item.ex;
-  return !!(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined&&ex.note!=='bodyweight');
+  return !!(item.firstTime&&!isMobility(ex)&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined&&ex.note!=='bodyweight');
 }
 function watchFirstOpts(ex,def,cap){
   const limit=cap||60;
@@ -278,6 +278,7 @@ function watchState(){
       base:mwBase,
       feel:item.exFeel||null,
       asked:!!item.asked,
+      noRate:isMobility(ex),
       g:grp?grp.start:idx,
       ge:grp?grp.end:idx,
       opts,

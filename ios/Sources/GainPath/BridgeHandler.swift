@@ -366,7 +366,11 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
         let action = body["action"] as? String ?? ""
         let store = healthStore
         if action == "status" {
+            let enabledPref = body["enabled"] as? Bool
             Task { @MainActor in
+                if let enabledPref {
+                    await store.setSavingEnabled(enabledPref)
+                }
                 let st = await store.status()
                 let reply: [String: Any] = [
                     "status": st.status,
@@ -376,8 +380,9 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
                 replyHandler(reply, nil)
             }
         } else if action == "request" {
+            let enableSaving = (body["enableSaving"] as? Bool) ?? (body["enabled"] as? Bool) ?? false
             Task { @MainActor in
-                let st = await store.requestAuthorization()
+                let st = await store.requestAuthorization(enableSaving: enableSaving)
                 let reply: [String: Any] = [
                     "status": st.status,
                     "pending": st.pending,

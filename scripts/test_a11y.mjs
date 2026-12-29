@@ -63,6 +63,7 @@ const withTrigger = (page, open) => page.evaluate((open) => {
 
 const SHEETS = [
   { id: 'cancelwo-sheet', open: 'openCancelWorkoutSheet()', label: 'cancel workout', alert: true },
+  { id: 'discardse-sheet', open: 'openDiscardSessionSheet()', label: 'discard session edit', alert: true },
   { id: 'replacewo-sheet', open: "ST.day='push';openReplaceWorkoutSheet(()=>{});ST.day=null;", label: 'replace workout', alert: true },
   { id: 'exnow-sheet', open: "ST.editList=[{name:'Barbell bench press',mg:'chest',baseW:20,equip:'barbell'}];openExNowSheet(0)", label: 'exercise now' },
   { id: 'exinfo-sheet', open: "showExInstructions('Barbell bench press')", label: 'exercise info' },
@@ -339,16 +340,16 @@ async function miscTests(engine, tag) {
   await page.evaluate(() => document.querySelector('#prgrp-list [role="button"]').focus());
   await page.keyboard.press('Enter');
   const nest1 = await page.evaluate(() => ({ hist: getComputedStyle(gid('exinfo-sheet')).display !== 'none', grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', locked: document.body.style.overflow === 'hidden' }));
-  check(`${tag} nested PR history opens above the group sheet`, nest1.hist && nest1.grp && nest1.locked, nest1);
+  check(`${tag} PR history replaces the group sheet, one sheet at a time`, nest1.hist && !nest1.grp && nest1.locked, nest1);
   // Focus must be inside the top sheet, and its Close button must work by tap, not only Escape.
   const inTop = await page.evaluate(() => gid('exinfo-sheet').contains(document.activeElement) && !gid('exinfo-sheet').hasAttribute('inert') && !gid('exinfo-overlay').hasAttribute('inert'));
-  const tapped = await page.click('#exinfo-sheet button[onclick="closeExInfo()"]', { timeout: 3000 }).then(() => page.evaluate(() => getComputedStyle(gid('exinfo-sheet')).display === 'none' && getComputedStyle(gid('prgrp-sheet')).display !== 'none'), () => false);
+  const tapped = await page.click('#exinfo-sheet button[onclick="closeExInfoSheet()"]', { timeout: 3000 }).then(() => page.evaluate(() => getComputedStyle(gid('exinfo-sheet')).display === 'none' && getComputedStyle(gid('prgrp-sheet')).display !== 'none'), () => false);
   check(`${tag} nested PR history takes focus and closes by tap`, inTop && tapped, { inTop, tapped });
   await page.evaluate(() => document.querySelector('#prgrp-list [role="button"]').focus());
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   const nest2 = await page.evaluate(() => ({ hist: getComputedStyle(gid('exinfo-sheet')).display !== 'none', grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', locked: document.body.style.overflow === 'hidden', onCard: !!(document.activeElement && document.activeElement.closest('#prgrp-list [role="button"]')) }));
-  check(`${tag} Escape closes PR history, keeps group sheet open and locked, returns focus to card`, !nest2.hist && nest2.grp && nest2.locked && nest2.onCard, nest2);
+  check(`${tag} Escape on PR history returns to the group sheet, locked, on the card`, !nest2.hist && nest2.grp && nest2.locked && nest2.onCard, nest2);
   await page.keyboard.press('Escape');
   const nest3 = await page.evaluate(() => ({ grp: getComputedStyle(gid('prgrp-sheet')).display !== 'none', unlocked: document.body.style.overflow === '', onTile: !!(document.activeElement && document.activeElement.classList.contains('pr-tile')) }));
   check(`${tag} second Escape closes group sheet, unlocks scroll, returns focus to tile`, !nest3.grp && nest3.unlocked && nest3.onTile, nest3);
@@ -1081,7 +1082,7 @@ async function fitTests(engine, tag) {
     });
     ST.history=recs;ST.calMonth='2027-08';ST.calSel=null;ST.histAll=false;
     const prs={};
-    MG_LIST.forEach(mg=>{const ex=Object.values(EX).flat().find(e=>e&&e.mg===mg);if(ex)prs[ex.name]={w:60,r:8,date:'Aug 2, 2027'};});
+    MG_LIST.filter(mg=>mg!=='mobility').forEach(mg=>{const ex=Object.values(EX).flat().find(e=>e&&e.mg===mg);if(ex)prs[ex.name]={w:60,r:8,date:'Aug 2, 2027'};});
     prs['Custom mystery lift']={w:40,r:10,date:'Aug 5, 2027'};
     ST.prs=prs;
     recomputeBadges();
@@ -1530,6 +1531,173 @@ async function backButtonTests(engine, tag) {
   await browser.close();
 }
 
+async function g2Tests(engine, tag) {
+  const { browser, page, errors } = await boot(engine, 'en', { width: 320, height: 568 });
+  // B1: sticky Start workout bar in day editor
+  const b1 = await page.evaluate(() => {
+    openDayEdit('push');
+    const bar = document.querySelector('#s-dayedit .de-commit-bar');
+    return { pos: bar ? getComputedStyle(bar).position : '', hasBg: bar ? getComputedStyle(bar).backgroundColor !== 'rgba(0, 0, 0, 0)' : false };
+  });
+  check(`${tag} G2 B1: day editor commit button sits in a sticky solid bar`, b1.pos === 'sticky' && b1.hasBg, b1);
+
+  // B6: day editor trash undo restores exercise with plan and links
+  const b6 = await page.evaluate(() => {
+    openDayEdit('push');
+    ST.editList[0] = { ...ST.editList[0], linkNext: true };
+    const orig = ST.editList.map((e) => e.name);
+    deleteExFromEdit(0);
+    const afterDel = ST.editList.length;
+    const undoShown = gid('de-undo').style.display !== 'none';
+    undoDeleteExFromEdit();
+    return { same: JSON.stringify(ST.editList.map((e) => e.name)) === JSON.stringify(orig), linked: !!ST.editList[0].linkNext, afterDel, undoShown, origLen: orig.length };
+  });
+  check(`${tag} G2 B6: deleting in day editor shows Undo and restores position and link`, b6.undoShown && b6.afterDel === b6.origLen - 1 && b6.same && b6.linked, b6);
+
+  // B7: profile height/body fat bounds
+  const b7 = await page.evaluate(() => {
+    openSettings(); ss('setprofile');
+    CFG.ht = 175; CFG.bf = 18;
+    gid('set-ht').value = '50'; gid('set-bf').value = '95';
+    collectSettingsFields();
+    return { ht: CFG.ht, bf: CFG.bf, htErr: gid('set-ht-err').textContent.length > 0, bfErr: gid('set-bf-err').textContent.length > 0 };
+  });
+  check(`${tag} G2 B7: out-of-range height/body fat show messages and keep old values`, b7.ht === 175 && b7.bf === 18 && b7.htErr && b7.bfErr, b7);
+
+  // B5: history edit discard confirmation only when dirty
+  const b5 = await page.evaluate(() => {
+    ST.history = [{ day: 'push', dayName: 'Push day', date: '2026-07-01', dk: '2026-07-01', mk: '2026-07', dur: '30m', sets: 1, exercises: [{ name: 'Barbell bench press', sets: [{ w: 60, r: 8, t: 'x', done: true }] }] }];
+    openSession(0);
+    closeSession();
+    const cleanClosed = gid('discardse-sheet').style.display === 'none' && gid('s-home').classList.contains('active');
+    openSession(0);
+    ST.editSessionData.note = 'changed';
+    closeSession();
+    const dirtyOpened = gid('discardse-sheet').style.display === 'block';
+    doDiscardSession();
+    return { cleanClosed, dirtyOpened };
+  });
+  check(`${tag} G2 B5: history edit asks only when unsaved changes exist`, b5.cleanClosed && b5.dirtyOpened, b5);
+
+  // B8: "..." button stays inside its row/card at 320px
+  const b8 = await page.evaluate(() => {
+    startDay('push'); ss('wo');
+    ST.sd[ST.exi].sets.forEach((s) => { s.w = 100; s.r = 10; });
+    renderEx();
+    const row = document.querySelector('#ex-area .sr');
+    const more = row && row.querySelector('.sst.more');
+    const rr = row.getBoundingClientRect(), mr = more.getBoundingClientRect();
+    return { inside: mr.right <= rr.right + 1 };
+  });
+  check(`${tag} G2 B8: "..." button stays inside set row at 320px`, b8.inside, b8);
+
+  // B9: "Suggested" pill and "bodyweight" tag take text width, not 100%
+  const b9 = await page.evaluate(() => {
+    ss('home');
+    const pill = document.querySelector('#dbtn-list .bdg');
+    const pw = pill ? pill.getBoundingClientRect().width : 999;
+    return { inline: pill ? getComputedStyle(pill).display === 'inline-block' : false, pw };
+  });
+  check(`${tag} G2 B9: Suggested pill is inline-block and sized to its text`, b9.inline && b9.pw < 200, b9);
+
+  // B16: PR history hides group sheet and returns on close
+  const b16 = await page.evaluate(() => {
+    ST.prs['Barbell bench press'] = { w: 100, r: 5, date: 'Jan 1, 2026' };
+    showPRGroup('chest');
+    showPRHistory('Barbell bench press');
+    const oneVisible = getComputedStyle(gid('prgrp-sheet')).display === 'none' && getComputedStyle(gid('exinfo-sheet')).display !== 'none';
+    closeExInfoSheet();
+    const returned = getComputedStyle(gid('prgrp-sheet')).display !== 'none' && getComputedStyle(gid('exinfo-sheet')).display === 'none';
+    closePRGroup();
+    return { oneVisible, returned };
+  });
+  check(`${tag} G2 B16: PR history shows one sheet at a time and returns to group`, b16.oneVisible && b16.returned, b16);
+
+  // B18: background wave tile meets seamlessly at x=0 and x=220
+  const b18 = await page.evaluate(() => {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--topo-bg');
+    return { seamless: /M0 \d+ Q55 \d+ 110 \d+ T220 \d+/.test(bg) };
+  });
+  check(`${tag} G2 B18: background wave SVG tile uses symmetric seamless curves`, b18.seamless, b18);
+
+  // B12: 200% text / 160px width keeps primary buttons inside screen
+  await page.setViewportSize({ width: 160, height: 568 });
+  const b12 = await page.evaluate(() => {
+    document.documentElement.classList.add('gp-large-text');
+    startDay('push'); ss('wo'); renderEx();
+    const sr = document.querySelector('#ex-area .sr');
+    const ok = sr ? sr.getBoundingClientRect().right <= window.innerWidth + 1 : false;
+    document.documentElement.classList.remove('gp-large-text');
+    return { ok, rw: sr ? Math.round(sr.getBoundingClientRect().right) : 0, vw: window.innerWidth };
+  });
+  check(`${tag} G2 B12: 160px large-text set row stays within viewport`, b12.ok, b12);
+
+  // B2 + A: skip rating when nothing logged or for mobility
+  const b2a = await page.evaluate(() => {
+    ST.sd = [
+      { ex: { name: 'Seated hip switches', mg: 'mobility', note: 'bodyweight', noPR: true }, sets: [{ w: 0, r: 10, t: 'x', done: true }] },
+      { ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20 }, sets: [{ w: 60, r: 8, t: 'x', done: false }] }
+    ];
+    ST.day = 'push'; ST.exi = 0;
+    const mobPending = pendingRatings(0).length;
+    askExFeel();
+    const mobSkipped = ST.exi === 1 && !gid('s-exfeel').classList.contains('active');
+    return { mobPending, mobSkipped };
+  });
+  check(`${tag} G2 A/B2: mobility skips reps-left rating`, b2a.mobPending === 0 && b2a.mobSkipped, b2a);
+
+  // H1-7: no row control ends up behind the sticky Start bar when reached by keyboard, nor the last one at the end
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => {
+    clearInterval(ST.rt); ST.day = null; ST.sd = []; ST.restEnd = null; ST.restInfo = null;
+    openDayEdit('push');
+    ST.editList = Array.from({ length: 12 }, (_, i) => ({ name: 'Barbell bench press', mg: 'chest', baseW: 40 + i }));
+    renderDayEdit(); window.scrollTo(0, 0);
+    document.querySelector('#de-list button').focus();
+  });
+  const h17 = { open: await page.evaluate(() => gid('s-dayedit').classList.contains('active')), seen: 0, hidden: [] };
+  for (let k = 0; k < 60; k++) {
+    const m = await page.evaluate(() => {
+      const el = document.activeElement, bar = document.querySelector('.de-commit-bar').getBoundingClientRect();
+      if (!el || !el.closest('#de-list')) return null;
+      const r = el.getBoundingClientRect(); return { bottom: Math.round(r.bottom), bar: Math.round(bar.top) };
+    });
+    if (!m) break;
+    h17.seen++; if (m.bottom > m.bar + 1) h17.hidden.push(m);
+    await page.evaluate(() => { const l = [...document.querySelectorAll('#de-list button')].filter((x) => x.getClientRects().length && !x.disabled), n = l[l.indexOf(document.activeElement) + 1]; if (n) n.focus(); else document.activeElement.blur(); });
+  }
+  h17.end = await page.evaluate(() => { window.scrollTo(0, 1e6); const l = [...document.querySelectorAll('#s-dayedit>div:not(.de-commit-bar) button')].filter((x) => x.getClientRects().length).pop(); return Math.round(document.querySelector('.de-commit-bar').getBoundingClientRect().top - l.getBoundingClientRect().bottom); });
+  await page.evaluate(() => closeDayEdit());
+  check(`${tag} H1-7: no row hides behind the Start bar by keyboard or at the end`, h17.open && h17.seen >= 24 && h17.hidden.length === 0 && h17.end >= 0, h17);
+
+  // H1-8: record history restores PR group scroll position and finds card via data-ex
+  await page.setViewportSize({ width: 390, height: 844 });
+  const h18 = await page.evaluate(() => {
+    const names = Array.from({ length: 20 }, (_, i) => 'Lift ' + i);
+    names.forEach((n, i) => {
+      EXPOOL[n] = { name: n, mg: 'chest', baseW: 20, custom: true };
+      ST.prs[n] = { w: 60 + i, r: 5, date: 'Dec 1, 2026' };
+    });
+    showPRGroup('chest');
+    const sc = gid('prgrp-scroll');
+    sc.scrollTop = 240;
+    const beforeScroll = sc.scrollTop;
+    const target = names[15];
+    const hasDataEx = !!document.querySelector(`#prgrp-list [data-ex="${target}"]`);
+    showPRHistory(target);
+    closeExInfoSheet();
+    const afterScroll = gid('prgrp-scroll').scrollTop;
+    const focused = document.activeElement?.getAttribute('data-ex') === target;
+    closePRGroup();
+    names.forEach(n => { delete EXPOOL[n]; delete ST.prs[n]; });
+    return { hasDataEx, beforeScroll, afterScroll, focused };
+  });
+  check(`${tag} H1-8: PR history return restores group scroll and focuses card by data-ex`, h18.hasDataEx && h18.beforeScroll > 0 && Math.abs(h18.afterScroll - h18.beforeScroll) <= 2 && h18.focused, h18);
+
+  check(`${tag} G2: no page errors`, errors.length === 0, errors);
+  await browser.close();
+}
+
 const only = process.env.A11Y_ONLY, onlyEngine = process.env.A11Y_ENGINE;
 const run = (fn, ...a) => (!only || only.split(',').includes(fn.name) ? fn(...a) : null);
 for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
@@ -1547,6 +1715,7 @@ for (const [engine, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
   await run(homeTests, engine, tag);
   await run(tapTargetTests, engine, tag);
   await run(miscTests, engine, tag);
+  await run(g2Tests, engine, tag);
   await run(gameTests, engine, tag);
   await run(iosComplianceTests, engine, tag);
   for (const lang of ['ja', 'ko']) await run(langTests, engine, tag, lang);

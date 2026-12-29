@@ -34,6 +34,8 @@ final class WatchStore: NSObject, ObservableObject {
     private var loadTask: Task<Void, Never>?
     private var loadState: WatchFlow.LoadState = .unknown
     private var recoveryTask: Task<Void, Never>?
+    private var recoveryBaseline: WatchFlow.RecoveryBaseline?
+    private var pendingRestEditCount = 0
     private var actionChain: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
     private var outboxBackoffTask: Task<Void, Never>?
@@ -125,23 +127,21 @@ final class WatchStore: NSObject, ObservableObject {
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.ensureLoaded()
-            let expectedWid = self.rawState?.wid ?? ""
-            let expectedGen = self.gen
+            self.recoveryBaseline = (self.loadState == .loaded)
+                ? WatchFlow.RecoveryBaseline(wid: self.rawState?.wid ?? "", gen: self.gen)
+                : nil
             await self.workout.recoverIfActive { [weak self] in
                 guard let self else { return false }
-                if self.loadState != .loaded { return true }
-                guard self.gen == expectedGen else { return false }
-                guard WatchFlow.shouldKeepRecoveredSession(
+                return WatchFlow.evaluateRecoveryKeep(
                     loadState: self.loadState,
                     wid: self.rawState?.wid,
                     endedWid: self.endedWid,
-                    finished: self.viewState.finished
-                ) else {
-                    return false
-                }
-                if !expectedWid.isEmpty, let cur = self.rawState, cur.wid != expectedWid { return false }
-                return true
+                    finished: self.viewState.finished,
+                    gen: self.gen,
+                    baseline: &self.recoveryBaseline
+                )
             }
+            self.recoveryBaseline = nil
             self.startRetryLoopIfNeeded()
             self.updateNudgeLoop()
         }
@@ -220,6 +220,7 @@ final class WatchStore: NSObject, ObservableObject {
 
     private func submitAction(
         haptic: WKHapticType?,
+        onSaved: (@MainActor () -> Void)? = nil,
         onWriteFailed: (@MainActor () -> Void)? = nil,
         make: @escaping @Sendable (_ src: String, _ n: Int, _ gen: Int64) -> WatchCommand
     ) {
@@ -229,6 +230,7 @@ final class WatchStore: NSObject, ObservableObject {
             switch result {
             case .saved(_, let snap):
                 self.saveError = nil
+                onSaved?()
                 self.applySnapshot(snap)
                 if let haptic {
                     WKInterfaceDevice.current().play(haptic)
@@ -269,22 +271,29 @@ final class WatchStore: NSObject, ObservableObject {
         }
     }
 
-    func saveFirstWeight(item: WatchItem, weight: Double) {
+    func saveFirstWeight(
+        item: WatchItem,
+        weight: Double,
+        unit: String? = nil,
+        sets: [WatchFirstSetTuple]? = nil
+    ) {
         let wid = viewState.wid
-        let unit = viewState.unit
+        let resolvedUnit = unit ?? viewState.unit
         guard !wid.isEmpty else { return }
         let at = Date().timeIntervalSince1970 * 1000.0
         let itemU = item.u
+        let resolvedSets = sets ?? item.first.flatMap { WatchFlow.firstSets(from: $0, weight: weight) }
         submitAction(haptic: .click) { src, n, gen in
             WatchCommand.first(
                 src: src,
                 n: n,
                 wid: wid,
                 at: at,
-                unit: unit,
+                unit: resolvedUnit,
                 gen: gen,
                 item: itemU,
-                w: weight
+                w: weight,
+                localFirstSets: resolvedSets
             )
         }
     }
@@ -500,17 +509,33 @@ final class WatchStore: NSObject, ObservableObject {
         let prevTracked = trackedRest
         let hadRest = (trackedRest?.wid == wid && trackedRest?.ref == ref)
         if hadRest {
+            pendingRestEditCount += 1
             trackedRest?.until += secs * 1000.0
             trackedRest?.alerted = false
             trackedRest?.skippedByWatch = false
+            trackedRest?.pendingEdit = true
             cancelRestTimer()
         }
         let at = Date().timeIntervalSince1970 * 1000.0
         submitAction(
             haptic: nil,
+            onSaved: { [weak self] in
+                guard let self, hadRest else { return }
+                self.pendingRestEditCount = max(0, self.pendingRestEditCount - 1)
+                if self.pendingRestEditCount == 0,
+                   self.trackedRest?.wid == wid,
+                   self.trackedRest?.ref == ref {
+                    self.trackedRest?.pendingEdit = false
+                }
+            },
             onWriteFailed: { [weak self] in
                 guard let self, hadRest else { return }
-                self.trackedRest = prevTracked
+                self.pendingRestEditCount = max(0, self.pendingRestEditCount - 1)
+                if self.pendingRestEditCount == 0 {
+                    self.trackedRest = prevTracked
+                } else if self.trackedRest?.wid == wid, self.trackedRest?.ref == ref {
+                    self.trackedRest?.until -= secs * 1000.0
+                }
                 self.recomputeScreen()
             }
         ) { src, n, gen in
@@ -534,15 +559,29 @@ final class WatchStore: NSObject, ObservableObject {
         let prevTracked = trackedRest
         let hadRest = (trackedRest?.wid == wid && trackedRest?.ref == ref)
         if hadRest {
+            pendingRestEditCount += 1
             trackedRest?.skippedByWatch = true
+            trackedRest?.pendingEdit = true
             cancelRestTimer()
         }
         let at = Date().timeIntervalSince1970 * 1000.0
         submitAction(
             haptic: nil,
+            onSaved: { [weak self] in
+                guard let self, hadRest else { return }
+                self.pendingRestEditCount = max(0, self.pendingRestEditCount - 1)
+                if self.pendingRestEditCount == 0,
+                   self.trackedRest?.wid == wid,
+                   self.trackedRest?.ref == ref {
+                    self.trackedRest?.pendingEdit = false
+                }
+            },
             onWriteFailed: { [weak self] in
                 guard let self, hadRest else { return }
-                self.trackedRest = prevTracked
+                self.pendingRestEditCount = max(0, self.pendingRestEditCount - 1)
+                if self.pendingRestEditCount == 0 {
+                    self.trackedRest = prevTracked
+                }
                 self.recomputeScreen()
             }
         ) { src, n, gen in
@@ -837,10 +876,8 @@ final class WatchStore: NSObject, ObservableObject {
         trackedRest = result.tracked
         lastAlertedRest = result.lastAlerted
         if let alertKey = result.alertKey {
-            cancelRestTimer()
             lastAlertedRest = alertKey
             WKInterfaceDevice.current().play(.notification)
-            return
         }
         guard let active = result.tracked?.key, let delayMs = result.scheduleDelayMs else {
             cancelRestTimer()

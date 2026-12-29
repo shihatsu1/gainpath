@@ -47,6 +47,7 @@ const EX_IMG_REV={};'21s-barbell-curl back-extension barbell-bradford-press barb
 /* EX_3D:BEGIN */
 const EX_3D={
   "45-degree-hip-extension-machine":["machine-45-degree-back-extension",3.8,[1,0.9,0.8]],
+  "adductor-groin-stretch":["adductor-groin-stretch",6,[1,0.5]],
   "archer-push-up":["archer-push-up",6,[1,0.8,0.7,0.5]],
   "assisted-pistol-squat":["assisted-pistol-squat",4.4,[1,0.9,0.4,0.4]],
   "b-stance-back-extension":["b-stance-back-extension",3.8,[1,0.9,0.7]],
@@ -207,10 +208,12 @@ const EX_3D={
   "cable-woodchopper":["standing-high-to-low-cable-chop",3.2,[1,0.9,0.4,0.3]],
   "cambered-bar-seal-row":["lying-cambered-barbell-row",3.2,[1,0.8,0.7,0.5,0.5]],
   "captains-chair-knee-raise":["captains-chair-knee-raise",3,[1,0.8]],
+  "cat-camel":["cat-camel",5,[1,0.8,0.6]],
   "chest-supported-dumbbell-row":["chest-supported-dumbbell-row",3.2,[1,0.9,0.6,0.6,0.5,0.4]],
   "chin-ups":["chin-ups",3.4,[1,0.9,0.7,0.5,0.2]],
   "close-grip-bench-press":["barbell-close-grip-bench-press",3.6,[1,0.7,0.5]],
   "close-grip-incline-push-up":["close-grip-incline-push-up",3,[1,0.8,0.6]],
+  "cobra-stretch":["abdominals-stretch-variation-one",6,[1,0.6]],
   "concentration-curl":["dumbbell-concentration-curl",3.2,[1,0.5]],
   "copenhagen-plank":["copenhagen-plank",3.6,[1,0.8,0.7,0.3]],
   "cross-body-hammer-curl":["cross-body-hammer-curl",5.2,[0.9,0.8]],
@@ -332,13 +335,17 @@ const EX_3D={
   "flat-barbell-bench-press":["barbell-bench-press",3.6,[1,0.6,0.6]],
   "foot-assisted-pull-up":["foot-assisted-pull-up",3.6,[1,0.8,0.7,0.4,0.5,0.3,0.3]],
   "frog-pump":["frog-pump",2.6,[1,0.4,0.4]],
+  "frog-rock-backs":["frog-rock-backs",4.6,[1,0.7,0.5]],
+  "front-to-back-leg-swings":["leg-swings-front-to-back",1.9,[1,0.8,0.6]],
   "glute-bridge":["glute-bridge",3.2,[1,0.7,0.3,0.3]],
   "goblet-squat":["dumbbell-goblet-squat",4,[1,0.85,0.5,0.35]],
   "hack-squat":["machine-hack-squat",4,[1,0.75,0.35]],
+  "half-kneeling-hip-flexor-rock":["half-kneeling-hip-flexor-rock",3.6,[1,0.7,0.4]],
   "hammer-curls":["dumbbell-hammer-curl",3.2,[0.9,0.8]],
   "hand-plank":["hand-plank",4,[1,0.5,0.3,0.3,0.3]],
   "hanging-knee-raises":["hanging-knee-raises",3.2,[1,0.8,0.3]],
   "hanging-leg-raise":["hanging-leg-raise",3.2,[1,0.9,0.3]],
+  "heel-and-toe-walks":["heel-and-toe-walks",6.4,[1,0.9]],
   "hollow-body-hold":["hollow-body-hold",4,[1,0.4,0.4,0.6]],
   "incline-barbell-chest-press":["barbell-incline-bench-press",3.6,[0.9,0.8,0.6]],
   "incline-bench-dumbbell-press":["dumbbell-incline-bench-press",3.4,[0.9,0.8,0.6]],
@@ -380,6 +387,7 @@ const EX_3D={
   "kettlebell-walking-lunge":["kettlebell-walking-lunges",5.2,[1,0.9,0.45,0.4,0.3,0.3]],
   "kettlebell-windmill":["kettlebell-windmill",5.2,[1,0.7,0.7,0.6,0.7]],
   "knee-push-ups":["bodyweight-knee-push-ups",3,[1,0.8,0.7,0.4]],
+  "kneeling-back-bend-stretch":["abdominals-stretch-variation-two",6,[1,0.6,0.4]],
   "l-sit-pull-up":["l-sit-pull-up",3.4,[1,0.8,0.7,0.4,0.5,0.3,0.7,0.6]],
   "landmine-press":["landmine-press",3.2,[1,0.7,0.7,0.4]],
   "landmine-single-arm-overhead-press":["single-arm-landmine-press",3.2,[1,0.7,0.7,0.5]],
@@ -388,6 +396,8 @@ const EX_3D={
   "leg-extension":["machine-leg-extension",3.4,[1]],
   "leg-press":["machine-leg-press",3.8,[1,0.8,0.4,0.35]],
   "leg-raise":["lying-straight-leg-raise",3.6,[1,0.8]],
+  "lunge-with-rotation-stretch":["worlds-greatest-stretch",8,[1,0.8,0.7,0.5,0.8,0.5]],
+  "lying-full-body-stretch":["abdominals-stretch-variation-four",6,[1,0.6,0.5]],
   "lying-hamstring-curl":["lying-leg-curl",3.4,[1,0.35,0.3]],
   "machine-45-degree-calf-raise":["calf-press",3,[1]],
   "machine-abduction":["machine-hip-abduction",3,[1,0.8]],
@@ -425,10 +435,13 @@ const EX_3D={
   "machine-underhand-row":["machine-underhand-row",3.2,[1,0.9,0.8,0.5]],
   "mountain-climbers":["mountain-climber",1.3,[1,0.8,0.5,0.4]],
   "narrow-grip-lat-pulldown":["narrow-pulldown",3.4,[1,0.8,0.7,0.4]],
+  "neck-curl":["neck-curl",3,[1]],
+  "neck-extension":["neck-extension",3,[1,0.6,0.3]],
   "neutral-grip-dumbbell-press":["neutral-grip-dumbbell-bench-press",3.4,[1,0.8,0.6]],
   "neutral-grip-lat-pulldown":["neutral-grip-lat-pulldown",3.4,[1,0.7,0.8,0.4]],
   "neutral-grip-pull-up":["neutral-grip-pull-up",3.4,[1,0.8,0.8,0.6]],
   "nordic-hamstring-curl":["nordic-hamstring-curl",4.6,[1,0.4,0.3,0.3]],
+  "open-book-rotation":["open-book-rotation",6.4,[1,0.6,0.5]],
   "overhead-cable-tricep-extension":["cable-rope-overhead-tricep-extension",3.2,[1]],
   "parallel-bar-knee-raise":["dip-bar-knee-raise",3,[1,0.8,0.3]],
   "parallel-bar-l-sit-hold":["l-sit-hold-parallel-bars",4,[1,0.9,0.5,0.4]],
@@ -436,6 +449,7 @@ const EX_3D={
   "pendlay-row":["pendlay-row",3,[1,0.9,0.6,0.6,0.5,0.4]],
   "pendulum-squat":["pendulum-squat-v-squat",4,[1,0.75,0.35]],
   "pike-push-ups":["pike-push-up",3.4,[1,0.6,0.8,0.3,0.3]],
+  "pilates-mermaid":["pilates-mermaid",5.4,[1,0.7,0.6]],
   "plank":["front-plank-on-elbows",4,[1,0.4,0.3,0.3]],
   "plate-forward-lunge":["plate-forward-lunge",5.6,[1,0.9,0.45,0.4,0.3,0.3]],
   "plate-front-raise":["plate-front-raise",3.2,[1,0.4,0.3]],
@@ -443,9 +457,11 @@ const EX_3D={
   "plate-pinch-hold":["plate-pinch",4,[1,0.4]],
   "pogo-hops":["pogo-hops",0.63,[1,0.4]],
   "preacher-curl":["ez-bar-preacher-curl",3.2,[1,0.5]],
+  "prone-press-up":["prone-press-up-spinal-extension",4.6,[1,0.6,0.5]],
   "pull-ups":["pull-ups",3.4,[1,0.8,0.7,0.4,0.5,0.3]],
   "push-up-plus":["push-up-plus",3,[0.7,0.6,0.4,0.5]],
   "push-ups":["push-up",3,[1,0.8,0.7,0.4]],
+  "quadruped-thoracic-rotation":["quadruped-thoracic-rotation",5,[1,0.8,0.4]],
   "rack-pull":["barbell-rack-pull",4.2,[1,0.9,0.7,0.6,0.5,0.5]],
   "reverse-crunch":["reverse-crunch",3,[1,0.4]],
   "reverse-grip-incline-push-up":["reverse-grip-incline-push-up",3,[0.9,0.5,0.8,0.6]],
@@ -453,16 +469,27 @@ const EX_3D={
   "romanian-deadlift":["barbell-romanian-deadlift",4,[1,0.9,0.65,0.4,0.35,0.3]],
   "russian-twist":["bodyweight-russian-twist",3,[1,0.9,0.4]],
   "scapular-pull-ups":["scapular-pull-up",2.8,[0.8,1,0.7]],
+  "seated-ankle-circles":["seated-ankle-circles",2.6,[1,0.9]],
   "seated-cable-row":["machine-seated-cable-row",3.2,[1,0.9,0.6,0.6,0.5,0.4]],
   "seated-calf-raise":["machine-seated-calf-raise",2.8,[1]],
+  "seated-chin-tuck":["seated-chin-tuck-neck-retraction",4,[1,0.4]],
   "seated-dumbbell-shoulder-press":["dumbbell-seated-overhead-press",3.2,[1,0.7,0.7,0.3]],
   "seated-hamstring-curl":["seated-leg-curl",3.4,[1,0.3]],
+  "seated-hip-switches":["90-90-hip-switches",6,[1,0.7,0.7,0.5]],
   "seated-machine-tricep-extension":["machine-tricep-extension",3.2,[1]],
+  "seated-pelvic-tilt":["seated-pelvic-tilt-anterior-posterior",4.4,[1,0.8,0.4]],
+  "seated-shoulder-rolls":["seated-shoulder-rolls-scapular-retraction",2.8,[1,0.9]],
+  "seated-side-neck-stretch":["seated-lateral-neck-flexion-hold",5.6,[1,0.8]],
+  "seated-upper-back-chest-opener":["seated-thoracic-extension-chest-opener",5,[1,0.7,0.5]],
+  "seated-wrist-extensor-stretch":["seated-wrist-extensor-stretch",5.4,[1]],
+  "seated-wrist-flexor-stretch":["seated-wrist-flexor-stretch",5.4,[1]],
   "side-lying-leg-raise":["bodyweight-hip-abduction",3,[1,0.8]],
   "side-plank":["elbow-side-plank",4,[1,0.9,0.4,0.5]],
   "single-arm-cable-fly":["single-arm-cable-fly",3.4,[1,0.5,0.3]],
   "single-arm-dumbbell-row":["dumbbell-single-arm-row",3.2,[1,0.9,0.6,0.6,0.5,0.4]],
   "single-arm-lat-pulldown":["single-arm-lat-pulldown",3.2,[1,0.7,0.6,0.3]],
+  "single-leg-balance":["single-leg-balance",4,[1,0.8,0.7,0.4]],
+  "single-leg-balance-reach":["single-leg-balance-reach",7.2,[1,0.9,0.8,0.5]],
   "single-leg-bodyweight-calf-raise":["single-leg-standing-calf-raise",2.8,[1]],
   "single-leg-dumbbell-calf-raise":["dumbbell-single-leg-calf-raise",2.8,[1]],
   "single-leg-dumbbell-rdl":["single-leg-dumbbell-romanian-deadlift",4.4,[1,0.9,0.65,0.4,0.35,0.3,0.4]],
@@ -485,15 +512,19 @@ const EX_3D={
   "smith-machine-squat":["smith-machine-squat",4,[1,0.85,0.4,0.3]],
   "smith-machine-standing-calf-raise":["smith-machine-calf-raise",2.8,[1]],
   "smith-machine-sumo-romanian-deadlift":["smith-machine-sumo-romanian-deadlift",4,[1,0.8,0.8,0.5]],
+  "sphinx-stretch":["abdominals-stretch-variation-three",6,[1,0.5]],
+  "spiderman-stretch":["spiderman-stretch",8.4,[1,0.8,0.7,0.5]],
   "squat-thrusts":["squat-thrusts",2.8,[1,0.8,0.6,0.6,0.4]],
   "standing-plate-loaded-glute-kickback":["glute-kickback-machine",3,[1,0.6]],
   "standing-tibialis-raise":["tibialis-raise",2.6,[1]],
+  "standing-wall-shoulder-stretch":["standing-wall-shoulder-opening-stretch",6,[1,0.8,0.5]],
   "step-up-knee-drive":["step-up-with-knee-drive",6.73,[1,0.9,0.45,0.4,0.3,0.5]],
   "stiff-leg-deadlift":["barbell-stiff-leg-deadlifts",4,[1,0.9,0.65,0.4,0.35,0.3]],
   "straight-arm-cable-pulldown":["straight-arm-lat-pulldown",3.2,[1,0.4,0.3,0.3,0.3]],
   "sumo-deadlift":["sumo-deadlift",4.2,[1,0.9,0.8,0.6,0.55,0.4]],
   "superman":["supermans",3.8,[1,0.8,0.5,0.4,0.4]],
   "t-bar-row":["landmine-t-bar-rows",3.2,[1,0.9,0.6,0.6,0.5,0.4]],
+  "thoracic-extension-over-foam-roller":["thoracic-extension-over-foam-roller",6,[1,0.7,0.4]],
   "toes-to-bar":["toes-to-bar",3.4,[1,0.9,0.5,0.4]],
   "trap-bar-carry":["trap-bar-carry",2.8,[1,0.8,0.7,0.4,0.4]],
   "trap-bar-deadlift":["trap-bar-deadlift",4,[1,0.95,0.6,0.5,0.5,0.4]],
@@ -503,6 +534,7 @@ const EX_3D={
   "tuck-jump":["tuck-jump",2.3,[1,0.9,0.8,0.5,0.3,0.6]],
   "v-ups":["v-up",3,[1,0.4,0.4,0.7]],
   "vertical-jump":["vertical-jump",2.9,[1,0.9,0.8,0.5,0.3]],
+  "walking-knee-hugs":["walking-knee-hugs",5.4,[1,0.6,0.5]],
   "walking-lunge":["dumbbell-walking-lunges",5.2,[1,0.9,0.45,0.4,0.3,0.3]],
   "wall-sit":["wall-sit",4,[1,0.6,0.4,0.3]],
   "weighted-parallel-bar-leg-raise":["weighted-parallel-bar-straight-leg-raise",3,[1,1,0.4,0.3]],
@@ -1864,7 +1896,40 @@ const EX={
     {name:'Tuck jump',mg:'quads',note:'bodyweight',yt:'tuck+jump+form',wu:false,baseW:0,webp:true},
     {name:'Broad jump',mg:'quads',note:'bodyweight',yt:'broad+jump+form',wu:false,baseW:0,webp:true},
     {name:'Single-leg hop',mg:'calves',note:'bodyweight',yt:'single+leg+hop+form',wu:false,baseW:0,webp:true},
-    {name:'Skater bound',mg:'glutes',note:'bodyweight',yt:'skater+bound+form',wu:false,baseW:0,webp:true}
+    {name:'Skater bound',mg:'glutes',note:'bodyweight',yt:'skater+bound+form',wu:false,baseW:0,webp:true},
+    // Mobility: stretches (timed) and movements (reps); no weights, records or ratings.
+    {name:'Seated hip switches',mg:'mobility',note:'bodyweight',yt:'seated+hip+switches+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Pilates mermaid',mg:'mobility',note:'bodyweight',yt:'pilates+mermaid+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Lying full-body stretch',mg:'mobility',note:'bodyweight',yt:'lying+full+body+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Thoracic extension over foam roller',mg:'mobility',note:'bodyweight',yt:'thoracic+extension+over+foam+roller+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Open book rotation',mg:'mobility',note:'bodyweight',yt:'open+book+rotation+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Cat-camel',mg:'mobility',note:'bodyweight',yt:'cat+camel+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Quadruped thoracic rotation',mg:'mobility',note:'bodyweight',yt:'quadruped+thoracic+rotation+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Frog rock backs',mg:'mobility',note:'bodyweight',yt:'frog+rock+backs+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Prone press-up',mg:'mobility',note:'bodyweight',yt:'prone+press+up+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Cobra stretch',mg:'mobility',note:'bodyweight',yt:'cobra+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Sphinx stretch',mg:'mobility',note:'bodyweight',yt:'sphinx+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Kneeling back bend stretch',mg:'mobility',note:'bodyweight',yt:'kneeling+back+bend+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Half-kneeling hip flexor rock',mg:'mobility',note:'bodyweight',yt:'half+kneeling+hip+flexor+rock+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Adductor groin stretch',mg:'mobility',note:'bodyweight',yt:'adductor+groin+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Front-to-back leg swings',mg:'mobility',note:'bodyweight',yt:'front+to+back+leg+swings+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Single-leg balance',mg:'mobility',note:'bodyweight',yt:'single+leg+balance+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Single-leg balance reach',mg:'mobility',note:'bodyweight',yt:'single+leg+balance+reach+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Walking knee hugs',mg:'mobility',note:'bodyweight',yt:'walking+knee+hugs+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Standing wall shoulder stretch',mg:'mobility',note:'bodyweight',yt:'standing+wall+shoulder+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Spiderman stretch',mg:'mobility',note:'bodyweight',yt:'spiderman+stretch+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Lunge with rotation stretch',mg:'mobility',note:'bodyweight',yt:'lunge+with+rotation+stretch+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Seated ankle circles',mg:'mobility',note:'bodyweight',yt:'seated+ankle+circles+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Seated chin tuck',mg:'mobility',note:'bodyweight',yt:'seated+chin+tuck+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Seated side neck stretch',mg:'mobility',note:'bodyweight',yt:'seated+side+neck+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Seated pelvic tilt',mg:'mobility',note:'bodyweight',yt:'seated+pelvic+tilt+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Seated shoulder rolls',mg:'mobility',note:'bodyweight',yt:'seated+shoulder+rolls+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Seated upper-back chest opener',mg:'mobility',note:'bodyweight',yt:'seated+upper+back+chest+opener+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Seated wrist extensor stretch',mg:'mobility',note:'bodyweight',yt:'seated+wrist+extensor+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Seated wrist flexor stretch',mg:'mobility',note:'bodyweight',yt:'seated+wrist+flexor+stretch+form',wu:false,baseW:0,webp:true,noPR:true,holdSecs:true},
+    {name:'Neck curl',mg:'mobility',note:'bodyweight',yt:'neck+curl+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Neck extension',mg:'mobility',note:'bodyweight',yt:'neck+extension+form',wu:false,baseW:0,webp:true,noPR:true},
+    {name:'Heel and toe walks',mg:'mobility',note:'bodyweight',yt:'heel+and+toe+walks+form',wu:false,baseW:0,webp:true,noPR:true}
   ]
 };
 
@@ -1941,7 +2006,17 @@ let EXPOOL={},EXPOOL_BY_MG={};
 // No explicit equipment field exists, so classify from the name (plus the
 // machine flag, and note:'each hand' which implies dumbbells).
 const EQUIP_LABELS=['Barbell','Dumbbell','Machine','Cable','Other','Bodyweight','Kettlebell'];
-const MG_LIST=['chest','back','shoulders','biceps','triceps','forearms','rear_delts','traps','quads','hamstrings','glutes','calves','adductors','abductors','core'];
+const EQUIP_KEYS=['barbell','dumbbell','machine','cable','other','bodyweight','kettlebell'];
+function equipLabel(rank){const k=EQUIP_KEYS[rank];return k?t('equip_'+k):t('equip_other');}
+const MG_LIST=['chest','back','shoulders','biceps','triceps','forearms','rear_delts','traps','quads','hamstrings','glutes','calves','adductors','abductors','core','mobility'];
+function isMobility(ex){return !!(ex&&ex.mg==='mobility');}
+function hasStrengthWorkSet(rec){return !!((rec&&rec.exercises)||[]).some(e=>!isMobility(exerciseMeta(e.name))&&(e.sets||[]).some(s=>s&&s.done&&s.t!=='w'));}
+function customExByName(name){
+  if(typeof name!=='string'||typeof CFG==='undefined')return null;
+  const low=name.toLowerCase(),act=CFG.customExercises||[],del=CFG.deletedCustom||[];
+  return act.find(e=>e&&e.name===name)||act.find(e=>e&&typeof e.name==='string'&&e.name.toLowerCase()===low)||del.find(e=>e&&e.name===name)||del.find(e=>e&&typeof e.name==='string'&&e.name.toLowerCase()===low)||null;
+}
+function isBuiltInEx(name){return typeof name==='string'&&!customExByName(name);}
 const EQUIP_RANK_BY_KEY={barbell:0,dumbbell:1,machine:2,cable:3,other:4,bodyweight:5,kettlebell:6};
 // Kettlebell is rank 6 (added later, so saved ranks keep their meaning) but
 // lists show it straight after Dumbbell.
@@ -1964,7 +2039,7 @@ function isHandWeight(ex){const r=equipRank(ex);return r===1||r===6;}
 function equipSort(a,b){const d=EQUIP_ORDER[equipRank(a)]-EQUIP_ORDER[equipRank(b)];if(d)return d;if(typeof exDisplayName==='function'&&typeof CFG!=='undefined')return exDisplayName(a.name).localeCompare(exDisplayName(b.name),CFG.lang||'en');return a.name.localeCompare(b.name);}
 // Historical metadata is separate from the pool used to build days and pickers.
 // Active customs are already in EXPOOL; a built-in always wins its own name.
-function exerciseMeta(name){return EXPOOL[name]||(CFG.deletedCustom||[]).find(e=>e.name===name);}
+function exerciseMeta(name){const act=EXPOOL[name];if(act&&act.custom)return act;const del=(typeof CFG!=='undefined'&&CFG.deletedCustom||[]).find(e=>e.name===name);return del||act;}
 function buildExercisePool(){
   Object.keys(EX).forEach(k=>{EX[k].forEach(ex=>{if(!EXPOOL[ex.name])EXPOOL[ex.name]=ex;});});
   Object.values(EXPOOL).forEach(ex=>{(EXPOOL_BY_MG[ex.mg]=EXPOOL_BY_MG[ex.mg]||[]).push(ex);});

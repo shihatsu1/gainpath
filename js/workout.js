@@ -82,7 +82,7 @@ function pendingRatings(i){
   const grp=ratingGroup(i);
   if(!grp.length)return[];
   if(grp.some(hasWorkLeft))return[];
-  return grp.filter(it=>itemHasDoneWork(it)&&it.exFeel==null&&!it.asked);
+  return grp.filter(it=>!isMobility(it.ex)&&itemHasDoneWork(it)&&it.exFeel==null&&!it.asked);
 }
 function resumeWorkoutScreen(opts){
   const o=opts||{};
@@ -145,9 +145,10 @@ function repeatLastWorkout(){
 }
 function enteredWorkoutItem(item){return item.sets.some(s=>s.done||s.m);}
 function newWorkoutItem(ex){
-  const start=sessionStartWeight(ex,ST.deload);
-  const sets=buildSets(ex,start.w,start.deload);
-  const item={sets,ex,firstTime:start.firstTime,wSet:false,deload:start.deload};
+  const mob=isMobility(ex);
+  const start=sessionStartWeight(ex,mob?false:ST.deload);
+  const sets=buildSets(ex,start.w,mob?false:start.deload);
+  const item={sets,ex,firstTime:start.firstTime,wSet:false,deload:mob?undefined:start.deload};
   if(typeof newWatchId==='function')item.u=newWatchId();
   if(typeof assignStableSetIds==='function')assignStableSetIds(item);
   if(start.prefill)item.prefill=start.prefill;
@@ -177,7 +178,8 @@ function startDay(k,exList){
   try{if(typeof watchStarted==='function')watchStarted();}catch(e){}
 }
 function woBanner(){
-  gid('prt-w').innerHTML=ST.deload?'<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><i class="ti ti-battery-1" aria-hidden="true"></i> '+t('wk_deload_banner')+'</div>':'';
+  const show=ST.deload&&(ST.sd||[]).some(it=>it&&!isMobility(it.ex));
+  gid('prt-w').innerHTML=show?'<div class="prt" style="background:var(--tint-amber-1);border:1px solid var(--tint-amber-2);color:var(--tint-amber-text)"><i class="ti ti-battery-1" aria-hidden="true"></i> '+t('wk_deload_banner')+'</div>':'';
 }
 // Data-only conversion lives in the math section (convertUnitData); this
 // wrapper re-derives PRs/badges and persists, exactly as before the split.
@@ -292,15 +294,15 @@ let EX_FLAT=false;// this visit: show the three-pose strip instead of the loop
 function toggleExLoop(btn){const box=btn.closest('.ex-imgbox');EX_FLAT=box.classList.toggle('ex-flat');btn.setAttribute('aria-pressed',EX_FLAT?'true':'false');}
 function exPictureHtml(ex){
   if(!ex)return '';
-  const imgSlug=exSlug(EX_OLD_NAME[ex.name]||ex.name);
-  const builtIn=ex.webp&&!ex.custom;
+  const builtIn=!!(ex.webp&&!ex.custom&&isBuiltInEx(ex.name));
+  const imgSlug=builtIn?exSlug(EX_OLD_NAME[ex.name]||ex.name):exSlug(ex.name);
   if(builtIn&&EX_3D[imgSlug]){
     const still=exImgSrc(imgSlug,true),anim='images/exercises/3d/'+imgSlug+'-24.webp',dur=EX_3D[imgSlug][1]+'s',dn=esc(exDisplayName(ex.name));
     return '<div class="ex-imgbox'+(EX_FLAT?' ex-flat':'')+'"><img src="'+esc(still)+'" data-old="images/exercises/'+esc(imgSlug)+'.webp'+(EX_IMG_REV[imgSlug]?'?v='+EX_IMG_REV[imgSlug]:'')+'" alt="'+dn+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+',0)"><div class="ex-loop" data-seq="" data-seq3d="m" data-dur="'+esc(dur)+'" data-anim="'+esc(anim)+'" role="img" aria-label="'+dn+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button></div>';
   }
   const sq=builtIn?exLoopSeq(imgSlug):'',rev=builtIn?EX_ANIM[imgSlug]:undefined;
   const anim=Number.isInteger(rev)?'images/exercises/anim/'+imgSlug+'.webp'+(rev>0?'?v='+rev:''):'',dn=esc(exDisplayName(ex.name));
-  return '<div class="ex-imgbox'+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(exImgSrc(imgSlug,ex.webp))+'" alt="'+dn+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(ex.custom?1:0)+')">'+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+dn+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
+  return '<div class="ex-imgbox'+(sq?' ex-hasloop':'')+((sq||anim)&&EX_FLAT?' ex-flat':'')+'"><img src="'+esc(builtIn?exImgSrc(imgSlug,ex.webp):'')+'" alt="'+dn+'" class="ex-img" onerror="exImgFallback(this,'+jsArg(ex.yt||'')+','+(builtIn?0:1)+')">'+((sq||anim)?'<div class="ex-loop" data-seq="'+sq+'"'+(anim?' data-anim="'+esc(anim)+'"':'')+' style="background-image:url(\''+esc(exImgSrc(imgSlug,ex.webp))+'\')" role="img" aria-label="'+dn+'"></div><button type="button" class="ex-loop-toggle" aria-pressed="'+(EX_FLAT?'true':'false')+'" onclick="toggleExLoop(this)" aria-label="'+esc(t('aria_ex_loop_toggle'))+'">'+EX_LOOP_ICONS+'</button>':'')+'</div>';
 }
 function toggleSetMore(btn){
   const panel=btn.closest('.sr').nextElementSibling;if(!panel||!panel.classList.contains('sr-more'))return;
@@ -400,7 +402,7 @@ function renderEx(){
   gid('wo-pl').textContent=t('exercise_progress_prefix')+(ST.exi+1)+t('exercise_progress_of')+ST.sd.length;
   const ssGrp=woGroup(ST.exi);
   const ssBanner=ssGrp?'<div style="background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:6px"><i class="ti ti-link" aria-hidden="true"></i>'+esc(t(ssGrp.size>2?'wk_circuit_banner':'wk_superset_banner').replace('{g}',String.fromCharCode(64+woGroupLetter(ST.exi))).replace('{p}',ssGrp.pos).replace('{n}',ssGrp.size))+'</div>':'';
-  const isBW=ex.note==='bodyweight';const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  const isBW=ex.note==='bodyweight';const mob=isMobility(ex);const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
   // Plate calculator only makes sense when you load plates on a bar/frame:
   // barbell lifts and plate-loaded machines (base weight set). Dumbbells,
   // cables, selectorized (pin-stack) machines and bodyweight don't get it.
@@ -410,13 +412,13 @@ function renderEx(){
   const firstUndone=sets.findIndex(x=>!x.done);
   const sh=sets.map((s,i)=>{
     const isW=s.t==='w';const isD=s.t==='d';const wuLabel=isW?(wuCount>1?'W'+(++wuSeen):'W'):null;if(!isW&&!isD)workSeen++;const dispW=ex.machine&&mwBase>0?+(s.w-mwBase).toFixed(1):s.w;
-    const bwMode=s.w>0?'add':s.w<0?'asst':'bw';const bwLabel=bwMode==='add'?'+':bwMode==='asst'?'−':'BW';
+    const bwMode=s.w>0?'add':s.w<0?'asst':'bw';const bwLabel=bwMode==='add'?'+':bwMode==='asst'?'−':t('bw_short');
     // Every control names its set, so a screen reader can tell the rows apart.
     const nm=isW?t('aria_setname_w').replace('{n}',wuCount>1?wuSeen:'').trim():isD?t('aria_setname_d'):t('aria_setname_n').replace('{n}',workSeen);
     const A=k=>'aria-label="'+esc(nm+': '+t(k).replace('{u}',CFG.unit))+'"';
     const stepInc=stepIncrement(ex,Math.max(0,dispW));
     const active=!s.done&&i===firstUndone;
-    const wctrl=isBW?
+    const wctrl=mob?'':isBW?
       '<button type="button" class="bw-mode" onclick="cycleBWMode('+i+')" '+A('aria_bw_mode')+'>'+bwLabel+'</button>'+
       (bwMode!=='bw'?'<input class="wi" '+A(bwMode==='asst'?'aria_assist_w':'aria_added_w')+' style="text-align:center;width:40px" type="number" value="'+Math.abs(s.w)+'" step="0.5" min="0" onfocus="this.select()" onchange="updBWMag('+i+',this.value)">':'')
       :'<button type="button" class="sst" onclick="stepWeight('+i+','+(-stepInc)+')" '+A('aria_dec_w')+'>−</button>'+
@@ -457,7 +459,7 @@ function renderEx(){
   if(!item.deload&&item.prefill){
     sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('prefill_note').replace('{src}',esc(exDisplayName(item.prefill.src))).replace('{n}',item.prefill.weeks)+'</span>'+(!enteredWorkoutItem(item)?'<button type="button" class="bg" style="padding:4px 8px" data-act="undo-prefill" onclick="undoPrefill()">'+t('btn_undo')+'</button>':'')+'</div>';
   }
-  if(!item.deload&&!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&plannedWeight(ex)===undefined){
+  if(!item.deload&&!item.prefill&&!item.sugDone&&!sets.some(s=>s.done)&&!isBW&&!ex.holdSecs&&!mob&&plannedWeight(ex)===undefined){
     const fw=sets.find(s=>s.t!=='w');const brk=fw?breakSuggest(ex,fw.w):null;const sync=fw&&!brk?syncSuggest(ex,fw.w,fw.r):null;const sug=fw&&!brk&&!sync?suggestWeight(ex,fw.w):null;
     if(brk){const bd=ex.machine&&mwBase>0?(+(brk.newW-mwBase).toFixed(1)):brk.newW;sugHtml='<div class="sug-chip"><span><i class="ti ti-player-pause" aria-hidden="true"></i> '+t('break_chip').replace('{n}',brk.weeks).replace('{w}','<strong>'+bd+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+brk.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSuggest()">'+t('btn_dismiss')+'</button></div>';}
     if(sync)sugHtml='<div class="sug-chip"><span><i class="ti ti-link" aria-hidden="true"></i> '+t('sync_chip').replace('{src}',esc(exDisplayName(sync.src))).replace('{w}','<strong>'+sync.newW+CFG.unit+'</strong>')+'</span><button class="db ok" onclick="applySuggest('+sync.newW+')">'+t('btn_apply')+'</button><button class="bg" style="padding:4px 8px" onclick="dismissSync('+sync.newW+')">'+t('btn_dismiss')+'</button></div>';
@@ -468,9 +470,10 @@ function renderEx(){
     const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
     if(src)sugHtml+='<div class="sug-chip"><span><i class="ti ti-bulb" aria-hidden="true"></i> '+t(src==='bench'?'first_bench_note':'first_unlinked_note')+'</span></div>';
   }
-  gid('ex-area').innerHTML=ssBanner+'<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);margin-bottom:8px">'+esc(exDisplayName(ex.name))+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+howtoBtn+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(exNoteLabel(ex.note))+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+sets.length+t('unit_sets_suffix')+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div class="wo-actions">'+(ST.exi>0?'<button class="bs wo-prev" onclick="prevEx()" aria-label="Previous exercise"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp wo-next" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
+  const hdrSets=workCount+t('unit_sets_suffix')+(wuCount?' + '+t(wuCount===1?'wu_suffix_1':'wu_suffix_n').replace('{n}',wuCount):'');
+  gid('ex-area').innerHTML=ssBanner+'<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="tt" style="font-size:17px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;color:var(--txt);margin-bottom:8px">'+esc(exDisplayName(ex.name))+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+howtoBtn+(ex.note&&ex.note!=='bodyweight'?'<span class="bdg bi">'+esc(exNoteLabel(ex.note))+'</span>':'')+(isBW?'<span class="bdg" style="background:var(--bg2);color:var(--txt2)">'+t('bodyweight_badge')+'</span>':'')+mwNote+'</div></div><span style="font-size:11px;color:var(--txt2);margin-left:8px;white-space:nowrap">'+esc(hdrSets)+'</span></div>'+tipHtml+noteHtml+sugHtml+sh+addSetHtml+'</div><div class="wo-actions">'+(ST.exi>0?'<button class="bs wo-prev" onclick="prevEx()" aria-label="'+esc(t('aria_prev_ex'))+'"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>':'')+dropBtnBottom+'<button class="bp wo-next" onclick="askExFeel()">'+(isLast?t('btn_finish_workout')+' <i class="ti ti-trophy" aria-hidden="true"></i>':t('btn_next_exercise')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>')+'</button></div>';
   // Never over entered sets: accepting the prompt rebuilds them.
-  if(item.firstTime&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined)showFSW(ex);
+  if(item.firstTime&&!mob&&CFG.startingWeights==='manual'&&!item.wSet&&!enteredWorkoutItem(item)&&plannedWeight(ex)===undefined)showFSW(ex);
   saveInProgress();
 }
 function updExNote(v,flush){
@@ -500,7 +503,7 @@ function exNoteHtml(item,ex){
   let html='';
   if(lastNote)html+='<div style="font-size:11px;color:var(--txt3);margin-bottom:6px;display:flex;gap:4px;align-items:flex-start"><i class="ti ti-notes" aria-hidden="true" style="flex-shrink:0;margin-top:1px"></i><span>'+t('wk_last_note').replace('{note}',esc(lastNote))+'</span></div>';
   if(noteOpen){
-    html+='<textarea class="inp" id="ex-note-inp" style="min-height:56px;margin-bottom:6px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
+    html+='<textarea class="inp" id="ex-note-inp" aria-label="'+esc(t('hs_note'))+'" style="min-height:56px;margin-bottom:6px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
       '<button class="bg" style="padding:4px 8px;font-size:13px;margin-bottom:12px" onclick="closeExNote()">'+t('btn_done')+'</button>';
   }else{
     html+='<button type="button" class="bg" style="padding:4px 8px;font-size:13px;margin-bottom:'+(noteVal?'2px':'12px')+'" onclick="openExNote()"><i class="ti ti-notes" aria-hidden="true"></i> '+(noteVal?t('btn_edit_note'):t('btn_add_note'))+'</button>';
@@ -511,7 +514,7 @@ function exNoteHtml(item,ex){
 function openExNote(){ST.noteEditIdx=ST.exi;renderEx();gid('ex-note-inp').focus();}
 function closeExNote(){clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;ST.noteEditIdx=null;renderEx();}
 function showFSW(ex,preserve){
-  if(ex.note==='bodyweight'){ST.sd[ST.exi].wSet=true;return;}
+  if(ex.note==='bodyweight'||isMobility(ex)){ST.sd[ST.exi].wSet=true;return;}
   const deload=ST.sd[ST.exi].deload,normal=defaultW(ex);
   gid('fsw-exname').textContent=exDisplayName(ex.name);gid('fsw-unit').textContent=CFG.unit;
   if(!preserve)gid('fsw-inp').value=(deload?deloadWeight(ex,normal):normal)||'';
@@ -775,7 +778,7 @@ function renderRestNext(ex,info){
     const dispW=nxBW?bwWeightLabel(next.w):nxMw>0?plateLabel((+(next.w-nxMw).toFixed(1)),nxMw):next.w+CFG.unit;
     const repLbl=repsLabel(nx,next.r);
     gid('r-nx').innerHTML='<span style="color:var(--txt2)">'+t('wk_back_to')+'</span> <strong>'+esc(exDisplayName(nx.name))+'</strong> \u2014 '+repLbl+' @ '+dispW;
-    gid('r-fb').innerHTML=tipFor(nx.name);
+    gid('r-fb').innerHTML='<span style="font-size:11px;color:var(--txt2);display:block;margin-bottom:4px">'+t('wk_for_next')+' <strong>'+esc(exDisplayName(nx.name))+'</strong></span>'+tipFor(nx.name);
   }else if(isLastSet){
     gid('r-nx-h').textContent=restNextHeading(true,!!nextItem);
     if(nextItem){
@@ -832,8 +835,8 @@ function showExFeelFor(item,isManual){
   ST.manualFeelId=isManual?item.u:null;
   const ex=item.ex;
   const sets=item.sets.filter(s=>s.done&&s.t!=='w');
-  const isBW=ex.note==='bodyweight';const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
-  const setsStr=sets.map((s,i)=>{const dispW=isBW?'BW':mwBase>0?(+(s.w-mwBase).toFixed(1))+'+'+mwBase+'='+s.w+CFG.unit:s.w+CFG.unit;return t('aria_setname_n').replace('{n}',i+1)+': '+dispW+' \u00d7 '+s.r;}).join(' \u00b7 ')||t('wk_no_sets');
+  const isBW=ex.note==='bodyweight';const isHold=!!ex.holdSecs;const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+  const setsStr=sets.map((s,i)=>{const dispW=isBW?bwWeightLabel(s.w):mwBase>0?(+(s.w-mwBase).toFixed(1))+'+'+mwBase+'='+s.w+CFG.unit:s.w+CFG.unit;const amt=isHold?t('wk_held').replace('{t}',fmt(s.r)):s.r;return t('aria_setname_n').replace('{n}',i+1)+': '+dispW+' \u00d7 '+amt;}).join(' \u00b7 ')||t('wk_no_sets');
   gid('ef-name').textContent=exDisplayName(ex.name);gid('ef-sets').textContent=setsStr;ss('exfeel');saveInProgress();
 }
 function askExFeel(target,opts){
@@ -843,6 +846,7 @@ function askExFeel(target,opts){
     const item=ST.sd[ST.exi];if(!item)return;
     if(!resume&&item.sets.some(s=>!s.done)&&!confirm(t('wk_sets_left_confirm').replace('{name}',exDisplayName(item.ex.name)))){ST.manualFeelId=null;return;}
     if(!resume)finishRunningHold();
+    if(isMobility(item.ex)||!itemHasDoneWork(item)){nextEx();return;}
     showExFeelFor(item,true);
     return;
   }
@@ -934,7 +938,8 @@ function submitFeel(feel,opts){
   const newBadges=BADGES.filter(b=>ST.badges[b.id]&&hadBadges.indexOf(b.id)===-1);
   const names=new Set(rec.exercises.map(e=>e.name));const newPRs=Object.keys(ST.prs).filter(name=>names.has(name)&&prBeats(name,{...ST.prs[name],done:true,t:'x'},beforePRs[name])).map(name=>({name,w:ST.prs[name].w,r:ST.prs[name].r}));
   const doneExCount=rec.exercises.filter(e=>(e.sets||[]).some(s=>s&&s.done)).length;
-  gid('su-lb').textContent=rec.dayName+' \u00b7 '+showDate(rec.dk,rec.date);gid('su-du').textContent=rec.dur;gid('su-vol').textContent=fmtVol(sessionVolume(rec),CFG.unit);gid('su-ex').textContent=doneExCount;gid('su-se').textContent=rec.sets;
+  const sc=sessionSetCounts(rec);
+  gid('su-lb').textContent=rec.dayName+' \u00b7 '+showDate(rec.dk,rec.date);gid('su-du').textContent=rec.dur;gid('su-vol').textContent=fmtVol(sessionVolume(rec),CFG.unit);gid('su-ex').textContent=doneExCount;gid('su-se').textContent=sc.work+(sc.wu?' + '+t(sc.wu===1?'wu_suffix_1':'wu_suffix_n').replace('{n}',sc.wu):'');
   gid('su-pr').innerHTML=newPRs.length?newPRs.map(p=>'<div class="pr-stamp"><i class="ti ti-star" aria-hidden="true" style="color:var(--brand-gold)"></i> '+t('wk_new_pr_c')+' '+esc(exDisplayName(p.name))+' \u2014 '+prSetText(p)+'</div>').join(''):'';
   gid('su-badges').innerHTML=newBadges.map(b=>'<div class="bdg-unlock"><span class="bdg-wrap">'+badgeSvg(b.id,false)+'</span><span><span class="u-l" data-i18n="badge_unlocked">'+esc(t('badge_unlocked'))+'</span><span class="u-n" style="display:block">'+esc(t('bdg_'+b.id+'_name'))+'</span></span></div>').join('');
   const feelColors={easy:'#6ED4A0',good:'#8CB4F0',hard:'#E8C15A',max:'#FFD0C2'};const feelLabel=FEEL_META[feel].l+' '+FEEL_META[feel].e;
@@ -981,7 +986,8 @@ async function shareSessionCard(){
   ctx.fillStyle='#F0EFE8';ctx.font='800 44px '+DISP;ctx.fillText(rec.dayName,48,180);
   ctx.font='500 20px '+SANS;ctx.fillStyle='#8FA39A';ctx.fillText(showDate(rec.dk,rec.date),48,214);
   const doneExCount=rec.exercises.filter(e=>(e.sets||[]).some(s=>s&&s.done)).length;
-  const stats=[[t('duration_label'),rec.dur],[t('sum_volume'),fmtVol(sessionVolume(rec),CFG.unit)],[t('sum_exercises'),String(doneExCount)],[t('sum_sets'),String(rec.sets)]];
+  const sc=sessionSetCounts(rec);
+  const stats=[[t('duration_label'),rec.dur],[t('sum_volume'),fmtVol(sessionVolume(rec),CFG.unit)],[t('sum_exercises'),String(doneExCount)],[t('sum_sets'),sc.work+(sc.wu?' + '+t(sc.wu===1?'wu_suffix_1':'wu_suffix_n').replace('{n}',sc.wu):'')]];
   const colW=(W-96)/2;
   stats.forEach((s,i)=>{
     const x=48+(i%2)*colW,y=280+Math.floor(i/2)*130;
@@ -994,7 +1000,7 @@ async function shareSessionCard(){
     newPRs.slice(0,4).forEach(p=>{
       py+=38;
       ctx.fillStyle='#F0EFE8';ctx.font='600 20px '+SANS;
-      ctx.fillText(exDisplayName(p.name)+' \u2014 '+(p.w>0?p.w+CFG.unit:'BW')+' \u00d7 '+p.r,48,py);
+      ctx.fillText(exDisplayName(p.name)+' \u2014 '+prSetText(p),48,py);
     });
     py+=14;
   }

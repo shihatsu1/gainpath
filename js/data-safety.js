@@ -280,7 +280,7 @@ function deloadOn(){return !!CFG.deloadActive&&(!CFG.deloadDk||CFG.deloadDk===dk
 function checkDeload(){
   if(deloadOn())return false;
   if(ST.history.length-CFG.deloadDismissedAtLen<3)return false;
-  const recent=chronologicalHistory().map(x=>x.h).filter(h=>!h.deload&&!(h.exercises||[]).some(e=>e.deload)).slice(-3);
+  const recent=chronologicalHistory().map(x=>x.h).filter(h=>!h.deload&&!(h.exercises||[]).some(e=>e.deload)&&hasStrengthWorkSet(h)).slice(-3);
   if(recent.length===3&&recent.every(h=>h.feel==='hard'||h.feel==='max'))return true;
   for(const name of Object.values(PR_KEY_LIFTS)){
     // Deload sessions are planned light days, not a stall. Holding the same

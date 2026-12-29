@@ -2349,6 +2349,166 @@
    "id": "skater-bound",
    "ours": "Skater bound",
    "slug": "skater-bound"
+  },
+  {
+   "id": "90-90-hip-switches",
+   "ours": "Seated hip switches",
+   "slug": "seated-hip-switches"
+  },
+  {
+   "id": "pilates-mermaid",
+   "ours": "Pilates mermaid",
+   "slug": "pilates-mermaid"
+  },
+  {
+   "id": "abdominals-stretch-variation-four",
+   "ours": "Lying full-body stretch",
+   "slug": "lying-full-body-stretch"
+  },
+  {
+   "id": "thoracic-extension-over-foam-roller",
+   "ours": "Thoracic extension over foam roller",
+   "slug": "thoracic-extension-over-foam-roller"
+  },
+  {
+   "id": "open-book-rotation",
+   "ours": "Open book rotation",
+   "slug": "open-book-rotation"
+  },
+  {
+   "id": "cat-camel",
+   "ours": "Cat-camel",
+   "slug": "cat-camel"
+  },
+  {
+   "id": "quadruped-thoracic-rotation",
+   "ours": "Quadruped thoracic rotation",
+   "slug": "quadruped-thoracic-rotation"
+  },
+  {
+   "id": "frog-rock-backs",
+   "ours": "Frog rock backs",
+   "slug": "frog-rock-backs"
+  },
+  {
+   "id": "prone-press-up-spinal-extension",
+   "ours": "Prone press-up",
+   "slug": "prone-press-up"
+  },
+  {
+   "id": "abdominals-stretch-variation-one",
+   "ours": "Cobra stretch",
+   "slug": "cobra-stretch"
+  },
+  {
+   "id": "abdominals-stretch-variation-three",
+   "ours": "Sphinx stretch",
+   "slug": "sphinx-stretch"
+  },
+  {
+   "id": "abdominals-stretch-variation-two",
+   "ours": "Kneeling back bend stretch",
+   "slug": "kneeling-back-bend-stretch"
+  },
+  {
+   "id": "half-kneeling-hip-flexor-rock",
+   "ours": "Half-kneeling hip flexor rock",
+   "slug": "half-kneeling-hip-flexor-rock"
+  },
+  {
+   "id": "adductor-groin-stretch",
+   "ours": "Adductor groin stretch",
+   "slug": "adductor-groin-stretch"
+  },
+  {
+   "id": "leg-swings-front-to-back",
+   "ours": "Front-to-back leg swings",
+   "slug": "front-to-back-leg-swings"
+  },
+  {
+   "id": "single-leg-balance",
+   "ours": "Single-leg balance",
+   "slug": "single-leg-balance"
+  },
+  {
+   "id": "single-leg-balance-reach",
+   "ours": "Single-leg balance reach",
+   "slug": "single-leg-balance-reach"
+  },
+  {
+   "id": "walking-knee-hugs",
+   "ours": "Walking knee hugs",
+   "slug": "walking-knee-hugs"
+  },
+  {
+   "id": "standing-wall-shoulder-opening-stretch",
+   "ours": "Standing wall shoulder stretch",
+   "slug": "standing-wall-shoulder-stretch"
+  },
+  {
+   "id": "spiderman-stretch",
+   "ours": "Spiderman stretch",
+   "slug": "spiderman-stretch"
+  },
+  {
+   "id": "worlds-greatest-stretch",
+   "ours": "Lunge with rotation stretch",
+   "slug": "lunge-with-rotation-stretch"
+  },
+  {
+   "id": "seated-ankle-circles",
+   "ours": "Seated ankle circles",
+   "slug": "seated-ankle-circles"
+  },
+  {
+   "id": "seated-chin-tuck-neck-retraction",
+   "ours": "Seated chin tuck",
+   "slug": "seated-chin-tuck"
+  },
+  {
+   "id": "seated-lateral-neck-flexion-hold",
+   "ours": "Seated side neck stretch",
+   "slug": "seated-side-neck-stretch"
+  },
+  {
+   "id": "seated-pelvic-tilt-anterior-posterior",
+   "ours": "Seated pelvic tilt",
+   "slug": "seated-pelvic-tilt"
+  },
+  {
+   "id": "seated-shoulder-rolls-scapular-retraction",
+   "ours": "Seated shoulder rolls",
+   "slug": "seated-shoulder-rolls"
+  },
+  {
+   "id": "seated-thoracic-extension-chest-opener",
+   "ours": "Seated upper-back chest opener",
+   "slug": "seated-upper-back-chest-opener"
+  },
+  {
+   "id": "seated-wrist-extensor-stretch",
+   "ours": "Seated wrist extensor stretch",
+   "slug": "seated-wrist-extensor-stretch"
+  },
+  {
+   "id": "seated-wrist-flexor-stretch",
+   "ours": "Seated wrist flexor stretch",
+   "slug": "seated-wrist-flexor-stretch"
+  },
+  {
+   "id": "neck-curl",
+   "ours": "Neck curl",
+   "slug": "neck-curl"
+  },
+  {
+   "id": "neck-extension",
+   "ours": "Neck extension",
+   "slug": "neck-extension"
+  },
+  {
+   "id": "heel-and-toe-walks",
+   "ours": "Heel and toe walks",
+   "slug": "heel-and-toe-walks"
   }
  ],
  "reject": [

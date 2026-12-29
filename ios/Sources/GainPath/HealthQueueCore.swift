@@ -154,6 +154,10 @@ actor HealthQueueCore {
 
     func enqueue(cid: Double, start: Double, end: Double, kcal: Double? = nil, nowMs: Double? = nil) -> EnqueueResult {
         loadIfNeeded()
+        // Only the page's explicit "on" sets the native switch to true; enqueue() never does.
+        guard enabledSwitch.isEnabled() else {
+            return .rejected("off")
+        }
         let refMs = nowMs ?? (now().timeIntervalSince1970 * 1000.0)
         if let reason = Self.validate(cid: cid, start: start, end: end, nowMs: refMs) {
             if reason == "tooLong" {
@@ -178,7 +182,6 @@ actor HealthQueueCore {
             state = prev
             return .writeFailed
         }
-        enabledSwitch.setEnabled(true)
         return .queued
     }
 

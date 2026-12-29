@@ -158,8 +158,8 @@ function tutTouchEnd(e){
 function addWarmupFlags(exercises){
   const seenMG={};
   return exercises.map(ex=>{
-    const shouldWU=ex.baseW>0&&!seenMG[ex.mg];
-    if(ex.baseW>0)seenMG[ex.mg]=true;
+    const shouldWU=ex.baseW>0&&!isMobility(ex)&&!seenMG[ex.mg];
+    if(ex.baseW>0&&!isMobility(ex))seenMG[ex.mg]=true;
     return {...ex,doWU:shouldWU};
   });
 }

@@ -250,6 +250,8 @@ public struct WatchItem: Codable, Sendable, Equatable {
     public var feel: String?
     /// True once the exercise's rating question was answered or skipped.
     public var asked: Bool
+    /// True when the exercise never asks for a reps-left rating (e.g. mobility).
+    public var noRate: Bool
     public var g: Int?
     public var ge: Int?
     /// Display weights the watch may step through; empty = weight cannot be changed on the watch.
@@ -271,6 +273,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
         base: Double = 0,
         feel: String? = nil,
         asked: Bool = false,
+        noRate: Bool = false,
         g: Int? = nil,
         ge: Int? = nil,
         opts: [Double] = [],
@@ -290,6 +293,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
         self.base = base
         self.feel = feel
         self.asked = asked
+        self.noRate = noRate
         self.g = g
         self.ge = ge
         self.opts = opts
@@ -297,7 +301,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case u, name, note, phoneOnly, hold, best, bw, pyr, ramp, setup, first, base, feel, asked, g, ge, opts, sets
+        case u, name, note, phoneOnly, hold, best, bw, pyr, ramp, setup, first, base, feel, asked, noRate, g, ge, opts, sets
     }
 
     public init(from decoder: Decoder) throws {
@@ -316,6 +320,7 @@ public struct WatchItem: Codable, Sendable, Equatable {
         self.base = (try? c.decode(Double.self, forKey: .base)) ?? 0
         self.feel = try? c.decodeIfPresent(String.self, forKey: .feel)
         self.asked = (try? c.decode(Bool.self, forKey: .asked)) ?? (self.feel != nil)
+        self.noRate = (try? c.decode(Bool.self, forKey: .noRate)) ?? false
         self.g = WatchDone.decodeInt(c, forKey: .g)
         self.ge = WatchDone.decodeInt(c, forKey: .ge)
         self.opts = (try? c.decode([Double].self, forKey: .opts)) ?? []
@@ -495,6 +500,9 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     public var secs: Double?
     // finish
     public var kcal: Double?
+    /// Local-only snapshot of the set list shown by the watch first-weight picker.
+    /// Never encoded or sent to the iPhone (`first {item,w}` stays unchanged).
+    public var localFirstSets: [WatchFirstSetTuple]?
 
     public init(
         id: String,
@@ -513,7 +521,8 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         feel: String? = nil,
         ref: String? = nil,
         secs: Double? = nil,
-        kcal: Double? = nil
+        kcal: Double? = nil,
+        localFirstSets: [WatchFirstSetTuple]? = nil
     ) {
         self.id = id
         self.src = src
@@ -532,6 +541,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.ref = ref
         self.secs = secs
         self.kcal = kcal
+        self.localFirstSets = localFirstSets
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -557,6 +567,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.ref = try? c.decodeIfPresent(String.self, forKey: .ref)
         self.secs = try? c.decodeIfPresent(Double.self, forKey: .secs)
         self.kcal = try? c.decodeIfPresent(Double.self, forKey: .kcal)
+        self.localFirstSets = nil
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -669,9 +680,22 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         unit: String,
         gen: Int64? = nil,
         item: String,
-        w: Double
+        w: Double,
+        localFirstSets: [WatchFirstSetTuple]? = nil
     ) -> WatchCommand {
-        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "first", unit: unit, gen: gen, item: item, w: w)
+        WatchCommand(
+            id: id,
+            src: src,
+            n: n,
+            wid: wid,
+            at: at,
+            kind: "first",
+            unit: unit,
+            gen: gen,
+            item: item,
+            w: w,
+            localFirstSets: localFirstSets
+        )
     }
 
     public static func base(

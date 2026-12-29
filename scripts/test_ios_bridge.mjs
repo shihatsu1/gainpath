@@ -999,19 +999,20 @@ async function run() {
       assert.equal(failSaveRes.afterCid, failSaveRes.cid);
 
       // Closed before Health got the workout: offered again at launch. Older ones, from before the switch, never are.
-      const resend = await h.page.evaluate(() => {
+      const resend = await h.page.evaluate(async () => {
         window.__NATIVE_CALLS = [];
         const keep = ST.history, now = Date.now();
         const rec = (cid, fin) => ({ cid, fin, dk: '2026-12-20', exercises: [{ name: 'Bench press', sets: [{ w: 60, r: 5, done: true, t: 'x' }] }] });
         CFG.healthSince = now - 2 * 3600e3;
         ST.history = [rec(now - 5 * 3600e3, now - 4 * 3600e3), rec(now - 3600e3, now - 1800e3)];
-        healthResend();
-        const on = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth').map(c => c.payload.cid === now - 3600e3);
-        CFG.healthSave = false; window.__NATIVE_CALLS = []; healthResend();
-        const off = window.__NATIVE_CALLS.length; CFG.healthSave = true; ST.history = keep;
+        await healthResend();
+        const on = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth').map(c => c.payload.action === 'status' ? { action: 'status', enabled: c.payload.enabled } : { action: c.payload.action, match: c.payload.cid === now - 3600e3 });
+        CFG.healthSave = false; window.__NATIVE_CALLS = []; await healthResend();
+        const off = window.__NATIVE_CALLS.filter(c => c.name === 'gpHealth').map(c => ({ action: c.payload.action, enabled: c.payload.enabled }));
+        CFG.healthSave = true; ST.history = keep;
         return { on, off };
       });
-      assert.deepEqual(resend, { on: [true], off: 0 }, 'only workouts finished since the switch was turned on are offered again');
+      assert.deepEqual(resend, { on: [{ action: 'status', enabled: true }, { action: 'save', match: true }], off: [{ action: 'status', enabled: false }] }, 'status runs first; only workouts finished since the switch was turned on are offered again');
 
       // Rejecting or missing handler never breaks finishing a workout
       const faultRes = await h.page.evaluate(() => {

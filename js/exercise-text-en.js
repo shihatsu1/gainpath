@@ -10039,10 +10039,266 @@ const EX_TIPS={
     "Stay balanced and pause a beat on each landing to absorb the force.",
     "Keep your chest lifted rather than pitching far forward.",
     "Swing your arms naturally across your body to match the rhythm."
+  ],
+  "Seated hip switches": [
+    "Sit tall with both knees bent and feet flat on the floor wider than your hips.",
+    "Let both knees drop to one side until the outer shin and inner thigh touch down lightly.",
+    "Keep your chest lifted rather than collapsing backward as the hips turn.",
+    "Move smoothly through the middle before lowering both knees to the other side.",
+    "Use your fingertips behind you for light balance if your hips feel tight.",
+    "Stop if you feel sharp discomfort in either knee or hip joint."
+  ],
+  "Pilates mermaid": [
+    "Sit with both legs folded to one side and anchor the sit bones down as evenly as you can.",
+    "Lift the free arm overhead and bend sideways toward your supporting hand.",
+    "Keep the bent-side shoulder low and away from your ear during each lean.",
+    "Think about lengthening both sides of the waist instead of crunching down.",
+    "Flow in and out of the side bend slowly with calm breathing.",
+    "Finish all reps on one side, then switch your leg fold and repeat on the other side."
+  ],
+  "Lying full-body stretch": [
+    "Lie flat on your back with your legs straight and arms resting overhead.",
+    "Reach your fingers away from your toes so the whole front of the body lengthens.",
+    "Keep the breath slow and steady into the lower ribs rather than holding it.",
+    "Let the lower back rest lightly without forcing a big arch off the floor.",
+    "Relax the jaw and shoulders while keeping the gentle reach alive.",
+    "Hold still for the full time and ease your arms back down slowly when done."
+  ],
+  "Thoracic extension over foam roller": [
+    "Place the roller across your upper back beneath the shoulder blades, never the lower back.",
+    "Support the weight of your head lightly in both hands with elbows angled slightly inward.",
+    "Keep your hips grounded on the floor so only the upper back moves over the roller.",
+    "Exhale as you gently open your chest back over the roller, then inhale as you return.",
+    "Move smoothly without forcing the ribs to flare up aggressively.",
+    "Shift the roller slightly up or down an inch to work a different upper-back spot."
+  ],
+  "Open book rotation": [
+    "Lie on one side with your knees bent and stacked comfortably in front of your hips.",
+    "Keep the top knee pinned to the floor or a small cushion so the pelvis stays quiet.",
+    "Let your eyes follow the top hand as you sweep the arm across your chest and open behind you.",
+    "Exhale as the upper back rotates open toward the floor behind your shoulder.",
+    "Move within a comfortable range instead of forcing the back hand down.",
+    "Complete all repetitions on this side, then roll over and work the other side."
+  ],
+  "Cat-camel": [
+    "Set your hands directly below your shoulders and your knees directly below your hips.",
+    "Round your spine smoothly up toward the ceiling while tucking the chin toward the chest.",
+    "Transition slowly into a gentle arch by letting the belly drop and chest open forward.",
+    "Match each phase to your breath, exhaling as you round and inhaling as you arch.",
+    "Keep the arms straight so the movement comes from the spine, not the elbows.",
+    "Stay gentle at both ends of the range with no jerky bouncing."
+  ],
+  "Quadruped thoracic rotation": [
+    "Start on all fours with a flat back and your weight spread evenly across both knees.",
+    "Place one hand lightly behind your head without pulling on your neck.",
+    "Rotate your chest and elbow smoothly up toward the ceiling while the hips stay level.",
+    "Bring the elbow down toward the opposite wrist to feel a calm stretch across the upper back.",
+    "Push the floor away with the planted hand so the supporting shoulder stays steady.",
+    "Do all reps on one side before switching hands to work the other side."
+  ],
+  "Frog rock backs": [
+    "Spread your knees out comfortably wide on a mat and keep the inner edges of your feet down.",
+    "Rest on your hands or forearms directly under your shoulders to start.",
+    "Shift your hips straight back slowly until you feel a steady inner-thigh stretch.",
+    "Keep your back flat instead of rounding the tailbone under at the bottom.",
+    "Rock forward again smoothly to ease off the tension before the next rep.",
+    "Ease back only as far as feels manageable and stop if the hips pinch."
+  ],
+  "Prone press-up": [
+    "Lie face down with your legs relaxed behind you and palms flat beside your shoulders.",
+    "Keep your hips heavy on the mat as you press the chest smoothly upward.",
+    "Move up and down at a steady pace rather than locking out and hanging at the top.",
+    "Let the lower back stay relaxed as your arms do the pressing work.",
+    "Exhale lightly near the top and inhale as you lower your chest back to the floor.",
+    "Only press as high as feels smooth and comfortable in your low back."
+  ],
+  "Cobra stretch": [
+    "Lie face down with the tops of your feet resting flat and palms under your shoulders.",
+    "Press up until your arms are straight and your chest faces forward cleanly.",
+    "Draw your shoulders down away from your ears so your neck stays long.",
+    "Keep the hips resting toward the floor while lengthening up through the sternum.",
+    "Breathe smoothly into the belly and hold the upright position without straining.",
+    "Lower slowly back to the mat once the hold timer finishes."
+  ],
+  "Sphinx stretch": [
+    "Lie face down and slide your elbows directly underneath your shoulders with forearms parallel.",
+    "Spread your fingers flat on the mat and lightly draw the floor back toward your chest.",
+    "Keep the legs long behind you and relax the glutes slightly as you settle into the hold.",
+    "Lift the crown of the head up gently while keeping your gaze straight ahead.",
+    "Take calm breaths through the nose to let the front of the torso lengthen gradually.",
+    "Stay still in the forearm position for the full hold and lower down gently."
+  ],
+  "Kneeling back bend stretch": [
+    "Start upright on both knees on a padded mat with shins flat behind you.",
+    "Tuck the hips slightly forward so your thighs stay steady over the knees.",
+    "Lift your chest up toward the ceiling before leaning back gradually.",
+    "Keep the chin softly tucked so the back of the neck stays long rather than dropping back.",
+    "Use a smaller lean if you feel too much pressure in the lower spine.",
+    "Hold quietly with calm breathing and rise back to upright slowly when finished."
+  ],
+  "Half-kneeling hip flexor rock": [
+    "Kneel on one knee with a pad underneath and place the opposite foot flat ahead of you.",
+    "Keep your torso upright and lightly brace your abs so the lower back stays quiet.",
+    "Glide your hips forward slowly until you feel a stretch across the front of the back hip.",
+    "Rock back smoothly to the starting point without tipping the pelvis sideways.",
+    "Move in a slow rhythm rather than bouncing forward into the end range.",
+    "Finish all reps on one side, then switch legs and perform the other side."
+  ],
+  "Adductor groin stretch": [
+    "Choose a wide seated straddle or butterfly position that lets your knees settle naturally.",
+    "Sit tall with a long spine before leaning forward slightly from the hips.",
+    "Keep your shoulders relaxed and let gravity open the inner thighs without bouncing.",
+    "Stop deepening the stretch once you feel a steady, mild pull along the groin.",
+    "Hold still while breathing slowly out through the mouth to soften tension.",
+    "Back off slightly if you feel any sharp pulling on the inside of the knees."
+  ],
+  "Front-to-back leg swings": [
+    "Hold a wall, rack or sturdy post with one hand so balance never limits the swing.",
+    "Stand tall on the grounded leg with a soft knee and quiet torso.",
+    "Swing the free leg forward and back smoothly like a pendulum under control.",
+    "Let the range build gradually over the first few swings rather than kicking high right away.",
+    "Avoid leaning back aggressively when the leg moves behind you.",
+    "Do the full count on one leg, then turn around and swing the other leg."
+  ],
+  "Single-leg balance": [
+    "Shift your weight fully onto one foot with your toes spread flat on the floor.",
+    "Keep a tiny bend in the standing knee so the joint does not lock out stiffly.",
+    "Pick a fixed spot ahead at eye level to help steady your balance.",
+    "Lift the opposite foot slightly off the ground and hold the hips level side to side.",
+    "Let your ankles make small adjustments naturally without holding your breath.",
+    "Hold for the full time on one leg, then switch feet and balance on the other."
+  ],
+  "Single-leg balance reach": [
+    "Balance firmly on one leg with your standing foot pressed evenly into the ground.",
+    "Reach the free leg smoothly out to the front, lightly tap or hover, and bring it back.",
+    "Next reach out to the side, then behind you while keeping your chest upright.",
+    "Try to keep the standing knee pointing straight over the middle toes throughout.",
+    "Move slowly enough that you stay steady without wobbling wildly.",
+    "Complete the reach pattern on one standing leg, then switch to the other leg."
+  ],
+  "Walking knee hugs": [
+    "Take one controlled step forward and plant your whole foot firmly down.",
+    "Lift the opposite knee smoothly toward your chest and wrap both hands around the shin.",
+    "Stand tall on the grounded leg with your glute lightly engaged as you hug the knee in.",
+    "Pause briefly for a calm stretch at the top before lowering the foot forward.",
+    "Avoid rounding your upper back down toward the lifted knee.",
+    "Alternate legs cleanly with every step down the floor."
+  ],
+  "Standing wall shoulder stretch": [
+    "Stand sideways next to a wall and extend the near arm straight out at shoulder height.",
+    "Rest the palm flat against the wall with your elbow soft rather than hyperextended.",
+    "Turn your chest and hips gently away from the wall until the front of the shoulder opens.",
+    "Keep the working shoulder dropped down away from your ear during the hold.",
+    "Hold the stretch calmly with slow breathing instead of pulsing deeper.",
+    "Ease back toward the wall, turn around, and repeat on the other side."
+  ],
+  "Spiderman stretch": [
+    "Start in a high plank with hands stacked beneath your shoulders and body straight.",
+    "Step one foot forward outside the same-side hand with the whole foot landing flat.",
+    "Keep the back leg extended and let your hips settle lightly for a brief moment.",
+    "Step back neatly into the plank before bringing the opposite foot forward.",
+    "Move at a steady, alternating rhythm while keeping your core lightly engaged.",
+    "Use a shorter step if bringing the foot all the way to the hand feels too tight."
+  ],
+  "Lunge with rotation stretch": [
+    "Step one foot forward into a long lunge and lower the back knee gently toward the floor.",
+    "Place the opposite hand flat on the floor inside your front foot for steady support.",
+    "Turn your chest smoothly toward the front knee and reach the free arm toward the ceiling.",
+    "Follow your reaching hand with your eyes while keeping the hips square below you.",
+    "Lower the hand back down, step out of the lunge, and switch legs smoothly.",
+    "Alternate sides calmly and only twist as far as feels comfortable."
+  ],
+  "Seated ankle circles": [
+    "Sit upright on a chair or bench and lift one foot slightly clear of the floor.",
+    "Draw big, smooth circles with your toes while keeping the lower leg still.",
+    "Move slowly through the top, outside, bottom and inside edges of the circle.",
+    "Reverse direction halfway through so the ankle moves evenly both ways.",
+    "Keep your shoulders relaxed and your hands resting lightly on your thighs.",
+    "Finish all circles on one foot, then lift and work the other ankle."
+  ],
+  "Seated chin tuck": [
+    "Sit tall facing straight ahead with your jaw unclenched and shoulders dropped.",
+    "Slide your chin straight back as if making a gentle double chin, without nodding down.",
+    "Move slowly and keep the effort very light rather than straining the neck.",
+    "Pause briefly at the back position, then glide forward smoothly to neutral.",
+    "Keep your eyes level on the horizon throughout each repetition.",
+    "Stop right away if you feel any pinching or sharp discomfort in the neck."
+  ],
+  "Seated side neck stretch": [
+    "Sit upright on a chair with both feet flat and let your arms hang relaxed.",
+    "Tilt one ear gently toward the same-side shoulder without lifting the shoulder up.",
+    "Keep your nose pointing straight forward so the neck bends purely to the side.",
+    "You may rest the same-side hand lightly on top of the head with zero pulling.",
+    "Breathe slowly and keep the neck gentle throughout the entire hold.",
+    "Return upright slowly, then tilt smoothly to stretch the other side."
+  ],
+  "Seated pelvic tilt": [
+    "Sit near the front edge of a chair with feet flat and knees bent comfortably.",
+    "Tip your pelvis gently forward so the lower back arches slightly and chest lifts.",
+    "Roll the pelvis back slowly to tuck the tailbone under and soften the lower back.",
+    "Keep your head and upper shoulders quiet so the movement centers at the hips.",
+    "Coordinate your breathing with each slow rock forward and back.",
+    "Keep the motion small, smooth and relaxed on every rep."
+  ],
+  "Seated shoulder rolls": [
+    "Sit upright with your arms resting loose by your sides or hands on your thighs.",
+    "Lift both shoulders smoothly up, draw them back, and slide them down cleanly.",
+    "Focus especially on the back-and-down squeeze between the shoulder blades.",
+    "Keep your chin level so your head does not jut forward during each roll.",
+    "Move in calm, unhurried circles without tensing the jaw or hands.",
+    "Complete the full set smoothly while breathing evenly."
+  ],
+  "Seated upper-back chest opener": [
+    "Sit tall with feet flat on the floor and lace your fingertips lightly behind your head.",
+    "Keep your elbows wide and gently arch the upper back to open the chest upward.",
+    "Avoid pulling your head forward or crunching the lower back excessively.",
+    "Inhale slowly as the chest lifts, then exhale as you return upright smoothly.",
+    "Keep the motion gentle and controlled across the middle and upper spine.",
+    "Rest your hands down briefly if your shoulders start to tire."
+  ],
+  "Seated wrist extensor stretch": [
+    "Sit tall and extend one arm straight out in front of you at chest height.",
+    "Turn the palm down and point the fingers toward the floor.",
+    "Use your free hand to press lightly on the back of the extended hand toward you.",
+    "Keep your elbow straight so the stretch stays along the top of the forearm.",
+    "Apply only gentle pressure until you feel a mild, steady stretch.",
+    "Hold calmly, then switch arms and stretch the other wrist."
+  ],
+  "Seated wrist flexor stretch": [
+    "Sit comfortably and reach one arm straight ahead with the palm facing up.",
+    "Point your fingers down toward the floor while keeping the shoulder relaxed.",
+    "Gently draw the fingers back toward your body using the opposite hand.",
+    "Stop deepening the stretch as soon as the underside of the forearm feels taut.",
+    "Keep your breath even and avoid locking the shoulder up near your ear.",
+    "Complete the hold on one side, then swap arms and stretch the opposite wrist."
+  ],
+  "Neck curl": [
+    "Lie face up on a bench with your head resting just past the edge and no weight added.",
+    "Move very slowly and gently as you tuck the chin and curl the head toward the chest.",
+    "Use a small, controlled range without jerking or throwing the head upward.",
+    "Lower the head back slowly until it sits just below level, staying relaxed.",
+    "Keep your shoulders heavy on the bench so only the neck does the motion.",
+    "Stop immediately if you feel any dizziness or sharp pain in the neck."
+  ],
+  "Neck extension": [
+    "Position your chest on an incline bench with the head hanging past the top edge and no weight.",
+    "Keep the entire movement slow and gentle from start to finish.",
+    "Lift the head smoothly until the neck aligns with the upper back, avoiding a harsh arch.",
+    "Lower the head down steadily with full control rather than letting it drop.",
+    "Keep your hands resting securely on the bench edges to stay stable.",
+    "Stop immediately if the motion causes discomfort, tension headaches or dizziness."
+  ],
+  "Heel and toe walks": [
+    "Walk forward on your heels for a short distance while keeping the toes lifted high.",
+    "Next switch to walking on the balls of your feet with the heels raised clear.",
+    "Keep your torso upright and look straight ahead instead of staring at the floor.",
+    "Take small, steady steps so you stay balanced during both phases.",
+    "Stand near a wall if you want an easy touch point for balance.",
+    "Keep the calves and shins relaxed between turns before starting another lap."
   ]
 };
-function exDisplayName(name){if(CFG.lang==='ja'&&EX_NAMES_JA[name])return EX_NAMES_JA[name];if(CFG.lang==='ko'&&EX_NAMES_KO[name])return EX_NAMES_KO[name];return name;}
-function tipsFor(name){if(CFG.lang==='ja'&&EX_TIPS_JA[name]&&EX_TIPS_JA[name].length)return EX_TIPS_JA[name];if(CFG.lang==='ko'&&EX_TIPS_KO[name]&&EX_TIPS_KO[name].length)return EX_TIPS_KO[name];return EX_TIPS[name];}
+function exDisplayName(name){if(typeof isBuiltInEx==='function'&&!isBuiltInEx(name))return name;if(CFG.lang==='ja'&&EX_NAMES_JA[name])return EX_NAMES_JA[name];if(CFG.lang==='ko'&&EX_NAMES_KO[name])return EX_NAMES_KO[name];return name;}
+function tipsFor(name){if(typeof isBuiltInEx==='function'&&!isBuiltInEx(name))return undefined;if(CFG.lang==='ja'&&EX_TIPS_JA[name]&&EX_TIPS_JA[name].length)return EX_TIPS_JA[name];if(CFG.lang==='ko'&&EX_TIPS_KO[name]&&EX_TIPS_KO[name].length)return EX_TIPS_KO[name];return EX_TIPS[name];}
 function tipFor(name){const tips=tipsFor(name);return tips&&tips.length?tips[Math.floor(Math.random()*tips.length)]:t('tip_fallback');}
 
 // ═══ EXERCISE INSTRUCTIONS (step-by-step: setup → start → movement) ═══
@@ -18495,9 +18751,233 @@ const EX_INSTRUCTIONS={
     "Swing your arms naturally across your body as you travel laterally.",
     "Land softly on the opposite foot with a gentle knee and hip bend.",
     "Pause briefly to stabilize before bounding back to the other side."
+  ],
+  "Seated hip switches": [
+    "Sit tall on the floor with both knees bent and feet planted wide.",
+    "Lower both knees smoothly to the right until your legs rest lightly down.",
+    "Keep your chest lifted and hands relaxed by your hips or lightly behind you.",
+    "Lift both knees up through the center and lower them smoothly to the left.",
+    "Continue alternating sides at a calm, controlled pace."
+  ],
+  "Pilates mermaid": [
+    "Sit on a mat with both legs folded to one side and torso upright.",
+    "Place one hand on the floor beside your hip and raise the opposite arm overhead.",
+    "Bend sideways smoothly toward the planted hand while keeping the chest open.",
+    "Pause briefly at the side bend, then rise back upright with control.",
+    "Finish all reps, then switch the leg fold and repeat on the other side."
+  ],
+  "Lying full-body stretch": [
+    "Lie flat on your back with legs extended straight and arms resting down.",
+    "Raise both arms smoothly overhead until they rest comfortably behind your head.",
+    "Reach gently through your fingertips and toes at the same time to lengthen the body.",
+    "Hold this long, relaxed position while taking slow, steady breaths.",
+    "Release the reach and lower your arms back down slowly when time is up."
+  ],
+  "Thoracic extension over foam roller": [
+    "Lie with a foam roller placed across your upper back under the shoulder blades.",
+    "Bend your knees with feet flat and place both hands lightly behind your head.",
+    "Keep your hips down as you gently open your upper back over the roller.",
+    "Pause briefly while exhaling, then curl back smoothly to the starting position.",
+    "Continue repeating gently or shift the roller slightly to another upper-back spot."
+  ],
+  "Open book rotation": [
+    "Lie on your side with knees bent at ninety degrees and arms stacked straight ahead.",
+    "Keep the top knee grounded so your hips stay still throughout the move.",
+    "Lift the top arm up and sweep it across to open your chest toward the ceiling.",
+    "Follow the hand with your eyes and exhale softly at the end of the turn.",
+    "Close the arm back smoothly, finish your reps, and repeat on the other side."
+  ],
+  "Cat-camel": [
+    "Start on hands and knees with wrists under shoulders and knees under hips.",
+    "Exhale as you round your spine upward and tuck your chin gently toward your chest.",
+    "Pause for a brief beat at the top of the rounded position.",
+    "Inhale as you slowly drop the belly and lift your chest into a gentle arch.",
+    "Flow smoothly between both shapes for the planned number of reps."
+  ],
+  "Quadruped thoracic rotation": [
+    "Position yourself on hands and knees with a flat back and steady core.",
+    "Place one hand lightly behind your head with the elbow pointing outward.",
+    "Rotate your chest and elbow smoothly up toward the ceiling while keeping hips level.",
+    "Return down slowly and bring the elbow toward the opposite wrist.",
+    "Complete all repetitions on one side, then switch hands and repeat."
+  ],
+  "Frog rock backs": [
+    "Kneel on a mat and slide your knees comfortably wide with inner feet flat.",
+    "Place your hands or forearms on the floor directly beneath your shoulders.",
+    "Keep your back flat and slowly press your hips straight back toward your heels.",
+    "Pause briefly once you feel a steady stretch along the inner thighs.",
+    "Rock forward smoothly to the starting position and repeat."
+  ],
+  "Prone press-up": [
+    "Lie face down on a mat with legs extended and palms flat beside your shoulders.",
+    "Keep your hips heavy on the floor as you slowly straighten your arms.",
+    "Lift your chest smoothly upward while keeping the neck long and shoulders down.",
+    "Pause softly at a comfortable height without forcing the lower back.",
+    "Bend the elbows to lower your chest back down with control and repeat."
+  ],
+  "Cobra stretch": [
+    "Lie face down with the tops of your feet resting flat on the mat.",
+    "Place both palms under your shoulders with elbows tucked close to your ribs.",
+    "Press through your hands until your arms are straight and your chest faces ahead.",
+    "Draw your shoulders down away from your ears and keep your hips settled low.",
+    "Hold still while breathing steadily, then lower back down slowly."
+  ],
+  "Sphinx stretch": [
+    "Lie face down with your legs straight behind you and feet relaxed.",
+    "Slide both elbows under your shoulders so your forearms rest parallel on the mat.",
+    "Lift your chest smoothly while keeping your pelvis resting comfortably down.",
+    "Look straight ahead with a long neck and relaxed jaw.",
+    "Hold this calm position for the full duration, then lower gently."
+  ],
+  "Kneeling back bend stretch": [
+    "Kneel upright on a padded mat with knees about hip width apart.",
+    "Press your hips lightly forward and stand tall through the spine.",
+    "Place your hands on your hips or lower back for gentle support.",
+    "Lift your chest upward and lean back slowly to a comfortable angle.",
+    "Hold quietly with smooth breathing, then return upright with control."
+  ],
+  "Half-kneeling hip flexor rock": [
+    "Start on one knee with the opposite foot flat in front of you.",
+    "Stand tall through the torso with your hands resting on your hips.",
+    "Glide your hips forward slowly until you feel a stretch in the back hip.",
+    "Pause briefly at the front without arching the lower back.",
+    "Rock smoothly back to the start, finish your reps, then switch legs."
+  ],
+  "Adductor groin stretch": [
+    "Sit comfortably on the floor in a wide straddle or with the soles of your feet together.",
+    "Lengthen your spine tall and rest your hands lightly on the floor or your ankles.",
+    "Hinge forward gently from the hips until you feel a mild inner-thigh stretch.",
+    "Relax your shoulders and let the legs settle without bouncing.",
+    "Hold still for the planned time while breathing slowly, then sit upright."
+  ],
+  "Front-to-back leg swings": [
+    "Stand sideways to a wall or post and rest one hand on it for support.",
+    "Shift your weight onto the standing leg with a soft knee.",
+    "Swing the outside leg smoothly forward and then backward under control.",
+    "Gradually widen the swing while keeping your torso upright and still.",
+    "Complete all reps on one leg, turn around, and repeat on the other side."
+  ],
+  "Single-leg balance": [
+    "Stand tall with your feet hip width apart and eyes on a fixed point ahead.",
+    "Shift your weight cleanly onto one foot and keep a slight bend in that knee.",
+    "Lift the opposite foot slightly off the floor while keeping the hips level.",
+    "Hold steady and breathe calmly while the ankle makes small adjustments.",
+    "Lower the foot down gently when done and repeat on the other leg."
+  ],
+  "Single-leg balance reach": [
+    "Stand tall and balance firmly on one leg with your standing foot flat.",
+    "Keep your chest upright and slowly reach the free leg forward without touching down heavily.",
+    "Bring the free leg smoothly back to the center while staying steady.",
+    "Reach the same leg out to the side, return, and then reach straight behind you.",
+    "Complete all reps on one standing leg, then switch to the other side."
+  ],
+  "Walking knee hugs": [
+    "Stand tall with room to walk forward a short distance.",
+    "Step forward onto one foot and shift your weight steadily over it.",
+    "Lift the opposite knee toward your chest and hug the shin gently with both hands.",
+    "Hold for a quick second while standing upright, then lower that foot ahead.",
+    "Continue walking forward while alternating legs on every step."
+  ],
+  "Standing wall shoulder stretch": [
+    "Stand sideways next to a wall and raise your near arm straight at shoulder height.",
+    "Place the palm flat on the wall behind you with the shoulder relaxed down.",
+    "Turn your chest slowly away from the wall until you feel a steady stretch.",
+    "Keep your feet planted and spine tall while holding the position.",
+    "Ease back toward the wall, switch sides, and repeat the hold."
+  ],
+  "Spiderman stretch": [
+    "Start in a high plank position with your hands directly under your shoulders.",
+    "Step your right foot forward flat outside your right hand.",
+    "Pause for a brief moment while letting your hips settle gently down.",
+    "Step your right foot smoothly back into the plank position.",
+    "Step your left foot outside your left hand and keep alternating sides."
+  ],
+  "Lunge with rotation stretch": [
+    "Step forward with one foot into a long lunge position.",
+    "Lower the opposite hand to the floor inside your front foot for balance.",
+    "Rotate your chest smoothly toward the front knee and reach the free arm up.",
+    "Hold briefly while looking up toward the raised hand, then lower it down.",
+    "Step back smoothly, switch legs, and alternate sides for all reps."
+  ],
+  "Seated ankle circles": [
+    "Sit upright on a chair and extend one leg slightly so the foot lifts off the floor.",
+    "Keep your shin still and slowly circle your toes around in one direction.",
+    "Guide the foot smoothly through the full comfortable range of the circle.",
+    "Reverse direction halfway through to turn the ankle evenly both ways.",
+    "Lower the foot down and repeat the same circles with the other ankle."
+  ],
+  "Seated chin tuck": [
+    "Sit tall facing straight ahead with your shoulders dropped and jaw relaxed.",
+    "Gently glide your chin straight backward without tipping the head down.",
+    "Pause softly for a second at the back of the range.",
+    "Slide your head forward smoothly back to a relaxed starting position.",
+    "Repeat very slowly and gently for the planned number of reps."
+  ],
+  "Seated side neck stretch": [
+    "Sit upright on a chair with feet flat and both shoulders resting low.",
+    "Gently tilt one ear toward the same-side shoulder while looking straight ahead.",
+    "Stop once you feel a light, comfortable stretch along the opposite side of the neck.",
+    "Hold quietly with slow breathing and zero pulling on the head.",
+    "Return upright slowly, then tilt smoothly to stretch the other side."
+  ],
+  "Seated pelvic tilt": [
+    "Sit toward the front of a chair with both feet flat and hands on your thighs.",
+    "Tilt your pelvis slowly forward to create a gentle arch in the lower back.",
+    "Pause briefly while keeping the head level and chest soft.",
+    "Roll the pelvis gently backward to flatten and slightly round the low back.",
+    "Continue rocking smoothly forward and back at a calm pace."
+  ],
+  "Seated shoulder rolls": [
+    "Sit upright on a chair with your arms hanging loose at your sides.",
+    "Lift both shoulders smoothly straight up toward your ears.",
+    "Draw the shoulders back so the shoulder blades gently move together.",
+    "Lower them smoothly down away from the ears to complete the circle.",
+    "Repeat in calm, unhurried rolls for all repetitions."
+  ],
+  "Seated upper-back chest opener": [
+    "Sit tall on a chair with feet flat and fingers resting lightly behind your head.",
+    "Open your elbows gently out to the sides to broaden the chest.",
+    "Inhale and lift your chest upward by gently extending the upper back.",
+    "Pause softly for a beat without straining the lower back or neck.",
+    "Exhale as you return upright smoothly and repeat the motion."
+  ],
+  "Seated wrist extensor stretch": [
+    "Sit tall and reach one arm straight forward at chest height with palm down.",
+    "Bend that wrist so the fingers point gently toward the floor.",
+    "Place your opposite hand lightly across the back of the stretched hand.",
+    "Draw the hand gently toward you until the top of the forearm stretches mildly.",
+    "Hold steadily with calm breathing, then switch and stretch the other wrist."
+  ],
+  "Seated wrist flexor stretch": [
+    "Sit tall and extend one arm straight out in front with the palm facing up.",
+    "Point your fingers downward toward the floor while keeping the arm straight.",
+    "Use the free hand to draw the fingers gently back toward your body.",
+    "Stop once you feel a mild, steady stretch along the underside of the forearm.",
+    "Hold still for the full time, then repeat on the opposite wrist."
+  ],
+  "Neck curl": [
+    "Lie face up on a bench with your head resting just past the end and no weight.",
+    "Keep your shoulders pressed softly down and jaw relaxed.",
+    "Slowly tuck your chin and lift your head gently toward your chest.",
+    "Pause lightly at the top without forcing the range.",
+    "Lower the head back down slowly and smoothly under full control."
+  ],
+  "Neck extension": [
+    "Rest your chest on an incline bench with your head past the top edge and no weight.",
+    "Grip the sides of the bench lightly to keep your upper body steady.",
+    "Allow the head to start gently lowered with the neck relaxed.",
+    "Raise your head very slowly until the neck lines up smoothly with your back.",
+    "Lower it back down gradually with control before the next rep."
+  ],
+  "Heel and toe walks": [
+    "Stand tall at the start of a clear walkway with your feet hip width apart.",
+    "Lift your toes high and walk forward steadily on your heels for the set distance.",
+    "Lower the whole foot down briefly to reset your balance.",
+    "Rise up onto the balls of your feet and walk back steadily on your toes.",
+    "Repeat both phases smoothly while looking straight ahead."
   ]
 };
-function instructionsFor(name){if(CFG.lang==='ja'&&EX_INSTRUCTIONS_JA[name]&&EX_INSTRUCTIONS_JA[name].length)return EX_INSTRUCTIONS_JA[name];if(CFG.lang==='ko'&&EX_INSTRUCTIONS_KO[name]&&EX_INSTRUCTIONS_KO[name].length)return EX_INSTRUCTIONS_KO[name];return EX_INSTRUCTIONS[name];}
+function instructionsFor(name){if(typeof isBuiltInEx==='function'&&!isBuiltInEx(name))return undefined;if(CFG.lang==='ja'&&EX_INSTRUCTIONS_JA[name]&&EX_INSTRUCTIONS_JA[name].length)return EX_INSTRUCTIONS_JA[name];if(CFG.lang==='ko'&&EX_INSTRUCTIONS_KO[name]&&EX_INSTRUCTIONS_KO[name].length)return EX_INSTRUCTIONS_KO[name];return EX_INSTRUCTIONS[name];}
 function showExInstructions(name){const steps=instructionsFor(name),item=ST&&ST.sd?ST.sd.find(it=>it.ex&&it.ex.name===name):null,ex=(item&&item.ex)||exerciseMeta(name),pic=gid('exinfo-pic');gid('exinfo-name').textContent=exDisplayName(name);pic.innerHTML=ex?exPictureHtml(ex):'';if(ex&&typeof v3dMountButton==='function')try{v3dMountButton(pic,ex);}catch(e){}gid('exinfo-list').innerHTML=steps&&steps.length?steps.map((t,i)=>'<li style="font-size:15px;color:var(--txt);line-height:1.6;margin-bottom:2px">'+t+'</li>').join(''):'<li style="font-size:15px;color:var(--txt2)">'+t('instructions_coming_soon')+'</li>';gid('exinfo-overlay').style.display='block';gid('exinfo-sheet').style.display='flex';gid('exinfo-scroll').scrollTop=0;document.body.style.overflow='hidden';modalOpen('exinfo-sheet',closeExInfo,{keep:['exinfo-overlay']});if(ex)loadExAnim(pic);}
 function closeExInfo(){gid('exinfo-pic').innerHTML='';gid('exinfo-overlay').style.display='none';gid('exinfo-sheet').style.display='none';modalClose('exinfo-sheet');if(!MODAL_STACK.length)document.body.style.overflow='';}
 

@@ -3,7 +3,9 @@
 // js/ files; index.html sets the load order. Map: docs/index-section-map.md
 function openSettings(){
   const bwb=bwBounds(CFG.unit),bwInp=gid('set-bw'),bwErr=gid('set-bw-err');
-  gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}gid('set-ht').value=CFG.ht;gid('set-bf').value=CFG.bf||'';
+  gid('set-fname').value=CFG.firstName;gid('set-lname').value=CFG.lastName;bwInp.min=String(bwb.min);bwInp.max=String(bwb.max);bwInp.value=curBW();if(bwErr){bwErr.textContent='';bwErr.style.display='none';}
+  ['set-ht-err','set-bf-err'].forEach(id=>{const el=gid(id);if(el){el.textContent='';el.style.display='none';}});
+  gid('set-ht').value=CFG.ht||'';gid('set-bf').value=CFG.bf||'';
   gid('set-unit-lbl').textContent=CFG.unit;
   ['kg','lbs'].forEach(v=>gid('sunit-'+v).classList.toggle('on',CFG.unit===v));
   REPS_CUSTOM_OPEN.sreps=false;renderRepOpts('sreps');
@@ -213,7 +215,7 @@ async function setSettingHealthSave(){
   const b=gid('stog-health');if(b)b.disabled=true;
   try{
     if(!CFG.healthSave){
-      const st=await healthPost({action:'request'});
+      const st=await healthPost({action:'request',enableSaving:true});
       const granted=!!(st&&st.status==='authorized');
       CFG.healthSave=granted;CFG.healthMetricsAsked=true;if(granted)CFG.healthSince=Date.now();
       saveCFG();
@@ -261,12 +263,35 @@ function validateProfileBW(el){
   if(errEl){errEl.textContent='';errEl.style.display='none';}
   return true;
 }
+function validateProfileHT(el){
+  const inp=el||gid('set-ht'),raw=inp.value,n=parseFloat(raw),errEl=gid('set-ht-err');
+  if(raw!==''&&(!isFinite(n)||n<100||n>250)){
+    if(errEl){errEl.textContent=t('err_ht_range').replace('{min}',100).replace('{max}',250);errEl.style.display='block';}
+    return false;
+  }
+  if(errEl){errEl.textContent='';errEl.style.display='none';}
+  return true;
+}
+function validateProfileBF(el){
+  const inp=el||gid('set-bf'),raw=inp.value,n=parseFloat(raw),errEl=gid('set-bf-err');
+  if(raw!==''&&(!isFinite(n)||n<3||n>70)){
+    if(errEl){errEl.textContent=t('err_bf_range').replace('{min}',3).replace('{max}',70);errEl.style.display='block';}
+    return false;
+  }
+  if(errEl){errEl.textContent='';errEl.style.display='none';}
+  return true;
+}
 function collectSettingsFields(){
   CFG.firstName=gid('set-fname').value.trim();CFG.lastName=gid('set-lname').value.trim();updateFullName();
   const bwInp=gid('set-bw'),nbw=parseFloat(bwInp.value);
   if(validateProfileBW(bwInp)){if(nbw>0&&nbw!==curBW())setWeighIn(dkey(new Date()),nbw);}
   else{bwInp.value=curBW();}
-  CFG.ht=parseFloat(gid('set-ht').value)||CFG.ht;CFG.bf=parseFloat(gid('set-bf').value)||null;
+  const htInp=gid('set-ht');
+  if(validateProfileHT(htInp)){CFG.ht=htInp.value===''?null:(parseFloat(htInp.value)||CFG.ht);}
+  else{htInp.value=CFG.ht||'';}
+  const bfInp=gid('set-bf');
+  if(validateProfileBF(bfInp)){CFG.bf=bfInp.value===''?null:(parseFloat(bfInp.value)||null);}
+  else{bfInp.value=CFG.bf||'';}
   const denoms=PLATES[CFG.unit]||PLATES.kg;const gymPlates={};
   denoms.forEach(d=>{if(gid('set-plate-'+d).classList.contains('on'))gymPlates[d]=1;});
   CFG.gymPlates=gymPlates;
@@ -367,7 +392,7 @@ function openProgDayEdit(i){
   const day=ST.progDraft.days[i];
   ST.editDay=day.id;ST.editMid=false;ST.editProg=true;
   ST.editList=getEffectiveDayExercises(day.id).slice();
-  DE_EXPANDED=null;gid('de-tit').textContent=day.name;
+  DE_EXPANDED=null;DE_UNDO=null;gid('de-tit').textContent=day.name;
   gid('de-reset-btn').style.display='none';
   gid('de-commit-btn').innerHTML=t('btn_save_day')+' <i class="ti ti-check" aria-hidden="true"></i>';
   applyDeEditModeUI();

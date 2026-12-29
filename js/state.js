@@ -71,8 +71,11 @@ function healthPost(payload){
 // The app can be closed between saving a workout and handing it to Health. Offer the last few again at
 // launch: native code ignores those it already has. Only workouts finished since the switch was turned on.
 function healthResend(){
-  if(!isNative()||!CFG.healthSave)return;
-  ST.history.filter(h=>h&&h.fin>=(CFG.healthSince||Infinity)&&h.fin-h.cid<=432e5&&Date.now()-h.fin<7*864e5).slice(-5).forEach(healthSaveWorkout);
+  if(!isNative())return;
+  return healthPost({action:'status',enabled:!!CFG.healthSave}).then(()=>{
+    if(!CFG.healthSave)return;
+    ST.history.filter(h=>h&&h.fin>=(CFG.healthSince||Infinity)&&h.fin-h.cid<=432e5&&Date.now()-h.fin<7*864e5).slice(-5).forEach(healthSaveWorkout);
+  });
 }
 function healthSaveWorkout(rec){
   try{

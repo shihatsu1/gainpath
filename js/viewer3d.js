@@ -49,7 +49,7 @@ function v3dSyncPlayBtn(){
   b.setAttribute('aria-pressed',playing?'true':'false');
 }
 function v3dMountButton(pic,ex){
-  if(!pic||!ex||ex.custom||!ex.webp||!v3dSupported())return;
+  if(!pic||!ex||ex.custom||!ex.webp||!isBuiltInEx(ex.name)||!v3dSupported())return;
   const slug=exSlug(EX_OLD_NAME[ex.name]||ex.name);
   if(!EX_3D[slug])return;
   const btn=document.createElement('button');

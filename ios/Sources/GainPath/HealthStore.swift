@@ -69,7 +69,17 @@ actor HealthStore {
         )
     }
 
-    func requestAuthorization() async -> StatusPayload {
+    func setSavingEnabled(_ enabled: Bool) async {
+        disabledInMemory = !enabled
+        await core.setEnabled(enabled)
+        if enabled {
+            Task { await self.flush() }
+        } else {
+            await stopSaving()
+        }
+    }
+
+    func requestAuthorization(enableSaving: Bool = false) async -> StatusPayload {
         guard let store = hkStore, HKHealthStore.isHealthDataAvailable() else {
             return await status()
         }
@@ -82,7 +92,7 @@ actor HealthStore {
             // Status read below reflects actual authorization state.
         }
         let current = await status()
-        if current.status == "authorized" {
+        if enableSaving && current.status == "authorized" {
             disabledInMemory = false
             await core.setEnabled(true)
             Task { await self.flush() }
@@ -157,14 +167,15 @@ actor HealthStore {
     }
 
     func enqueue(cid: Double, start: Double, end: Double, kcal: Double? = nil) async -> EnqueuePayload {
+        guard !disabledInMemory, await core.isEnabledForFlush() else {
+            return EnqueuePayload(ok: false, reason: "off")
+        }
         let result = await core.enqueue(cid: cid, start: start, end: end, kcal: kcal)
         switch result {
         case .queued:
-            disabledInMemory = false
             Task { await self.flush() }
             return EnqueuePayload(ok: true, reason: nil)
         case .duplicate:
-            disabledInMemory = false
             return EnqueuePayload(ok: true, reason: "duplicate")
         case .rejected(let reason):
             return EnqueuePayload(ok: false, reason: reason)
@@ -221,7 +232,7 @@ actor HealthStore {
             return
         }
 
-        while run == stopCount, !disabledInMemory, let entry = await core.nextPendingIfEnabled() {
+        while run == stopCount, !disabledInMemory, await core.isEnabledForFlush(), let entry = await core.nextPendingIfEnabled() {
             guard authorizationStatus() == "authorized" else {
                 _ = await core.setLastError("denied")
                 return
@@ -327,6 +338,9 @@ actor HealthStore {
         config.locationType = .indoor
 
         let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: nil)
+        guard run == stopCount, !disabledInMemory, await core.isEnabledForFlush() else {
+            throw Stopped()
+        }
         try await builder.beginCollection(at: startDate)
         let syncId = String(format: "gainpath-%.0f", entry.cid)
         try await builder.addMetadata([
@@ -343,7 +357,7 @@ actor HealthStore {
             }
         }
         try await builder.endCollection(at: endDate)
-        guard run == stopCount else {
+        guard run == stopCount, !disabledInMemory, await core.isEnabledForFlush() else {
             builder.discardWorkout()
             throw Stopped()
         }

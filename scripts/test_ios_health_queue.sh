@@ -26,6 +26,11 @@ struct Runner {
     static func main() async {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("gp-health-q-\(UUID().uuidString)", isDirectory: true)
+        // Own preferences for the test, with saving switched on by the page; never the standard ones.
+        let savingSuite = "gainpath.test.health.saving.\(UUID().uuidString)"
+        let saving = HealthEnabledSwitch(suiteName: savingSuite)
+        saving.setEnabled(true)
+        defer { UserDefaults().removePersistentDomain(forName: savingSuite) }
         defer { try? fm.removeItem(at: root) }
 
         let nowMs: Double = 1_800_000_000_000
@@ -34,7 +39,7 @@ struct Runner {
         // 1. Persisted on disk before enqueue returns .queued
         do {
             let dir = root.appendingPathComponent("persist", isDirectory: true)
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let start = nowMs - 3_600_000
             let end = nowMs - 10_000
             let res = await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs)
@@ -50,7 +55,7 @@ struct Runner {
         // 2. Duplicate cid (pending and saved) is a no-op
         do {
             let dir = root.appendingPathComponent("dedup", isDirectory: true)
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let start = nowMs - 3_600_000
             let end = nowMs - 10_000
             expect(await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs) == .queued, "first enqueue")
@@ -64,7 +69,7 @@ struct Runner {
         // 3. Keeps only last 500 saved cids
         do {
             let dir = root.appendingPathComponent("cap500", isDirectory: true)
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             for i in 1...505 {
                 let c = Double(i)
                 _ = await q.enqueue(cid: c, start: nowMs - 60_000, end: nowMs - 10_000, nowMs: nowMs)
@@ -79,7 +84,7 @@ struct Runner {
         // 4. Validation: >12h rejected with tooLong; future >5m rejected; end<=start rejected; non-finite rejected
         do {
             let dir = root.appendingPathComponent("validate", isDirectory: true)
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let over12hStart = nowMs - (12 * 3_600_000 + 1_000)
             let resLong = await q.enqueue(cid: over12hStart, start: over12hStart, end: nowMs, nowMs: nowMs)
             expect(resLong == .rejected("tooLong"), "expected tooLong, got \(resLong)")
@@ -104,7 +109,7 @@ struct Runner {
             let fileURL = dir.appendingPathComponent(HealthQueueCore.fileName)
             try! "{not valid json".data(using: .utf8)!.write(to: fileURL)
 
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let snap = await q.snapshot()
             expect(snap.pendingCount == 0 && snap.lastError == nil, "corrupt file should yield empty state")
             let files = try! fm.contentsOfDirectory(atPath: dir.path)
@@ -115,7 +120,7 @@ struct Runner {
         // 6. disable() drops pending but keeps saved cids; eraseAll() clears both and deletes file
         do {
             let dir = root.appendingPathComponent("clear", isDirectory: true)
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let c1 = nowMs - 7_200_000
             let c2 = nowMs - 3_600_000
             _ = await q.enqueue(cid: c1, start: c1, end: c1 + 1800_000, nowMs: nowMs)
@@ -135,7 +140,7 @@ struct Runner {
 
             // Disable while the file can't be rewritten: the folder is gone and a file blocks its place.
             let dir2 = root.appendingPathComponent("stuck", isDirectory: true)
-            let s = HealthQueueCore(baseDirectory: dir2, now: { nowDate })
+            let s = HealthQueueCore(baseDirectory: dir2, now: { nowDate }, enabledSwitch: saving)
             _ = await s.enqueue(cid: c2, start: c2, end: c2 + 1800_000, nowMs: nowMs)
             try? fm.removeItem(at: dir2)
             try? Data("x".utf8).write(to: dir2)
@@ -145,14 +150,15 @@ struct Runner {
         }
 
         // 7. Retry after error keeps the entry on disk
+        saving.setEnabled(true) // test 6 turned saving off
         do {
             let dir = root.appendingPathComponent("retry", isDirectory: true)
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let start = nowMs - 3_600_000
             let end = nowMs - 10_000
             expect(await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs) == .queued, "enqueue")
             expect(await q.setLastError("locked"), "setLastError locked")
-            let q2 = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let q2 = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: saving)
             let pending = await q2.nextPending()
             expect(pending?.cid == start, "entry must survive reload after error")
             expect(await q2.snapshot().lastError == "locked", "lastError persisted")
@@ -175,21 +181,30 @@ struct Runner {
             expect(!(await q.isEnabledForFlush()), "missing UserDefaults switch must not flush even if queue file says enabled:true")
             expect(await q.nextPendingIfEnabled() == nil, "nextPendingIfEnabled must return nil when UserDefaults switch is missing")
 
-            // Enqueue opts in and enables switch
+            // Enqueue while switch is off returns "off" and stores nothing (never enables switch)
             let start = nowMs - 3_600_000
             let end = nowMs - 10_000
-            expect(await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs) == .queued, "enqueue opts in")
-            expect(await q.isEnabledForFlush(), "isEnabledForFlush true after enqueue")
+            expect(await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs) == .rejected("off"), "enqueue while switch is off must return off")
+            expect(!(await q.isEnabledForFlush()), "enqueue while off must never turn switch on")
+            expect(await q.snapshot().pendingCount == 1, "enqueue while off must store nothing")
+
+            // Explicit opt-in enables switch; enqueue now queues and flush sees entry
+            await q.setEnabled(true)
+            expect(await q.enqueue(cid: start, start: start, end: end, nowMs: nowMs) == .queued, "enqueue queues after explicit opt-in")
+            expect(await q.isEnabledForFlush(), "isEnabledForFlush true after explicit opt-in")
             expect(await q.nextPendingIfEnabled() != nil, "nextPendingIfEnabled returns entry when switch is on")
 
             // disable() turns switch off even if an enabled queue file survives on disk
             expect(await q.disable(), "disable ok")
             expect(!(await q.isEnabledForFlush()), "disable turns switch off")
             expect(await q.nextPendingIfEnabled() == nil, "disable leaves nothing to flush")
+            expect(await q.enqueue(cid: start + 1_000, start: start, end: end, nowMs: nowMs) == .rejected("off"), "enqueue after disable must return off")
+            expect(await q.snapshot().pendingCount == 0, "enqueue after disable must store nothing")
             try! survivingEnabledJSON.write(to: dir.appendingPathComponent(HealthQueueCore.fileName))
             let qReloaded = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: sw)
             expect(!(await qReloaded.isEnabledForFlush()), "surviving enabled:true file must never flush while UserDefaults switch is off")
             expect(await qReloaded.nextPendingIfEnabled() == nil, "nextPendingIfEnabled must stay nil with surviving file when switch is off")
+            expect(await qReloaded.enqueue(cid: start + 2_000, start: start, end: end, nowMs: nowMs) == .rejected("off"), "enqueue with surviving enabled file while switch is off must return off")
             print("PASS: 8 native UserDefaults switch gates flush over surviving queue files")
         }
 

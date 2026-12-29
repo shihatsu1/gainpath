@@ -1107,7 +1107,10 @@ private struct FirstWeightView: View {
         let saveBtn = Button {
             guard !locked else { return }
             locked = true
-            store.saveFirstWeight(item: item, weight: currentWeight)
+            let shownUnit = draft.unit
+            let shownWeight = currentWeight
+            let shownSets = WatchFlow.firstSets(from: first, weight: shownWeight)
+            store.saveFirstWeight(item: item, weight: shownWeight, unit: shownUnit, sets: shownSets)
         } label: {
             Text(store.label("save", fallback: "save_button"))
                 .font(.headline)

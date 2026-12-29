@@ -669,7 +669,11 @@ struct Runner {
             {"pending":[{"cid":1000,"start":1000,"end":2000}],"savedCids":[],"lastError":null}
             """.data(using: .utf8)!
             try! oldJSON.write(to: dir.appendingPathComponent(HealthQueueCore.fileName))
-            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate })
+            let kcalSuite = "gainpath.test.health-kcal.\(UUID().uuidString)"
+            defer { UserDefaults().removePersistentDomain(forName: kcalSuite) }
+            let kcalSwitch = HealthEnabledSwitch(suiteName: kcalSuite)
+            let q = HealthQueueCore(baseDirectory: dir, now: { nowDate }, enabledSwitch: kcalSwitch)
+            await q.setEnabled(true)
             let loaded = await q.nextPending()
             expect(loaded?.cid == 1000 && loaded?.kcal == nil, "old health-queue.json must decode with nil kcal")
             expect(await q.markSaved(cid: 1000), "markSaved old entry")
@@ -970,6 +974,129 @@ struct Runner {
             mbRound.sync(unit: "lbs")
             expect(mbRound.value == 45, "round-trip lbs->kg->lbs returns exact original 45 lbs (not 44)")
             print("PASS: S2 fixes (3, 4, 5, 6, 7)")
+        }
+
+        // MARK: - S3 fixes (1, 2, 3)
+        do {
+            // (S3-1a) Pending +15 s / Skip edit keeps edited deadline against older snapshot
+            let oldSnapshot = WatchState(wid: "rw", exi: 0, restRef: "s1", restEnd: nowMs + 10_000, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true)])
+            ])
+            let pendingPlus15 = WatchFlow.TrackedRest(
+                wid: "rw",
+                ref: "s1",
+                until: nowMs + 25_000,
+                alerted: false,
+                skippedByWatch: false,
+                pendingEdit: true
+            )
+            let rKeepEdit = WatchFlow.reconcileTrackedRest(state: oldSnapshot, now: nowMs + 12_000, tracked: pendingPlus15, lastAlerted: nil)
+            expect(rKeepEdit.tracked?.until == nowMs + 25_000 && rKeepEdit.tracked?.pendingEdit == true, "pending +15s edit must keep edited deadline against older snapshot")
+            expect(rKeepEdit.alertKey == nil && rKeepEdit.scheduleDelayMs == 13_000, "pending +15s edit must schedule delay from edited deadline")
+
+            let emptySnapshot = WatchState(wid: "rw", exi: 0, restRef: nil, restEnd: nil, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true)])
+            ])
+            let rKeepEditMissing = WatchFlow.reconcileTrackedRest(state: emptySnapshot, now: nowMs + 12_000, tracked: pendingPlus15, lastAlerted: nil)
+            expect(rKeepEditMissing.tracked?.until == nowMs + 25_000 && rKeepEditMissing.alertKey == nil, "pending +15s edit must survive missing-rest older snapshot")
+
+            let pendingSkip = WatchFlow.TrackedRest(
+                wid: "rw",
+                ref: "s1",
+                until: nowMs + 10_000,
+                alerted: false,
+                skippedByWatch: true,
+                pendingEdit: true
+            )
+            let rKeepSkip = WatchFlow.reconcileTrackedRest(state: oldSnapshot, now: nowMs + 12_000, tracked: pendingSkip, lastAlerted: nil)
+            expect(rKeepSkip.tracked?.skippedByWatch == true && rKeepSkip.alertKey == nil, "pending skip must stay silent against older snapshot")
+
+            // (S3-1b) New rest while previous expired unalerted <60 s ago alerts once for old rest, then tracks new one
+            let oldRest = WatchFlow.TrackedRest(wid: "rw", ref: "s1", until: nowMs + 10_000, alerted: false, skippedByWatch: false)
+            let newRestState = WatchState(wid: "rw", exi: 0, restRef: "s2", restEnd: nowMs + 75_000, items: [
+                WatchItem(u: "i1", name: "Bench", sets: [
+                    WatchSet(u: "s1", t: "x", w: 60, r: 8, done: true),
+                    WatchSet(u: "s2", t: "x", w: 60, r: 8, done: true)
+                ])
+            ])
+            let rNewAfterOld = WatchFlow.reconcileTrackedRest(state: newRestState, now: nowMs + 15_000, tracked: oldRest, lastAlerted: nil)
+            expect(rNewAfterOld.alertKey == oldRest.key, "new rest arriving after unalerted old rest (<60 s) must alert once for old rest first")
+            expect(rNewAfterOld.lastAlerted == oldRest.key, "lastAlerted must record old rest key")
+            expect(rNewAfterOld.tracked?.ref == "s2" && rNewAfterOld.tracked?.until == nowMs + 75_000, "must track new rest after alerting old one")
+            expect(rNewAfterOld.scheduleDelayMs == 60_000, "must schedule timer for new rest even when alerting old rest")
+
+            // (S3-1c) Old rest expired >=60 s ago stays silent when new rest arrives
+            let rNewAfterLate = WatchFlow.reconcileTrackedRest(state: newRestState, now: nowMs + 70_000, tracked: oldRest, lastAlerted: nil)
+            expect(rNewAfterLate.alertKey == nil && rNewAfterLate.tracked?.ref == "s2", "old rest >=60 s overdue must not alert when new rest arrives")
+
+            // (S3-2) Recovery baseline captured AFTER load (first or retry), never from pre-load defaults
+            var recBaseline: WatchFlow.RecoveryBaseline? = nil
+            expect(WatchFlow.evaluateRecoveryKeep(loadState: .unknown, wid: nil, endedWid: nil, finished: false, gen: 0, baseline: &recBaseline), "unknown load keeps session")
+            expect(recBaseline == nil, "unknown load must not fix recovery baseline")
+            // Retry finishes loading real clock-based gen and wid "w1"
+            let loadedGen: Int64 = 1_800_000_000_000
+            expect(WatchFlow.evaluateRecoveryKeep(loadState: .loaded, wid: "w1", endedWid: nil, finished: false, gen: loadedGen, baseline: &recBaseline), "loaded active workout after retry must be kept")
+            expect(recBaseline == WatchFlow.RecoveryBaseline(wid: "w1", gen: loadedGen), "baseline must be captured from loaded state after retry")
+            expect(!WatchFlow.evaluateRecoveryKeep(loadState: .loaded, wid: "w1", endedWid: nil, finished: false, gen: loadedGen + 1, baseline: &recBaseline), "gen change after loaded baseline discards session")
+            expect(!WatchFlow.evaluateRecoveryKeep(loadState: .loaded, wid: "w2", endedWid: nil, finished: false, gen: loadedGen, baseline: &recBaseline), "wid change after loaded baseline discards session")
+
+            // (S3-3) First weight Save carries shown set list; wire command stays first {item,w}; refresh can't substitute another weight
+            let shownFirst = WatchFirstSetup(
+                def: 60,
+                opts: [60, 65],
+                sets: [
+                    "60": [WatchFirstSetTuple(t: "x", w: 60, r: 12), WatchFirstSetTuple(t: "x", w: 62.5, r: 10)],
+                    "65": [WatchFirstSetTuple(t: "x", w: 65, r: 12), WatchFirstSetTuple(t: "x", w: 67.5, r: 10)]
+                ]
+            )
+            let shownTuples = WatchFlow.firstSets(from: shownFirst, weight: 60)
+            let firstCmd = WatchCommand.first(
+                src: "A",
+                n: 1,
+                wid: "fws",
+                at: nowMs,
+                unit: "kg",
+                item: "fw",
+                w: 60,
+                localFirstSets: shownTuples
+            )
+            let wireDict = firstCmd.toDictionary()
+            expect(wireDict["kind"] as? String == "first" && wireDict["w"] as? Double == 60 && wireDict["sets"] == nil && wireDict["localFirstSets"] == nil, "first wire command must stay first {item,w} with shown weight only")
+            let wireJSON = String(data: try! JSONEncoder().encode(firstCmd), encoding: .utf8)!
+            expect(!wireJSON.contains("localFirstSets"), "first command JSON must not encode localFirstSets")
+            // Refresh removes "60" and leaves only "65" in first.sets before reducer runs
+            let refreshedFirst = WatchFirstSetup(
+                def: 65,
+                opts: [65],
+                sets: ["65": [WatchFirstSetTuple(t: "x", w: 65, r: 12), WatchFirstSetTuple(t: "x", w: 67.5, r: 10)]]
+            )
+            let refreshedState = WatchState(wid: "fws", unit: "kg", exi: 0, items: [
+                WatchItem(u: "fw", name: "Bench", setup: true, first: refreshedFirst, sets: [
+                    WatchSet(u: "fw-x1", t: "x", w: 65, r: 12),
+                    WatchSet(u: "fw-x2", t: "x", w: 67.5, r: 10)
+                ])
+            ])
+            let afterRefreshedFirst = WatchFlow.apply(refreshedState, command: firstCmd)
+            expect(afterRefreshedFirst.items[0].sets.map(\.w) == [60, 62.5], "reducer must use the set list carried by Save, not refreshed payload: got \(afterRefreshedFirst.items[0].sets.map(\.w))")
+            expect(!afterRefreshedFirst.items[0].setup && afterRefreshedFirst.items[0].first == nil, "first clears setup and first")
+            print("PASS: S3 fixes (1, 2, 3)")
+        }
+
+        // MARK: - Mobility (noRate) skips rating
+        do {
+            let mobJSON = """
+            {"v":2,"wid":"wm1","rev":1,"startedAt":1000,"unit":"kg","exi":0,"block":null,"restRef":null,"restEnd":null,"restTotal":null,"pending":false,"health":false,"done":{"src":"s1","n":0},"ask":[],"rest":{"work":60,"warm":40},"str":{},"items":[{"u":"m1","name":"Cat-camel","phoneOnly":false,"hold":false,"best":null,"bw":true,"pyr":false,"setup":false,"first":null,"base":0,"feel":null,"asked":false,"noRate":true,"opts":[],"sets":[{"u":"m1-x1","t":"x","w":0,"r":10,"done":false}]}]}
+            """.data(using: .utf8)!
+            guard case .ok(let mobState) = WatchState.decode(from: mobJSON) else {
+                fail("expected .ok for noRate mobility state")
+            }
+            expect(mobState.items[0].noRate == true, "noRate must decode as true")
+            let afterMob = WatchFlow.apply(mobState, command: .log(src: "A", n: 1, wid: "wm1", at: nowMs, unit: "kg", item: "m1", set: "m1-x1", w: 0, r: 10))
+            if case .rest(_, _, let rateItem, _) = WatchFlow.screen(for: afterMob, now: nowMs + 1000) {
+                expect(rateItem == nil, "noRate item must not prompt for rating during rest")
+            } else { fail("expected .rest with nil rateItem for noRate") }
+            expect(WatchFlow.screen(for: afterMob, now: nowMs + 61_000) == .overall, "noRate item after rest goes straight to overall")
+            print("PASS: mobility noRate skips rating")
         }
 
         print("ALL WATCH TESTS PASSED")

@@ -35,6 +35,47 @@ public enum WatchFlow {
         case loaded
     }
 
+    public struct RecoveryBaseline: Sendable, Equatable {
+        public var wid: String
+        public var gen: Int64
+
+        public init(wid: String, gen: Int64) {
+            self.wid = wid
+            self.gen = gen
+        }
+    }
+
+    /// Evaluates whether a recovered HealthKit workout session should be kept.
+    /// Before the store loads cleanly, returns `true` without fixing a baseline.
+    /// On the first check after a successful load (first or retry), captures the
+    /// loaded state's workout id and generation instead of using pre-load values.
+    public static func evaluateRecoveryKeep(
+        loadState: LoadState,
+        wid: String?,
+        endedWid: String?,
+        finished: Bool,
+        gen: Int64,
+        baseline: inout RecoveryBaseline?
+    ) -> Bool {
+        guard loadState == .loaded else { return true }
+        let currentWid = wid ?? ""
+        if baseline == nil {
+            baseline = RecoveryBaseline(wid: currentWid, gen: gen)
+        }
+        guard let expected = baseline else { return false }
+        guard gen == expected.gen else { return false }
+        guard shouldKeepRecoveredSession(
+            loadState: loadState,
+            wid: wid,
+            endedWid: endedWid,
+            finished: finished
+        ) else {
+            return false
+        }
+        if !expected.wid.isEmpty && currentWid != expected.wid { return false }
+        return true
+    }
+
     /// Decides whether a recovered HealthKit workout session should be kept.
     /// When the watch store has not loaded cleanly yet (`unknown`), keep the session
     /// and decide later after a successful load.
@@ -298,19 +339,22 @@ public enum WatchFlow {
         public var until: Double
         public var alerted: Bool
         public var skippedByWatch: Bool
+        public var pendingEdit: Bool
 
         public init(
             wid: String,
             ref: String,
             until: Double,
             alerted: Bool = false,
-            skippedByWatch: Bool = false
+            skippedByWatch: Bool = false,
+            pendingEdit: Bool = false
         ) {
             self.wid = wid
             self.ref = ref
             self.until = until
             self.alerted = alerted
             self.skippedByWatch = skippedByWatch
+            self.pendingEdit = pendingEdit
         }
 
         public var key: RestKey {
@@ -366,7 +410,31 @@ public enum WatchFlow {
             if !state.wid.isEmpty && prev.wid != state.wid {
                 return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
             }
-            if state.finished || prev.skippedByWatch || prev.alerted || lastAlerted == prev.key {
+            if state.finished {
+                return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: prev.until <= now)
+            }
+            if prev.pendingEdit {
+                if prev.skippedByWatch {
+                    return TrackedRestResult(tracked: prev, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
+                }
+                let remainingMs = prev.until - now
+                if remainingMs > 0 {
+                    let delay = (prev.alerted || lastAlerted == prev.key) ? nil : remainingMs
+                    return TrackedRestResult(tracked: prev, alertKey: nil, scheduleDelayMs: delay, lastAlerted: lastAlerted, expired: false)
+                }
+                let overdueMs = now - prev.until
+                let shouldAlert = !prev.alerted && lastAlerted != prev.key && overdueMs < restLateAlertWindowMs
+                var next = prev
+                if shouldAlert { next.alerted = true }
+                return TrackedRestResult(
+                    tracked: next,
+                    alertKey: shouldAlert ? next.key : nil,
+                    scheduleDelayMs: nil,
+                    lastAlerted: shouldAlert ? next.key : lastAlerted,
+                    expired: true
+                )
+            }
+            if prev.skippedByWatch || prev.alerted || lastAlerted == prev.key {
                 return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: prev.until <= now)
             }
             let remainingMs = prev.until - now
@@ -391,6 +459,7 @@ public enum WatchFlow {
 
         let incomingKey = RestKey(wid: state.wid, ref: ref, until: until)
         var nextTracked: TrackedRest
+        var oldExpiredAlertKey: RestKey? = nil
         if let prev = tracked, prev.wid == state.wid, prev.ref == ref {
             if prev.skippedByWatch {
                 return TrackedRestResult(
@@ -401,7 +470,13 @@ public enum WatchFlow {
                     expired: false
                 )
             }
-            if prev.until == until {
+            if prev.pendingEdit {
+                // Reconciliation while a +15 s / Skip save is pending uses the edited deadline.
+                nextTracked = prev
+                if lastAlerted == prev.key {
+                    nextTracked.alerted = true
+                }
+            } else if prev.until == until {
                 nextTracked = prev
                 if lastAlerted == incomingKey {
                     nextTracked.alerted = true
@@ -416,6 +491,19 @@ public enum WatchFlow {
                 )
             }
         } else {
+            // A state brings a NEW rest: if the previous record expired without an alert
+            // less than 60 s ago, play one alert for the old rest first, then track the new one.
+            if let prev = tracked,
+               prev.wid == state.wid,
+               !prev.skippedByWatch,
+               !prev.alerted,
+               lastAlerted != prev.key {
+                let prevRemainingMs = prev.until - now
+                let prevOverdueMs = now - prev.until
+                if prevRemainingMs <= restEarlyGraceMs && prevOverdueMs < restLateAlertWindowMs {
+                    oldExpiredAlertKey = prev.key
+                }
+            }
             nextTracked = TrackedRest(
                 wid: state.wid,
                 ref: ref,
@@ -430,10 +518,20 @@ public enum WatchFlow {
             let delay = (nextTracked.alerted || lastAlerted == nextTracked.key) ? nil : remainingMs
             return TrackedRestResult(
                 tracked: nextTracked,
-                alertKey: nil,
+                alertKey: oldExpiredAlertKey,
                 scheduleDelayMs: delay,
-                lastAlerted: lastAlerted,
+                lastAlerted: oldExpiredAlertKey ?? lastAlerted,
                 expired: false
+            )
+        }
+
+        if let oldAlert = oldExpiredAlertKey {
+            return TrackedRestResult(
+                tracked: nextTracked,
+                alertKey: oldAlert,
+                scheduleDelayMs: nil,
+                lastAlerted: oldAlert,
+                expired: true
             )
         }
 
@@ -1135,16 +1233,32 @@ public enum WatchFlow {
         }
     }
 
+    /// Returns the tuple list from `first.sets` for the picker's shown weight.
+    public static func firstSets(from first: WatchFirstSetup, weight: Double) -> [WatchFirstSetTuple]? {
+        lookupFirstSets(first.sets, weight: weight)
+    }
+
     private static func applyFirst(_ s: inout WatchState, cmd: WatchCommand) {
         guard let itemU = cmd.item,
               let ii = s.items.firstIndex(where: { $0.u == itemU }),
               s.items[ii].setup,
-              let first = s.items[ii].first,
               let rawW = cmd.w, rawW.isFinite else {
             return
         }
+        let first = s.items[ii].first
         let targetW = max(0, Self.convertWeight(rawW, from: cmd.unit, to: s.unit))
-        guard let tuples = lookupFirstSets(first.sets, weight: targetW) else {
+        let tuples: [WatchFirstSetTuple]
+        if let localSets = cmd.localFirstSets, !localSets.isEmpty {
+            tuples = localSets.map { tup in
+                WatchFirstSetTuple(
+                    t: tup.t,
+                    w: Self.convertWeight(tup.w, from: cmd.unit, to: s.unit),
+                    r: tup.r
+                )
+            }
+        } else if let first, let found = lookupFirstSets(first.sets, weight: targetW) {
+            tuples = found
+        } else {
             return
         }
         let itemUVal = s.items[ii].u
@@ -1185,7 +1299,7 @@ public enum WatchFlow {
             let dispOf: (Double) -> Double = { w in
                 base > 0 ? max(0, ((w - base) * 10.0).rounded() / 10.0) : max(0, w)
             }
-            for w in first.opts {
+            for w in first?.opts ?? [] {
                 let d = dispOf(w)
                 if !combined.contains(where: { abs($0 - d) < 1e-6 }) {
                     combined.append(d)
@@ -1303,7 +1417,7 @@ public enum WatchFlow {
         let group = ratingGroup(index, in: items)
         guard !group.isEmpty else { return [] }
         if group.contains(where: { hasUndoneWorkSet($0) }) { return [] }
-        return group.filter { itemHasDoneWork($0) && $0.feel == nil && !$0.asked }
+        return group.filter { !$0.noRate && itemHasDoneWork($0) && $0.feel == nil && !$0.asked }
     }
 
     private static func allWorkSetsDone(in items: [WatchItem], range: ClosedRange<Int>) -> Bool {

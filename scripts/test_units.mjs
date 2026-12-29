@@ -570,7 +570,7 @@ async function main() {
     check('badges: explorer_100 earned at 100th exercise', ST.badges.explorer_100, { dk: '2026-03-02' });
 
     // ground: every_muscle (all groups in MG_LIST)
-    const onePerMg = MG_LIST.map(mg => exByName.find(n => EXPOOL[n].mg === mg));
+    const onePerMg = MG_LIST.filter(mg => mg !== 'mobility').map(mg => exByName.find(n => EXPOOL[n].mg === mg));
     ST.history = [mkExSess('2026-03-01', onePerMg.slice(0, -1))]; recomputeBadges();
     check('badges: every_muscle locked missing one group', ST.badges.every_muscle, undefined);
     ST.history.push(mkExSess('2026-03-05', [onePerMg[onePerMg.length - 1]])); recomputeBadges();
@@ -909,7 +909,7 @@ async function main() {
       ST.editList[0] = { name: 'Unknown press', mg: 'chest' };
       openSwap(0);
       check('swap with unknown metadata opens the ordinary picker',
-        [parts(), ST.swapPart, rows()], [groups.map(humanizeMG), null, []]);
+        [parts(), ST.swapPart, rows()], [groups.filter(g => g !== 'mobility').map(humanizeMG), null, []]);
       pickSwapPart('chest');
       check('unknown swap keeps equipment order', rows(), chest);
       ST.editList[0] = keepFirst; ST.history = keepHistory;
@@ -2162,7 +2162,7 @@ async function main() {
     // Every exercise, added during a deload: lighter or already at its lightest, and loadable.
     for (const mode of ['ai', 'manual', 'defaults']) for (const hist of [true, false]) {
       const bad = [];
-      Object.keys(EXPOOL).filter((n) => n !== bench.name).forEach((n) => {
+      Object.keys(EXPOOL).filter((n) => n !== bench.name && EXPOOL[n].mg !== 'mobility').forEach((n) => {
         const ex = poolEx(n), isBW = ex.note === 'bodyweight';
         reset([sess(2, lift(bench.name, 80), ...(hist ? [lift(n, 30)] : []))], { startingWeights: mode });
         const normal = sessionStartWeight(ex, false).w; ST.day = 'push'; ST.deload = true; ST.sd = [newWorkoutItem(ex)]; ST.exi = 0;
@@ -3002,6 +3002,207 @@ return out; });
       await ctx.close();
     }
   }
+  // H1 regression tests (points 1-6, 9) against the live app
+  {
+    const ctx = await browser.newContext();
+    const hp = await ctx.newPage();
+    await hp.goto(`http://localhost:${PORT}/index.html`);
+    await hp.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('gp_a2hs_dismissed', 'true');
+      localStorage.setItem('gp_last_export', new Date().toISOString());
+      localStorage.setItem('gp_cfg', JSON.stringify({
+        name: 'H1 User', firstName: 'H1', sex: 'male', bw: 80, setup: true, unit: 'kg', exp: 'intermediate',
+        goal: 'strength', split: 'pplul', freq: 5, warmup: true, wuReps: 12, prefReps: 10, prefRest: 90, prefSets: 3,
+        startingWeights: 'ai', keyLifts: { squat: { w: 120, r: 5 } }, lang: 'en', lastSeenVersion: '9.9.9',
+        customDays: { push: ['Cobra stretch', 'Trap bar deadlift'] },
+        customExercises: [
+          { name: 'Cobra stretch', mg: 'core', equip: 'other', baseW: 10, custom: true, wu: false },
+          { name: 'Trap bar deadlift', mg: 'back', equip: 'other', baseW: 50, custom: true, wu: false }
+        ],
+        deletedCustom: []
+      }));
+      localStorage.setItem('gp_h', JSON.stringify([{
+        day: 'push', dayName: 'Push day', date: 'Dec 1, 2026', dk: '2026-12-01', mk: '2026-12', dur: '30m', sets: 2,
+        exercises: [
+          { name: 'Cobra stretch', sets: [{ w: 15, r: 10, done: true, t: 'x' }] },
+          { name: 'Trap bar deadlift', sets: [{ w: 100, r: 5, done: true, t: 'x' }] }
+        ]
+      }]));
+      localStorage.setItem('gp_p', '{}');
+    });
+    await hp.reload();
+    await hp.waitForSelector('#s-home.active');
+
+    // Point 1: custom exercise wins over built-in of same name (exact & case-insensitive)
+    const p1 = await hp.evaluate(() => {
+      recomputePRs();
+      const cobraPool = poolEx('Cobra stretch');
+      const trapPool = poolEx('Trap bar deadlift');
+      const cobraMeta = exerciseMeta('Cobra stretch');
+      const dayList = getEffectiveDayExercises('push');
+      const builtInExact = isBuiltInEx('Cobra stretch');
+      const builtInCase = isBuiltInEx('cobra stretch');
+      const builtInTrapCase = isBuiltInEx('TRAP BAR DEADLIFT');
+      const tips = tipsFor('Cobra stretch');
+      const steps = instructionsFor('Cobra stretch');
+      const pic = exPictureHtml(cobraPool);
+      const liftEst = liftEstimate(trapPool, 5);
+      const syncSug = syncSuggest(trapPool, 50, 5);
+      const prBeforeDel = ST.prs['Cobra stretch'] ? ST.prs['Cobra stretch'].w : null;
+      const trapPr = ST.prs['Trap bar deadlift'] ? ST.prs['Trap bar deadlift'].w : null;
+      // Delete custom Cobra stretch -> built-in returns in EXPOOL/poolEx, deleted custom stays in exerciseMeta
+      const removed = CFG.customExercises.find(e => e.name === 'Cobra stretch');
+      CFG.deletedCustom = [Object.assign({}, removed)];
+      CFG.customExercises = CFG.customExercises.filter(e => e.name !== 'Cobra stretch');
+      mergeCustomExercises();
+      recomputePRs();
+      const cobraPoolAfter = poolEx('Cobra stretch');
+      const cobraMetaAfter = exerciseMeta('Cobra stretch');
+      const cobraInMobAfter = (EXPOOL_BY_MG.mobility || []).some(e => e.name === 'Cobra stretch');
+      const prAfterDel = ST.prs['Cobra stretch'] ? ST.prs['Cobra stretch'].w : null;
+      // Restore custom Cobra stretch for later checks
+      CFG.customExercises.push(removed);
+      CFG.deletedCustom = [];
+      mergeCustomExercises();
+      return {
+        cobraCustom: !!(cobraPool && cobraPool.custom && !cobraPool.holdSecs && cobraMeta.mg === 'core'),
+        trapCustom: !!(trapPool && trapPool.custom && trapPool.mg === 'back' && dayList.every(e => e.custom)),
+        noBuiltInLookup: !builtInExact && !builtInCase && !builtInTrapCase && tips === undefined && steps === undefined && !/EX_3D|3d\//.test(pic) && liftEst === null && syncSug === null,
+        prKept: prBeforeDel === 15 && trapPr === 100 && prAfterDel === 15,
+        builtInRestored: !!(cobraPoolAfter && !cobraPoolAfter.custom && cobraPoolAfter.holdSecs && cobraInMobAfter && cobraMetaAfter && cobraMetaAfter.custom && !cobraMetaAfter.holdSecs)
+      };
+    });
+    results.push({ name: 'H1-1: custom exercise wins over built-in (and deleted keeps history)', pass: Object.values(p1).every(Boolean), actual: p1, expected: { cobraCustom: true, trapCustom: true, noBuiltInLookup: true, prKept: true, builtInRestored: true } });
+
+    // Point 2: session editor guard (note norm, blur focused input, bottom tab navigation)
+    const p2 = await hp.evaluate(() => {
+      ST.history = [{
+        day: 'push', dayName: 'Push day', date: 'Dec 2, 2026', dk: '2026-12-02', mk: '2026-12', dur: '20m', sets: 1,
+        note: null,
+        exercises: [{ name: 'Barbell bench press', sets: [{ w: 60, r: 8, done: true, t: 'x' }] }]
+      }];
+      openSession(0);
+      ST.editSessionData.note = '';
+      ST.editSessionData.exercises[0].note = '';
+      const cleanEmptyNote = !sessionDirty();
+      const wi = document.querySelector('#se-list input.wi');
+      wi.focus(); wi.select();
+      return { cleanEmptyNote };
+    });
+    await hp.keyboard.type('65'); // still focused, no change event yet
+    Object.assign(p2, await hp.evaluate(() => {
+      bnav('ch');
+      const dirtyAskedOnTab = gid('discardse-sheet').style.display === 'block';
+      doDiscardSession();
+      const openedClimb = gid('s-home').classList.contains('active') && gid('p-ch').style.display === 'block';
+      return { dirtyAskedOnTab, openedClimb };
+    }));
+    results.push({ name: 'H1-2: session editor normalizes empty notes, blurs focused field, guards tabs', pass: p2.cleanEmptyNote && p2.dirtyAskedOnTab && p2.openedClimb, actual: p2, expected: { cleanEmptyNote: true, dirtyAskedOnTab: true, openedClimb: true } });
+
+    // Point 3: rest ends while session editor is open
+    const p3 = await hp.evaluate(() => {
+      ST.history = [{
+        day: 'push', dayName: 'Push day', date: 'Dec 2, 2026', dk: '2026-12-02', mk: '2026-12', dur: '20m', sets: 1,
+        exercises: [{ name: 'Barbell bench press', sets: [{ w: 60, r: 8, done: true, t: 'x' }] }]
+      }];
+      ST.day = 'push';
+      ST.sd = [{ u: 'i1', ex: { name: 'Barbell bench press', mg: 'chest', baseW: 20 }, sets: [{ u: 's1', t: 'x', w: 60, r: 8, done: true }, { u: 's2', t: 'x', w: 60, r: 8, done: false }] }];
+      ST.exi = 0;
+      ST.restEnd = Date.now() - 1000;
+      ST.restTotal = 60;
+      ST.restInfo = { si: 0, done: ST.sd[0].sets[0], next: ST.sd[0].sets[1], isLastSet: false, ssReturn: null, setU: 's1', startedAt: Date.now() - 61000 };
+      openSession(0);
+      endRest(true);
+      const stayedInSession = gid('s-session').classList.contains('active');
+      const advanced = ST.restEnd === null && ST.restExpired !== null && ST.woScreen === 'wo';
+      closeSession();
+      bnav('wk');
+      const resumedWo = gid('s-wo').classList.contains('active');
+      ST.day = null; ST.sd = []; ST.restExpired = null;
+      return { stayedInSession, advanced, resumedWo };
+    });
+    results.push({ name: 'H1-3: rest ending in session editor defers nav and advances state', pass: p3.stayedInSession && p3.advanced && p3.resumedWo, actual: p3, expected: { stayedInSession: true, advanced: true, resumedWo: true } });
+
+    // Point 4: day editor Undo rules (neighbour links, clear on edits/exits/open)
+    const p4 = await hp.evaluate(() => {
+      openDayEdit('push');
+      ST.editList = [
+        { name: 'Barbell bench press', mg: 'chest', baseW: 40, linkNext: true },
+        { name: 'Dumbbell lateral raise', mg: 'shoulders', baseW: 6, linkNext: true },
+        { name: 'Cable bar pushdown', mg: 'triceps', baseW: 20, linkNext: false }
+      ];
+      renderDayEdit();
+      deleteExFromEdit(1);
+      const hasUndo = !!DE_UNDO;
+      undoDeleteExFromEdit();
+      const restored = ST.editList.length === 3 && ST.editList[1].name === 'Dumbbell lateral raise' && ST.editList[0].linkNext === true && ST.editList[1].linkNext === true && ST.editList[2].linkNext === false;
+      deleteExFromEdit(1);
+      toggleLinkNext(0);
+      const clearedByLink = !DE_UNDO;
+      deleteExFromEdit(1);
+      updPlannedEx(0, 'sets', '4');
+      const clearedByNeighbourPlan = !DE_UNDO;
+      deleteExFromEdit(1);
+      ST.editProg = true;
+      closeDayEdit();
+      const clearedByProgExit = !DE_UNDO;
+      ST.editProg = false;
+      openDayEdit('push');
+      deleteExFromEdit(0);
+      openDayEdit('pull');
+      const clearedByOpen = !DE_UNDO;
+      closeDayEdit();
+      return { hasUndo, restored, clearedByLink, clearedByNeighbourPlan, clearedByProgExit, clearedByOpen };
+    });
+    results.push({ name: 'H1-4: day editor Undo restores links and clears on other edits/exits', pass: Object.values(p4).every(Boolean), actual: p4, expected: { hasUndo: true, restored: true, clearedByLink: true, clearedByNeighbourPlan: true, clearedByProgExit: true, clearedByOpen: true } });
+
+    // Point 5: deload and mobility
+    const p5 = await hp.evaluate(() => {
+      CFG.deloadActive = true; CFG.deloadDk = null; CFG.deloadDismissedAtLen = -99;
+      ST.deload = true;
+      const mobItem = newWorkoutItem({ name: 'Seated hip switches', mg: 'mobility', note: 'bodyweight', noPR: true, baseW: 0 });
+      const mobKept = mobItem.sets.length === CFG.prefSets && !mobItem.deload;
+      ST.sd = [mobItem];
+      woBanner();
+      const bannerHidden = gid('prt-w').innerHTML === '';
+      const today = dkey(new Date());
+      completeDeload({ dk: today, deload: true, exercises: [{ name: 'Seated hip switches', deload: true, sets: [{ done: true, t: 'x', w: 0, r: 10 }] }] });
+      const deloadNotUsed = CFG.deloadDk === null;
+      CFG.deloadActive = false; ST.deload = false;
+      ST.history = [1, 2, 3].map(i => ({ day: 'push', dk: '2026-12-0' + i, feel: 'hard', exercises: [{ name: 'Seated hip switches', sets: [{ done: true, t: 'x', w: 0, r: 10 }] }] }));
+      const notSuggested = !checkDeload();
+      return { mobKept, bannerHidden, deloadNotUsed, notSuggested };
+    });
+    results.push({ name: 'H1-5: mobility is exempt from deload sets, banner, completion and trigger', pass: Object.values(p5).every(Boolean), actual: p5, expected: { mobKept: true, bannerHidden: true, deloadNotUsed: true, notSuggested: true } });
+
+    // Point 6: swap filter uses actual editor row (custom included)
+    const p6 = await hp.evaluate(() => {
+      ST.editDay = 'push';
+      ST.editList = [
+        { name: 'My mob flow', mg: 'mobility', note: 'bodyweight', custom: true, noPR: true, baseW: 0 },
+        { name: 'My cable thing', mg: 'chest', custom: true, baseW: 20, equip: 'cable' }
+      ];
+      openSwap(0);
+      const mobBrowse = !gid('sw-parts').innerHTML.includes('Chest') && gid('sw-parts').innerHTML.includes('Mobility');
+      ST.swapSearch = 'bench';
+      renderSwapParts();
+      const mobSearch = !gid('sw-parts').innerHTML.includes('Barbell bench press');
+      openSwap(1);
+      const strBrowse = !gid('sw-parts').innerHTML.includes('Mobility') && gid('sw-parts').innerHTML.includes('Chest');
+      ST.swapSearch = 'hip switch';
+      renderSwapParts();
+      const strSearch = !gid('sw-parts').innerHTML.includes('Seated hip switches');
+      openAddEx();
+      const addBrowse = gid('sw-parts').innerHTML.includes('Mobility') && gid('sw-parts').innerHTML.includes('Chest');
+      ST.swapSearch = '';
+      clearEditState();
+      return { mobBrowse, mobSearch, strBrowse, strSearch, addBrowse };
+    });
+    results.push({ name: 'H1-6: swap filter uses editor row including custom exercises', pass: Object.values(p6).every(Boolean), actual: p6, expected: { mobBrowse: true, mobSearch: true, strBrowse: true, strSearch: true, addBrowse: true } });
+
+    await ctx.close();
+  }
   await browser.close();
   server.close();
 
@@ -3036,6 +3237,25 @@ return out; });
     ctx.migrateName({ name: '   ', firstName: '', lastName: '' });
     const ignoredWhitespace = ctx.CFG.firstName === '' && ctx.CFG.lastName === '';
     results.push({ name: 'migrateName: preserves cleared firstName with surname and migrates legacy profiles', pass: keptBlankModern && keptBlankNoArg && migratedLegacy && migratedRestoredLegacy && ignoredWhitespace, actual: { keptBlankModern, keptBlankNoArg, migratedLegacy, migratedRestoredLegacy, ignoredWhitespace }, expected: { keptBlankModern: true, keptBlankNoArg: true, migratedLegacy: true, migratedRestoredLegacy: true, ignoredWhitespace: true } });
+  }
+
+  // G2: mobility rules + sessionSetCounts (pure source/logic checks via vm)
+  {
+    const vm = await import('node:vm');
+    const exSrc = await readFile(path.join(ROOT, 'js', 'exercises.js'), 'utf8');
+    const mathSrc = await readFile(path.join(ROOT, 'js', 'math.js'), 'utf8');
+    const mgLine = (exSrc.match(/const MG_LIST=\[.*?\];/) || [''])[0];
+    const mgCtx = {};
+    vm.runInNewContext(mgLine + ';isMobility=ex=>!!(ex&&ex.mg==="mobility");var _last=MG_LIST[MG_LIST.length-1];', mgCtx);
+    results.push({ name: 'G2 mobility: mobility is last in MG_LIST', pass: mgCtx._last === 'mobility', actual: mgCtx._last, expected: 'mobility' });
+    const scMatch = mathSrc.match(/function sessionSetCounts\([\s\S]*?\n\}/);
+    const scCtx = {};
+    vm.runInNewContext((scMatch ? scMatch[0] : '') + ';', scCtx);
+    const sc = scCtx.sessionSetCounts({ exercises: [{ sets: [{ t: 'w', done: true }, { t: 'x', done: true }, { t: 'x', done: true }, { t: 'x', done: false }] }] });
+    results.push({ name: 'G2 B17: sessionSetCounts separates work sets and warm-ups', pass: sc.work === 2 && sc.wu === 1, actual: sc, expected: { work: 2, wu: 1 } });
+    const climbSrc = await readFile(path.join(ROOT, 'js', 'climb.js'), 'utf8');
+    const pdfUsesCounts = /genPDF[\s\S]*?sessionSetCounts\(h\)/.test(climbSrc) && /Work sets \(\+/.test(climbSrc);
+    results.push({ name: 'H1-9: monthly PDF totals sets through sessionSetCounts with warm-ups separate', pass: pdfUsesCounts, actual: pdfUsesCounts, expected: true });
   }
 
   // Known bugs (see the [Bn] ids) are reported but don't fail the run; one

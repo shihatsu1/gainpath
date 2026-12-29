@@ -14,8 +14,9 @@ function migrateDumbbellInc(){
   }
 }
 function mergeCustomExercises(){
-  Object.keys(EXPOOL).forEach(n=>{if(EXPOOL[n].custom)delete EXPOOL[n];});
-  (CFG.customExercises||[]).forEach(ex=>{if(!EXPOOL[ex.name])EXPOOL[ex.name]=Object.assign(ex,{custom:true});});
+  EXPOOL={};EXPOOL_BY_MG={};
+  buildExercisePool();
+  (CFG.customExercises||[]).forEach(ex=>{EXPOOL[ex.name]=Object.assign(ex,{custom:true});});
   EXPOOL_BY_MG={};Object.values(EXPOOL).forEach(ex=>{(EXPOOL_BY_MG[ex.mg]=EXPOOL_BY_MG[ex.mg]||[]).push(ex);});
   Object.values(EXPOOL_BY_MG).forEach(list=>list.sort(equipSort));
 }
@@ -125,7 +126,7 @@ function completeDeload(rec){
   let chg=false,deload=false;
   (rec.exercises||[]).forEach(e=>{
     if(!(e.sets||[]).some(s=>s.done&&s.t!=='w'))return;
-    if(e.deload||rec.deload)deload=true;
+    if(!isMobility(exerciseMeta(e.name))&&(e.deload||rec.deload))deload=true;
     if(CFG.syncDismiss&&CFG.syncDismiss[e.name]!==undefined){delete CFG.syncDismiss[e.name];chg=true;}
   });
   if(deload){CFG.deloadDk=rec.dk;CFG.deloadDismissedAtLen=ST.history.length;chg=true;}

@@ -18,7 +18,7 @@ function bwBounds(unit){return(unit||CFG.unit)==='lbs'?{min:66,max:880}:{min:30,
 // Shared comparison for derived PRs, badge events and live announcements.
 function prBeats(name,s,cur){
   const meta=exerciseMeta(name);
-  return !!s.done&&s.t!=='w'&&!(meta&&meta.noPR)&&(s.w!==0||!!(meta&&meta.holdSecs))&&(!cur||s.w>cur.w||(s.w===cur.w&&s.r>cur.r));
+  return !!s.done&&s.t!=='w'&&!(meta&&(meta.noPR||isMobility(meta)))&&(s.w!==0||!!(meta&&meta.holdSecs))&&(!cur||s.w>cur.w||(s.w===cur.w&&s.r>cur.r));
 }
 // Expiry only affects reads: retain the user's typed plan, including its weight.
 function plannedWeight(ex){
@@ -32,7 +32,7 @@ function sessionStartWeight(ex,deload){
   const planW=plannedWeight(ex);
   const w=planW!==undefined?planW:(saved!==undefined?carriedWeight(ex):(ex.note==='bodyweight'?0:(CFG.startingWeights==='ai'?getAIEstimatedWeight(ex):defaultW(ex))));
   const start={w,deload:deload?true:undefined,firstTime:saved===undefined};
-  if(!deload&&planW===undefined&&LIFT_REL[ex.name]&&ex.note!=='bodyweight'&&!ex.holdSecs){
+  if(!deload&&planW===undefined&&isBuiltInEx(ex.name)&&LIFT_REL[ex.name]&&ex.note!=='bodyweight'&&!ex.holdSecs&&!isMobility(ex)){
     const hist=exHistory(ex.name),last=hist[hist.length-1],normal=hist.filter(s=>!s.deload).slice(-1)[0];
     const dk=last&&ST.history[last.idx].dk,days=dk?dkDay(dkey(new Date()))-dkDay(dk):0;
     if(days>=28&&(!normal||normal.exFeel!=='hard'&&normal.exFeel!=='max')){
@@ -130,7 +130,7 @@ function carrySessions(exName){
   return live.length?live:all;
 }
 function getSavedReps(exName){
-  const meta=EXPOOL[exName];if(meta&&meta.holdSecs)return undefined;
+  const meta=exerciseMeta(exName);if(meta&&meta.holdSecs)return undefined;
   const hist=carrySessions(exName);
   if(!hist.length)return undefined;
   const session=hist[hist.length-1];
@@ -173,7 +173,7 @@ function carriedWeight(ex){
 // while pulldowns were trained weekly is no break, so the weeks count from the
 // last session with a logged work set for any exercise of the same mg.
 function breakSuggest(ex,curW){
-  if(ex.note==='bodyweight'||ex.holdSecs||!(curW>0))return null;
+  if(ex.note==='bodyweight'||ex.holdSecs||isMobility(ex)||!(curW>0))return null;
   if(!exHistory(ex.name).length)return null;
   const mg=ex.mg||(exerciseMeta(ex.name)||{}).mg;let dk=null;
   ST.history.forEach(h=>{if(h.dk&&!(dk&&h.dk<=dk)&&(h.exercises||[]).some(e=>(e.name===ex.name||(mg&&(exerciseMeta(e.name)||{}).mg===mg))&&(e.sets||[]).some(s=>s.done&&s.t!=='w')))dk=h.dk;});
@@ -371,7 +371,7 @@ function bwAt(dk){let w=null;(ST.bw||[]).forEach(e=>{if(!dk||e.dk<=dk)w=e.w;});r
 function liftStrength(name,maxDays){
   const today=dkDay(dkey(new Date()));
   const hist=exHistory(name).filter(s=>!s.deload&&(maxDays===undefined||(ST.history[s.idx].dk&&today-dkDay(ST.history[s.idx].dk)<maxDays))).slice(-3);let best=null;
-  const rel=LIFT_REL[name],meta=EXPOOL[name];
+  const rel=isBuiltInEx(name)?LIFT_REL[name]:null,meta=exerciseMeta(name);
   const bwFrac=rel&&rel[2]==='w'?rel[4]:0,assist=!!(meta&&meta.note==='assist weight');
   hist.forEach(s=>{
     const dk=ST.history[s.idx].dk;const days=dk?Math.max(0,dkDay(dkey(new Date()))-dkDay(dk)):0;
@@ -398,12 +398,12 @@ function stabCurve(refE,from,to){
 // only proves a lower bound on strength, so an under-loaded lift never drags
 // another down. Returns {w,e,src,cross} (w unsnapped) or null.
 function liftEstimate(ex,reps,maxDays){
-  const me=LIFT_REL[ex.name];if(!me||me[2]==='w'||ex.note==='bodyweight'||ex.holdSecs)return null;
+  const me=isBuiltInEx(ex.name)?LIFT_REL[ex.name]:null;if(!me||me[2]==='w'||ex.note==='bodyweight'||ex.holdSecs)return null;
   const [fam,ratio,eq,iso]=me;const eqS=eq==='B'?'b':/[kD]/i.test(eq)?'d':eq;
   const fromFam=(f,k,cross)=>{
     let best=null;
     Object.keys(LIFT_REL).forEach(n=>{
-      const r=LIFT_REL[n];if(n===ex.name||r[0]!==f||(r[2]==='c'&&eq!=='c')||/[KDB]/.test(r[2]))return;
+      const r=LIFT_REL[n];if(n===ex.name||!isBuiltInEx(n)||r[0]!==f||(r[2]==='c'&&eq!=='c')||/[KDB]/.test(r[2]))return;
       const s=liftStrength(n,maxDays);if(!s)return;
       const refE=s.e/r[1]*k;
       const conf=(eq==='c'?(r[2]==='c'?.85:.75):r[2]==='w'?.85:r[2]===eq?.95:(r[2]==='s'||eq==='s')?.85:.9)*((r[3]?1:0)!==(iso?1:0)?.85:1)*(cross?.85:1);
@@ -411,7 +411,7 @@ function liftEstimate(ex,reps,maxDays){
       if(!best||e>best.e)best={e,src:n,cross};
     });
     if(!best&&!cross){
-      const logged=Object.keys(LIFT_REL).some(n=>{const r=LIFT_REL[n];return r[0]===f&&r[2]!=='w'&&!/[KDB]/.test(r[2])&&(r[2]!=='c'||eq==='c')&&(maxDays===undefined?exHistory(n).length:!!liftStrength(n,maxDays))&&exHistory(n).some(s=>!s.deload);});
+      const logged=Object.keys(LIFT_REL).some(n=>{const r=LIFT_REL[n];return isBuiltInEx(n)&&r[0]===f&&r[2]!=='w'&&!/[KDB]/.test(r[2])&&(r[2]!=='c'||eq==='c')&&(maxDays===undefined?exHistory(n).length:!!liftStrength(n,maxDays))&&exHistory(n).some(s=>!s.deload);});
       Object.keys(LIFT_SEED).forEach(key=>{
         const kl=(CFG.keyLifts||{})[key],sd=LIFT_SEED[key];
         const seq=sd[2]||'b';
@@ -442,7 +442,7 @@ function estReps(ex){return isPyramidEx(ex)?12:(ex.plannedR||CFG.prefReps);}
 // Simpson 1997: supine Universal stack bench only; target-only, never a source.
 // The 3 reps in reserve are our cushion, not part of the study.
 function benchStartEstimate(ex){
-  if(ex.name!=='Machine chest press'||exHistory(ex.name).length)return null;
+  if(!isBuiltInEx(ex.name)||ex.name!=='Machine chest press'||exHistory(ex.name).length)return null;
   const bench=liftStrength('Barbell bench press');if(!bench)return null;
   const unit=CFG.unit==='lbs'?LB_PER_KG:1,b=bench.e/unit,f=CFG.sex==='female';
   if(!(b>=(f?22.5:42.5)&&b<=(f?50:130)))return null;
@@ -450,7 +450,7 @@ function benchStartEstimate(ex){
   return snapEstimate(ex,e*unit/(1+(Math.min(estReps(ex),12)+3)/30));
 }
 function firstTimeSource(ex){
-  if(exHistory(ex.name).length||plannedWeight(ex)!==undefined||ex.note==='bodyweight'||ex.holdSecs)return null;
+  if(exHistory(ex.name).length||plannedWeight(ex)!==undefined||ex.note==='bodyweight'||ex.holdSecs||isMobility(ex))return null;
   if(CFG.startingWeights!=='ai')return 'none';
   if(liftEstimate(ex,estReps(ex)))return null;
   return benchStartEstimate(ex)!==null?'bench':'none';
@@ -460,7 +460,7 @@ function firstTimeSource(ex){
 // set 1–2 reps left or failure (then it's a genuine weak point), the proposal
 // is a raise, and it wasn't dismissed (it returns once the estimate rises 10%+).
 function syncSuggest(ex,curW,reps){
-  if(!LIFT_REL[ex.name]||/[cwKDB]/.test(LIFT_REL[ex.name][2])||ex.note==='bodyweight'||ex.holdSecs)return null;
+  if(!isBuiltInEx(ex.name)||!LIFT_REL[ex.name]||/[cwKDB]/.test(LIFT_REL[ex.name][2])||ex.note==='bodyweight'||ex.holdSecs)return null;
   const hist=exHistory(ex.name);if(!hist.length)return null;
   const last=hist.filter(s=>!s.deload).slice(-1)[0],f=last&&last.exFeel;if(f==='hard'||f==='max')return null;
   const own=liftStrength(ex.name),est=liftEstimate(ex,reps);
@@ -504,7 +504,7 @@ function getAIEstimatedWeight(ex){
   // Lifts in LIFT_REL were already seeded from the baseline above; the per-
   // muscle-group mapping below is only for machines/cables (it used to turn a
   // 60kg lat pulldown into "48kg per hand" for dumbbell rows).
-  const lifts=LIFT_REL[ex.name]?{}:(CFG.keyLifts||{});
+  const lifts=(isBuiltInEx(ex.name)&&LIFT_REL[ex.name])?{}:(CFG.keyLifts||{});
   const expMult={beginner:0.4,intermediate:0.6,advanced:0.8}[CFG.exp]||0.6;
   const mg=ex.mg;let est=defaultW(ex);
   if(mg==='chest'&&lifts.chest&&lifts.chest.w>0){est=Math.round(lifts.chest.w*0.7*2)/2;}
@@ -526,7 +526,12 @@ function getAIEstimatedWeight(ex){
 // turned into a 1RM at all (0 = no estimate; charts and cards skip it): the formula is unreliable there.
 function e1rm(w,r){if(w<=0||r<=0||r>12)return 0;if(r===1)return Math.round(w*2)/2;return Math.round(w*(1+r/30)*2)/2;}
 // A timed hold's r is seconds, not reps, so holds add nothing.
-function sessionVolume(rec){return(rec.exercises||[]).reduce((a,ex)=>(exerciseMeta(ex.name)||{}).holdSecs?a:a+(ex.sets||[]).filter(s=>s.done&&s.t!=='w'&&s.w>0).reduce((b,s)=>b+s.w*s.r,0),0);}
+function sessionVolume(rec){return(rec.exercises||[]).reduce((a,ex)=>{const m=exerciseMeta(ex.name);return m&&(m.holdSecs||isMobility(m))?a:a+(ex.sets||[]).filter(s=>s.done&&s.t!=='w'&&s.w>0).reduce((b,s)=>b+s.w*s.r,0);},0);}
+function sessionSetCounts(rec){
+  let work=0,wu=0;
+  (rec&&rec.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(s=>{if(!s||!s.done)return;if(s.t==='w')wu++;else work++;}));
+  return{work,wu};
+}
 function fmtVol(v,unit){const u=unit||'';return v>=1000?(Math.round(v/100)/10)+'k'+(u?' '+u:''):String(Math.round(v))+u;}
 function exHistory(name){const out=[];chronologicalHistory().forEach(({h,idx})=>{const ex=(h.exercises||[]).find(e=>e.name===name);if(!ex)return;const ws=(ex.sets||[]).filter(s=>s.done&&s.t!=='w');if(ws.length)out.push({idx,date:h.date,exFeel:ex.exFeel,note:ex.note||null,deload:!!ex.deload,sets:ws});});return out;}
 function lastSessionEx(name){const hist=carrySessions(name);return hist.length?hist[hist.length-1].exercises.find(e=>e.name===name):null;}
@@ -544,7 +549,7 @@ function stepIncrement(ex,curW){
 //   0/failure (max) → hold, unless failed two sessions running → deload.
 // Always snapped to loadable equipment and surfaced as a one-tap Apply chip.
 function suggestWeight(ex,curW){
-  if(ex.note==='bodyweight'||ex.holdSecs)return null;
+  if(ex.note==='bodyweight'||ex.holdSecs||isMobility(ex))return null;
   const hist=exHistory(ex.name).filter(x=>!x.deload);if(!hist.length)return null;
   const f=hist[hist.length-1].exFeel;if(!f)return null;
   let delta=0,dir='up';
@@ -562,7 +567,7 @@ function suggestWeight(ex,curW){
 }
 function pyramidReps(nSets){const reps=[];for(let i=0;i<nSets;i++)reps.push(Math.max(12-2*i,2));return reps;}
 function isPyramidEx(ex){return CFG.setStyle==='pyramid'&&ex.note!=='bodyweight'&&!ex.holdSecs;}
-function poolEx(n){const e=EXPOOL[n];return e&&CFG.sex==='female'&&EXPOOL_F[n]!==undefined&&EXPOOL_F[n]!==e.baseW?Object.assign({},e,{baseW:EXPOOL_F[n]}):e;}
+function poolEx(n){const e=EXPOOL[n];return e&&!e.custom&&CFG.sex==='female'&&EXPOOL_F[n]!==undefined&&EXPOOL_F[n]!==e.baseW?Object.assign({},e,{baseW:EXPOOL_F[n]}):e;}
 function curBW(){return ST.bw&&ST.bw.length?ST.bw[ST.bw.length-1].w:CFG.bw;}
 const PLATES={kg:[25,20,15,10,5,2.5,1.25],lbs:[45,35,25,10,5,2.5]};
 // Every stored weight is a plain number in CFG.unit, so switching units must

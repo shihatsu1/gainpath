@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-29
+
 ### Added
 - **Mobility group support (`mg:'mobility'`):** added localized "Mobility" / "モビリティ" / "가동성" label last in `MG_LIST` and exercise add lists; mobility exercises exclude weight suggestions, warm-ups, first-weight prompts, progress chips, records, volume, Climb Balance/strength pickers, split/Full Map coverage, break chips, bodyweight added/assisted modes, and cross-group swap suggestions. Mobility sets still save, count toward streaks/calendar/history, and skip reps-left ratings on both iPhone and Apple Watch (`noRate` flag in `WatchState`/`WatchModel`/`WatchFlow`, plus test and spec update).
 - **First-run language from the phone:** when starting fresh (no saved profile), setup picks the first of `navigator.languages` / `navigator.language` matching Japanese, Korean or English (falling back to English) without saving until setup finishes. The language buttons on the first screen reflect and can change it; set-up users and restored backups keep their saved language, and setup still opens if exercise text fails to load.

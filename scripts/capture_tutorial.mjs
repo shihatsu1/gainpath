@@ -49,11 +49,11 @@ function startServer() {
 function seedHistory() {
   const days = ['push', 'pull', 'legs', 'upper', 'lower'];
   const names = {
-    push: ['Barbell incline bench press', 'Barbell bench press', 'Overhead press'],
+    push: ['Barbell incline bench press', 'Barbell bench press', 'Barbell overhead press'],
     pull: ['Barbell bent over row', 'Machine pulldown', 'Barbell curl'],
     legs: ['Barbell squat', 'Barbell Romanian deadlift', 'Machine leg press'],
-    upper: ['Barbell bench press', 'Barbell bent over row', 'Lateral raise'],
-    lower: ['Barbell squat', 'Machine leg press', 'Standing calf raise'],
+    upper: ['Barbell bench press', 'Barbell bent over row', 'Dumbbell lateral raise'],
+    lower: ['Barbell squat', 'Machine leg press', 'Barbell calf raises'],
   };
   const out = [];
   for (let i = 0; i < 24; i++) {

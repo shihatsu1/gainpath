@@ -10,10 +10,13 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 
 ---
 
-## ✨ What's new in v2.16.0
+## ✨ What's new in v2.17.0
 
-- **Better starting weights.** A lift you have not done for 4 weeks or more can start higher, based on recent related lifts, with Undo. A first Machine chest press can start from your bench press.
-- **Your numbers stay current.** Sets you typed or logged survive mid-workout edits, a day-plan weight lasts until you next log that exercise, and records follow your history.
+- **See every angle in 3D.** More than 500 exercises now show a moving 3D figure. Open How to do it and tap Turn and zoom to look at it from any side.
+- **180 new exercises.** Such as the trap bar deadlift and the wide-grip pull-up, plus a Mobility group with stretches. Exercises you made yourself stay as they are.
+- **Safer first weights.** Lifts you entered at setup no longer give far too much weight on small exercises. A lighter day is now one day, about 10% lighter with a third fewer sets.
+- **Smoother workouts.** Supersets end with a rest, one tap logs a weight you just typed, a removed exercise can be undone, and you can play Plate Stack while you rest.
+- **Days and PRs on one screen.** With 40 badges to earn.
 
 ## Features
 
@@ -21,14 +24,16 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 - Every split day starts with the big lifts and covers each muscle fully.
 - Six built-in splits: PPL / Upper-Lower, Bro Split, Alternating Legs/Push/Pull, Upper / Lower, Push / Pull / Legs, Full Body. You can also build your own program.
 - A weekly target you can change in Settings; past weeks keep the target they had.
-- Edit any day before or during a workout: reorder, swap, add or delete exercises, and link supersets and circuits.
+- Edit any day before or during a workout: reorder (by dragging or with buttons), swap, add or delete exercises with Undo, and link supersets and circuits, which end with a normal rest.
 - A 1,239-exercise library, each with an illustrated guide, form cues and step-by-step instructions; 206 pictures were redrawn to match the app’s person, background and style.
-- Custom exercises for anything not in the library.
+- A Mobility group with 32 stretches and movements, timed or by repetitions, without weights or records.
+- Custom exercises for anything not in the library; yours always win over a built-in of the same name.
+- English, Japanese and Korean, exercise names included; the first setup opens in your phone's language.
 - Privacy: a switch in Settings → Privacy turns the anonymous usage counts off (Global Privacy Control is honoured), and exercise text loads only in your language.
 - Home has one "Start" button for the suggested day, and a compact streak card until your first full week.
 
 **Weights**
-- For a new lift in estimate mode, starting weights use related logged lifts or a known lift entered at setup when no usable related history can source the exercise, then fall back to your body weight, sex and experience. A first Machine chest press can use logged bench press strength within the estimate’s supported range.
+- For a new lift in estimate mode, starting weights use related logged lifts or a known lift entered at setup when no usable related history can source the exercise, then fall back to your body weight, sex and experience. Known lifts never push an exercise without its own strength ratio above its normal start. A first Machine chest press can use logged bench press strength within the estimate’s supported range.
 - After each exercise you rate how many reps you had left, and the app suggests your next weight. That suggestion is always a tap to apply or dismiss. The upward pre-fill below happens automatically and has Undo.
 - It suggests easing back after a break, pre-fills only a higher weight with Undo for a lift last done 4 weeks or more ago when related lifts logged within 28 days show a strength gap beyond 15% and the last normal effort rating allows it, and proposes a small step down after two failure ratings in a row. An active day-plan weight takes priority and lasts until you next log a work set for that exercise.
 - Every proposed weight snaps to the plates, dumbbells and kettlebells your gym has (Settings → My gym).

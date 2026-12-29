@@ -67,6 +67,8 @@ const failures = [];
 async function runEngine(engineName, engine) {
   const browser = await engine.launch();
   const page = await browser.newPage();
+  // WebKit pages with a service worker bypass request routing, so no counter leaves the page at all here.
+  await page.addInitScript(() => { navigator.sendBeacon = () => true; });
   page.on('pageerror', e => failures.push({ engine: engineName, iter: '-', kind: 'page-exception', detail: e.message }));
   await page.goto(`http://localhost:${PORT}/`);
   await page.evaluate((cfg) => localStorage.setItem('gp_cfg', JSON.stringify(cfg)), CFG_SEED);

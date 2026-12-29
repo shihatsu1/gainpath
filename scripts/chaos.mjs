@@ -116,6 +116,8 @@ async function runScreen(page, engineName, screen, seed) {
 async function runEngine(engineName, engine) {
   const browser = await engine.launch();
   const page = await browser.newPage({ bypassCSP: true }); // the gremlins bundle is injected as an inline script
+  // WebKit pages with a service worker bypass request routing, so no counter leaves the page at all here.
+  await page.addInitScript(() => { navigator.sendBeacon = () => true; });
   page.on('pageerror', e => failures.push({ engine: engineName, kind: 'page-exception', detail: e.message, seed: SEED }));
   page.on('console', msg => {
     if (msg.type() !== 'error') return;

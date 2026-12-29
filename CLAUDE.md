@@ -44,7 +44,7 @@ their own phone. Protect existing data first.
 - **Sheets go through `modalOpen(id,closeFn,opts)` / `modalClose(id)`** in
   `js/ui-core.js` (inert background, focus in, Tab trap, Escape, focus back); a
   new sheet or dialog needs `role`, `aria-labelledby` and those two calls, and an
-  entry in `test:a11y`'s `SHEETS`.
+  entry in `test:a11y`'s `SHEETS`. A sheet may open over another: `modalInert()` frees the top one, and body scroll unlocks only when `MODAL_STACK` is empty.
 - **Operational text goes through `t()` in en, ja and ko**: alerts, `confirm()`s,
   banners, status lines, and every `aria-label` (build them with `t()` plus
   `{n}`/`{w}` placeholders). `test:units` fails on a missing key, a missing
@@ -64,9 +64,15 @@ their own phone. Protect existing data first.
 - **Home has one primary action** (`#h-start-btn`, the suggested day). Repeat
   last is secondary; the streak hero stays `.compact` until the first
   `perfect_week` badge.
+- **Back button (web only):** `gpHandleBack()` closes the top sheet or does the screen's own back; it never finishes, cancels or logs. A new
+  screen needs an entry there. With a workout running, Home's one primary action is Continue workout (`resumeWorkoutScreen()`).
 - **Tabs are Train · Days · Climb · PRs.** No fifth tab: PDF report and backup
   live in Settings → Reports & backup (`openDataSettings()`). Streak card and
   install banner show on Train only (`stab()`). Per-exercise history is on Days.
+- **Days and PRs fit one screen, two views each:** Days = Calendar | By exercise (`calSeg()`), PRs = Records | Badges (`prSeg()`).
+  Records are tiles per muscle group that open `#prgrp-sheet`; badges are an accordion with one group open. `fitTests` in `test:a11y`
+  fails on any overflow at 393x852, 390x844 and 375x667 in en/ja/ko. No titles or hints the tutorial already teaches. Only "Show all",
+  a day with several sessions and enlarged text may scroll. The greeting is one line outside Train (`#h-gr.one`): it varies by hour.
 - **Climb renders only the visible segment** (`chSeg`/`renderChSeg`): a chart
   drawn in a `display:none` parent is 0px wide. Charts need ≥2 points (else a
   "start here"/"starting point" card), open on 30 days via `chWindow()`, and
@@ -90,6 +96,11 @@ their own phone. Protect existing data first.
   `FEEL_OPTS`, separate from session-level `FEEL_META` — don't merge them.
   `suggestWeight()`: 5+ → full step, 3–4 → small step, 1–2 → hold, `max` twice
   → deload.
+- **Ratings are derived, never queued:** `pendingRatings(i)` asks for the exercises of a finished superset, circuit or single exercise
+  that have a logged work set, no `exFeel` and no `asked`. A group ends with the normal rest and is rated on the rest screen. Refer to
+  workout items and sets by `u`, never by a stored index; `WatchFlow.swift` has the same two functions.
+- **Mobility** (`mg:'mobility'`, `isMobility()`): timed or reps, `noPR`, no weights, warm-ups, reps-left rating, deload, volume, Balance or
+  swap with strength lifts; its sets still count for history and streaks.
 - **Deload** (`deloadWeight()`, `deloadSets()`, `deloadOn()`): about 10% lighter
   rounded down to owned gear, same reps, sets × 2/3, applied only in
   `buildSets()`; `sessionStartWeight()` returns the normal weight and the day
@@ -162,7 +173,8 @@ their own phone. Protect existing data first.
 - **PRs and badges are derived caches.** Anything that changes or removes a
   logged session calls `recomputePRs()` **and** `recomputeBadges()`. Keep
   `livePR()` and `historyPRs()` on one rule, `prBeats()` (skip warm-ups; zero weight counts
-  only for timed holds; skip `noPR` exercises). Badges: add to `BADGES` +
+  only for timed holds; skip `noPR` exercises). Badges: eight per group in `BDG_GRP_ORDER`, easiest first (more than eight breaks the fit); a new batch
+  updates `NEW_BADGES_40`, which feeds the one-time `CFG.badgeRoster` line. Add to `BADGES` +
   `BDG_GLYPH` (inline SVG; locked = `.lock` class, no second asset) +
   `bdg_<id>_name`/`_cond` in all three languages; weekly logic goes through
   `streakEndingAt()`/`weekTarget()`.
@@ -173,6 +185,8 @@ their own phone. Protect existing data first.
 
 ## Weight math (`js/math.js`, the GAINPATH MATH section)
 
+- **Known lifts never raise an exercise without a `LIFT_REL` ratio** above `defaultW()` (evidence in the lift-sync doc): one share of the
+  squat or bench per muscle group gave 60 kg for a dumbbell leg curl.
 - All formulas live here: no DOM, storage writes or UI strings (`test:units`
   fails otherwise). Never silently change a formula's behaviour; an unapproved
   bug gets a `known('Bn', …)` check plus a CHANGELOG "Known issues" line.
@@ -226,7 +240,7 @@ their own phone. Protect existing data first.
   `test:a11y` and `visual-check` after touching it.
 - **The set screen has no picture.** The picture, 12-frame demo and steps live in `#exinfo-sheet` behind the "How to do
   it" button (`exPictureHtml()`, filled by `showExInstructions()`, emptied by `closeExInfo()`), and the demo file loads
-  only when the sheet opens. The tip stays with the sets. `showPRHistory()` shares the sheet.
+  only when the sheet opens. The tip stays with the sets. Only `#exinfo-scroll` (the text) scrolls; the name and picture stay put. `showPRHistory()` shares the sheet.
 - **Plate Stack** (`js/game.js`) is a panel inside `#s-rest` (`.playing`), not a screen or sheet. The rest timer and workout
   never depend on it: every hook is guarded and `psFailSafe()` falls back to the normal rest screen. Keep the 3 s freeze and the
   700 ms tap shield (a late tap could land on Log). Its save is `ps_game`, deliberately not `gp_*` (no mirror, no backup), and
@@ -243,9 +257,26 @@ their own phone. Protect existing data first.
   `gp_a2hs_dismissed='true'` (exactly) and a recent `gp_last_export`, and wait
   ≥300ms past screen transitions. Regenerate README screenshots when the UI
   changes visually.
+- **Polish rules (unslop pass, v2.15.x).** No emoji in the interface: a colour
+  dot (`.feel-dot`) for the rating buttons, `ti-*` line icons elsewhere (badges stay inline SVG). Small
+  labels are sentence case with no tracking; body weights stay 400–600; only
+  display titles and buttons keep Archivo 800 uppercase (the brand look).
+  Negative letter-spacing only on Archivo display titles and buttons (the shared rule at `index.html:121`), never on body or small text. No exclamation marks in `t()`
+  strings (en/ja/ko). Padding, margin and gap sit on the 4px scale (6, 10 and 2px
+  gaps stay as nudges inside small controls); the set row's sizes are exempt
+  because of its width budget. Stat cards and surfaces carry no hue gradients.
+- **The tab bar is iOS-style:** `<nav id="bnav">`, 49px items plus a
+  1px hairline and `env(safe-area-inset-bottom)` (50px + inset), translucent with blur (solid `--bg` fallback),
+  24px icon over a 10px sentence-case label, `aria-current="page"` set in
+  `stab()`. Inactive labels stay `--txt2` (`--txt3` at 10px is ~3.2:1, below
+  AA). Screens add `--nav-h - 14px` under their content (`--nav-h` = the measured bar, js/ui-core.js) and `.app` adds `20px + inset`: never add the inset twice or leave a margin after the last element, or a page that fits scrolls (`noScrollTests` in `test:a11y`). Keep `translateZ(0)` and
+  `overscroll-behavior-y:none` (the iOS floating-bar fix); the subset has no
+  `-filled` icons for barbell or mountain, so the active tab changes colour only.
 
 ## Content
 
+- **The user's own exercise wins over a built-in of the same name** (any letter case): `isBuiltInEx(name)` guards every lookup keyed by a
+  built-in's name (ratios, 3D, tips, steps, translated name). Show names only through `exDisplayName()`; store and compare the English key.
 - **Exercise images:** new ones are `images/exercises/<slug>.webp`
   (1774×887, `cwebp -q 80`) with `webp:true` on the `EX` entry; the service
   worker caches them on first view in `IMG_CACHE` (never renamed between
@@ -272,6 +303,13 @@ their own phone. Protect existing data first.
   `scripts/anim/pilot.py`, then check every frame by eye: order of the movement,
   hands and equipment, planted feet (`pin`), loop seam. Do not move a
   three-panel original without asking; its place is `archive/exercise-panels/`.
+- **3D exercises (TalktoFit v2.2.4, MIT):** `EX_3D` (slug -> TalktoFit id, seconds, muscle shares) wins over the drawn
+  picture and `EX_ANIM`. Files: `images/exercises/3d/<slug>.webp` + `<slug>-24.webp`, `models/` (gzip, male body only), all cached
+  on first view. Never edit `EX_3D` or those folders by hand: change `scripts/anim/3d_matches.json`, then run
+  `scripts/anim/build_3d.mjs <GainPath-3d folder>` (it moves replaced drawings to `archive/exercise-drawn/`). Check every new
+  match by eye over the whole movement: names mislead ("Floor Press" is done with dumbbells). Suspension, band, ball, backpack,
+  towel and doorframe exercises are excluded by the owner. "Turn and zoom" is `js/viewer3d.js` + `vendor/ttf-viewer-*.js`
+  (`scripts/anim/viewer/`); it never touches workout state. Keep the TalktoFit credit and the three licences in Settings.
 - **Generating images** costs money: `scripts/gen_exercise_image.py` (Gemini,
   ~$0.14/image, shared prepaid key) — ask before batch runs, pass approved
   images as references, write corrections as explicit geometry, log spend.
@@ -291,10 +329,20 @@ their own phone. Protect existing data first.
   `WKWebsiteDataStore.default()`. Same Apple ID for every install. Never uninstall the app to fix a problem.
 - Install only with `bash ios/install.sh install` (builds in `~/Projects/GainPath-ios-build`); it stops when the signed ID can't be
   confirmed against the installed one.
+- **Apple Health** (`HealthStore.swift`, `HealthQueueCore.swift`, `gpHealth`): off by default. Writes the workout (type and times) and links heart-rate and energy samples Health
+  already has; shows them live. Never writes, stores or estimates calories or heart rate. `healthSaveWorkout()` runs only after the history save succeeded (`submitFeel()`, `settlePendingDone()`, `healthResend()` at
+  launch), never on cancel. `cid` is the key everywhere; `healthSave`/`healthSince` are never restored from a file. The website keeps the Shortcut.
+- **Apple Watch** (`js/watch.js`, `ios/Shared`, `ios/Watch`, `WatchLink.swift`, `WatchInboxCore.swift`; contract:
+  `docs/superpowers/specs/2026-12-29-watch-app-design.md`). The iPhone is the only owner of the workout and the only Health writer (the watch
+  session is always discarded). Commands name `wid`/item `u`/set `u` and are applied once (`src`+`n`), with the tap's time; a command is confirmed only
+  after `gp_wip` or history was saved. Anything that starts, ends, replaces or edits the running workout must keep the ids and drain the queue. iPhone → watch
+  is one envelope ordered by `seq`/`gen`. `WatchFlow.swift` must predict what the web code does: after changing `dset`, rests, supersets, pyramids
+  or ratings run `UPDATE_FIXTURES=1 npm run test:watch`, then `scripts/test_ios_watch.sh`. Build with `bash ios/install.sh watch-build`
+  (`swiftc -typecheck` misses Swift 6 data-race errors).
 - Native-only behaviour goes behind `isNative()`, with wording through `NATIVE_KEYS`. The web app must not change by accident.
 - Reset clears localStorage only after the native backups are confirmed erased. Recovery offers the newest backup, plus a larger one if
   there is one; the user picks.
-- Checks: `npm run test:ios-bridge`, `scripts/test_ios_store.sh`, `scripts/test_ios_install.sh`, `bash ios/install.sh store-check`.
+- Checks: `npm run test:watch`, `scripts/test_ios_watch.sh`, `npm run test:ios-bridge`, `scripts/test_ios_store.sh`, `scripts/test_ios_health_queue.sh`, `scripts/test_ios_install.sh`, `bash ios/install.sh store-check`.
 
 ## Workflow
 
@@ -304,7 +352,7 @@ their own phone. Protect existing data first.
   push also gets its annotated tag and `gh release create` with the CHANGELOG
   notes, in the same approved step.
 - **Every version bump follows `RELEASING.md`**; `npm run precheck` (lint →
-  test:units → test:data → test:a11y → test:sw → test:worker → visual-check) must pass first.
+  test:units → test:data → test:a11y → test:sw → test:worker → test:watch → visual-check) must pass first.
 - **What's new:** one README `## ✨ What's new in vX.Y.Z` section at a time,
   folded into `## Features` at the next bump. Feature releases bump
   `WHATS_NEW_VERSION` and rewrite `WHATS_NEW_ITEMS` + strings in en/ja/ko;
@@ -348,16 +396,11 @@ their own phone. Protect existing data first.
 | `npm run simulate` | seeded fuzzer for Settings/day-edit persistence; extend `settingsCycle`/`dayEditCycle` with new controls |
 | `npm run chaos` | Gremlins.js on six screens, both engines; new top-level screens/sheets go in `SCREENS`, with setup inside `runScreen()`'s try/catch |
 | `npm run capture:tutorial` | tutorial screenshots + spotlight coordinates, always together |
-| `npm run ios-verify` / `ios-chaos` | real iOS Simulator via Appium; occasional only (8 GB RAM gets it killed). Check Add to Home Screen by hand, don't script it |
+| `npm run ios-verify` / `ios-chaos` | real iOS Simulator via Appium; occasional only (8 GB RAM gets it killed). Check Add to Home Screen by hand, don't script it. The dev Mac has Xcode since 2026-12-28 but no simulators installed, so these can't run there yet; use `ios_webkit_debug_proxy` (brew) on the Home Screen app over USB instead, injecting unpushed CSS into the live page in memory |
 | `scripts/process_brand_image.py` | square logo → `images/branding/` sizes (opaque `apple-touch-icon`); needs Pillow |
 
 The Appium deps' `npm audit` advisories are left as they are: the only fixes
 are major downgrades, and it's dev-only tooling that never sees untrusted input.
-
-Known gotcha: `npm run simulate` / `npm run chaos` in WebKit currently emit
-page-exception 403 errors to the real analytics worker, even on untouched
-v2.15.0. A WebKit beacon escapes test isolation on reload; this is pre-existing
-and not yet fixed.
 
 Failing `simulate`/`chaos` runs print a seed: `SEED=<n> npm run …` replays it.
 Set `PW_CHROMIUM_PATH` / `PW_WEBKIT_PATH` to use preinstalled browsers instead of the pinned Playwright

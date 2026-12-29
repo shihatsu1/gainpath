@@ -2255,6 +2255,37 @@ async function woFitTests(engine, tag) {
         const appliedLine = await page.evaluate(() => ST.sd[0].sugDone === true);
         check(`${tag} woFit 360x640 en: Apply from notice line works`, appliedLine);
       }
+      if (w === 360 && lang === 'en') {
+        // The watch moves a superset on while someone types: the text stays with its exercise.
+        await page.evaluate(() => { ST.exi = 0; renderEx(); openExNote(); });
+        await page.keyboard.type('Slow');
+        await page.evaluate(() => { ST.exi = 1; renderEx(); });
+        await page.keyboard.type(' down');
+        const kept = await page.evaluate(() => ({ a: ST.sd[0].userNote, b: ST.sd[1].userNote || '', val: gid('ex-note-inp').value }));
+        await page.evaluate(() => document.activeElement.blur());
+        await page.waitForTimeout(50);
+        const moved = await page.evaluate(() => gid('ex-note-inp').value);
+        await page.evaluate(() => { closeExNote(); ST.exi = 0; renderEx(); });
+        const shown = await page.evaluate(() => document.querySelector('.wo-notice').textContent.includes('Slow down') || !!document.querySelector('.wo-notice-cnt'));
+        check(`${tag} woFit: a note being typed stays with its exercise when the workout moves on`, kept.a === 'Slow down' && kept.b === '' && kept.val === 'Slow down' && moved === '' && shown, { kept, moved, shown });
+        // Very little room: every unfolded page still shows a set of its own.
+        await page.evaluate(() => { ST.sd[0].sets.forEach((x, i) => { x.done = i < 5; }); WO_FOLD.unfold = null; });
+        for (const vh of [560, 520, 480]) {
+          await page.setViewportSize({ width: 360, height: vh });
+          const pages = await page.evaluate(() => {
+            renderEx(); WO_FOLD.unfold = 'done'; WO_FOLD.donePage = 0; fitWoSets();
+            const out = [];
+            for (let k = 0; k < 6; k++) {
+              out.push([...document.querySelectorAll('#ex-area .sr.done')].filter((x) => x.offsetHeight).map((x) => x.dataset.seti));
+              const nx = [...gid('wo-fold-top').querySelectorAll('.wo-fold-pg')].at(-1);
+              if (!nx || nx.disabled) break;
+              nx.click();
+            }
+            return out;
+          });
+          check(`${tag} woFit 360x${vh}: paging through the done sets reaches every one`, new Set(pages.flat()).size === 5, pages);
+        }
+      }
       check(`${tag} woFit ${w}x${h} ${lang}: no page errors`, errors.length === 0, errors);
       await browser.close();
     }

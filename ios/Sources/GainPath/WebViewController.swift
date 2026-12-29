@@ -132,8 +132,57 @@ final class GainPathWebViewController: UIViewController {
         WatchLink.shared.registerWakeHandler { [weak self] in
             self?.wakeWebForWatch()
         }
+        WatchLink.shared.registerLiveHandler { [weak self] req in
+            guard let self else { return nil }
+            return await self.handleLiveWatchRequest(req)
+        }
 
         loadInitialPage()
+    }
+
+    private func handleLiveWatchRequest(_ req: WatchLink.WatchLiveRequest) async -> Data? {
+        guard let webView else { return nil }
+        let script: String
+        var args: [String: Any] = [:]
+        switch req.kind {
+        case "days":
+            script = """
+            if (typeof window.gpWatchDays !== 'function') return JSON.stringify({ok:false,why:'closed'});
+            try {
+                return JSON.stringify(window.gpWatchDays());
+            } catch (e) {
+                return JSON.stringify({ok:false,why:'closed'});
+            }
+            """
+        case "startDay":
+            guard let dayId = req.dayId, !dayId.isEmpty,
+                  let reqId = req.reqId, !reqId.isEmpty else {
+                return try? JSONSerialization.data(withJSONObject: ["ok": false, "why": "invalid"])
+            }
+            script = """
+            if (typeof window.gpWatchStartDay !== 'function') return JSON.stringify({ok:false,why:'closed'});
+            try {
+                return JSON.stringify(window.gpWatchStartDay(dayId, reqId, atMs));
+            } catch (e) {
+                return JSON.stringify({ok:false,why:'closed'});
+            }
+            """
+            args["dayId"] = dayId
+            args["reqId"] = reqId
+            if let atMs = req.atMs, atMs.isFinite {
+                args["atMs"] = atMs
+            } else {
+                args["atMs"] = NSNull()
+            }
+        default:
+            return try? JSONSerialization.data(withJSONObject: ["ok": false, "why": "closed"])
+        }
+        return await WatchLiveJSRunner.run(
+            webView: webView,
+            script: script,
+            arguments: args,
+            timeoutNs: 5_000_000_000
+        )
     }
 
     private func wakeWebForWatch() {
@@ -309,6 +358,58 @@ private final class WatchBackgroundTaskGuard: @unchecked Sendable {
 
     deinit {
         end()
+    }
+}
+
+@MainActor
+private enum WatchLiveJSRunner {
+    private final class OnceBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var resumed = false
+        private let continuation: CheckedContinuation<Data?, Never>
+
+        init(_ continuation: CheckedContinuation<Data?, Never>) {
+            self.continuation = continuation
+        }
+
+        func resume(_ value: Data?) {
+            lock.lock()
+            guard !resumed else {
+                lock.unlock()
+                return
+            }
+            resumed = true
+            lock.unlock()
+            continuation.resume(returning: value)
+        }
+    }
+
+    static func run(
+        webView: WKWebView,
+        script: String,
+        arguments: [String: Any],
+        timeoutNs: UInt64
+    ) async -> Data? {
+        await withCheckedContinuation { continuation in
+            let box = OnceBox(continuation)
+            let timeoutTask = Task {
+                try? await Task.sleep(nanoseconds: timeoutNs)
+                box.resume(nil)
+            }
+            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { result in
+                timeoutTask.cancel()
+                switch result {
+                case .success(let value):
+                    if let str = value as? String {
+                        box.resume(str.data(using: .utf8))
+                    } else {
+                        box.resume(nil)
+                    }
+                case .failure:
+                    box.resume(nil)
+                }
+            }
+        }
     }
 }
 

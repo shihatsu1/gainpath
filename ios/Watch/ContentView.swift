@@ -66,12 +66,8 @@ struct ContentView: View {
         let viewID = WatchFlow.screenIdentity(for: store.screen, wid: store.viewState.wid)
         switch store.screen {
         case .waiting:
-            StatusMessageView(
-                icon: "iphone",
-                title: store.label("waiting", fallback: "waiting_message"),
-                subtitle: nil
-            )
-            .id(viewID)
+            StartDayView(store: store)
+                .id(viewID)
         case .waitingPhone:
             StatusMessageView(
                 icon: "iphone",
@@ -127,15 +123,152 @@ struct ContentView: View {
             )
             .id(viewID)
         case .finished:
-            StatusMessageView(
-                icon: "checkmark.circle.fill",
-                title: store.isConfirmedSaved
-                    ? store.label("saved", fallback: "saved_confirmed")
-                    : store.label("saved_on_watch", fallback: "saved_on_watch"),
-                subtitle: nil
-            )
+            VStack(spacing: 10) {
+                StatusMessageView(
+                    icon: "checkmark.circle.fill",
+                    title: store.isConfirmedSaved
+                        ? store.label("saved", fallback: "saved_confirmed")
+                        : store.label("saved_on_watch", fallback: "saved_on_watch"),
+                    subtitle: nil
+                )
+                watchPrimaryButton(
+                    title: store.startLabel("done", fallback: "done_button"),
+                    height: 40,
+                    disabled: false
+                ) {
+                    store.dismissFinished()
+                }
+                .padding(.horizontal, 8)
+            }
             .id(viewID)
         }
+    }
+}
+
+private struct StartDayView: View {
+    @ObservedObject var store: WatchStore
+
+    var body: some View {
+        switch store.startPhase {
+        case .loading:
+            VStack(spacing: 8) {
+                ProgressView()
+                    .tint(gpLime)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .list(let days, _):
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(days) { day in
+                        Button {
+                            store.startWorkoutDay(day)
+                        } label: {
+                            HStack(spacing: 6) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 5) {
+                                        Text(day.name)
+                                            .font(.headline)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.8)
+                                            .foregroundStyle(.white)
+                                        if day.sug {
+                                            Text(store.startLabel("suggested", fallback: "suggested_badge"))
+                                                .font(.caption2.weight(.semibold))
+                                                .foregroundStyle(gpInk)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1)
+                                                .background(gpLime, in: Capsule())
+                                        }
+                                    }
+                                    Text(exerciseCountText(day.n))
+                                        .font(.caption2)
+                                        .foregroundStyle(gpMuted)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "play.fill")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(day.sug ? gpLime : gpMuted)
+                                    .accessibilityHidden(true)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                            .background(gpSurface, in: RoundedRectangle(cornerRadius: 10))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
+            }
+        case .closed:
+            VStack(spacing: 10) {
+                Image(systemName: "iphone")
+                    .font(.title3)
+                    .foregroundStyle(gpLime)
+                    .accessibilityHidden(true)
+                Text(store.startLabel("open_phone", fallback: "open_phone"))
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+                watchPrimaryButton(
+                    title: store.startLabel("retry", fallback: "retry_button"),
+                    height: 40,
+                    disabled: false
+                ) {
+                    store.retryStartDays()
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .starting(let day):
+            VStack(spacing: 8) {
+                ProgressView()
+                    .tint(gpLime)
+                Text(store.startLabel("starting", fallback: "starting_workout"))
+                    .font(.headline)
+                Text(day.name)
+                    .font(.footnote)
+                    .foregroundStyle(gpMuted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .refused(let why, _):
+            VStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.title3)
+                    .foregroundStyle(gpLime)
+                    .accessibilityHidden(true)
+                Text(
+                    why == "not_saved"
+                        ? store.label("not_saved", fallback: "not_saved_try_again")
+                        : store.startLabel("refused", fallback: "refused_busy")
+                )
+                .font(.footnote.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
+                watchPrimaryButton(
+                    title: store.startLabel("retry", fallback: "retry_button"),
+                    height: 40,
+                    disabled: false
+                ) {
+                    store.retryStartDays()
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func exerciseCountText(_ n: Int) -> String {
+        if let suffix = store.startStrings["exercises_suffix"], !suffix.isEmpty {
+            return "\(n)\(suffix)"
+        }
+        return String(format: NSLocalizedString("exercises_count", comment: ""), n)
     }
 }
 

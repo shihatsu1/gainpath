@@ -45,3 +45,10 @@
 "save_button" = "저장";
 "decrease_base" = "빈 무게 줄이기";
 "increase_base" = "빈 무게 늘리기";
+"open_phone" = "iPhone에서 GainPath를 열어 주세요";
+"retry_button" = "다시 시도";
+"starting_workout" = "시작 중";
+"refused_busy" = "먼저 iPhone에서 열려 있는 작업을 마무리해 주세요";
+"suggested_badge" = "추천";
+"exercises_count" = "운동 %d개";
+"done_button" = "완료";

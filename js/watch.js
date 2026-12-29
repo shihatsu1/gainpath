@@ -6,6 +6,9 @@ let WATCH_REV=0,WATCH_LAST_JSON='',WATCH_PUSH_TIMER=null;
 let WATCH_DRAINING=false; // inside the batch loop: the batch posts one State itself, no timer
 let WATCH_RUN=null,WATCH_AGAIN=false,WATCH_SUPPRESS_SAVE=false;
 let WATCH_READY=false,WATCH_READY_WAIT=null,WATCH_READY_RESOLVE=null,WATCH_FINISH_WAIT=null;
+let WATCH_STARTING_FROM_WATCH=false;
+const WATCH_START_REQS=[];
+const WATCH_ALLOWED_SETTINGS=new Set(['settings','setprefs','setequip','setmachines','setrestplan','setwatch','setprivacy','setabout','setdata','setlicences']);
 const WATCH_FAILS={};
 let WATCH_LAST_MEM=[];
 
@@ -342,7 +345,11 @@ function watchPush(immediate){
 function watchStarted(){
   if(!watchOn()||!ST.wid)return;
   WATCH_LAST_JSON='';
-  watchPost({action:'start',wid:ST.wid});
+  if(WATCH_STARTING_FROM_WATCH){
+    watchPush(true);
+  }else{
+    watchPost({action:'start',wid:ST.wid});
+  }
 }
 function watchEnded(wid,how){
   if(!isNative())return;
@@ -912,4 +919,139 @@ async function watchDrain(){
       if(!blocked&&ST.day)watchPush(true);
     }while(WATCH_AGAIN);
 }
+function watchProfileDirty(){
+  const fn=gid('set-fname');if(fn&&fn.value.trim()!==(CFG.firstName||''))return true;
+  const ln=gid('set-lname');if(ln&&ln.value.trim()!==(CFG.lastName||''))return true;
+  const bw=gid('set-bw');
+  if(bw){
+    const raw=bw.value.trim();
+    if(raw===''||Math.abs(parseFloat(raw)-curBW())>1e-6)return true;
+  }
+  const ht=gid('set-ht');
+  if(ht){
+    const raw=ht.value.trim(),cur=CFG.ht==null?'':String(CFG.ht);
+    if(raw!==cur)return true;
+  }
+  const bf=gid('set-bf');
+  if(bf){
+    const raw=bf.value.trim(),cur=CFG.bf==null?'':String(CFG.bf);
+    if(raw!==cur)return true;
+  }
+  return false;
+}
+function watchStartRefusal(){
+  if(!watchOn())return'off';
+  if(watchBlockedByBoot())return'busy';
+  if(typeof SAVE_FAILS!=='undefined'&&SAVE_FAILS.wip)return'busy';
+  if(typeof curRev==='function'&&typeof MY_REV==='number'&&curRev()!==MY_REV)return'busy';
+  if(ST.day||ST.pendingRec)return'running';
+  if(typeof readDoneRecords==='function'){
+    const dr=readDoneRecords();
+    if(!dr.ok||dr.list.length>0)return'busy';
+  }else{
+    try{if(localStorage.getItem('gp_done'))return'busy';}catch(e){return'busy';}
+  }
+  if(!WATCH_READY)return'busy';
+  // What's new holds no input: it may be open right after an update, and a start closes it.
+  if(typeof MODAL_STACK!=='undefined'&&MODAL_STACK.some(m=>m.id!=='whatsnew-sheet'))return'busy';
+  if(ST.editDay||ST.editProg||ST.progDraft||ST.editSession!=null||HOLD_IDX!==null||HOLD_ITEM_U!==null)return'busy';
+  const scr=watchActiveScreen();
+  if(scr==='home')return null;
+  if(scr==='setprofile')return watchProfileDirty()?'busy':null;
+  if(WATCH_ALLOWED_SETTINGS.has(scr))return null;
+  return'busy';
+}
+function watchDayStrings(){
+  return{
+    suggested:t('day_suggested_badge'),
+    exercises_suffix:t('exercises_count_suffix'),
+    open_phone:t('watch_open_phone'),
+    retry:t('watch_retry'),
+    starting:t('watch_starting'),
+    refused:t('watch_refused_busy'),
+    done:t('btn_done_check')
+  };
+}
+function gpWatchDays(){
+  const why=watchStartRefusal();
+  if(why){
+    if(why==='running'&&ST.day){WATCH_LAST_JSON='';watchPush(true);}
+    return{ok:false,why};
+  }
+  const splitDays=typeof getSplitDays==='function'?getSplitDays():[];
+  const sug=typeof suggested==='function'?suggested():null;
+  const days=[];
+  splitDays.forEach(k=>{
+    if(k==='rest')return;
+    const exList=typeof getEffectiveDayExercises==='function'?getEffectiveDayExercises(k):[];
+    if(!Array.isArray(exList)||!exList.length)return;
+    days.push({id:String(k),name:getDayName(k),n:exList.length,sug:k===sug});
+  });
+  days.sort((a,b)=>(a.sug===b.sug)?0:(a.sug?-1:1));
+  return{ok:true,days,str:watchDayStrings()};
+}
+function watchFindStartReq(reqId){
+  if(typeof reqId!=='string'||!reqId)return null;
+  for(let i=WATCH_START_REQS.length-1;i>=0;i--){
+    if(WATCH_START_REQS[i].id===reqId)return WATCH_START_REQS[i].res;
+  }
+  return null;
+}
+function watchRememberStartReq(reqId,res){
+  if(typeof reqId!=='string'||!reqId)return;
+  WATCH_START_REQS.push({id:reqId,res});
+  while(WATCH_START_REQS.length>20)WATCH_START_REQS.shift();
+}
+function gpWatchStartDay(id,reqId,atMs){
+  const cached=watchFindStartReq(reqId);
+  if(cached)return cached;
+  if(typeof id!=='string'||!id){
+    const res={ok:false,why:'invalid'};
+    watchRememberStartReq(reqId,res);
+    return res;
+  }
+  if(typeof atMs==='number'&&isFinite(atMs)&&(Date.now()-atMs>10000)){
+    const res={ok:false,why:'stale'};
+    watchRememberStartReq(reqId,res);
+    return res;
+  }
+  const why=watchStartRefusal();
+  if(why){
+    if(why==='running'&&ST.day){WATCH_LAST_JSON='';watchPush(true);}
+    const res={ok:false,why};
+    watchRememberStartReq(reqId,res);
+    return res;
+  }
+  const splitDays=typeof getSplitDays==='function'?getSplitDays():[];
+  if(id==='rest'||!splitDays.includes(id)){
+    const res={ok:false,why:'invalid'};
+    watchRememberStartReq(reqId,res);
+    return res;
+  }
+  const exList=typeof getEffectiveDayExercises==='function'?getEffectiveDayExercises(id):[];
+  if(!Array.isArray(exList)||!exList.length){
+    const res={ok:false,why:'invalid'};
+    watchRememberStartReq(reqId,res);
+    return res;
+  }
+  if(MODAL_STACK.length)closeWhatsNew();
+  WATCH_STARTING_FROM_WATCH=true;
+  try{startDay(id);}finally{WATCH_STARTING_FROM_WATCH=false;}
+  let savedWip=false;
+  try{
+    const raw=localStorage.getItem('gp_wip');
+    const wip=raw?JSON.parse(raw):null;
+    savedWip=!!(wip&&wip.wid===ST.wid&&!(typeof SAVE_FAILS!=='undefined'&&SAVE_FAILS.wip));
+  }catch(e){savedWip=false;}
+  if(!savedWip){
+    const res={ok:false,why:'not_saved'};
+    watchRememberStartReq(reqId,res);
+    return res;
+  }
+  const res={ok:true};
+  watchRememberStartReq(reqId,res);
+  return res;
+}
 window.gpWatchWake=watchWake;
+window.gpWatchDays=gpWatchDays;
+window.gpWatchStartDay=gpWatchStartDay;

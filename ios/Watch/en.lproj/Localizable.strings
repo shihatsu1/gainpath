@@ -45,3 +45,10 @@
 "save_button" = "Save";
 "decrease_base" = "Decrease empty weight";
 "increase_base" = "Increase empty weight";
+"open_phone" = "Open GainPath on your iPhone";
+"retry_button" = "Retry";
+"starting_workout" = "Starting";
+"refused_busy" = "Finish what is open on your iPhone first";
+"suggested_badge" = "Suggested";
+"exercises_count" = "%d exercises";
+"done_button" = "Done";

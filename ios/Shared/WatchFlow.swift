@@ -869,6 +869,8 @@ public enum WatchFlow {
             next.meta.endedHow = ended.how
             if ended.how == "saved" {
                 next.meta.confirmedWid = ended.wid
+                // Saved is the receipt for Finish; sets still waiting are delivered late as before.
+                next.outbox.removeAll { $0.wid == ended.wid && $0.kind == "finish" }
             }
             next.overlay.removeAll { $0.wid == ended.wid }
             if wasCurrent {
@@ -1434,7 +1436,8 @@ public enum WatchFlow {
     }
 
     private static func hasUndoneWarmup(_ item: WatchItem) -> Bool {
-        item.sets.contains { $0.t == "w" && !$0.done }
+        // Warm-ups left open after a work set was logged count as passed over, as in nextUndoneSetIndex.
+        item.sets.contains { $0.t == "w" && !$0.done } && !item.sets.contains { $0.t != "w" && $0.done }
     }
 
     private static func hasUndoneWorkSet(_ item: WatchItem) -> Bool {
@@ -1779,6 +1782,275 @@ public actor WatchOutboxSender {
         guard isRetryAllowed() else { return }
         if await peekFirst() != nil {
             _ = await flushNow()
+        }
+    }
+}
+
+/// Pure-Foundation state machine for starting a workout day from the watch.
+/// All live requests (`days` and `startDay`) go straight over `send`, never through
+/// outbox/inbox/application context. A workout state arriving from the iPhone always wins.
+public actor WatchStartMachine {
+    public enum Phase: Sendable, Equatable {
+        case loading
+        case list(days: [WatchDay], str: [String: String])
+        case closed
+        case starting(day: WatchDay)
+        case refused(why: String, str: [String: String])
+    }
+
+    public enum Request: Sendable, Equatable {
+        case days
+        case startDay(id: String, reqId: String, atMs: Double)
+    }
+
+    private final class ReplyOnce: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<WatchStartResponse, Never>?
+        private var timeoutTask: Task<Void, Never>?
+
+        init(_ continuation: CheckedContinuation<WatchStartResponse, Never>) {
+            self.continuation = continuation
+        }
+
+        func setTimeoutTask(_ task: Task<Void, Never>) {
+            lock.lock()
+            let done = (continuation == nil)
+            if !done {
+                timeoutTask = task
+            }
+            lock.unlock()
+            if done {
+                task.cancel()
+            }
+        }
+
+        @discardableResult
+        func tryResume(_ response: WatchStartResponse) -> Bool {
+            lock.lock()
+            guard let cont = continuation else {
+                lock.unlock()
+                return false
+            }
+            continuation = nil
+            let task = timeoutTask
+            timeoutTask = nil
+            lock.unlock()
+            task?.cancel()
+            cont.resume(returning: response)
+            return true
+        }
+    }
+
+    public static let defaultTimeoutNs: UInt64 = 6_000_000_000
+    public static let defaultPollIntervalNs: UInt64 = 3_000_000_000
+
+    private let timeoutNs: UInt64
+    private let pollIntervalNs: UInt64
+    private let send: @Sendable (Request, @escaping @Sendable (WatchStartResponse) -> Void) -> Void
+    private let clock: @Sendable () -> Double
+    private let sleep: @Sendable (UInt64) async -> Void
+    private let onPhaseChange: @Sendable (Phase) async -> Void
+
+    private var phase: Phase = .loading
+    private var lastStrings: [String: String] = [:]
+    private var isVisible = true
+    private var isActive = true
+    private var requestToken: UInt64 = 0
+    private var inFlightDays = false
+    private var pollTask: Task<Void, Never>?
+
+    public init(
+        timeoutNs: UInt64 = WatchStartMachine.defaultTimeoutNs,
+        pollIntervalNs: UInt64 = WatchStartMachine.defaultPollIntervalNs,
+        send: @escaping @Sendable (Request, @escaping @Sendable (WatchStartResponse) -> Void) -> Void,
+        clock: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1000.0 },
+        sleep: @escaping @Sendable (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) },
+        onPhaseChange: @escaping @Sendable (Phase) async -> Void = { _ in }
+    ) {
+        self.timeoutNs = timeoutNs
+        self.pollIntervalNs = pollIntervalNs
+        self.send = send
+        self.clock = clock
+        self.sleep = sleep
+        self.onPhaseChange = onPhaseChange
+    }
+
+    public func currentPhase() -> Phase { phase }
+    public func isPolling() -> Bool { pollTask != nil }
+
+    public func setVisible(_ visible: Bool) async {
+        isVisible = visible
+        if !visible {
+            stopPolling()
+            return
+        }
+        if isActive {
+            if case .closed = phase {
+                startPollingIfNeeded()
+            } else if case .loading = phase {
+                await loadDays()
+            }
+        }
+    }
+
+    public func setActive(_ active: Bool) async {
+        isActive = active
+        if !active {
+            stopPolling()
+            return
+        }
+        if isVisible {
+            if case .closed = phase {
+                await loadDays()
+            } else if case .loading = phase {
+                await loadDays()
+            }
+        }
+    }
+
+    /// Called whenever a workout `WatchState` arrives from the iPhone.
+    /// Always wins over the day picker and stops any polling or in-flight reply.
+    public func workoutStateArrived() async {
+        requestToken &+= 1
+        inFlightDays = false
+        stopPolling()
+        await transition(to: .loading)
+    }
+
+    public func retry() async {
+        await loadDays(force: true)
+    }
+
+    public func loadDays(force: Bool = false) async {
+        guard isVisible && isActive else { return }
+        if !force {
+            if case .starting = phase { return }
+            if inFlightDays { return }
+        }
+        stopPolling()
+        requestToken &+= 1
+        let token = requestToken
+        inFlightDays = true
+        if case .closed = phase {
+            // Keep showing the closed message during background polling until days arrive.
+        } else {
+            await transition(to: .loading)
+        }
+        let reply = await sendWithTimeout(.days)
+        guard token == requestToken else { return }
+        inFlightDays = false
+        switch reply {
+        case .days(let items, let str):
+            lastStrings = str
+            await transition(to: .list(days: items, str: str))
+        case .refused(let why):
+            if why == "running" {
+                // iPhone pushes the running workout state right away; ask again if it gets lost.
+                await transition(to: .loading)
+                startPollingIfNeeded()
+            } else if why == "closed" || why == "off" {
+                await transition(to: .closed)
+                startPollingIfNeeded()
+            } else {
+                await transition(to: .refused(why: why, str: lastStrings))
+            }
+        case .closed, .failed, .started:
+            await transition(to: .closed)
+            startPollingIfNeeded()
+        }
+    }
+
+    /// Sends a live `startDay` request only from `.list`.
+    /// Ignores double taps while already `.starting`.
+    @discardableResult
+    public func startDay(_ day: WatchDay, reqId: String) async -> Bool {
+        guard isVisible && isActive else { return false }
+        guard case .list = phase else { return false }
+        stopPolling()
+        inFlightDays = false
+        requestToken &+= 1
+        let token = requestToken
+        let atMs = clock()
+        await transition(to: .starting(day: day))
+        let reply = await sendWithTimeout(.startDay(id: day.id, reqId: reqId, atMs: atMs))
+        guard token == requestToken else { return false }
+        switch reply {
+        case .started:
+            // Stay on `.starting` until the arriving workout WatchState wins; ask again if it gets lost
+            // (the iPhone then answers "running" and pushes it once more).
+            startPollingIfNeeded()
+            return true
+        case .refused(let why):
+            if why == "running" {
+                await transition(to: .loading)
+                startPollingIfNeeded()
+            } else if why == "closed" || why == "off" {
+                await transition(to: .closed)
+                startPollingIfNeeded()
+            } else {
+                await transition(to: .refused(why: why, str: lastStrings))
+            }
+            return false
+        case .closed, .failed, .days:
+            await transition(to: .closed)
+            startPollingIfNeeded()
+            return false
+        }
+    }
+
+    private func transition(to next: Phase) async {
+        guard phase != next else { return }
+        phase = next
+        await onPhaseChange(next)
+    }
+
+    private func stopPolling() {
+        pollTask?.cancel()
+        pollTask = nil
+    }
+
+    /// Closed, or waiting for a workout state that may have been lost.
+    private var canPoll: Bool {
+        switch phase {
+        case .closed, .loading, .starting: return true
+        case .list, .refused: return false
+        }
+    }
+
+    private func startPollingIfNeeded() {
+        guard isVisible && isActive, canPoll, pollTask == nil else { return }
+        let interval = self.pollIntervalNs
+        let sleepFn = self.sleep
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await sleepFn(interval)
+                guard !Task.isCancelled, let self else { return }
+                await self.pollTick()
+            }
+        }
+    }
+
+    private func pollTick() async {
+        pollTask = nil
+        guard isVisible && isActive, canPoll else { return }
+        await loadDays(force: true)
+    }
+
+    private func sendWithTimeout(_ req: Request) async -> WatchStartResponse {
+        let timeout = self.timeoutNs
+        let sleepFn = self.sleep
+        let sendFn = self.send
+        return await withCheckedContinuation { continuation in
+            let once = ReplyOnce(continuation)
+            let timer = Task {
+                await sleepFn(timeout)
+                guard !Task.isCancelled else { return }
+                once.tryResume(.closed)
+            }
+            once.setTimeoutTask(timer)
+            sendFn(req) { response in
+                once.tryResume(response)
+            }
         }
     }
 }

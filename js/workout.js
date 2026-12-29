@@ -431,6 +431,7 @@ function buildWoNotices(item,ex,sets,mwBase,isBW,mob){
     const fw=sets.find(s=>s.t!=='w'),src=fw&&Math.max(0,ex.machine&&mwBase>0?+(fw.w-mwBase).toFixed(1):fw.w)>0?firstTimeSource(ex):null;
     if(src)out.push({kind:'first',isSug:true,icon:'ti-bulb',html:t(src==='bench'?'first_bench_note':'first_unlinked_note'),acts:''});
   }
+  if(item.userNote)out.push({kind:'mynote',isSug:false,icon:'ti-notes',html:esc(item.userNote),acts:''});
   const lastNote=!item.userNote?lastNoteForExercise(ex.name):null;
   if(lastNote)out.push({kind:'lastnote',isSug:false,icon:'ti-notes',html:t('wk_last_note').replace('{note}',esc(lastNote)),acts:''});
   if(!item.tipText)item.tipText=tipFor(ex.name);
@@ -450,7 +451,7 @@ function renderExNotesSheetContent(){
   const nEl=gid('exnotes-notices');
   if(nEl){
     nEl.innerHTML=(ssTxt?'<div class="en-ss"><i class="ti ti-link" aria-hidden="true"></i><span>'+esc(ssTxt)+'</span></div>':'')+
-      notices.map(n=>'<div class="en-item'+(n.isSug?' is-sug':'')+'"><div class="en-item-row"><i class="ti '+n.icon+'" aria-hidden="true"></i><span>'+n.html+'</span></div>'+(n.acts?'<div class="en-item-acts">'+n.acts+'</div>':'')+'</div>').join('');
+      notices.filter(n=>n.kind!=='mynote').map(n=>'<div class="en-item'+(n.isSug?' is-sug':'')+'"><div class="en-item-row"><i class="ti '+n.icon+'" aria-hidden="true"></i><span>'+n.html+'</span></div>'+(n.acts?'<div class="en-item-acts">'+n.acts+'</div>':'')+'</div>').join('');
   }
   const eEl=gid('exnotes-editor');
   if(eEl&&document.activeElement!==gid('ex-note-inp')){
@@ -461,6 +462,9 @@ function syncExNotesSheet(){
   const sh=gid('exnotes-sheet');
   if(!sh||getComputedStyle(sh).display==='none')return;
   if(!ST.day||!ST.sd||!ST.sd[ST.exi]){closeExNotesSheet();return;}
+  // Someone typing keeps their exercise's sheet; it moves on when they leave the field.
+  const inp=gid('ex-note-inp');
+  if(inp&&document.activeElement===inp&&inp.dataset.itemu!==(ST.sd[ST.exi].u||''))return;
   renderExNotesSheetContent();
 }
 function openExNotesSheet(){
@@ -622,6 +626,14 @@ function fitWoSets(){
     let guard=0;
     while(actions.getBoundingClientRect().bottom>maxBottom&&guard++<20){
       const droppable=[...vis].filter(i=>i!==activeIdx&&i!==openMoreIdx);
+      // An unfolded page keeps at least one of its own rows: make room around it instead.
+      if(WO_FOLD.unfold&&droppable.length<=1){
+        const other=WO_FOLD.unfold==='done'?botBar:topBar;
+        if(!useAddAct&&addBtn&&addAct){useAddAct=true;addBtn.style.display='none';addAct.classList.add('show');continue;}
+        if(other.classList.contains('show')){other.classList.remove('show');continue;}
+        if(droppable.length&&vis.has(activeIdx)){vis.delete(activeIdx);setVisible(vis);continue;}
+        break;
+      }
       if(!droppable.length){
         if(!useAddAct&&addBtn&&addAct){useAddAct=true;addBtn.style.display='none';addAct.classList.add('show');continue;}
         break;
@@ -711,7 +723,9 @@ function renderEx(){
   saveInProgress();
 }
 function updExNote(v,flush){
-  const item=ST.sd[ST.exi];if(item)item.userNote=v;
+  // The field names its exercise: the watch can move the workout on while someone is typing here.
+  const inp=gid('ex-note-inp'),own=inp&&inp.dataset.itemu?sdIndexById(inp.dataset.itemu):-1;
+  const item=ST.sd[own>=0?own:ST.exi];if(item)item.userNote=v;
   clearTimeout(EX_NOTE_TIMER);EX_NOTE_TIMER=null;
   if(flush){saveInProgress();return;}
   EX_NOTE_TIMER=setTimeout(()=>{EX_NOTE_TIMER=null;saveInProgress();},250);
@@ -733,7 +747,7 @@ window.addEventListener('pagehide',flushPendingNotes);
 function exNoteHtml(item){
   const noteVal=item.userNote||'';
   return '<label style="margin:8px 0 6px;font-size:12px;font-weight:600;color:var(--txt2)">'+esc(t('wo_your_note'))+'</label>'+
-    '<textarea class="inp" id="ex-note-inp" aria-label="'+esc(t('hs_note'))+'" style="min-height:64px;margin-bottom:8px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
+    '<textarea class="inp" id="ex-note-inp" data-itemu="'+esc(item.u||'')+'" onblur="setTimeout(syncExNotesSheet,0)" aria-label="'+esc(t('hs_note'))+'" style="min-height:64px;margin-bottom:8px;font-size:13px" placeholder="'+esc(t('wk_note_ph'))+'" oninput="updExNote(this.value)" onchange="updExNote(this.value,true)">'+esc(noteVal)+'</textarea>'+
     '<button type="button" class="bp" style="width:100%;justify-content:center" onclick="closeExNote()">'+esc(t('btn_done'))+'</button>';
 }
 function openExNote(){ST.noteEditIdx=ST.exi;openExNotesSheet();const inp=gid('ex-note-inp');if(inp)inp.focus();}
@@ -860,7 +874,8 @@ function woGroupLetter(P){
   return n;
 }
 function hasWorkLeft(item){return item.sets.some(s=>!s.done&&s.t!=='w');}
-function hasWarmupLeft(item){return !!(item&&Array.isArray(item.sets)&&item.sets.some(s=>!s.done&&s.t==='w'));}
+// Warm-ups left open after a work set was logged count as passed over.
+function hasWarmupLeft(item){return !!(item&&Array.isArray(item.sets)&&item.sets.some(s=>!s.done&&s.t==='w')&&!itemHasDoneWork(item));}
 function doneWorkCount(item){return(item&&Array.isArray(item.sets))?item.sets.filter(s=>s.done&&s.t!=='w').length:0;}
 function grpHasWorkLeft(grp){if(!grp||!Array.isArray(ST.sd))return false;for(let k=grp.start;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k]))return true;}return false;}
 function goToExercise(P){if(P!==ST.exi)finishRunningHold();if(P>=ST.sd.length){finishWo();return;}ST.exi=P;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();saveInProgress();}

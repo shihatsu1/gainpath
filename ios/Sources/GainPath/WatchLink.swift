@@ -18,9 +18,17 @@ final class WatchLink: NSObject {
         case failed
     }
 
+    struct WatchLiveRequest: Sendable {
+        let kind: String
+        let dayId: String?
+        let reqId: String?
+        let atMs: Double?
+    }
+
     private let inbox: WatchInboxCore
     private let linkLog: WatchLinkLog
     private var wakeHandler: (@MainActor () -> Void)?
+    private var liveHandler: (@MainActor (WatchLiveRequest) async -> Data?)?
     private var activated = false
     private var latestStateData: Data?
     private var latestStateWid: String?
@@ -55,6 +63,10 @@ final class WatchLink: NSObject {
 
     func registerWakeHandler(_ handler: (@MainActor () -> Void)?) {
         self.wakeHandler = handler
+    }
+
+    func registerLiveHandler(_ handler: (@MainActor (WatchLiveRequest) async -> Data?)?) {
+        self.liveHandler = handler
     }
 
     func status() -> [String: Any] {
@@ -298,6 +310,50 @@ final class WatchLink: NSObject {
         return false
     }
 
+    fileprivate func handleLiveRequest(_ req: WatchLiveRequest) async -> [String: Any] {
+        #if canImport(UIKit)
+        guard UIApplication.shared.applicationState == .active else {
+            logEvent("live", details: "kind=\(req.kind) res=closed")
+            return ["ok": false, "why": "closed"]
+        }
+        #endif
+        if req.kind == "startDay" {
+            guard let dayId = req.dayId, !dayId.isEmpty,
+                  let reqId = req.reqId, !reqId.isEmpty else {
+                logEvent("live", details: "kind=startDay res=invalid")
+                return ["ok": false, "why": "invalid"]
+            }
+            if let atMs = req.atMs, atMs.isFinite, (Date().timeIntervalSince1970 * 1000.0 - atMs) > 10_000 {
+                logEvent("live", details: "kind=startDay res=stale")
+                return ["ok": false, "why": "stale"]
+            }
+        }
+        guard let liveHandler else {
+            logEvent("live", details: "kind=\(req.kind) res=no_handler")
+            return ["ok": false, "why": "closed"]
+        }
+        guard let data = await liveHandler(req),
+              let obj = try? JSONSerialization.jsonObject(with: data, options: []),
+              let dict = obj as? [String: Any] else {
+            logEvent("live", details: "kind=\(req.kind) res=no_reply")
+            return ["ok": false, "why": "closed"]
+        }
+        let ok = (dict["ok"] as? Bool) == true
+        logEvent("live", details: "kind=\(req.kind) ok=\(ok)")
+        return dict
+    }
+
+    fileprivate nonisolated static func doubleValue(_ raw: Any?) -> Double? {
+        if let v = raw as? Double, v.isFinite { return v }
+        if let v = raw as? Int { return Double(v) }
+        if let v = raw as? Int64 { return Double(v) }
+        if let v = raw as? NSNumber {
+            let d = v.doubleValue
+            return d.isFinite ? d : nil
+        }
+        return nil
+    }
+
     fileprivate nonisolated static func int64Value(_ raw: Any?) -> Int64? {
         if let v = raw as? Int64 { return v }
         if let v = raw as? Int { return Int64(v) }
@@ -351,17 +407,30 @@ private final class WatchBgTask: @unchecked Sendable {
 #endif
 
 private final class WatchReplyBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var replied = false
     private let handler: ([String: Any]) -> Void
 
     init(_ handler: @escaping ([String: Any]) -> Void) {
         self.handler = handler
     }
 
+    func send(_ payload: [String: Any]) {
+        lock.lock()
+        guard !replied else {
+            lock.unlock()
+            return
+        }
+        replied = true
+        lock.unlock()
+        handler(payload)
+    }
+
     func reply(ok: Bool, dropped: Bool = false) {
         if dropped {
-            handler(["ok": ok, "dropped": true])
+            send(["ok": ok, "dropped": true])
         } else {
-            handler(["ok": ok])
+            send(["ok": ok])
         }
     }
 }
@@ -416,6 +485,9 @@ extension WatchLink: WCSessionDelegate {
             }
             return
         }
+        if cmdKind == "days" || cmdKind == "startDay" {
+            return
+        }
         guard let id = message["id"] as? String,
               !id.isEmpty,
               let data = try? JSONSerialization.data(withJSONObject: message, options: []),
@@ -452,6 +524,26 @@ extension WatchLink: WCSessionDelegate {
                 if !dropped {
                     self.triggerWake()
                 }
+            }
+            return
+        }
+        if cmdKind == "days" || cmdKind == "startDay" {
+            let dayId = message["dayId"] as? String
+            let reqId = message["reqId"] as? String
+            let atMs = WatchLink.doubleValue(message["at"])
+            let req = WatchLink.WatchLiveRequest(
+                kind: cmdKind!,
+                dayId: dayId,
+                reqId: reqId,
+                atMs: atMs
+            )
+            Task { @MainActor [weak self] in
+                guard let self else {
+                    box.send(["ok": false, "why": "closed"])
+                    return
+                }
+                let reply = await self.handleLiveRequest(req)
+                box.send(reply)
             }
             return
         }

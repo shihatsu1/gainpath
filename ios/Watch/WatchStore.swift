@@ -18,6 +18,8 @@ final class WatchStore: NSObject, ObservableObject {
     @Published private(set) var saveError: String?
     @Published private(set) var saveErrorCount: Int = 0
     @Published private(set) var isSavingHold: Bool = false
+    @Published private(set) var startPhase: WatchStartMachine.Phase = .loading
+    @Published private(set) var startStrings: [String: String] = [:]
 
     let workout = WatchWorkoutManager()
 
@@ -25,6 +27,7 @@ final class WatchStore: NSObject, ObservableObject {
     private let linkLog: WatchLinkLog
     private let sendFlags = WatchSendFlags()
     private var sender: WatchOutboxSender?
+    private var startMachine: WatchStartMachine?
     private var src: String = ""
     private var gen: Int64 = 0
     private var rawState: WatchState?
@@ -32,6 +35,8 @@ final class WatchStore: NSObject, ObservableObject {
     private var confirmedWid: String?
     private var endedWid: String?
     private var endedHow: String?
+    private var dismissedEndedWid: String?
+    private var finishedDismissTask: Task<Void, Never>?
     private var isAppActive = true
     private var lastContextKey: String = ""
     private var activated = false
@@ -134,6 +139,103 @@ final class WatchStore: NSObject, ObservableObject {
                 await logRef.record("backoff", details: "delay=\(Int(delaySec))s")
             }
         )
+        self.startMachine = WatchStartMachine(
+            send: { req, onReply in
+                WatchStore.sendLiveRequest(req, log: logRef, onReply: onReply)
+            },
+            onPhaseChange: { [weak self] phase in
+                await MainActor.run {
+                    guard let self else { return }
+                    self.startPhase = phase
+                    switch phase {
+                    case .list(_, let str):
+                        if !str.isEmpty { self.startStrings = str }
+                    case .refused(_, let str):
+                        if !str.isEmpty { self.startStrings = str }
+                    default:
+                        break
+                    }
+                }
+            }
+        )
+    }
+
+    private nonisolated static func parseLiveReply(for req: WatchStartMachine.Request, dict: [String: Any]) -> WatchStartResponse {
+        guard let ok = dict["ok"] as? Bool else {
+            return .closed
+        }
+        if !ok {
+            if let why = dict["why"] as? String, !why.isEmpty {
+                return .refused(why: why)
+            }
+            return .closed
+        }
+        switch req {
+        case .days:
+            guard let rawDays = dict["days"] as? [[String: Any]] else {
+                return .closed
+            }
+            var days: [WatchDay] = []
+            days.reserveCapacity(rawDays.count)
+            for d in rawDays {
+                guard let id = d["id"] as? String, !id.isEmpty,
+                      let name = d["name"] as? String else {
+                    continue
+                }
+                let n: Int
+                if let iv = d["n"] as? Int { n = iv }
+                else if let dv = d["n"] as? Double, dv.isFinite { n = Int(dv) }
+                else { continue }
+                let sug = (d["sug"] as? Bool) == true
+                days.append(WatchDay(id: id, name: name, n: n, sug: sug))
+            }
+            let str = (dict["str"] as? [String: String]) ?? [:]
+            return .days(items: days, str: str)
+        case .startDay:
+            return .started
+        }
+    }
+
+    private nonisolated static func sendLiveRequest(
+        _ req: WatchStartMachine.Request,
+        log: WatchLinkLog,
+        onReply: @escaping @Sendable (WatchStartResponse) -> Void
+    ) {
+        guard WCSession.isSupported(),
+              WCSession.default.activationState == .activated,
+              WCSession.default.isReachable else {
+            onReply(.closed)
+            return
+        }
+        let payload: [String: Any]
+        let kind: String
+        switch req {
+        case .days:
+            kind = "days"
+            payload = ["kind": "days"]
+        case .startDay(let id, let reqId, let atMs):
+            kind = "startDay"
+            payload = [
+                "kind": "startDay",
+                "dayId": id,
+                "reqId": reqId,
+                "at": atMs
+            ]
+        }
+        Task { await log.record("live_send", details: "kind=\(kind)") }
+        WCSession.default.sendMessage(
+            payload,
+            replyHandler: { reply in
+                let parsed = WatchStore.parseLiveReply(for: req, dict: reply)
+                Task { await log.record("live_reply", details: "kind=\(kind)") }
+                onReply(parsed)
+            },
+            errorHandler: { error in
+                let nsErr = error as NSError
+                Task { await log.record("live_err", details: "kind=\(kind) domain=\(nsErr.domain) code=\(nsErr.code)") }
+                onReply(.closed)
+            }
+        )
     }
 
     private func logEvent(_ event: String, details: String = "") {
@@ -198,14 +300,21 @@ final class WatchStore: NSObject, ObservableObject {
             }
         }
         recomputeScreen()
+        publishOutboxContext()
         flushOutbox()
         startRetryLoopIfNeeded()
         updateNudgeLoop()
+        if let machine = startMachine {
+            Task { await machine.setActive(true) }
+        }
     }
 
     func onResignActive() {
         isAppActive = false
         sendFlags.setRetryAllowed(isAppActive || workout.isSessionRunning)
+        if let machine = startMachine {
+            Task { await machine.setActive(false) }
+        }
     }
 
     func reconcileRestNow() {
@@ -299,6 +408,41 @@ final class WatchStore: NSObject, ObservableObject {
             out = out.replacingOccurrences(of: "{\(k)}", with: v)
         }
         return out
+    }
+
+    func startLabel(_ key: String, fallback: String) -> String {
+        if let custom = startStrings[key], !custom.isEmpty {
+            return custom
+        }
+        return NSLocalizedString(fallback, comment: "")
+    }
+
+    func retryStartDays() {
+        guard let machine = startMachine else { return }
+        Task {
+            await machine.setActive(isAppActive)
+            await machine.setVisible(true)
+            await machine.retry()
+        }
+    }
+
+    func startWorkoutDay(_ day: WatchDay) {
+        guard let machine = startMachine else { return }
+        let reqId = UUID().uuidString
+        Task {
+            _ = await machine.startDay(day, reqId: reqId)
+        }
+    }
+
+    func dismissFinished() {
+        finishedDismissTask?.cancel()
+        finishedDismissTask = nil
+        if let wid = rawState?.wid, !wid.isEmpty {
+            dismissedEndedWid = wid
+        } else if let ew = endedWid, !ew.isEmpty {
+            dismissedEndedWid = ew
+        }
+        recomputeScreen()
     }
 
     // MARK: - User Actions (one serial queue; wid and unit captured before first await)
@@ -742,6 +886,15 @@ final class WatchStore: NSObject, ObservableObject {
             let currentWid = self.rawState?.wid ?? ""
             let isActive = !currentWid.isEmpty && currentWid != self.endedWid && !self.viewState.finished
             if isActive {
+                self.dismissedEndedWid = nil
+                self.finishedDismissTask?.cancel()
+                self.finishedDismissTask = nil
+                if let machine = self.startMachine {
+                    Task {
+                        await machine.workoutStateArrived()
+                        await machine.setVisible(false)
+                    }
+                }
                 self.noStateTimeoutTask?.cancel()
                 self.noStateTimeoutTask = nil
                 if !self.workout.isSessionRunning {
@@ -803,6 +956,7 @@ final class WatchStore: NSObject, ObservableObject {
                 let firstN = slice.first.map { String($0.n) } ?? "-"
                 await logRef.record("ctx_sent", details: "count=\(encoded.count) firstN=\(firstN)")
             } catch {
+                self.lastContextKey = "" // the next retry sends it again
                 let nsErr = error as NSError
                 await logRef.record("ctx_err", details: "domain=\(nsErr.domain) code=\(nsErr.code)")
             }
@@ -876,6 +1030,7 @@ final class WatchStore: NSObject, ObservableObject {
                     await self.ensureLoaded()
                 }
                 if self.pendingCount > 0 && (self.workout.isSessionRunning || self.isAppActive) {
+                    self.publishOutboxContext()
                     self.flushOutbox()
                 }
                 self.recomputeScreen()
@@ -921,31 +1076,69 @@ final class WatchStore: NSObject, ObservableObject {
             self.isConfirmedSaved = false
             self.trackedRest = nil
             self.cancelRestTimer()
+            self.finishedDismissTask?.cancel()
+            self.finishedDismissTask = nil
             self.screen = .waiting
+            self.activateStartPicker()
             return
         }
         if !rawState.wid.isEmpty && rawState.wid == endedWid {
             self.trackedRest = nil
             self.cancelRestTimer()
-            if endedHow == "saved" {
+            if endedHow == "saved" && dismissedEndedWid != rawState.wid {
                 var finishedState = rawState
                 finishedState.finished = true
                 self.viewState = finishedState
                 self.isConfirmedSaved = true
                 self.screen = .finished
+                self.deactivateStartPicker()
+                self.scheduleFinishedDismiss()
                 return
             } else {
                 self.viewState = WatchState()
                 self.isConfirmedSaved = false
+                self.finishedDismissTask?.cancel()
+                self.finishedDismissTask = nil
                 self.screen = .waiting
+                self.activateStartPicker()
                 return
             }
         }
+        self.finishedDismissTask?.cancel()
+        self.finishedDismissTask = nil
         let view = WatchFlow.view(state: rawState, overlay: overlayCommands, src: src)
         self.viewState = view
         self.isConfirmedSaved = (!view.wid.isEmpty && confirmedWid == view.wid)
         reconcileRestHaptic(state: view, now: now)
         self.screen = WatchFlow.screen(for: view, now: now)
+        if case .waiting = self.screen {
+            self.activateStartPicker()
+        } else {
+            self.deactivateStartPicker()
+        }
+    }
+
+    private func activateStartPicker() {
+        guard let machine = startMachine else { return }
+        Task {
+            await machine.setVisible(true)
+        }
+    }
+
+    private func deactivateStartPicker() {
+        guard let machine = startMachine else { return }
+        Task {
+            await machine.setVisible(false)
+        }
+    }
+
+    private func scheduleFinishedDismiss() {
+        guard finishedDismissTask == nil else { return }
+        finishedDismissTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 10 * 1_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.dismissFinished()
+        }
     }
 
     private func cancelRestTimer() {
@@ -1028,6 +1221,9 @@ extension WatchStore: WCSessionDelegate {
             WatchStore.shared.logEvent("reach", details: "reachable=\(reachable)")
             if reachable {
                 WatchStore.shared.flushOutbox()
+                if case .waiting = WatchStore.shared.screen {
+                    WatchStore.shared.retryStartDays()
+                }
             }
             WatchStore.shared.updateNudgeLoop()
         }

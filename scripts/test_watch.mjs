@@ -2533,6 +2533,166 @@ async function runEngine(engineName, launcher) {
       passed++;
     }
 
+    // Start a workout day from the watch (list in 3 langs + custom program, Home & tabs, refusals, idempotency, stale, watch off)
+    {
+      const { ctx, page } = await openApp(browser);
+      const res = await page.evaluate(async () => {
+        const snapAll = () => ({
+          day: ST.day,
+          wid: ST.wid,
+          scr: watchActiveScreen(),
+          wip: localStorage.getItem('gp_wip'),
+          hist: localStorage.getItem('gp_h'),
+          cfg: localStorage.getItem('gp_cfg')
+        });
+
+        // What's new is open after an update: it blocks nothing, and a start closes it.
+        const newsOpen = MODAL_STACK.map((m) => m.id).join();
+        const newsStart = window.gpWatchStartDay('push', 'req-news', Date.now());
+        const news = { newsOpen, ok: newsStart.ok, left: MODAL_STACK.length, started: ST.day === 'push' };
+        ST.day = null; ST.wid = null; ST.sd = []; clearInterval(ST.et); clearInProgress(); ss('home');
+
+        // 1. List content in en, ja, ko + suggested first
+        const outLangs = {};
+        for (const lang of ['en', 'ja', 'ko']) {
+          CFG.lang = lang;
+          ss('home'); stab('wk');
+          const r = window.gpWatchDays();
+          outLangs[lang] = {
+            ok: r.ok,
+            firstSug: !!(r.days && r.days[0] && r.days[0].sug),
+            hasStr: !!(r.str && r.str.suggested && r.str.open_phone && r.str.refused && r.str.starting),
+            noBang: !/[!！]/.test(JSON.stringify(r.str || {})),
+            count: r.days ? r.days.length : 0
+          };
+        }
+        CFG.lang = 'en';
+
+        // 2. Custom program days appear in program order with suggested first
+        CFG.customProgram = {
+          name: 'My Split',
+          days: [
+            { id: 'cd_1', name: 'Alpha' },
+            { id: 'cd_2', name: 'Beta' },
+            { id: 'cd_3', name: 'EmptyDay' }
+          ]
+        };
+        CFG.customDays = {
+          cd_1: ['Barbell bench press'],
+          cd_2: ['Barbell squat'],
+          cd_3: []
+        };
+        CFG.split = 'custom';
+        syncProgramMeta();
+        ss('home'); stab('wk');
+        const customRes = window.gpWatchDays();
+        const customOk = customRes.ok && customRes.days.length === 2 && customRes.days[0].sug && customRes.days.every(d => d.id !== 'cd_3' && d.n === 1);
+
+        // Reset to standard split
+        CFG.customProgram = null;
+        CFG.customDays = {};
+        CFG.split = 'ppl';
+        saveCFG();
+
+        // 3. Watch switched off -> refused
+        CFG.watchOn = false;
+        const offDays = window.gpWatchDays();
+        const offStart = window.gpWatchStartDay('push', 'req-off', Date.now());
+        CFG.watchOn = true;
+        saveCFG();
+
+        // 4. Refusals leave state & storage completely unchanged
+        const checkRefusal = (label, setup, teardown, idArg = 'push', reqId = 'ref-' + label, atMs = Date.now()) => {
+          ss('home'); stab('wk');
+          setup();
+          const before = snapAll();
+          const r = window.gpWatchStartDay(idArg, reqId, atMs);
+          const after = snapAll();
+          teardown();
+          const unchanged = before.day === after.day && before.wid === after.wid && before.wip === after.wip && before.hist === after.hist && before.cfg === after.cfg;
+          return { ok: !r.ok, why: r.why, unchanged };
+        };
+
+        const refResults = {
+          stale: checkRefusal('stale', () => {}, () => {}, 'push', 'req-stale', Date.now() - 11000),
+          invalidDay: checkRefusal('bad', () => {}, () => {}, 'no_such_day', 'req-bad'),
+          restDay: checkRefusal('rest', () => {}, () => {}, 'rest', 'req-rest'),
+          modal: checkRefusal('modal', () => { MODAL_STACK.push({ id: 't' }); }, () => { MODAL_STACK.pop(); }),
+          dayedit: checkRefusal('dayedit', () => { ss('dayedit'); }, () => { ss('home'); }),
+          feedback: checkRefusal('feedback', () => { ss('feedback'); }, () => { ss('home'); }),
+          ob: checkRefusal('ob', () => { ss('ob'); }, () => { ss('home'); }),
+          prog: checkRefusal('prog', () => { ss('prog'); }, () => { ss('home'); }),
+          wipBad: checkRefusal('wipBad', () => { WIP_BAD = true; }, () => { WIP_BAD = false; }),
+          saveFailWip: checkRefusal('sfWip', () => { SAVE_FAILS.wip = true; }, () => { delete SAVE_FAILS.wip; }),
+          parkedDone: checkRefusal('done', () => { localStorage.setItem('gp_done', JSON.stringify({ cid: 1, fin: 2, dk: '2026-12-29', mk: '2026-12', day: 'push', dayName: 'Push', exercises: [] })); }, () => { localStorage.removeItem('gp_done'); }),
+          staleRev: checkRefusal('rev', () => { localStorage.setItem('rev_gp', String(MY_REV + 5)); }, () => { localStorage.setItem('rev_gp', String(MY_REV)); })
+        };
+
+        // 5. Start works from Home and each tab (wk, cal, ch, pr) without calling action:'start'
+        const tabResults = {};
+        for (const tab of ['wk', 'cal', 'ch', 'pr']) {
+          ST.day = null; ST.wid = null; ST.sd = [];
+          clearInProgress();
+          window.__WATCH_EVENTS = [];
+          window.__WATCH_STATES = [];
+          ss('home'); stab(tab);
+          const reqId = 'tab-' + tab;
+          const r1 = window.gpWatchStartDay('push', reqId, Date.now());
+          const wid1 = ST.wid;
+          // Repeat same reqId -> returns cached ok, same wid, no second workout
+          const r2 = window.gpWatchStartDay('push', reqId, Date.now());
+          const wid2 = ST.wid;
+          const startedEvents = window.__WATCH_EVENTS.filter(e => e.action === 'start').length;
+          tabResults[tab] = {
+            ok: r1.ok === true && r2.ok === true,
+            sameWid: !!wid1 && wid1 === wid2,
+            noStartWatchApp: startedEvents === 0,
+            pushedState: window.__WATCH_STATES.length > 0,
+            inWorkout: !!ST.day
+          };
+        }
+
+        // 6. Refusal while workout running pushes its state
+        window.__WATCH_STATES = [];
+        const runRef = window.gpWatchStartDay('pull', 'req-while-running', Date.now());
+        const runningPushed = !runRef.ok && runRef.why === 'running' && window.__WATCH_STATES.length > 0;
+
+        // Clean up
+        ST.day = null; ST.wid = null; ST.sd = []; clearInProgress(); ss('home'); stab('wk');
+
+        return { news, outLangs, customOk, offDays, offStart, refResults, tabResults, runningPushed };
+      });
+
+      for (const lang of ['en', 'ja', 'ko']) {
+        const l = res.outLangs[lang];
+        assert.equal(l.ok, true, `${engineName}: gpWatchDays ok in ${lang}`);
+        assert.equal(l.firstSug, true, `${engineName}: suggested day first in ${lang}`);
+        assert.equal(l.hasStr, true, `${engineName}: required strings present in ${lang}`);
+        assert.equal(l.noBang, true, `${engineName}: no exclamation marks in ${lang} watch day strings`);
+        assert.ok(l.count >= 2, `${engineName}: training days returned in ${lang}`);
+      }
+      assert.deepEqual(res.news, { newsOpen: 'whatsnew-sheet', ok: true, left: 0, started: true }, `${engineName}: What's new does not block a start and closes`);
+      const why = Object.fromEntries(Object.entries(res.refResults).map(([k, v]) => [k, v.why]));
+      assert.deepEqual([why.stale, why.invalidDay, why.restDay], ['stale', 'invalid', 'invalid'], `${engineName}: refusals name their own reason`);
+      assert.equal(res.customOk, true, `${engineName}: custom program days listed with suggested first and empty day omitted`);
+      assert.deepEqual(res.offDays, { ok: false, why: 'off' }, `${engineName}: gpWatchDays off when watch switched off`);
+      assert.deepEqual(res.offStart, { ok: false, why: 'off' }, `${engineName}: gpWatchStartDay off when watch switched off`);
+      for (const [k, v] of Object.entries(res.refResults)) {
+        assert.equal(v.ok, true, `${engineName}: refusal ${k} must fail (got why=${v.why})`);
+        assert.equal(v.unchanged, true, `${engineName}: refusal ${k} must leave state and storage unchanged`);
+      }
+      for (const [tab, t] of Object.entries(res.tabResults)) {
+        assert.equal(t.ok, true, `${engineName}: start works from tab ${tab}`);
+        assert.equal(t.sameWid, true, `${engineName}: repeat reqId keeps same wid on tab ${tab}`);
+        assert.equal(t.noStartWatchApp, true, `${engineName}: watch start must not call startWatchApp on tab ${tab}`);
+        assert.equal(t.pushedState, true, `${engineName}: watch start pushes initial state on tab ${tab}`);
+        assert.equal(t.inWorkout, true, `${engineName}: workout running after start on tab ${tab}`);
+      }
+      assert.equal(res.runningPushed, true, `${engineName}: refusal while running pushes current workout state`);
+      await ctx.close();
+      passed++;
+    }
+
     if (UPDATE_FIXTURES && engineName === 'chromium') {
       const fixtures = await captureFlowFixtures(browser);
       fs.mkdirSync(path.dirname(FIXTURE_PATH), { recursive: true });

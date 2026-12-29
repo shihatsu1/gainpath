@@ -872,3 +872,27 @@ public struct WatchDiskStore: Codable, Sendable, Equatable {
         self.hold = hold
     }
 }
+
+/// Training day summary returned live by the open iPhone app (`days` message).
+public struct WatchDay: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var n: Int
+    public var sug: Bool
+
+    public init(id: String, name: String, n: Int, sug: Bool = false) {
+        self.id = id
+        self.name = name
+        self.n = n
+        self.sug = sug
+    }
+}
+
+/// Parsed live response to a `days` or `startDay` message.
+public enum WatchStartResponse: Sendable, Equatable {
+    case days(items: [WatchDay], str: [String: String])
+    case started
+    case refused(why: String)
+    case closed
+    case failed
+}

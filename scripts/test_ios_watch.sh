@@ -1157,6 +1157,12 @@ struct Runner {
             ])
             s4 = WatchFlow.apply(s4, command: .log(src: "A", n: 1, wid: "ssw4", at: nowMs, unit: "kg", item: "a", set: "a-w1", w: 20, r: 10))
             expect(s4.restEnd == nowMs + 90_000, "warm-up completing group with nothing left uses finished-group rest")
+            var s5 = WatchState(wid: "ssw5", exi: 1, rest: WatchRestConfig(work: 90, warm: 45), items: [
+                WatchItem(u: "a", name: "A", g: 0, ge: 1, sets: [WatchSet(u: "a-w1", t: "w", w: 20, r: 10), WatchSet(u: "a-x1", t: "x", w: 40, r: 8, done: true), WatchSet(u: "a-x2", t: "x", w: 40, r: 8)]),
+                WatchItem(u: "b", name: "B", g: 0, ge: 1, sets: [WatchSet(u: "b-w1", t: "w", w: 20, r: 10), WatchSet(u: "b-x1", t: "x", w: 40, r: 8)])
+            ])
+            s5 = WatchFlow.apply(s5, command: .log(src: "A", n: 1, wid: "ssw5", at: nowMs, unit: "kg", item: "b", set: "b-w1", w: 20, r: 10))
+            expect(s5.exi == 1 && s5.restEnd == nowMs + 45_000, "a warm-up passed over in A is not offered again: B has fewer work sets done")
             print("PASS: superset warm-up rules (2 and 3 items, unequal, first without warm-up, rule 4)")
         }
 
@@ -1181,6 +1187,12 @@ struct Runner {
             disk = rOther.store
             let rSame = WatchFlow.applyEnvelope(WatchEnvelope(seq: 12, gen: 0, stateData: try! JSONEncoder().encode(stDone), ended: nil), to: disk)
             expect(rSame.accepted && rSame.store.outbox.map(\.id) == ["c3"], "state.done.n must remove outbox commands with n <= done.n in same atomic write")
+            var fin = WatchDiskStore(meta: WatchMeta(src: "srcA", lastN: 2, lastSeq: 10, gen: 0), state: stDone, outbox: [
+                WatchCommand.log(id: "l1", src: "srcA", n: 1, wid: "wr1", at: nowMs, unit: "kg", item: "i1", set: "s1", w: 60, r: 8),
+                WatchCommand.finish(id: "f1", src: "srcA", n: 2, wid: "wr1", at: nowMs, unit: "kg", feel: "good")
+            ])
+            fin = WatchFlow.applyEnvelope(WatchEnvelope(seq: 11, gen: 0, stateData: nil, ended: WatchEnded(wid: "wr1", how: "saved")), to: fin).store
+            expect(fin.outbox.map(\.id) == ["l1"], "a saved workout is the receipt for Finish, not for a set still waiting")
             print("PASS: outbox receipt by state.done.n")
         }
 
@@ -1349,6 +1361,152 @@ struct Runner {
             expect(await log.readLines().isEmpty, "erase clears in-memory lines")
             expect(!fm.fileExists(atPath: logDir.appendingPathComponent(WatchLinkLog.fileName).path), "erase removes link-log.txt")
             print("PASS: WatchLinkLog ring cap and erase")
+        }
+
+        // MARK: - WatchStartMachine state machine
+        do {
+            actor StartRecorder {
+                var requests: [WatchStartMachine.Request] = []
+                var responses: [WatchStartResponse] = []
+                var heldReply: (@Sendable (WatchStartResponse) -> Void)?
+                var holdNext = false
+                var phases: [WatchStartMachine.Phase] = []
+
+                func enqueue(_ resp: WatchStartResponse) { responses.append(resp) }
+                func setHoldNext(_ v: Bool) { holdNext = v }
+                func recordPhase(_ p: WatchStartMachine.Phase) { phases.append(p) }
+                func nextReply(req: WatchStartMachine.Request, cb: @escaping @Sendable (WatchStartResponse) -> Void) {
+                    requests.append(req)
+                    if holdNext {
+                        holdNext = false
+                        heldReply = cb
+                        return
+                    }
+                    let resp = responses.isEmpty ? .closed : responses.removeFirst()
+                    cb(resp)
+                }
+                func popHeld() -> (@Sendable (WatchStartResponse) -> Void)? {
+                    let h = heldReply
+                    heldReply = nil
+                    return h
+                }
+                func requestCount() -> Int { requests.count }
+            }
+
+            let sampleDays = [
+                WatchDay(id: "push", name: "Push", n: 4, sug: true),
+                WatchDay(id: "pull", name: "Pull", n: 5, sug: false)
+            ]
+            let sampleStr = ["suggested": "Suggested", "refused": "Finish what is open on your iPhone first"]
+
+            // 1. closed -> open via polling
+            let rec1 = StartRecorder()
+            await rec1.enqueue(.closed)
+            await rec1.enqueue(.days(items: sampleDays, str: sampleStr))
+            let m1 = WatchStartMachine(
+                timeoutNs: 20_000_000,
+                pollIntervalNs: 15_000_000,
+                send: { req, cb in Task { await rec1.nextReply(req: req, cb: cb) } },
+                clock: { nowMs },
+                sleep: { ns in try? await Task.sleep(nanoseconds: ns) },
+                onPhaseChange: { p in await rec1.recordPhase(p) }
+            )
+            await m1.loadDays()
+            expect(await m1.currentPhase() == .closed, "starts closed when iPhone closed")
+            expect(await m1.isPolling(), "polls when closed and visible")
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            expect(await m1.currentPhase() == .list(days: sampleDays, str: sampleStr), "polling transitions closed -> list when iPhone opens")
+            expect(!(await m1.isPolling()), "polling stops once list arrives")
+
+            // 2. timeout + late reply after timeout ignored
+            let rec2 = StartRecorder()
+            await rec2.setHoldNext(true)
+            let m2 = WatchStartMachine(
+                timeoutNs: 15_000_000,
+                pollIntervalNs: 100_000_000,
+                send: { req, cb in Task { await rec2.nextReply(req: req, cb: cb) } },
+                clock: { nowMs },
+                sleep: { ns in try? await Task.sleep(nanoseconds: ns) }
+            )
+            await m2.loadDays()
+            expect(await m2.currentPhase() == .closed, "timeout transitions to closed")
+            if let late = await rec2.popHeld() {
+                late(.days(items: sampleDays, str: sampleStr))
+            } else {
+                fail("expected held days reply")
+            }
+            try? await Task.sleep(nanoseconds: 30_000_000)
+            expect(await m2.currentPhase() == .closed, "late reply after timeout must not overwrite closed state")
+
+            // 3. double tap sends only one startDay
+            let rec3 = StartRecorder()
+            await rec3.enqueue(.days(items: sampleDays, str: sampleStr))
+            await rec3.setHoldNext(false)
+            let m3 = WatchStartMachine(
+                timeoutNs: 50_000_000,
+                pollIntervalNs: 100_000_000,
+                send: { req, cb in Task { await rec3.nextReply(req: req, cb: cb) } },
+                clock: { nowMs },
+                sleep: { ns in try? await Task.sleep(nanoseconds: ns) }
+            )
+            await m3.loadDays()
+            await rec3.setHoldNext(true)
+            let firstStart = Task { await m3.startDay(sampleDays[0], reqId: "r1") }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+            let secondAllowed = await m3.startDay(sampleDays[1], reqId: "r2")
+            expect(!secondAllowed, "second tap while starting must be ignored")
+            let sentCount = await rec3.requestCount()
+            expect(sentCount == 2, "only 1 days + 1 startDay sent, got \(sentCount)")
+            if let heldStart = await rec3.popHeld() {
+                heldStart(.started)
+            }
+            expect(await firstStart.value == true, "first startDay resolves true")
+            expect(await m3.currentPhase() == .starting(day: sampleDays[0]), "stays on starting until workout state arrives")
+
+            // 4. workout state arriving while starting wins and cancels late reply
+            await m3.workoutStateArrived()
+            let m3Phase = await m3.currentPhase(), m3Polls = await m3.isPolling()
+            expect(m3Phase == .loading && !m3Polls, "workoutStateArrived wins over starting")
+
+            // 5. refusal -> refused phase with busy reason
+            let rec4 = StartRecorder()
+            await rec4.enqueue(.days(items: sampleDays, str: sampleStr))
+            await rec4.enqueue(.refused(why: "busy"))
+            let m4 = WatchStartMachine(
+                timeoutNs: 50_000_000,
+                pollIntervalNs: 100_000_000,
+                send: { req, cb in Task { await rec4.nextReply(req: req, cb: cb) } },
+                clock: { nowMs },
+                sleep: { ns in try? await Task.sleep(nanoseconds: ns) }
+            )
+            await m4.loadDays()
+            let startedRefused = await m4.startDay(sampleDays[0], reqId: "r3")
+            expect(!startedRefused, "refused startDay returns false")
+            expect(await m4.currentPhase() == .refused(why: "busy", str: sampleStr), "refusal enters .refused phase")
+
+            // 5b. started, but the workout state gets lost: the watch asks again instead of staying on Starting
+            let rec5 = StartRecorder()
+            await rec5.enqueue(.days(items: sampleDays, str: sampleStr))
+            await rec5.enqueue(.started)
+            await rec5.enqueue(.refused(why: "running"))
+            let m5 = WatchStartMachine(
+                timeoutNs: 50_000_000,
+                pollIntervalNs: 15_000_000,
+                send: { req, cb in Task { await rec5.nextReply(req: req, cb: cb) } },
+                clock: { nowMs },
+                sleep: { ns in try? await Task.sleep(nanoseconds: ns) }
+            )
+            await m5.loadDays()
+            _ = await m5.startDay(sampleDays[0], reqId: "r5")
+            try? await Task.sleep(nanoseconds: 60_000_000)
+            let asked = await rec5.requestCount()
+            expect(asked >= 3, "a lost workout state is asked for again, got \(asked) requests")
+            await m5.workoutStateArrived()
+
+            // 6. inactive stops polling
+            await m2.setActive(false)
+            expect(!(await m2.isPolling()), "inactive watch app stops polling")
+            print("PASS: WatchStartMachine (closed->open, timeout, late reply, double tap, state wins, refusal, inactive)")
         }
 
         print("ALL WATCH TESTS PASSED")

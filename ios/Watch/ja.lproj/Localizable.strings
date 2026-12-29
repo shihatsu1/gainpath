@@ -45,3 +45,10 @@
 "save_button" = "保存";
 "decrease_base" = "空重量を減らす";
 "increase_base" = "空重量を増やす";
+"open_phone" = "iPhoneでGainPathを開いてください";
+"retry_button" = "再試行";
+"starting_workout" = "開始中";
+"refused_busy" = "先にiPhoneで開いている操作を終了してください";
+"suggested_badge" = "おすすめ";
+"exercises_count" = "%d種目";
+"done_button" = "完了";

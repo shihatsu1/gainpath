@@ -6,8 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- `test:data` waits for the one-time upgrade before it compares storage (it failed on GitHub's slower machine; the app itself writes nothing after a boot error).
+## [2.17.2] - 2026-12-30
 
+### Fixed
+- PRs > Badges fits one screen at 375x667 (iPhone SE size) even when a badge name wraps to three lines: on screens up to 700 px high, badge pictures are 56 px wide instead of 64. On GitHub's Linux machine "Five Thousand Sets" wrapped to three lines and the page was 12 px too tall. `test:a11y` now repeats the badge screens with wider text.
+
+### Tooling
+- GitHub's precheck runs every suite after a failure (`npm run precheck -- --keep-going`), still ends red, and may take 60 minutes. The local precheck still stops at the first failure.
+- `test:data` waits for the one-time upgrade before it compares storage (it failed on GitHub's slower machine; a test race, not an app fault).
 - `ios/install.sh watch-install` no longer picks a simulated Apple Watch.
 
 ## [2.17.1] - 2026-12-30

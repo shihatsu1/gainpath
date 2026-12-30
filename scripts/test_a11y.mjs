@@ -1148,6 +1148,19 @@ async function fitTests(engine, tag) {
         if (m.over > 1 || m.spare < 0) bad.push({ name, ...m });
       }
       check(`${tag} fitTests ${w}x${h} ${lang}: Days and PRs fit one screen`, bad.length === 0 && errors.length === 0, { bad, errors });
+      // Linux draws text slightly wider, so a badge name can wrap to three lines: the smallest phone must still fit.
+      if (h === 667 && lang === 'en') {
+        await page.addStyleTag({ content: '.bdg-cell .bdg-nm{letter-spacing:.42px}' });
+        const wideBad = []; let lines3 = 0;
+        for (const [name, code] of states.filter(([n]) => n.startsWith('PRs/Badges'))) {
+          await page.evaluate((c) => { new Function(c)(); }, code);
+          await page.waitForTimeout(150);
+          lines3 += await page.evaluate(() => [...document.querySelectorAll('.bdg-nm')].filter((e) => e.getBoundingClientRect().height > 35).length);
+          const m = await measure(page);
+          if (m.over > 1 || m.spare < 0) wideBad.push({ name, ...m });
+        }
+        check(`${tag} fitTests ${w}x${h} ${lang}: badges fit with a three-line name`, lines3 > 0 && wideBad.length === 0, { lines3, wideBad });
+      }
       await browser.close();
     }
   }

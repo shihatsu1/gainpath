@@ -134,14 +134,14 @@ COPYFILE_DISABLE=1 cp "$SCRIPT_DIR/bridge-end.js" "$STAGE_DIR/www/bridge-end.js"
 # Clean any stray AppleDouble or .DS_Store files anywhere in staging.
 find "$STAGE_DIR" \( -name '._*' -o -name '.DS_Store' \) -delete
 
-# Stamp CFBundleShortVersionString (from APP_VERSION) and CFBundleVersion (git commit count).
-APP_VERSION="$(node -e "
-  const fs = require('fs');
-  const s = fs.readFileSync('$REPO_ROOT/js/boot.js', 'utf8');
-  const m = /const APP_VERSION='([^']+)'/.exec(s);
-  if (!m) process.exit(1);
-  console.log(m[1]);
-")"
+# Stamp CFBundleShortVersionString (from ios/VERSION) and CFBundleVersion (git commit count).
+# The iPhone app has its own number: 0.x until its first public release, which is 1.0.0. The web app keeps APP_VERSION.
+APP_VERSION="$(tr -d '[:space:]' < "$SCRIPT_DIR/VERSION")"
+if ! printf '%s' "$APP_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo "Error: ios/VERSION must look like 0.17.0" >&2
+  exit 1
+fi
+printf "\nwindow.GP_APP_VERSION='%s';\n" "$APP_VERSION" >> "$STAGE_DIR/www/bridge-start.js"
 BUILD_NUMBER="$(git -C "$REPO_ROOT" rev-list --count HEAD)"
 
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$STAGE_DIR/Info.plist" 2>/dev/null \

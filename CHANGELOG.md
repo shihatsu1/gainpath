@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- iPhone and Watch app: own version number, now 0.17.0 (`ios/VERSION`); its first public release will be 1.0.0. The web app keeps its number.
+
 ### Fixed
 - **T13 review fixes (holds, replay, restore, finish, watch polling):**
   - `js/watch.js` `holdStart` no longer completes immediately against `Date.now()` during batch replay; the full batch replays at tap times first (each command only completes a running hold if its own `at` is past the deadline via `watchAdvanceHold()`), then `watchDrain()` checks any surviving running hold against `Date.now()`. `restoreInProgress()` defers expired-hold completion while `watchOn() && !WATCH_READY` so queued watch commands run first.

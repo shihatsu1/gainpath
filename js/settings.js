@@ -119,7 +119,7 @@ function openSettings(){
   gid('notify-form').style.display=CFG.leadSubmitted?'none':'block';
   gid('notify-done').style.display=CFG.leadSubmitted?'block':'none';
   gid('notify-status').textContent='';
-  gid('about-version').textContent='v'+APP_VERSION;
+  gid('about-version').textContent='v'+(isNative()&&window.GP_APP_VERSION||APP_VERSION);
   const mn=gid('set-menu-notify');if(mn)mn.style.display=isNative()?'none':'';
   renderSplitOpts('set-split-opts',CFG.split,(id)=>{CFG.split=id;});
   const spbtn=gid('set-prog-btn');

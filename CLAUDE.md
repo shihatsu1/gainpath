@@ -333,6 +333,8 @@ their own phone. Protect existing data first.
   before any store submission.
 - **Frozen, because data is tied to them:** bundle ID `io.github.shihatsu1.gainpath`, address `gainpath://app/index.html`,
   `WKWebsiteDataStore.default()`. Same Apple ID for every install. Never uninstall the app to fix a problem.
+- **Own version number** in `ios/VERSION` (0.x until the first public release, which is 1.0.0; user rule 2026-12-30). It is separate from the web
+  app's `APP_VERSION`; the build number stays the commit count and only goes up.
 - Install only with `bash ios/install.sh install` (builds in `~/Projects/GainPath-ios-build`); it stops when the signed ID can't be
   confirmed against the installed one.
 - **Apple Health** (`HealthStore.swift`, `HealthQueueCore.swift`, `gpHealth`): off by default. Writes the workout (type and times) and links heart-rate and energy samples Health

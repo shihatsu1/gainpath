@@ -15,7 +15,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 - **See every angle in 3D.** More than 500 exercises now show a moving 3D figure. Open How to do it and tap Turn and zoom to look at it from any side.
 - **180 new exercises.** Such as the trap bar deadlift and the wide-grip pull-up, plus a Mobility group with stretches. Exercises you made yourself stay as they are.
 - **Safer first weights.** Lifts you entered at setup no longer give far too much weight on small exercises. A lighter day is now one day, about 10% lighter with a third fewer sets.
-- **Smoother workouts.** The exercise screen fits without scrolling, timed holds count down and stop by themselves, supersets end with a rest, and you can play Plate Stack while you rest.
+- **Smoother workouts.** The exercise screen fits without scrolling, timed holds count down and log themselves at zero, supersets end with a rest, and you can play Plate Stack while you rest.
 - **Days and PRs on one screen.** With 40 badges to earn.
 
 ## Features
@@ -46,7 +46,7 @@ If it's been useful to you, consider [☕ supporting development via PayPal](htt
 - Exercise pictures and written steps open from the "How to do it" button, so the sets stay on screen during a workout. Matched exercises can show TalktoFit 3D three-panel stills, 24-frame demos and an optional "Turn and zoom" 3D viewer (cached on first view); other lifts play a 12-frame demo, loop evenly spaced panels, or stay still when uneven. Tap the loop button to see all three poses side by side. With reduced motion on they stay still; the demos keep the button for all three poses.
 - Rest timer with sound, vibration, form tips and a preview of the next set.
 - Optional Plate Stack game on the rest screen to pass the time between sets without affecting the timer.
-- Timed holds for planks and carries that count down from your last time and stop by themselves (change the time in steps of 10 seconds behind "…"), drop sets, notes that remind you next time, and a keep-screen-awake option.
+- Timed holds for planks and carries that count down from your last time and log themselves at zero (pause to continue, log or reset; change the time in steps of 10 seconds behind "…"), drop sets, notes that remind you next time, and a keep-screen-awake option.
 
 **Progress**
 - Charts of estimated 1RM, top weight and volume, plus muscle-group balance and body weight.

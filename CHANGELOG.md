@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.17.1] - 2026-12-30
+
+In short: a timed hold logs itself at zero and goes to rest; stopping early pauses it, with Continue, Log (press for 3 seconds) and Reset; Pause now also freezes a running hold and the rest. The other entries are about the iPhone and Apple Watch app, which is not public yet.
+
 - Apple Watch: a paused hold shows Log and Reset above Continue. watchOS takes a long press at the bottom edge for its own gesture, so the 3-second press failed there.
 
 - iPhone and Watch app: own version number, now 0.17.0 (`ios/VERSION`); its first public release will be 1.0.0. The web app keeps its number.

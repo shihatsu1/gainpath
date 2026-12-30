@@ -164,15 +164,20 @@ final class WatchLink: NSObject {
             needsPublish = true
             schedulePublishRetry()
         }
+        let contextSent = contextOk
         if session.isReachable {
             session.sendMessage(
                 payload,
                 replyHandler: nil,
-                errorHandler: { [weak self] error in
+                // WatchConnectivity calls this on a background queue: without @Sendable it
+                // inherits the main actor from this class and Swift stops the app.
+                errorHandler: { @Sendable [weak self] error in
                     let nsErr = error as NSError
                     Task { @MainActor in
                         guard let self else { return }
-                        self.logEvent("env_err", details: "domain=\(nsErr.domain) code=\(nsErr.code)")
+                        self.logEvent("env_err", details: "domain=\(nsErr.domain) code=\(nsErr.code) ctx=\(contextSent)")
+                        // The context already carries this envelope, so a failed live message needs no retry.
+                        guard !contextSent else { return }
                         self.needsPublish = true
                         self.schedulePublishRetry()
                     }
@@ -205,7 +210,7 @@ final class WatchLink: NSObject {
         config.activityType = .traditionalStrengthTraining
         config.locationType = .indoor
         let store = HKHealthStore()
-        store.startWatchApp(with: config, completion: { _, _ in })
+        store.startWatchApp(with: config, completion: { @Sendable _, _ in })
     }
 
     func pullCommands() async -> [[String: Any]] {

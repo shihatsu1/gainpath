@@ -94,12 +94,12 @@ final class WatchStore: NSObject, ObservableObject {
                 Task { await logRef.record("send", details: "n=\(cmd.n) kind=\(cmd.kind)") }
                 WCSession.default.sendMessage(
                     cmd.toDictionary(),
-                    replyHandler: { reply in
+                    replyHandler: { @Sendable reply in
                         let ok = (reply["ok"] as? Bool) == true
                         Task { await logRef.record("reply", details: "n=\(cmd.n) kind=\(cmd.kind) ok=\(ok)") }
                         onResult(ok)
                     },
-                    errorHandler: { error in
+                    errorHandler: { @Sendable error in
                         let nsErr = error as NSError
                         Task { await logRef.record("err", details: "n=\(cmd.n) kind=\(cmd.kind) domain=\(nsErr.domain) code=\(nsErr.code)") }
                         onResult(false)
@@ -231,12 +231,12 @@ final class WatchStore: NSObject, ObservableObject {
         Task { await log.record("live_send", details: "kind=\(kind)") }
         WCSession.default.sendMessage(
             payload,
-            replyHandler: { reply in
+            replyHandler: { @Sendable reply in
                 let parsed = WatchStore.parseLiveReply(for: req, dict: reply)
                 Task { await log.record("live_reply", details: "kind=\(kind)") }
                 onReply(parsed)
             },
-            errorHandler: { error in
+            errorHandler: { @Sendable error in
                 let nsErr = error as NSError
                 Task { await log.record("live_err", details: "kind=\(kind) domain=\(nsErr.domain) code=\(nsErr.code)") }
                 onReply(.closed)
@@ -1134,8 +1134,8 @@ final class WatchStore: NSObject, ObservableObject {
         }
         session.sendMessage(
             ["kind": "nudge", "gen": gen],
-            replyHandler: { _ in },
-            errorHandler: { _ in }
+            replyHandler: { @Sendable _ in },
+            errorHandler: { @Sendable _ in }
         )
     }
 

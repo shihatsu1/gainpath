@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- iPhone app: it could close by itself when it opened, when the watch app opened, or when the connection to the watch came back. The callback for a failed watch message ran on a background queue while Swift expected the main one. The same kind of callback on the watch is fixed too, and a failed live message no longer causes a needless resend.
+
 ## [2.17.0] - 2026-12-30
 
 ### Added

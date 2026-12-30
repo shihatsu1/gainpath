@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- `ios/install.sh watch-install` no longer picks a simulated Apple Watch.
+
 ## [2.17.1] - 2026-12-30
 
 In short: a timed hold logs itself at zero and goes to rest; stopping early pauses it, with Continue, Log (press for 3 seconds) and Reset; Pause now also freezes a running hold and the rest. The other entries are about the iPhone and Apple Watch app, which is not public yet.

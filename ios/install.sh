@@ -482,7 +482,7 @@ find_paired_watch_devicectl() {
   if ! out="$(xcrun devicectl list devices 2>/dev/null)"; then
     return 0
   fi
-  printf '%s\n' "$out" | grep -iE 'Apple Watch|Watch' | grep -oE '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}' | head -n 1 || true
+  printf '%s\n' "$out" | grep -iE 'Apple Watch|Watch' | grep -viE 'simulated' | grep -oE '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}' | head -n 1 || true
 }
 
 codesign_team_id() {

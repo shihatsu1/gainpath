@@ -140,7 +140,9 @@ struct RestTimerView: View {
 
     private var drainingRestBody: some View {
         TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 1.0)) { context in
-            let remaining = max(0, endDate.timeIntervalSince(context.date))
+            let paused = store.viewState.paused
+            let refDate = paused ? Date(timeIntervalSince1970: (store.viewState.pausedAt ?? context.date.timeIntervalSince1970 * 1000.0) / 1000.0) : context.date
+            let remaining = max(0, endDate.timeIntervalSince(refDate))
             let remainingSecs = Int(ceil(remaining))
             let fraction = totalDuration > 0 ? min(1, max(0, remaining / totalDuration)) : 0
             let isLastFive = remainingSecs <= 5 && remainingSecs > 0
@@ -161,7 +163,7 @@ struct RestTimerView: View {
                                     .fill(GPTheme.restFill)
                                     .frame(height: fillHeight)
                             }
-                            .animation(reduceMotion ? nil : .linear(duration: 1.0), value: remainingSecs)
+                            .animation(reduceMotion || paused ? nil : .linear(duration: 1.0), value: remainingSecs)
                         }
                         .padding(.top, -stageTop) // the level starts behind the clock
                     }
@@ -370,7 +372,8 @@ struct LastSetRatingView: View {
             if let restUntil {
                 HStack(spacing: 4) {
                     TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 1.0)) { context in
-                        let rem = max(0, Int(ceil(Date(timeIntervalSince1970: restUntil / 1000.0).timeIntervalSince(context.date))))
+                        let refDate = store.viewState.paused ? Date(timeIntervalSince1970: (store.viewState.pausedAt ?? context.date.timeIntervalSince1970 * 1000.0) / 1000.0) : context.date
+                        let rem = max(0, Int(ceil(Date(timeIntervalSince1970: restUntil / 1000.0).timeIntervalSince(refDate))))
                         Text(isLuminanceReduced ? "\(rem / 60):--" : watchFormatDuration(rem))
                             .font(.system(size: 13, weight: .bold).monospacedDigit())
                             .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.6) : GPTheme.lime)

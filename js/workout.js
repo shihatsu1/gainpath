@@ -23,7 +23,7 @@ function doReplaceWorkout(){
   closeReplaceWorkoutSheet();
   if(typeof clearHoldTimer==='function')clearHoldTimer();
   clearInterval(ST.rt);clearInterval(ST.et);ST.rt=null;ST.et=null;ST.paused=false;
-  ST.day=null;ST.wid=null;ST.watchDone=null;ST.pendingRec=null;ST.restInfo=null;ST.restEnd=null;ST.restExpired=null;
+  ST.day=null;ST.wid=null;ST.watchDone=null;ST.endedHoldIds=[];ST.pendingRec=null;ST.restInfo=null;ST.restEnd=null;ST.restExpired=null;
   ST.pauses=[];ST.pausedAt=null;ST.woScreen=null;ST.manualFeelId=null;
   clearEditState();clearInProgress();releaseWakeLock();
   try{if(typeof watchOnCancelled==='function')watchOnCancelled(wid);}catch(e){}
@@ -88,7 +88,7 @@ function resumeWorkoutScreen(opts){
   const o=opts||{};
   if(!ST.day)return false;
   normalizeRestRefs(ST.sd);
-  if(ST.restEnd&&ST.restEnd<=Date.now()&&ST.restInfo&&ST.sd[ST.exi]){
+  if(!ST.paused&&ST.restEnd&&ST.restEnd<=Date.now()&&ST.restInfo&&ST.sd[ST.exi]){
     if(typeof endRest==='function'){endRest(true);return true;}
   }
   const scr=o.screen||ST.woScreen||'wo';
@@ -117,10 +117,11 @@ function resumeWorkoutScreen(opts){
     const hasNext=((isGroupEnd?grp.end:ST.exi)+1)<ST.sd.length;
     gid('r-en').textContent=exDisplayName(ex.name);
     gid('r-sl').textContent=restStatusLine(si,done,next,isLastSet,ssReturn!=null,ST.sd[ST.exi].sets,hasNext,grpSize);
-    ST.rs=Math.max(0,Math.round(((ST.restEnd||Date.now())-Date.now())/1000));updT();
+    const rsRef=ST.paused&&typeof ST.pausedAt==='number'?ST.pausedAt:Date.now();
+    ST.rs=Math.max(0,Math.round(((ST.restEnd||rsRef)-rsRef)/1000));updT();
     gid('r-feel').style.display='none';renderRestNext(ex,ST.restInfo);
     ss('rest',!!o.startPS);
-    if(ST.restEnd&&ST.restEnd>Date.now()&&!ST.rt)startRestCountdown();
+    if(!ST.paused&&ST.restEnd&&ST.restEnd>Date.now()&&!ST.rt)startRestCountdown();
     if(o.startPS){try{if(typeof psOnRestStart==='function')psOnRestStart();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}}
     return true;
   }
@@ -159,7 +160,7 @@ function startDay(k,exList){
   if(typeof clearHoldTimer==='function')clearHoldTimer();
   try{if(typeof psOnStartDay==='function')psOnStartDay();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
   const rawEx=exList||getEffectiveDayExercises(k);const exWithWU=addWarmupFlags(rawEx);
-  ST.day=k;ST.wid=typeof newWatchId==='function'?newWatchId():null;ST.watchDone=null;ST.exi=0;
+  ST.day=k;ST.wid=typeof newWatchId==='function'?newWatchId():null;ST.watchDone=null;ST.endedHoldIds=[];ST.exi=0;
   ST.deload=deloadOn();
   ST.sd=exWithWU.map(ex=>newWorkoutItem(ex));
   ensureWorkoutItemIds();
@@ -527,7 +528,7 @@ function fitWoSets(){
       if(openMoreIdx<0)WO_FOLD.openMoreU=null;
     }
     // Helper to apply visibility cleanly to rows and their sibling .sr-more panels
-    const panelOf=r=>(r.nextElementSibling&&r.nextElementSibling.classList.contains('sr-more'))?r.nextElementSibling:null;
+    const panelOf=r=>(r.nextElementSibling&&(r.nextElementSibling.classList.contains('sr-more')||r.nextElementSibling.classList.contains('sr-hold-bar')))?r.nextElementSibling:null;
     const setVisible=visSet=>{
       rows.forEach((r,i)=>{
         const show=visSet.has(i);
@@ -683,20 +684,23 @@ function renderEx(){
         '<input class="wi" '+A('aria_weight')+' type="number" inputmode="decimal" value="'+Math.max(0,dispW)+'" step="0.5" min="0" onfocus="this.select()" onchange="updSet('+i+',this.value)"><span class="sr-u">'+CFG.unit+'</span>'+
         '<button type="button" class="sst" onclick="stepWeight('+i+','+stepInc+')" '+A('aria_inc_w')+'>+</button>';
     const isHoldActive=ex.holdSecs&&(HOLD_SET_U?s.u===HOLD_SET_U:HOLD_IDX===i);
+    const isHoldRunning=isHoldActive&&!HOLD_PAUSED;
+    const isHoldPaused=isHoldActive&&HOLD_PAUSED;
     const anyHold=HOLD_SET_U!==null||HOLD_IDX!==null;
     const hTarget=ex.holdSecs?holdTarget(item):0;
     const holdShown=isHoldActive?holdRemainingSecs():(s.r>0?s.r:hTarget);
     const holdTimeSpan='<span id="hold-t-'+i+'" class="hold-time">'+fmt(holdShown)+'</span>';
     const rctrl=ex.holdSecs?
       (s.done?('<span class="sr-x">'+holdTimeSpan+'</span>')
-        :('<button type="button" class="hold-btn'+(isHoldActive?' is-running':'')+'" onclick="toggleHold('+i+')" aria-label="'+esc(nm+': '+t(isHoldActive?'aria_hold_stop':'aria_hold_start')+' '+fmt(holdShown))+'"'+(anyHold&&!isHoldActive?' disabled':'')+'>'+(isHoldActive?'<span class="hold-sq" aria-hidden="true"></span>':'<i class="ti ti-player-play" aria-hidden="true"></i>')+holdTimeSpan+'</button>'))
+        :isHoldActive?('<span class="sr-x">'+holdTimeSpan+'</span>')
+        :('<button type="button" class="hold-btn" onclick="toggleHold('+i+')" aria-label="'+esc(nm+': '+t('aria_hold_start')+' '+fmt(holdShown))+'"'+(anyHold&&!isHoldActive?' disabled':'')+'><i class="ti ti-player-play" aria-hidden="true"></i>'+holdTimeSpan+'</button>'))
       :('<span class="sr-x" aria-hidden="true" onclick="const r=this.nextElementSibling;if(r&&r.focus)r.focus();">×</span><input class="ri" '+A('aria_reps')+' type="number" inputmode="numeric" value="'+s.r+'" min="1" onfocus="this.select()" onchange="updRep('+i+',this.value)">');
     const holdDecBtn=(ex.holdSecs&&!s.done&&!anyHold)?'<button type="button" class="bs sr-act hold-step" onclick="stepHoldTarget(-10)" '+A('aria_hold_dec')+'><span aria-hidden="true">−10'+esc(t('unit_s'))+'</span></button>':'';
     const holdIncBtn=(ex.holdSecs&&!s.done&&!anyHold)?'<button type="button" class="bs sr-act hold-step" onclick="stepHoldTarget(10)" '+A('aria_hold_inc')+'><span aria-hidden="true">+10'+esc(t('unit_s'))+'</span></button>':'';
     const plateBtn=(showPlate&&!isBW)?'<button type="button" class="bs sr-act plate" onclick="openPlateCalc('+i+')" '+A('aria_plate')+'><i class="ti ti-stack-2" aria-hidden="true"></i> '+esc(t('btn_plate_calc'))+'</button>':'';
     const doneDisabled=ex.holdSecs&&(isHoldActive||!s.r);
     const snCls=s.done?' d':(active?' on':(isW?' w':''));
-    const logBtn='<button class="log'+(s.done?' done':'')+'"'+(doneDisabled?' disabled':'')+' onclick="dset('+i+')" '+A(s.done?'aria_set_logged':'aria_log_set')+'>'+(s.done?'<i class="ti ti-check" aria-hidden="true"></i>':t('btn_mark_done'))+'</button>';
+    const logBtn=isHoldActive?'':'<button class="log'+(s.done?' done':'')+'"'+(doneDisabled?' disabled':'')+' onclick="dset('+i+')" '+A(s.done?'aria_set_logged':'aria_log_set')+'>'+(s.done?'<i class="ti ti-check" aria-hidden="true"></i>':t('btn_mark_done'))+'</button>';
     // Removable while un-logged; a lift must keep at least one work set, so the
     // last one loses its button. Rows that can't be removed still render the
     // button as a hidden placeholder, or the Log column would go ragged.
@@ -705,9 +709,18 @@ function renderEx(){
     // Plate calculator and delete sit behind one 40px overflow button so the steppers and Log can be thumb-sized.
     // A row with neither keeps an invisible placeholder so the Log column stays aligned.
     const hasMore=!!(plateBtn||delBtn||holdDecBtn||holdIncBtn);
-    const moreBtn='<button type="button" class="sst more'+(hasMore?'':' hide')+'"'+(hasMore?'':' tabindex="-1" aria-hidden="true"')+' aria-expanded="false" onclick="toggleSetMore(this)" '+A('aria_set_more')+'><span aria-hidden="true">…</span></button>';
-    const morePanel=hasMore?'<div class="sr-more" style="display:none" data-seti="'+i+'">'+holdDecBtn+holdIncBtn+plateBtn+delBtn+'</div>':'';
-    return '<div class="sr'+(s.done?' done':(active?' active':''))+'" data-seti="'+i+'"'+(s.u?' data-setu="'+esc(s.u)+'"':'')+'><div class="sn'+snCls+'">'+(isW?wuLabel:(isD?'D':workSeen))+'</div>'+wctrl+rctrl+logBtn+moreBtn+'</div>'+morePanel;
+    const moreBtn=isHoldActive?'':'<button type="button" class="sst more'+(hasMore?'':' hide')+'"'+(hasMore?'':' tabindex="-1" aria-hidden="true"')+' aria-expanded="false" onclick="toggleSetMore(this)" '+A('aria_set_more')+'><span aria-hidden="true">…</span></button>';
+    const morePanel=(hasMore&&!isHoldActive)?'<div class="sr-more" style="display:none" data-seti="'+i+'">'+holdDecBtn+holdIncBtn+plateBtn+delBtn+'</div>':'';
+    let holdBar='';
+    if(isHoldRunning){
+      holdBar='<div class="sr-hold-bar" data-seti="'+i+'"><button type="button" class="bp hold-cont hold-btn is-running" onclick="pauseRunningHold()" aria-label="'+esc(nm+': '+t('aria_hold_pause')+' '+fmt(holdShown))+'"><i class="ti ti-player-pause" aria-hidden="true"></i><span>'+esc(t('hold_pause_btn'))+'</span></button></div>';
+    }else if(isHoldPaused){
+      const heldSecs=holdHeldSecs();
+      const heldFmt=fmt(heldSecs);
+      const logHeldBtn=heldSecs>=1?'<button type="button" class="bs" onclick="logPausedHold()" aria-label="'+esc(nm+': '+t('aria_hold_log').replace('{t}',heldFmt))+'"><span class="hold-log-time">'+esc(t('hold_log_btn').replace('{t}',heldFmt))+'</span></button>':'';
+      holdBar='<div class="sr-hold-bar" data-seti="'+i+'"><button type="button" class="bp hold-cont" onclick="resumeRunningHold()" aria-label="'+esc(nm+': '+t('aria_hold_continue'))+'"><i class="ti ti-player-play" aria-hidden="true"></i><span>'+esc(t('hold_continue_btn'))+'</span></button>'+logHeldBtn+'<button type="button" class="bs" onclick="resetRunningHold()" aria-label="'+esc(nm+': '+t('aria_hold_reset'))+'"><span>'+esc(t('hold_reset_btn'))+'</span></button></div>';
+    }
+    return '<div class="sr'+(s.done?' done':(active?' active':''))+(isHoldActive?' hold-live':'')+'" data-seti="'+i+'"'+(s.u?' data-setu="'+esc(s.u)+'"':'')+'><div class="sn'+snCls+'">'+(isW?wuLabel:(isD?'D':workSeen))+'</div>'+wctrl+rctrl+logBtn+moreBtn+'</div>'+holdBar+morePanel;
   }).join('');
   const addSetHtml='<button type="button" class="addset" id="wo-addset-btn" onclick="addWorkSet()"><i class="ti ti-plus" aria-hidden="true"></i> '+t('btn_add_set')+'</button>';
   const addSetActHtml='<button type="button" class="bs wo-add-act" id="wo-addset-act" onclick="addWorkSet()" aria-label="'+esc(t('btn_add_set'))+'"><i class="ti ti-plus" aria-hidden="true"></i></button>';
@@ -842,9 +855,196 @@ function finishRunningHold(){
   if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
   const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):(ST.sd&&ST.sd[ST.exi]);
   const s=item&&item.sets?(HOLD_SET_U!=null?item.sets.find(x=>x&&x.u===HOLD_SET_U):item.sets[HOLD_IDX]):null;
-  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:(item?holdTarget(item):30);
-  if(s&&!s.done){s.r=holdElapsedSecs(HOLD_START,target);s.m=true;}
+  if(s&&!s.done){
+    const secs=holdHeldSecs();
+    if(HOLD_PAUSED){if(secs>=1){s.r=secs;s.m=true;}}
+    else{const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:(item?holdTarget(item):30);s.r=Math.max(1,Math.min(target,secs||1));s.m=true;}
+  }
+  clearHoldTimer(); // not an ended attempt: a late log from the watch may still fill this set
+  return true;
+}
+function pauseRunningHold(atMs){
+  if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
+  if(HOLD_PAUSED||HOLD_START===null)return false;
+  const rawAt=(typeof atMs==='number'&&isFinite(atMs))?atMs:Date.now();
+  const at=(ST.paused&&typeof ST.pausedAt==='number')?Math.min(rawAt,ST.pausedAt):rawAt;
+  if(at<HOLD_START)return false;
+  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
+  HOLD_HELD_MS=Math.min(target*1000,(HOLD_HELD_MS||0)+Math.max(0,at-HOLD_START));
+  HOLD_START=null;
+  HOLD_PAUSED=true;
+  clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;
+  if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+  const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):(ST.sd&&ST.sd[ST.exi]);
+  const s=item&&item.sets?(HOLD_SET_U!=null?item.sets.find(x=>x&&x.u===HOLD_SET_U):item.sets[HOLD_IDX]):null;
+  if(s&&!s.done){const secs=Math.floor(HOLD_HELD_MS/1000);if(secs>=1){s.r=secs;s.m=true;}}
+  if(!ST.pendingRec&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+  else saveInProgress();
+  try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
+  try{if(typeof watchWake==='function')watchWake();}catch(e){}
+  return true;
+}
+function resumeRunningHold(atMs){
+  if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
+  if(!HOLD_PAUSED)return false;
+  const at=(typeof atMs==='number'&&isFinite(atMs))?atMs:Date.now();
+  if(ST.paused&&typeof resumeWoIfPaused==='function')resumeWoIfPaused(at);
+  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
+  if((HOLD_HELD_MS||0)>=target*1000){
+    HOLD_PAUSED=false;HOLD_START=at;
+    return completeRunningHold(at,{silent:false});
+  }
+  HOLD_START=at;
+  HOLD_PAUSED=false;
+  if(typeof ensureAudio==='function')ensureAudio();
+  if(typeof armRestAudioKick==='function')armRestAudioKick();
+  const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):(ST.sd&&ST.sd[ST.exi]);
+  const hi=item&&item.sets?(HOLD_SET_U!=null?item.sets.findIndex(x=>x&&x.u===HOLD_SET_U):HOLD_IDX):-1;
+  if(!ST.pendingRec&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+  else saveInProgress();
+  startHoldTimerInterval(hi);
+  try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
+  return true;
+}
+function resetRunningHold(){
+  if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
+  const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):(ST.sd&&ST.sd[ST.exi]);
+  const s=item&&item.sets?(HOLD_SET_U!=null?item.sets.find(x=>x&&x.u===HOLD_SET_U):item.sets[HOLD_IDX]):null;
+  if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);
   clearHoldTimer();
+  if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+  if(s&&!s.done){s.r=0;s.m=false;}
+  if(!ST.pendingRec&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+  else saveInProgress();
+  try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
+  try{if(typeof watchWake==='function')watchWake();}catch(e){}
+  return true;
+}
+function logPausedHold(){
+  if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
+  const secs=holdHeldSecs();
+  if(secs<1)return false;
+  const hItemU=HOLD_ITEM_U,hSetU=HOLD_SET_U,hIdx=HOLD_IDX;
+  const pi=hItemU!=null?ST.sd.findIndex(it=>it&&it.u===hItemU):ST.exi;
+  const item=pi>=0?ST.sd[pi]:null;
+  const si=item&&item.sets?(hSetU!=null?item.sets.findIndex(x=>x&&x.u===hSetU):hIdx):-1;
+  const s=item&&si>=0?item.sets[si]:null;
+  if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);
+  clearHoldTimer();
+  if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+  if(!item||!s||s.done)return false;
+  s.r=secs;s.m=true;
+  ST.exi=pi;
+  dset(si);
+  try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
+  return true;
+}
+function nextAfterSet(grp,pi,si){
+  const item=ST.sd[pi];
+  const s=item.sets[si];
+  let nextSet=null,retId=null,goIdx=null,restSecs=0,isLastSet=false;
+  if(grp&&grp.size>1){
+    if(s&&s.t==='w'){
+      let fwd=null;for(let k=pi+1;k<=grp.end;k++){if(hasWarmupLeft(ST.sd[k])){fwd=k;break;}}
+      if(fwd!=null){goIdx=fwd;}
+      else{
+        let wuTarget=null;for(let k=grp.start;k<=grp.end;k++){if(hasWarmupLeft(ST.sd[k])){wuTarget=k;break;}}
+        if(wuTarget!=null){nextSet=ST.sd[wuTarget].sets.find(x=>!x.done&&x.t==='w');retId=wuTarget===pi?null:ST.sd[wuTarget].u;restSecs=Math.round(CFG.prefRest*0.67);}
+        else{
+          let workTarget=null,minDone=Infinity;
+          for(let k=grp.start;k<=grp.end;k++){if(!hasWorkLeft(ST.sd[k]))continue;const c=doneWorkCount(ST.sd[k]);if(c<minDone){minDone=c;workTarget=k;}}
+          if(workTarget!=null){nextSet=ST.sd[workTarget].sets.find(x=>!x.done&&x.t!=='w');retId=workTarget===pi?null:ST.sd[workTarget].u;restSecs=Math.round(CFG.prefRest*0.67);}
+          else{isLastSet=true;restSecs=Math.round(CFG.prefRest*0.67);}
+        }
+      }
+    }else{
+      let fwd=null;for(let k=pi+1;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k])){fwd=k;break;}}
+      if(fwd!=null){goIdx=fwd;}
+      else{
+        let restTarget=null;for(let k=grp.start;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k])){restTarget=k;break;}}
+        if(restTarget!=null){nextSet=ST.sd[restTarget].sets.find(x=>!x.done&&x.t!=='w');retId=ST.sd[restTarget].u;restSecs=CFG.prefRest;}
+        else{isLastSet=true;restSecs=CFG.prefRest;}
+      }
+    }
+  }else{
+    const sets=item.sets;
+    nextSet=s.t==='w'?(sets.find((x,j)=>j>si&&!x.done)||sets.find((x,j)=>j!==si&&!x.done&&x.t!=='w')||null):(sets.find((x,j)=>j!==si&&!x.done&&x.t!=='w')||null);
+    if(!nextSet)isLastSet=true;
+    restSecs=s.t==='w'?Math.round(CFG.prefRest*0.67):CFG.prefRest;
+  }
+  return{goIdx,nextSet,retId,restSecs,isLastSet};
+}
+function completeRunningHold(atMs,opts){
+  if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
+  if(ST.paused||HOLD_PAUSED)return false;
+  const hItemU=HOLD_ITEM_U,hSetU=HOLD_SET_U,hIdx=HOLD_IDX,hStart=HOLD_START,hTarget=HOLD_TARGET,hHeldMs=HOLD_HELD_MS||0,wasAlerted=HOLD_ALERTED;
+  const pi=hItemU!=null?ST.sd.findIndex(it=>it&&it.u===hItemU):ST.exi;
+  const item=pi>=0?ST.sd[pi]:null;
+  const si=item&&item.sets?(hSetU!=null?item.sets.findIndex(x=>x&&x.u===hSetU):hIdx):-1;
+  const s=item&&si>=0?item.sets[si]:null;
+  const target=typeof hTarget==='number'&&hTarget>0?hTarget:(item?holdTarget(item):30);
+  const remMs=Math.max(0,target*1000-hHeldMs);
+  const endAt=(typeof atMs==='number'&&isFinite(atMs))?atMs:((typeof hStart==='number'&&isFinite(hStart)?hStart:Date.now()-remMs)+remMs);
+  if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);
+  clearHoldTimer();
+  if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+  if(!item||!s||s.done)return false;
+  // A replayed watch command judges the rest at its own tap time, not at the time it arrived.
+  const now=opts&&typeof opts.now==='number'&&isFinite(opts.now)?opts.now:Date.now();
+  const silent=!!(opts&&opts.silent);
+  s.r=Math.max(1,Math.round(target));s.m=true;
+  const scrEl=document.querySelector('.screen.active');
+  const scr=scrEl?scrEl.id.replace(/^s-/,''):'';
+  const inSession=!!(gid('s-session')&&gid('s-session').classList.contains('active'));
+  const isEditing=ST.editSession!=null||!!ST.editDay||scr==='dayedit'||scr==='swap'||inSession;
+  if(isEditing){
+    s.done=true;ST.restExpired=null;
+    const grp=woGroup(pi);
+    const {goIdx,nextSet,retId,restSecs,isLastSet}=nextAfterSet(grp,pi,si);
+    if(goIdx!=null){
+      ST.exi=goIdx;ST.noteEditIdx=null;ST.woScreen='wo';
+    }else{
+      ST.restTotal=restSecs;ST.restEnd=endAt+restSecs*1000;
+      ST.restInfo={si,done:s,next:nextSet,isLastSet,ssReturn:retId,setU:s.u||null,startedAt:endAt};
+      ST.exi=pi;
+      ST.rs=Math.max(0,Math.round((ST.restEnd-now)/1000));
+      if(ST.restEnd<=now){
+        const endRes=ST.restInfo;ST.restExpired={setU:endRes.setU,startedAt:endAt,end:ST.restEnd,total:restSecs,isLastSet:!!isLastSet,ssReturn:retId,exi:item.u||null};
+        ST.restEnd=null;ST.restInfo=null;
+        if(retId!=null){const ri=sdIndexById(retId);if(ri>=0){ST.exi=ri;ST.noteEditIdx=null;ST.woScreen='wo';}}
+        else{
+          const pending=typeof pendingRatings==='function'?pendingRatings(ST.exi):[];
+          if(pending.length){ST.restRated=false;ST.manualFeelId=null;ST.woScreen='exfeel';}
+          else if(isLastSet){
+            ST.restRated=false;const nextIdx=(grp?grp.end:ST.exi)+1;
+            if(nextIdx<ST.sd.length){ST.exi=nextIdx;ST.noteEditIdx=null;ST.woScreen='wo';}
+            else{ST.woScreen='feel';clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec();releaseWakeLock();healthSyncTrigger('end');}
+          }else{ST.woScreen='wo';}
+        }
+      }else{
+        ST.woScreen='rest';
+      }
+    }
+    saveInProgress();
+    return true;
+  }
+  if(!wasAlerted&&!silent&&(now-endAt<3000)){beep(1320,.28);setTimeout(()=>beep(1760,.4),350);vib([200,100,300]);}
+  ST.exi=pi;
+  dset(si);
+  if(ST.restEnd){
+    if(ST.restInfo)ST.restInfo.startedAt=endAt;
+    ST.restEnd=endAt+(ST.restTotal||ST.rs||0)*1000;
+    ST.rs=Math.max(0,Math.round((ST.restEnd-now)/1000));
+    updT();
+    if(ST.restEnd<=now){
+      clearInterval(ST.rt);ST.rt=null;
+      endRest(true);
+    }else{
+      saveInProgress();
+    }
+  }else{
+    saveInProgress();
+  }
   return true;
 }
 function toggleHold(i){
@@ -852,21 +1052,17 @@ function toggleHold(i){
   const s=item.sets[i];
   const isThis=HOLD_SET_U?s.u===HOLD_SET_U:HOLD_IDX===i;
   if(isThis){
-    const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:holdTarget(item);
-    const secs=holdElapsedSecs(HOLD_START,target);
-    clearHoldTimer();
-    if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
-    if(!s.done){s.r=secs;s.m=true;}
-    renderEx();
-    try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
-    try{if(typeof watchWake==='function')watchWake();}catch(e){}
+    if(HOLD_PAUSED)resumeRunningHold();
+    else pauseRunningHold();
   }else{
     if(s.done||HOLD_IDX!==null||HOLD_SET_U!==null)return;
+    const now=Date.now();
+    if(ST.paused&&typeof resumeWoIfPaused==='function')resumeWoIfPaused(now);
     ensureWorkoutItemIds();
     if(typeof ensureAudio==='function')ensureAudio();
     if(typeof armRestAudioKick==='function')armRestAudioKick();
-    HOLD_TARGET=holdTarget(item);HOLD_ALERTED=false;
-    HOLD_IDX=i;HOLD_ITEM_U=item.u;HOLD_SET_U=s.u;HOLD_START=Date.now();renderEx();
+    HOLD_TARGET=holdTarget(item);HOLD_HELD_MS=0;HOLD_PAUSED=false;HOLD_ALERTED=false;
+    HOLD_IDX=i;HOLD_ITEM_U=item.u;HOLD_SET_U=s.u;HOLD_ID=typeof newWatchId==='function'?newWatchId():null;HOLD_START=now;renderEx();
     startHoldTimerInterval(i);
     try{if(typeof watchPush==='function')watchPush(true);}catch(e){}
   }
@@ -902,7 +1098,8 @@ function goToExercise(P){if(P!==ST.exi)finishRunningHold();if(P>=ST.sd.length){f
 function dset(i){
   const item=ST.sd[ST.exi];const sets=item.sets;
   if(sets[i].done){sets[i].done=false;clearItemAsked(item);renderEx();saveInProgress();return;}
-  if(typeof finishRunningHold==='function'){const curSet=sets[i];if(HOLD_SET_U?curSet.u!==HOLD_SET_U:HOLD_IDX!==i)finishRunningHold();}
+  if(ST.paused&&typeof resumeWoIfPaused==='function')resumeWoIfPaused(Date.now());
+  if(typeof finishRunningHold==='function'){const curSet=sets[i];if(HOLD_SET_U?curSet.u!==HOLD_SET_U:HOLD_IDX!==i)finishRunningHold();else clearHoldTimer();}
   sets[i].done=true;ST.restExpired=null;const ex=item.ex;const s=sets[i];const isBW=ex.note==='bodyweight';
   if(s.t!=='w'&&livePR(ex.name,s))showPR(ex.name,s.w,s.r,isBW,ex.holdSecs);
   const grp=woGroup(ST.exi);
@@ -914,36 +1111,9 @@ function supersetAdvance(grp,i){
   const P=ST.exi;
   ensureWorkoutItemIds();
   const s=ST.sd[P].sets[i];
-  if(s&&s.t==='w'){
-    let fwd=null;for(let k=P+1;k<=grp.end;k++){if(hasWarmupLeft(ST.sd[k])){fwd=k;break;}}
-    if(fwd!=null){ST.exi=fwd;ss('wo');renderEx();saveInProgress();return;}
-    let wuTarget=null;for(let k=grp.start;k<=grp.end;k++){if(hasWarmupLeft(ST.sd[k])){wuTarget=k;break;}}
-    if(wuTarget!=null){
-      const nextSet=ST.sd[wuTarget].sets.find(x=>!x.done&&x.t==='w');
-      const retId=wuTarget===P?null:ST.sd[wuTarget].u;
-      startRest(ST.sd[P].ex,i,s,nextSet,retId);return;
-    }
-    let workTarget=null,minDone=Infinity;
-    for(let k=grp.start;k<=grp.end;k++){
-      if(!hasWorkLeft(ST.sd[k]))continue;
-      const c=doneWorkCount(ST.sd[k]);
-      if(c<minDone){minDone=c;workTarget=k;}
-    }
-    if(workTarget!=null){
-      const nextSet=ST.sd[workTarget].sets.find(x=>!x.done&&x.t!=='w');
-      const retId=workTarget===P?null:ST.sd[workTarget].u;
-      startRest(ST.sd[P].ex,i,s,nextSet,retId);return;
-    }
-    startRest(ST.sd[P].ex,i,s,null,null);return;
-  }
-  let fwd=null;for(let k=P+1;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k])){fwd=k;break;}}
-  if(fwd!=null){ST.exi=fwd;ss('wo');renderEx();saveInProgress();return;}
-  let restTarget=null;for(let k=grp.start;k<=grp.end;k++){if(hasWorkLeft(ST.sd[k])){restTarget=k;break;}}
-  if(restTarget!=null){
-    const nextSet=ST.sd[restTarget].sets.find(x=>!x.done&&x.t!=='w');
-    startRest(ST.sd[P].ex,i,ST.sd[P].sets[i],nextSet,ST.sd[restTarget].u);return;
-  }
-  startRest(ST.sd[P].ex,i,ST.sd[P].sets[i],null,null);
+  const {goIdx,nextSet,retId}=nextAfterSet(grp,P,i);
+  if(goIdx!=null){ST.exi=goIdx;ss('wo');renderEx();saveInProgress();return;}
+  startRest(ST.sd[P].ex,i,s,nextSet,retId);
 }
 function addDropSet(i){
   const item=ST.sd[ST.exi];const sets=item.sets;const s=sets[i];const ex=item.ex;
@@ -1115,8 +1285,8 @@ function startRest(ex,si,done,next,ssReturn){
   try{if(typeof psOnRestStart==='function')psOnRestStart();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}
 }
 function updT(){const el=gid('t-dsp');if(el)el.textContent=ST.rs;try{if(typeof psOnRestTick==='function')psOnRestTick();}catch(e){try{if(typeof psFailSafe==='function')psFailSafe();}catch(_){}}const c=gid('t-cir');if(!c)return;const pct=ST.restTotal>0?Math.max(0,Math.min(100,Math.round(ST.rs/ST.restTotal*100))):0;c.style.setProperty('--ring-pct',pct+'%');c.style.setProperty('--ring-color',ST.rs<=10?'var(--accent)':'var(--brand-amber)');}
-function adj(d){ST.restEnd=(ST.restEnd||Date.now())+d*1000;ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));ST.restTotal=Math.max(ST.rs,(ST.restTotal||ST.rs)+d);updT();saveInProgress();}
-function skip(){clearInterval(ST.rt);endRest(false);}
+function adj(d){const now=Date.now();if(ST.paused&&typeof resumeWoIfPaused==='function')resumeWoIfPaused(now);ST.restEnd=(ST.restEnd||now)+d*1000;ST.rs=Math.max(0,Math.round((ST.restEnd-now)/1000));ST.restTotal=Math.max(ST.rs,(ST.restTotal||ST.rs)+d);updT();saveInProgress();}
+function skip(){if(ST.paused&&typeof resumeWoIfPaused==='function')resumeWoIfPaused(Date.now());clearInterval(ST.rt);endRest(false);}
 function prevEx(){if(ST.exi>0){finishRunningHold();ST.exi--;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();}}
 function nextEx(){finishRunningHold();if(ST.exi<ST.sd.length-1){ST.exi++;ST.noteEditIdx=null;clearInterval(ST.rt);ss('wo');renderEx();}else finishWo();}
 function showExFeelFor(item,isManual){
@@ -1184,7 +1354,9 @@ function finishWo(atTime){
 }
 function finishWoCore(atTime){
   if(typeof clearHoldTimer==='function')clearHoldTimer();
-  clearInterval(ST.et);clearInterval(ST.rt);ST.pendingRec=buildRec(atTime);
+  clearInterval(ST.et);clearInterval(ST.rt);ST.et=null;ST.rt=null;
+  ST.restEnd=null;ST.restInfo=null;ST.restExpired=null;
+  ST.pendingRec=buildRec(atTime);
   const ni=gid('feel-note-inp');if(ni)ni.value=(ST.pendingRec&&ST.pendingRec.note)||'';
   releaseWakeLock();healthSyncTrigger('end');ss('feel');saveInProgress();
 }
@@ -1210,6 +1382,9 @@ function submitFeel(feel,opts){
       rec.watchMap=wm.map;
       rec.watchItemMap=wm.itemMap;
     }
+    if(Array.isArray(ST.endedHoldIds)&&ST.endedHoldIds.length){
+      rec.endedHoldIds=ST.endedHoldIds.filter(x=>typeof x==='string'&&x).slice(-20);
+    }
   }
   const hadBadges=Object.keys(ST.badges||{}),beforePRs=historyPRs();
   // cid (the workout's start time) makes a retry or relaunch idempotent. If the
@@ -1222,7 +1397,7 @@ function submitFeel(feel,opts){
   if(saveData()){persisted=true;completeDeload(rec);clearInProgress();try{if(typeof watchOnFinishSaved==='function')watchOnFinishSaved(rec);}catch(e){}healthSaveWorkout(rec);}
   else{try{if(parkDoneRecord(rec)){persisted=true;clearInProgress();}}catch(e){}}
   if(fromWatch&&!persisted){if(added)ST.history=ST.history.filter(h=>h.cid!==rec.cid);recomputePRs();recomputeBadges();return false;}
-  ST.day=null;ST.wid=null;ST.watchDone=null;ST.pendingRec=null;ST.pauses=[];ST.pausedAt=null;ST.restExpired=null;
+  ST.day=null;ST.wid=null;ST.watchDone=null;ST.endedHoldIds=[];ST.pendingRec=null;ST.pauses=[];ST.pausedAt=null;ST.restExpired=null;
   // Diff the derived badge set around the push — whatever appeared is what this
   // session earned. Backfill can't leak in here: that happens once, in load().
   const newBadges=BADGES.filter(b=>ST.badges[b.id]&&hadBadges.indexOf(b.id)===-1);

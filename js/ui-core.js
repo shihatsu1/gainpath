@@ -359,18 +359,61 @@ function beep(freq,dur){if(!CFG.restSound||!_actx)return;try{const osc=_actx.cre
 function vib(pattern){if(CFG.restSound&&navigator.vibrate){try{navigator.vibrate(pattern);}catch(e){}}}
 function startEtInterval(){clearInterval(ST.et);ST.et=setInterval(()=>{ST.es=Math.floor((Date.now()-ST.t0)/1000);const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);},1000);}
 function updWoPauseBtn(){const ic=gid('wo-pause-icon');if(ic)ic.className='ti '+(ST.paused?'ti-player-play':'ti-player-pause');const btn=gid('wo-pause-btn');if(btn)btn.setAttribute('aria-label',t(ST.paused?'aria_resume_timer':'aria_pause_timer'));}
+function applyWoPause(atMs){
+  const at=typeof atMs==='number'&&isFinite(atMs)?atMs:Date.now();
+  if(ST.paused)return false;
+  ST.pausedAt=at;ST.es=woElapsed(at);
+  clearInterval(ST.et);ST.et=null;
+  clearInterval(ST.rt);ST.rt=null;
+  clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;
+  if(ST.restEnd)ST.rs=Math.max(0,Math.round((ST.restEnd-at)/1000));
+  ST.paused=true;
+  const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);
+  if(ST.restEnd&&typeof updT==='function')updT();
+  if(HOLD_ITEM_U!==null&&typeof renderEx==='function'&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+  try{if(typeof psPause==='function')psPause();}catch(e){}
+  updWoPauseBtn();
+  return true;
+}
+function applyWoResume(atMs,opts){
+  const at=typeof atMs==='number'&&isFinite(atMs)?atMs:Date.now();
+  const deferRest=!!(opts&&opts.deferRest);
+  if(!ST.paused)return false;
+  const dur=typeof ST.pausedAt==='number'?Math.max(0,at-ST.pausedAt):Math.max(0,at-ST.t0-(ST.es||0)*1000);
+  if(!Array.isArray(ST.pauses))ST.pauses=[];
+  if(typeof ST.pausedAt==='number')ST.pauses.push({at:ST.pausedAt,ms:dur});
+  ST.t0=typeof ST.pausedAt==='number'?ST.t0+dur:at-(ST.es||0)*1000;
+  if(!HOLD_PAUSED&&HOLD_START!==null)HOLD_START+=dur;
+  if(ST.restEnd!==null)ST.restEnd+=dur;
+  if(ST.restInfo&&typeof ST.restInfo.startedAt==='number')ST.restInfo.startedAt+=dur;
+  ST.pausedAt=null;ST.paused=false;
+  ST.es=Math.max(0,Math.floor((Date.now()-ST.t0)/1000));
+  const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);
+  if(!ST.pendingRec)startEtInterval();
+  if(!HOLD_PAUSED&&HOLD_START!==null&&typeof startHoldTimerInterval==='function'&&!(typeof WATCH_DRAINING!=='undefined'&&WATCH_DRAINING)){
+    const hi=HOLD_ITEM_U?(ST.sd&&ST.sd[ST.exi]&&ST.sd[ST.exi].u===HOLD_ITEM_U?ST.sd[ST.exi].sets.findIndex(s=>s.u===HOLD_SET_U):-1):HOLD_IDX;
+    startHoldTimerInterval(hi);
+  }
+  if(HOLD_ITEM_U!==null&&typeof renderEx==='function'&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
+  if(ST.restEnd!==null){
+    ST.rs=Math.max(0,Math.round((ST.restEnd-(deferRest?at:Date.now()))/1000));
+    if(typeof updT==='function')updT();
+    if(!deferRest){
+      if(ST.rs<=0){endRest(true);}else{startRestCountdown();}
+    }
+  }
+  updWoPauseBtn();
+  return true;
+}
+function resumeWoIfPaused(atMs){
+  if(!ST.paused)return false;
+  return applyWoResume(atMs);
+}
 function toggleWoPause(){
   const now=Date.now();
-  if(ST.paused){
-    const dur=typeof ST.pausedAt==='number'?Math.max(0,now-ST.pausedAt):Math.max(0,now-ST.t0-ST.es*1000);
-    if(!Array.isArray(ST.pauses))ST.pauses=[];
-    if(typeof ST.pausedAt==='number')ST.pauses.push({at:ST.pausedAt,ms:dur});
-    ST.t0=typeof ST.pausedAt==='number'?ST.t0+dur:now-ST.es*1000;
-    ST.pausedAt=null;ST.paused=false;startEtInterval();
-  }else{
-    ST.pausedAt=now;ST.es=Math.floor((now-ST.t0)/1000);clearInterval(ST.et);ST.paused=true;
-  }
-  updWoPauseBtn();saveInProgress();
+  if(ST.paused)applyWoResume(now);
+  else applyWoPause(now);
+  saveInProgress();
 }
 function woElapsed(at){
   if(!ST.t0||typeof at!=='number'||!isFinite(at))return Math.max(0,ST.es||0);
@@ -385,7 +428,7 @@ function woElapsed(at){
 }
 // Last 5 seconds: a beep + vibration every second; at zero a triple-beep
 // alarm with a long vibration pattern, plus a notification if backgrounded.
-function startRestCountdown(){clearInterval(ST.rt);ST.rt=setInterval(()=>{ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();if(ST.rs>=1&&ST.rs<=5){beep(880,.15);vib(100);}if(ST.rs<=0){clearInterval(ST.rt);finalRestAlert();endRest(true);}},1000);}
+function startRestCountdown(){clearInterval(ST.rt);if(ST.paused||!ST.restEnd)return;ST.rt=setInterval(()=>{if(ST.paused||!ST.restEnd)return;ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();if(ST.rs>=1&&ST.rs<=5){beep(880,.15);vib(100);}if(ST.rs<=0){clearInterval(ST.rt);finalRestAlert();endRest(true);}},1000);}
 function finalRestAlert(missed){beep(1320,.28);setTimeout(()=>beep(1320,.28),350);setTimeout(()=>beep(1760,.4),700);vib([300,120,300,120,600]);notifyRestDone(missed);}
 // Background rest notification (best effort): fires via the service worker
 // when the timer ends while the tab/app is hidden. Android PWAs get a real
@@ -401,7 +444,7 @@ function notifyRestDone(missed){
   navigator.serviceWorker.ready.then(reg=>reg.showNotification(t('rest_notification_title'),{body:t('rest_notification_body'),tag:'gp-rest',icon:'images/branding/apple-touch-icon.png',badge:'images/branding/favicon-32.png',vibrate:[300,120,300,120,600]})).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&ST.restEnd&&ST.rt){
+  if(!document.hidden&&!ST.paused&&ST.restEnd&&ST.rt){
     ST.rs=Math.max(0,Math.round((ST.restEnd-Date.now())/1000));updT();
     if(ST.rs<=0){clearInterval(ST.rt);ensureAudio();finalRestAlert(true);endRest(true);}
   }

@@ -204,8 +204,77 @@ public enum WatchFlow {
         ).index
     }
 
+    public static func holdTotalHeldMs(
+        startedAt: Double?,
+        heldMs: Double?,
+        paused: Bool,
+        target: Int?,
+        nowMs: Double
+    ) -> Double {
+        let base = (heldMs ?? 0).isFinite && (heldMs ?? 0) > 0 ? (heldMs ?? 0) : 0
+        var total = base
+        if !paused, let start = startedAt, start.isFinite {
+            total += max(0, nowMs - start)
+        }
+        if let t = target, t > 0 {
+            return min(Double(clampHoldTarget(t)) * 1000.0, total)
+        }
+        return total
+    }
+
+    public static func holdHeldSecs(
+        startedAt: Double?,
+        heldMs: Double?,
+        paused: Bool,
+        target: Int?,
+        nowMs: Double
+    ) -> Int {
+        let ms = holdTotalHeldMs(startedAt: startedAt, heldMs: heldMs, paused: paused, target: target, nowMs: nowMs)
+        return max(0, Int(floor(ms / 1000.0)))
+    }
+
+    public static func holdRemainingSecs(
+        startedAt: Double?,
+        heldMs: Double?,
+        paused: Bool,
+        target: Int,
+        nowMs: Double
+    ) -> Int {
+        let clamped = clampHoldTarget(target)
+        let ms = holdTotalHeldMs(startedAt: startedAt, heldMs: heldMs, paused: paused, target: clamped, nowMs: nowMs)
+        return max(0, Int(ceil((Double(clamped) * 1000.0 - ms) / 1000.0)))
+    }
+
+    /// Returns the effective hold timer by overlaying the predicted `viewState` (state + pending overlay commands)
+    /// onto the local timer so workout pause/resume shifts are reflected everywhere before iPhone confirms.
+    public static func effectiveHold(local: WatchHoldTimer?, viewState: WatchState) -> WatchHoldTimer? {
+        guard let local else { return nil }
+        guard !viewState.wid.isEmpty, viewState.wid == local.wid, viewState.holdSet == local.set else {
+            return local
+        }
+        var eff = local
+        eff.paused = viewState.holdPaused
+        if viewState.holdPaused {
+            eff.startedAt = nil
+            eff.heldMs = viewState.holdHeldMs ?? local.heldMs ?? 0
+        } else {
+            eff.startedAt = viewState.holdStart ?? local.startedAt
+            eff.heldMs = viewState.holdHeldMs ?? local.heldMs
+        }
+        if let ht = viewState.holdTarget {
+            eff.target = clampHoldTarget(ht)
+        }
+        if let hid = viewState.holdId, !hid.isEmpty {
+            eff.holdId = hid
+        }
+        return eff
+    }
+
     public enum HoldMutation: Sendable, Equatable {
-        case start(wid: String, set: String, startedAt: Double, target: Int?, weight: Double?, unit: String?)
+        case start(wid: String, set: String, holdId: String? = nil, startedAt: Double, target: Int?, weight: Double?, unit: String?)
+        case pause(wid: String, set: String, at: Double)
+        case resume(wid: String, set: String, at: Double)
+        case reset(wid: String, set: String)
         case stop(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
         case autoStop(wid: String, set: String, secs: Int, weight: Double?, unit: String?)
         case again(wid: String, set: String)
@@ -222,19 +291,58 @@ public enum WatchFlow {
         switch mutation {
         case .clear:
             return nil
-        case .again(let wid, let set):
+        case .again(let wid, let set), .reset(let wid, let set):
             // Back to the start with the target and weight the user picked.
             guard let prev = current, prev.wid == wid, prev.set == set else { return nil }
-            return WatchHoldTimer(wid: wid, set: set, startedAt: nil, secs: nil, target: prev.target, bestAlerted: false, weight: prev.weight, unit: prev.unit)
-        case .start(let wid, let set, let startedAt, let target, let weight, let unit):
-            if let prev = current, prev.wid == wid, prev.set == set, prev.startedAt != nil {
+            return WatchHoldTimer(wid: wid, set: set, holdId: nil, startedAt: nil, heldMs: nil, paused: false, secs: nil, target: prev.target, bestAlerted: false, weight: prev.weight, unit: prev.unit)
+        case .pause(let wid, let set, let at):
+            guard let prev = current, prev.wid == wid, prev.set == set, !prev.paused, let startedAt = prev.startedAt else {
+                return current
+            }
+            if at < startedAt { return current }
+            let total = holdTotalHeldMs(startedAt: startedAt, heldMs: prev.heldMs, paused: false, target: prev.target, nowMs: at)
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                holdId: prev.holdId,
+                startedAt: nil,
+                heldMs: total,
+                paused: true,
+                secs: nil,
+                target: prev.target,
+                bestAlerted: prev.bestAlerted,
+                weight: prev.weight,
+                unit: prev.unit
+            )
+        case .resume(let wid, let set, let at):
+            guard let prev = current, prev.wid == wid, prev.set == set, prev.paused else {
+                return current
+            }
+            return WatchHoldTimer(
+                wid: wid,
+                set: set,
+                holdId: prev.holdId,
+                startedAt: at,
+                heldMs: prev.heldMs ?? 0,
+                paused: false,
+                secs: nil,
+                target: prev.target,
+                bestAlerted: prev.bestAlerted,
+                weight: prev.weight,
+                unit: prev.unit
+            )
+        case .start(let wid, let set, let holdId, let startedAt, let target, let weight, let unit):
+            if let prev = current, prev.wid == wid, prev.set == set, prev.startedAt != nil, !prev.paused {
                 return current
             }
             let keepTarget = target.map(clampHoldTarget) ?? current.flatMap { ($0.wid == wid && $0.set == set) ? $0.target : nil }
             return WatchHoldTimer(
                 wid: wid,
                 set: set,
+                holdId: holdId,
                 startedAt: startedAt,
+                heldMs: 0,
+                paused: false,
                 secs: nil,
                 target: keepTarget,
                 bestAlerted: false,
@@ -253,6 +361,7 @@ public enum WatchFlow {
             return WatchHoldTimer(
                 wid: wid,
                 set: set,
+                holdId: prev?.holdId,
                 startedAt: nil,
                 secs: clamped,
                 target: prev?.target,
@@ -374,19 +483,135 @@ public enum WatchFlow {
         return (done, total)
     }
 
-    /// Clears the persisted hold timer when the workout ends/changes or the set is gone/done.
-    /// An incoming state for the same workout with the set still undone keeps the timer intact.
-    public static func reconcileHold(_ hold: WatchHoldTimer?, state: WatchState?, endedWid: String?) -> WatchHoldTimer? {
-        guard let hold, !hold.wid.isEmpty, !hold.set.isEmpty else { return nil }
-        guard let state, !state.wid.isEmpty, state.wid == hold.wid, state.wid != endedWid else { return nil }
+    /// Keeps the persisted hold timer synchronized with the iPhone state.
+    /// Clears it when the workout ends/changes or the set is gone/done.
+    /// When `state.holdSet == hold.set`, keeps the timer and takes start/target/paused/heldMs from the iPhone's state
+    /// (unless a newer local hold command for that set is still pending in `overlay`).
+    /// When `state.holdSet == nil`, a running or paused hold survives ONLY while its `holdStart`/`holdResume`/`holdPause`
+    /// command is still in `overlay`; otherwise the iPhone's state wins. An idle target choice (`startedAt == nil && !paused && secs == nil`) stays.
+    public static func reconcileHold(
+        _ hold: WatchHoldTimer?,
+        state: WatchState?,
+        endedWid: String?,
+        overlay: [WatchCommand] = []
+    ) -> WatchHoldTimer? {
+        guard let state, !state.wid.isEmpty, state.wid != endedWid else { return nil }
         guard !state.finished && !state.cancelled else { return nil }
-        if let holdSet = state.holdSet, !holdSet.isEmpty, holdSet == hold.set {
+
+        let setIsUndone: (String) -> Bool = { setU in
+            for item in state.items {
+                if let set = item.sets.first(where: { $0.u == setU }) {
+                    return !set.done
+                }
+            }
+            return false
+        }
+
+        let holdKinds: Set<String> = ["holdStart", "holdPause", "holdResume", "holdReset", "holdStop", "log"]
+        let lastHoldCmdFor: (String, String?) -> WatchCommand? = { setU, targetHoldId in
+            let targetId = (targetHoldId?.isEmpty == false) ? targetHoldId : nil
+            return overlay
+                .filter { cmd in
+                    guard cmd.wid == state.wid, cmd.set == setU, holdKinds.contains(cmd.kind) else { return false }
+                    if let targetId, let cmdId = cmd.holdId, !cmdId.isEmpty {
+                        return cmdId == targetId
+                    }
+                    return true
+                }
+                .sorted { $0.n < $1.n }
+                .last
+        }
+
+        let timerFromState: (String) -> WatchHoldTimer = { sHold in
+            WatchHoldTimer(
+                wid: state.wid,
+                set: sHold,
+                holdId: state.holdId,
+                startedAt: state.holdPaused ? nil : state.holdStart,
+                heldMs: state.holdHeldMs,
+                paused: state.holdPaused,
+                secs: nil,
+                target: state.holdTarget.map(clampHoldTarget),
+                bestAlerted: false
+            )
+        }
+
+        if let hold, !hold.wid.isEmpty, !hold.set.isEmpty {
+            guard state.wid == hold.wid else {
+                if let sHold = state.holdSet, !sHold.isEmpty, setIsUndone(sHold) {
+                    return timerFromState(sHold)
+                }
+                return nil
+            }
+            guard setIsUndone(hold.set) else { return nil }
+            let localId = (hold.holdId?.isEmpty == false) ? hold.holdId : nil
+            let stateId = (state.holdSet == hold.set && state.holdId?.isEmpty == false) ? state.holdId : nil
+            if let localId, let stateId, localId != stateId {
+                // Two attempts of the same set: a start made here and not confirmed yet is newer, else the iPhone's is.
+                let startPending = overlay.contains { $0.wid == state.wid && $0.kind == "holdStart" && $0.holdId == localId }
+                return startPending ? hold : timerFromState(hold.set)
+            }
+            let lastCmd = lastHoldCmdFor(hold.set, localId ?? stateId)
+
+            if let sHold = state.holdSet, !sHold.isEmpty, sHold == hold.set {
+                if let kind = lastCmd?.kind {
+                    if kind == "holdReset" || kind == "log" {
+                        return nil
+                    }
+                    if kind == "holdPause" || kind == "holdStop" {
+                        return hold
+                    }
+                    if (kind == "holdStart" || kind == "holdResume") && state.holdPaused {
+                        return hold
+                    }
+                }
+                var updated = hold
+                updated.paused = state.holdPaused
+                if state.holdPaused {
+                    updated.startedAt = nil
+                    updated.heldMs = state.holdHeldMs ?? hold.heldMs ?? 0
+                    updated.secs = nil
+                } else if let hs = state.holdStart {
+                    updated.startedAt = hs
+                    updated.heldMs = state.holdHeldMs
+                    updated.secs = nil
+                }
+                if let ht = state.holdTarget {
+                    updated.target = clampHoldTarget(ht)
+                }
+                if let hid = state.holdId, !hid.isEmpty {
+                    updated.holdId = hid
+                }
+                return updated
+            }
+
+            if let sHold = state.holdSet, !sHold.isEmpty, sHold != hold.set {
+                if let kind = lastCmd?.kind, kind == "holdStart" || kind == "holdResume" || kind == "holdPause" {
+                    return hold
+                }
+                if setIsUndone(sHold) {
+                    return timerFromState(sHold)
+                }
+                return nil
+            }
+
+            // state.holdSet is nil.
+            let isIdle = (hold.startedAt == nil && !hold.paused && hold.secs == nil)
+            if isIdle {
+                return hold
+            }
+            if let kind = lastCmd?.kind, kind == "holdStart" || kind == "holdResume" || kind == "holdPause" {
+                return hold
+            }
+            // Otherwise the iPhone's state wins (stopped/reset/paused cleared on iPhone).
             return nil
         }
-        for item in state.items {
-            if let set = item.sets.first(where: { $0.u == hold.set }) {
-                return set.done ? nil : hold
+
+        if let sHold = state.holdSet, !sHold.isEmpty, setIsUndone(sHold) {
+            if let kind = lastHoldCmdFor(sHold, state.holdId)?.kind, kind == "holdReset" || kind == "holdStop" || kind == "log" {
+                return nil
             }
+            return timerFromState(sHold)
         }
         return nil
     }
@@ -517,6 +742,28 @@ public enum WatchFlow {
         tracked: TrackedRest?,
         lastAlerted: RestKey?
     ) -> TrackedRestResult {
+        if state.paused {
+            let hasPausedRest = !state.wid.isEmpty
+                && !state.finished
+                && state.block != "phone"
+                && state.ask.isEmpty
+                && !state.waitingBase
+                && !state.pending
+                && (state.restRef?.isEmpty == false)
+                && state.restEnd != nil
+            if hasPausedRest, let ref = state.restRef, let until = state.restEnd {
+                let nextTracked = TrackedRest(
+                    wid: state.wid,
+                    ref: ref,
+                    until: until,
+                    alerted: (lastAlerted == RestKey(wid: state.wid, ref: ref, until: until)),
+                    skippedByWatch: tracked?.wid == state.wid && tracked?.ref == ref ? tracked!.skippedByWatch : false
+                )
+                return TrackedRestResult(tracked: nextTracked, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
+            }
+            return TrackedRestResult(tracked: nil, alertKey: nil, scheduleDelayMs: nil, lastAlerted: lastAlerted, expired: false)
+        }
+
         let hasIncomingRest = !state.wid.isEmpty
             && !state.finished
             && state.block != "phone"
@@ -1039,7 +1286,7 @@ public enum WatchFlow {
         if didResetSession || didEndCurrent || didChangeWorkoutWid {
             next.hold = nil
         } else {
-            next.hold = reconcileHold(next.hold, state: next.state, endedWid: next.meta.endedWid)
+            next.hold = reconcileHold(next.hold, state: next.state, endedWid: next.meta.endedWid, overlay: next.overlay)
         }
 
         return EnvelopeApplyResult(
@@ -1092,8 +1339,8 @@ public enum WatchFlow {
 
         var s = state
 
-        // Move any expired rest forward to command time before applying the command.
-        if let end = s.restEnd, end <= cmd.at {
+        // Move any expired rest forward to command time before applying the command (never while paused).
+        if !s.paused, let end = s.restEnd, end <= cmd.at {
             s.restEnd = nil
             s.restStart = nil
             s.restRef = nil
@@ -1101,12 +1348,120 @@ public enum WatchFlow {
             advanceAfterRestIfDone(&s)
         }
 
+        func resumeIfPaused(at: Double) {
+            guard s.paused else { return }
+            if let pa = s.pausedAt, at < pa { return }
+            let dur = s.pausedAt.map { max(0, at - $0) } ?? 0
+            s.startedAt += dur
+            s.pausedMs += dur
+            if !s.holdPaused, let hs = s.holdStart { s.holdStart = hs + dur }
+            if let rs = s.restStart { s.restStart = rs + dur }
+            if let re = s.restEnd { s.restEnd = re + dur }
+            s.paused = false
+            s.pausedAt = nil
+        }
+
         switch cmd.kind {
+        case "holdStart":
+            guard let itemU = cmd.item, let setU = cmd.set,
+                  let ii = s.items.firstIndex(where: { $0.u == itemU }),
+                  let si = s.items[ii].sets.firstIndex(where: { $0.u == setU }),
+                  !s.items[ii].sets[si].done else {
+                break
+            }
+            resumeIfPaused(at: cmd.at)
+            if let rawW = cmd.w, !s.items[ii].bw {
+                let converted = Self.convertWeight(rawW, from: cmd.unit, to: s.unit)
+                s.items[ii].sets[si].w = converted
+            }
+            if let tgt = cmd.target {
+                s.items[ii].target = clampHoldTarget(tgt)
+            }
+            s.holdSet = setU
+            s.holdId = cmd.holdId
+            s.holdStart = cmd.at
+            s.holdTarget = cmd.target.map(clampHoldTarget) ?? s.items[ii].target
+            s.holdPaused = false
+            s.holdHeldMs = 0
+            s.exi = ii
+        case "holdPause":
+            if let ch = cmd.holdId, !ch.isEmpty, (s.holdSet != cmd.set || s.holdId != ch) { break }
+            if s.holdSet == cmd.set, !s.holdPaused, let hs = s.holdStart {
+                if cmd.at < hs { break }
+                let pauseAt = s.paused ? min(cmd.at, s.pausedAt ?? cmd.at) : cmd.at
+                let total = holdTotalHeldMs(startedAt: hs, heldMs: s.holdHeldMs, paused: false, target: s.holdTarget, nowMs: pauseAt)
+                s.holdHeldMs = total
+                s.holdStart = nil
+                s.holdPaused = true
+                let secs = Int(floor(total / 1000.0))
+                if secs >= 1, let setU = cmd.set {
+                    for ii in 0..<s.items.count {
+                        if let si = s.items[ii].sets.firstIndex(where: { $0.u == setU }), !s.items[ii].sets[si].done {
+                            s.items[ii].sets[si].r = secs
+                            break
+                        }
+                    }
+                }
+            }
+        case "holdResume":
+            if let ch = cmd.holdId, !ch.isEmpty, (s.holdSet != cmd.set || s.holdId != ch) { break }
+            if s.holdSet == cmd.set, s.holdPaused {
+                resumeIfPaused(at: cmd.at)
+                s.holdPaused = false
+                s.holdStart = cmd.at
+            }
+        case "holdReset":
+            if let ch = cmd.holdId, !ch.isEmpty, (s.holdSet != cmd.set || s.holdId != ch) { break }
+            if s.holdSet == cmd.set {
+                s.holdSet = nil
+                s.holdId = nil
+                s.holdStart = nil
+                s.holdTarget = nil
+                s.holdPaused = false
+                s.holdHeldMs = nil
+                if let setU = cmd.set {
+                    for ii in 0..<s.items.count {
+                        if let si = s.items[ii].sets.firstIndex(where: { $0.u == setU }), !s.items[ii].sets[si].done {
+                            s.items[ii].sets[si].r = 0
+                            break
+                        }
+                    }
+                }
+            }
+        case "holdStop":
+            if let ch = cmd.holdId, !ch.isEmpty, (s.holdSet != cmd.set || s.holdId != ch) { break }
+            if s.holdSet == cmd.set {
+                s.holdSet = nil
+                s.holdId = nil
+                s.holdStart = nil
+                s.holdTarget = nil
+                s.holdPaused = false
+                s.holdHeldMs = nil
+            }
+            if let setU = cmd.set, let secs = cmd.secs, secs.isFinite && secs >= 1 {
+                for ii in 0..<s.items.count {
+                    if let si = s.items[ii].sets.firstIndex(where: { $0.u == setU }), !s.items[ii].sets[si].done {
+                        s.items[ii].sets[si].r = clampHoldSeconds(Int(secs.rounded()))
+                        break
+                    }
+                }
+            }
         case "log":
+            if let ch = cmd.holdId, !ch.isEmpty, s.holdSet == cmd.set, let sh = s.holdId, !sh.isEmpty, ch != sh { break }
+            resumeIfPaused(at: cmd.at)
+            if s.holdSet == cmd.set {
+                s.holdSet = nil
+                s.holdId = nil
+                s.holdStart = nil
+                s.holdTarget = nil
+                s.holdPaused = false
+                s.holdHeldMs = nil
+            }
             applyLog(&s, cmd: cmd)
         case "rate":
             applyRate(&s, cmd: cmd)
         case "skip":
+            resumeIfPaused(at: cmd.at)
             if let ref = cmd.ref, s.restRef == ref {
                 if let start = s.restStart, cmd.at < start { break }
                 s.restEnd = nil
@@ -1116,6 +1471,7 @@ public enum WatchFlow {
                 advanceAfterRestIfDone(&s)
             }
         case "add":
+            resumeIfPaused(at: cmd.at)
             if s.pending { break }
             if let ref = cmd.ref, s.restRef == ref, let end = s.restEnd {
                 if let start = s.restStart, cmd.at < start { break }
@@ -1132,6 +1488,11 @@ public enum WatchFlow {
         case "finish":
             s.finished = true
             s.pending = false
+            s.holdSet = nil
+            s.holdStart = nil
+            s.holdTarget = nil
+            s.holdPaused = false
+            s.holdHeldMs = nil
             s.restEnd = nil
             s.restStart = nil
             s.restRef = nil
@@ -1147,12 +1508,20 @@ public enum WatchFlow {
                 let dur = s.pausedAt.map { max(0, cmd.at - $0) } ?? 0
                 s.startedAt += dur
                 s.pausedMs += dur
+                if !s.holdPaused, let hs = s.holdStart { s.holdStart = hs + dur }
+                if let rs = s.restStart { s.restStart = rs + dur }
+                if let re = s.restEnd { s.restEnd = re + dur }
                 s.paused = false
                 s.pausedAt = nil
             }
         case "cancel":
             s.cancelled = true
             s.pending = false
+            s.holdSet = nil
+            s.holdStart = nil
+            s.holdTarget = nil
+            s.holdPaused = false
+            s.holdHeldMs = nil
             s.restEnd = nil
             s.restStart = nil
             s.restRef = nil
@@ -1188,8 +1557,8 @@ public enum WatchFlow {
             return .overall
         }
 
-        // Active rest timer?
-        if let end = state.restEnd, let ref = state.restRef, end > now {
+        // Active rest timer? (Frozen while paused, never expires.)
+        if let end = state.restEnd, let ref = state.restRef, (state.paused || end > now) {
             let rateItem = pendingRateItem(forRestRef: ref, in: state)
             let next = nextTargetDuringRest(state: state, rateItem: rateItem)
             return .rest(until: end, ref: ref, rate: rateItem, next: next)
@@ -1208,6 +1577,22 @@ public enum WatchFlow {
         // Derived pending ratings for the current exercise or its finished superset/circuit.
         if let firstPending = pendingRatings(state.exi, in: state.items).first {
             return .rate(item: firstPending)
+        }
+
+        // Active hold set? Show that item and set before nextUndoneSet.
+        if let holdSet = state.holdSet, !holdSet.isEmpty {
+            for item in state.items where item.hold {
+                if let set = item.sets.first(where: { $0.u == holdSet && !$0.done }) {
+                    if item.setup {
+                        if let first = item.first { return .first(item: item, first: first) }
+                        return .onPhone(item: item)
+                    }
+                    if item.phoneOnly {
+                        return .onPhone(item: item)
+                    }
+                    return .hold(item: item, set: set)
+                }
+            }
         }
 
         // Current item screen if it still has undone sets.
@@ -1996,9 +2381,11 @@ public actor WatchStartMachine {
 
     public static let defaultTimeoutNs: UInt64 = 6_000_000_000
     public static let defaultPollIntervalNs: UInt64 = 3_000_000_000
+    public static let minAutoDaysIntervalMs: Double = 2_000
 
     private let timeoutNs: UInt64
     private let pollIntervalNs: UInt64
+    private let minAutoDaysIntervalMs: Double
     private let send: @Sendable (Request, @escaping @Sendable (WatchStartResponse) -> Void) -> Void
     private let clock: @Sendable () -> Double
     private let sleep: @Sendable (UInt64) async -> Void
@@ -2008,13 +2395,17 @@ public actor WatchStartMachine {
     private var lastStrings: [String: String] = [:]
     private var isVisible = true
     private var isActive = true
+    private var hasWorkout = false
+    private var lastAutoDaysAtMs: Double? = nil
     private var requestToken: UInt64 = 0
     private var inFlightDays = false
+    private var inFlightStart = false
     private var pollTask: Task<Void, Never>?
 
     public init(
         timeoutNs: UInt64 = WatchStartMachine.defaultTimeoutNs,
         pollIntervalNs: UInt64 = WatchStartMachine.defaultPollIntervalNs,
+        minAutoDaysIntervalMs: Double = WatchStartMachine.minAutoDaysIntervalMs,
         send: @escaping @Sendable (Request, @escaping @Sendable (WatchStartResponse) -> Void) -> Void,
         clock: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1000.0 },
         sleep: @escaping @Sendable (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) },
@@ -2022,6 +2413,7 @@ public actor WatchStartMachine {
     ) {
         self.timeoutNs = timeoutNs
         self.pollIntervalNs = pollIntervalNs
+        self.minAutoDaysIntervalMs = minAutoDaysIntervalMs
         self.send = send
         self.clock = clock
         self.sleep = sleep
@@ -2037,6 +2429,7 @@ public actor WatchStartMachine {
             stopPolling()
             return
         }
+        hasWorkout = false
         if isActive {
             switch phase {
             case .closed, .refused:
@@ -2055,7 +2448,7 @@ public actor WatchStartMachine {
             stopPolling()
             return
         }
-        if isVisible {
+        if isVisible && !hasWorkout {
             switch phase {
             case .closed, .refused, .loading:
                 await loadDays()
@@ -2070,8 +2463,10 @@ public actor WatchStartMachine {
     /// Called whenever a workout `WatchState` arrives from the iPhone.
     /// Always wins over the day picker and stops any polling or in-flight reply.
     public func workoutStateArrived() async {
+        hasWorkout = true
         requestToken &+= 1
         inFlightDays = false
+        inFlightStart = false
         stopPolling()
         await transition(to: .loading)
     }
@@ -2081,18 +2476,22 @@ public actor WatchStartMachine {
     }
 
     public func loadDays(force: Bool = false) async {
-        guard isVisible && isActive else { return }
+        guard isVisible && isActive && !hasWorkout else { return }
+        if inFlightDays || inFlightStart { return }
         if !force {
-            if case .starting = phase { return }
-            if inFlightDays { return }
+            if let last = lastAutoDaysAtMs, clock() - last < minAutoDaysIntervalMs {
+                startPollingIfNeeded()
+                return
+            }
         }
         stopPolling()
         requestToken &+= 1
         let token = requestToken
         inFlightDays = true
+        lastAutoDaysAtMs = clock()
         switch phase {
-        case .closed, .refused:
-            // Keep showing the closed or refused message during background polling until the answer differs.
+        case .closed, .refused, .starting:
+            // Keep showing the current message during background polling until the answer differs.
             break
         default:
             await transition(to: .loading)
@@ -2126,16 +2525,18 @@ public actor WatchStartMachine {
     /// Ignores double taps while already `.starting`.
     @discardableResult
     public func startDay(_ day: WatchDay, reqId: String) async -> Bool {
-        guard isVisible && isActive else { return false }
+        guard isVisible && isActive && !hasWorkout else { return false }
         guard case .list = phase else { return false }
         stopPolling()
         inFlightDays = false
         requestToken &+= 1
         let token = requestToken
         let atMs = clock()
+        inFlightStart = true
         await transition(to: .starting(day: day))
         let reply = await sendWithTimeout(.startDay(id: day.id, reqId: reqId, atMs: atMs))
         guard token == requestToken else { return false }
+        inFlightStart = false
         switch reply {
         case .started:
             // Stay on `.starting` until the arriving workout WatchState wins; ask again if it gets lost
@@ -2174,6 +2575,7 @@ public actor WatchStartMachine {
 
     /// Closed, refused, or waiting for a workout state that may have been lost.
     private var canPoll: Bool {
+        if hasWorkout { return false }
         switch phase {
         case .closed, .loading, .starting, .refused: return true
         case .list: return false
@@ -2181,7 +2583,7 @@ public actor WatchStartMachine {
     }
 
     private func startPollingIfNeeded() {
-        guard isVisible && isActive, canPoll, pollTask == nil else { return }
+        guard isVisible && isActive && !hasWorkout, canPoll, pollTask == nil else { return }
         let interval = self.pollIntervalNs
         let sleepFn = self.sleep
         pollTask = Task { [weak self] in
@@ -2195,8 +2597,8 @@ public actor WatchStartMachine {
 
     private func pollTick() async {
         pollTask = nil
-        guard isVisible && isActive, canPoll else { return }
-        await loadDays(force: true)
+        guard isVisible && isActive && !hasWorkout, canPoll else { return }
+        await loadDays(force: false)
     }
 
     private func sendWithTimeout(_ req: Request) async -> WatchStartResponse {

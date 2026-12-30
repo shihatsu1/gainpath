@@ -272,9 +272,11 @@ struct Runner {
             hs = WatchFlow.apply(hs, command: .log(src: "A", n: 2, wid: "hw", at: nowMs, unit: "kg", item: "h1", set: "h1-x1", w: 0, r: 45))
             expect(hs.items[0].sets[0].done && hs.items[0].sets[0].r == 45 && hs.items[0].sets[1].r == 0, "hold seconds must not spread")
 
-            // Hold timer persistence & clearing rules
+            // Hold timer persistence & clearing rules (T12 rule: pending overlay keeps running hold; confirmed nil clears it)
             let ht = WatchHoldTimer(wid: "hw", set: "h1-x2", startedAt: nowMs, secs: nil, bestAlerted: false)
-            expect(WatchFlow.reconcileHold(ht, state: hs, endedWid: nil) == ht, "incoming state with undone set keeps hold timer")
+            let pendingStart = [WatchCommand.holdStart(src: "A", n: 3, wid: "hw", at: nowMs, unit: "kg", item: "h1", set: "h1-x2", target: 30)]
+            expect(WatchFlow.reconcileHold(ht, state: hs, endedWid: nil, overlay: pendingStart) == ht, "pending holdStart keeps running hold timer against nil holdSet")
+            expect(WatchFlow.reconcileHold(ht, state: hs, endedWid: nil, overlay: []) == nil, "confirmed running hold clears when iPhone state has no holdSet")
             var hsDone = hs
             hsDone.items[0].sets[1].done = true
             expect(WatchFlow.reconcileHold(ht, state: hsDone, endedWid: nil) == nil, "state showing set done clears hold timer")
@@ -415,6 +417,7 @@ struct Runner {
             let machine = WatchStartMachine(
                 timeoutNs: 1_000_000_000,
                 pollIntervalNs: 1_000_000,
+                minAutoDaysIntervalMs: 0,
                 send: { _, reply in
                     if probe.nextCall() == 1 {
                         reply(.refused(why: "busy"))
@@ -1467,6 +1470,7 @@ struct Runner {
             let m1 = WatchStartMachine(
                 timeoutNs: 20_000_000,
                 pollIntervalNs: 15_000_000,
+                minAutoDaysIntervalMs: 0,
                 send: { req, cb in Task { await rec1.nextReply(req: req, cb: cb) } },
                 clock: { nowMs },
                 sleep: { ns in try? await Task.sleep(nanoseconds: ns) },
@@ -1553,6 +1557,7 @@ struct Runner {
             let m5 = WatchStartMachine(
                 timeoutNs: 50_000_000,
                 pollIntervalNs: 15_000_000,
+                minAutoDaysIntervalMs: 0, // the clock stands still here; the 2 s rule has its own test
                 send: { req, cb in Task { await rec5.nextReply(req: req, cb: cb) } },
                 clock: { nowMs },
                 sleep: { ns in try? await Task.sleep(nanoseconds: ns) }
@@ -1687,21 +1692,275 @@ struct Runner {
             print("PASS: watch controls (pause/resume elapsed, cancel overlay, older iPhone stale, ended:cancelled outbox trim)")
         }
 
-        // MARK: - T10 #8: state.holdSet drops watch running/stopped hold timer
+        // MARK: - T11: shared hold sync, pause freezes hold+rest, storm prevention
         do {
             let hSet = WatchSet(u: "h1", t: "x", w: 0, r: 30, done: false)
-            let hItem = WatchItem(u: "ih", name: "Plank", hold: true, target: 30, sets: [hSet])
-            let stHeld = WatchState(wid: "wh", rev: 1, unit: "kg", exi: 0, holdSet: "h1", items: [hItem])
-            let stOther = WatchState(wid: "wh", rev: 2, unit: "kg", exi: 0, holdSet: "h2", items: [hItem])
-            let running = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nowMs, secs: nil, target: 30)
-            let stopped = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nil, secs: 20, target: 30)
-            expect(WatchFlow.reconcileHold(running, state: stHeld, endedWid: nil) == nil, "holdSet matching running hold drops watch timer")
-            expect(WatchFlow.reconcileHold(stopped, state: stHeld, endedWid: nil) == nil, "holdSet matching stopped hold drops watch timer")
-            expect(WatchFlow.reconcileHold(running, state: stOther, endedWid: nil) == running, "different holdSet keeps watch timer")
+            let hSet2 = WatchSet(u: "h2", t: "x", w: 0, r: 30, done: false)
+            let hItem = WatchItem(u: "ih", name: "Plank", hold: true, target: 30, sets: [hSet, hSet2])
+            let stHeld = WatchState(wid: "wh", rev: 1, unit: "kg", exi: 0, holdSet: "h1", holdStart: nowMs + 5_000, holdTarget: 40, items: [hItem])
+            let stNoHold = WatchState(wid: "wh", rev: 2, unit: "kg", exi: 0, holdSet: nil, items: [hItem])
+            let localRunning = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nowMs, secs: nil, target: 30)
+            let synced = WatchFlow.reconcileHold(localRunning, state: stHeld, endedWid: nil)
+            expect(synced?.set == "h1" && synced?.startedAt == nowMs + 5_000 && synced?.target == 40, "reconcileHold keeps same hold and syncs start/target from iPhone")
+            let fromPhone = WatchFlow.reconcileHold(nil, state: stHeld, endedWid: nil)
+            expect(fromPhone?.set == "h1" && fromPhone?.startedAt == nowMs + 5_000 && fromPhone?.target == 40, "reconcileHold creates hold timer when iPhone starts hold")
+            let pendingStart = [WatchCommand.holdStart(src: "A", n: 1, wid: "wh", at: nowMs, unit: "kg", item: "ih", set: "h1", target: 30)]
+            let keptPending = WatchFlow.reconcileHold(localRunning, state: stNoHold, endedWid: nil, overlay: pendingStart)
+            expect(keptPending == localRunning, "stale state without hold must not cancel pending holdStart")
+            let pendingStop = [WatchCommand.holdStop(src: "A", n: 2, wid: "wh", at: nowMs + 10_000, unit: "kg", set: "h1", secs: 10)]
+            let localStopped = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nil, secs: 10, target: 30)
+            let keptStopped = WatchFlow.reconcileHold(localStopped, state: stHeld, endedWid: nil, overlay: pendingStop)
+            expect(keptStopped?.startedAt == nil && keptStopped?.secs == 10, "pending holdStop keeps local stopped timer until iPhone applies it")
+
             let encoded = try! JSONEncoder().encode(stHeld)
             guard case .ok(let decoded) = WatchState.decode(from: encoded) else { fail("decode holdSet") }
-            expect(decoded.holdSet == "h1", "holdSet round-trips through Codable")
-            print("PASS: T10 #8 holdSet codable and reconcileHold drop")
+            expect(decoded.holdSet == "h1" && decoded.holdStart == nowMs + 5_000 && decoded.holdTarget == 40, "holdSet/holdStart/holdTarget round-trip through Codable")
+
+            // Pause freezes hold and rest; resume shifts all three; log/skip/add while paused resume first
+            var ps = WatchState(wid: "wp", rev: 1, startedAt: nowMs, unit: "kg", exi: 0, holdSet: "h1", holdStart: nowMs + 1_000, holdTarget: 30, restRef: "h0", restStart: nowMs + 2_000, restEnd: nowMs + 92_000, restTotal: 90, items: [hItem])
+            ps = WatchFlow.apply(ps, command: .pause(src: "A", n: 1, wid: "wp", at: nowMs + 10_000, unit: "kg"))
+            expect(ps.paused && ps.pausedAt == nowMs + 10_000, "pause sets pausedAt")
+            // Screen must keep paused rest even well past restEnd
+            if case .rest = WatchFlow.screen(for: ps, now: nowMs + 300_000) {
+                // expected
+            } else { fail("paused rest must stay on .rest screen even past restEnd") }
+            // Resume after 20 s shifts startedAt, holdStart, restStart, restEnd
+            let resumed = WatchFlow.apply(ps, command: .resume(src: "A", n: 2, wid: "wp", at: nowMs + 30_000, unit: "kg"))
+            expect(!resumed.paused && resumed.startedAt == nowMs + 20_000 && resumed.holdStart == nowMs + 21_000 && resumed.restStart == nowMs + 22_000 && resumed.restEnd == nowMs + 112_000, "resume shifts workout, hold, and rest by paused duration")
+            // Skip while paused resumes first at tap time
+            let skippedWhilePaused = WatchFlow.apply(ps, command: .skip(src: "A", n: 2, wid: "wp", at: nowMs + 25_000, unit: "kg", ref: "h0"))
+            expect(!skippedWhilePaused.paused && skippedWhilePaused.restEnd == nil && skippedWhilePaused.startedAt == nowMs + 15_000, "skip while paused resumes first at tap time")
+            // Add +15 while paused resumes first and shifts restEnd
+            let addedWhilePaused = WatchFlow.apply(ps, command: .add(src: "A", n: 2, wid: "wp", at: nowMs + 25_000, unit: "kg", ref: "h0", secs: 15))
+            expect(!addedWhilePaused.paused && addedWhilePaused.restEnd == nowMs + 122_000, "add +15 while paused resumes first and shifts restEnd")
+            // Log while paused resumes first and clears holdSet
+            let loggedWhilePaused = WatchFlow.apply(ps, command: .log(src: "A", n: 2, wid: "wp", at: nowMs + 25_000, unit: "kg", item: "ih", set: "h1", w: 0, r: 30, tgt: 30))
+            expect(!loggedWhilePaused.paused && loggedWhilePaused.holdSet == nil && loggedWhilePaused.items[0].sets[0].done, "log while paused resumes first and clears holdSet")
+
+            // WatchStartMachine storm prevention: none while workout shown, max 1 in flight, >= 2s cooldown, Retry bypasses cooldown
+            final class StormProbe: @unchecked Sendable {
+                private let lock = NSLock()
+                var count = 0
+                var now: Double = 100_000
+                func inc() -> Int { lock.lock(); defer { lock.unlock() }; count += 1; return count }
+                func getCount() -> Int { lock.lock(); defer { lock.unlock() }; return count }
+                func getNow() -> Double { lock.lock(); defer { lock.unlock() }; return now }
+                func advance(_ ms: Double) { lock.lock(); defer { lock.unlock() }; now += ms }
+            }
+            let storm = StormProbe()
+            let stormMachine = WatchStartMachine(
+                timeoutNs: 1_000_000_000,
+                pollIntervalNs: 5_000_000_000,
+                minAutoDaysIntervalMs: 2_000,
+                send: { _, reply in
+                    _ = storm.inc()
+                    reply(.refused(why: "closed"))
+                },
+                clock: { storm.getNow() },
+                sleep: { _ in try? await Task.sleep(nanoseconds: 20_000_000) }
+            )
+            await stormMachine.loadDays()
+            expect(storm.getCount() == 1, "first loadDays sends 1 request")
+            // Within 2s, automatic loadDays must be suppressed
+            storm.advance(500)
+            await stormMachine.loadDays()
+            await stormMachine.setActive(true)
+            expect(storm.getCount() == 1, "automatic days requests within 2s must be suppressed")
+            // Retry tap bypasses 2s cooldown
+            await stormMachine.retry()
+            expect(storm.getCount() == 2, "Retry tap may ask at once")
+            // Workout state arrived suppresses further requests
+            await stormMachine.workoutStateArrived()
+            storm.advance(10_000)
+            await stormMachine.loadDays()
+            await stormMachine.setActive(true)
+            await stormMachine.retry()
+            expect(storm.getCount() == 2, "no days requests while workout state is shown")
+
+            // Review finding #1: confirmed running hold cleared on iPhone -> watch drops it and sends no log
+            let confirmedDropped = WatchFlow.reconcileHold(localRunning, state: stNoHold, endedWid: nil, overlay: [])
+            expect(confirmedDropped == nil, "confirmed running hold must clear when iPhone state has no holdSet")
+            // Idle target choice stays when state.holdSet is nil
+            let idleChoice = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nil, heldMs: nil, paused: false, secs: nil, target: 40)
+            expect(WatchFlow.reconcileHold(idleChoice, state: stNoHold, endedWid: nil, overlay: []) == idleChoice, "idle target choice stays when state.holdSet is nil")
+
+            // T12: holdPause, holdResume, holdReset, offline order, workout pause combined
+            let hStart = WatchCommand.holdStart(src: "W", n: 10, wid: "w12", at: nowMs, unit: "kg", item: "ih", set: "h1", target: 30)
+            let hPause1 = WatchCommand.holdPause(src: "W", n: 11, wid: "w12", at: nowMs + 10_000, unit: "kg", set: "h1")
+            let hResume1 = WatchCommand.holdResume(src: "W", n: 12, wid: "w12", at: nowMs + 25_000, unit: "kg", set: "h1")
+            let hPause2 = WatchCommand.holdPause(src: "W", n: 13, wid: "w12", at: nowMs + 30_000, unit: "kg", set: "h1")
+            let hPauseStale = WatchCommand.holdPause(src: "W", n: 14, wid: "w12", at: nowMs + 5_000, unit: "kg", set: "h1")
+            let hReset = WatchCommand.holdReset(src: "W", n: 15, wid: "w12", at: nowMs + 35_000, unit: "kg", set: "h1")
+            var s12 = WatchState(wid: "w12", rev: 1, startedAt: nowMs, unit: "kg", exi: 0, items: [hItem])
+            s12 = WatchFlow.apply(s12, command: hStart)
+            s12 = WatchFlow.apply(s12, command: hPause1)
+            expect(s12.holdSet == "h1" && s12.holdPaused && s12.holdStart == nil && s12.holdHeldMs == 10_000, "holdPause freezes hold and stores heldMs")
+            // Workout pause + resume leaves a self-paused hold paused
+            s12 = WatchFlow.apply(s12, command: .pause(src: "W", n: 16, wid: "w12", at: nowMs + 12_000, unit: "kg"))
+            s12 = WatchFlow.apply(s12, command: .resume(src: "W", n: 17, wid: "w12", at: nowMs + 20_000, unit: "kg"))
+            expect(s12.holdPaused && s12.holdStart == nil && s12.holdHeldMs == 10_000, "workout resume leaves self-paused hold paused")
+            // Resume hold at +25s, pause again at +30s -> 15s total held (pause never added)
+            s12 = WatchFlow.apply(s12, command: hResume1)
+            expect(!s12.holdPaused && s12.holdStart == nowMs + 25_000 && s12.holdHeldMs == 10_000, "holdResume continues with heldMs")
+            s12 = WatchFlow.apply(s12, command: hPause2)
+            expect(s12.holdPaused && s12.holdStart == nil && s12.holdHeldMs == 15_000, "second holdPause accumulates only held time (15s)")
+            // Out-of-date holdPause ignored
+            s12 = WatchFlow.apply(s12, command: hPauseStale)
+            expect(s12.holdHeldMs == 15_000, "out-of-date holdPause is ignored")
+            // Remaining and held seconds helpers
+            expect(WatchFlow.holdHeldSecs(startedAt: nil, heldMs: 15_000, paused: true, target: 30, nowMs: nowMs + 99_000) == 15, "holdHeldSecs freezes while paused")
+            expect(WatchFlow.holdRemainingSecs(startedAt: nil, heldMs: 15_000, paused: true, target: 30, nowMs: nowMs + 99_000) == 15, "holdRemainingSecs freezes while paused")
+            expect(WatchFlow.holdHeldSecs(startedAt: nil, heldMs: 400, paused: true, target: 30, nowMs: nowMs) == 0, "sub-second hold gives 0 held secs")
+            // Reconcile paused hold with pending holdPause vs confirmed nil
+            let localPaused = WatchHoldTimer(wid: "wh", set: "h1", startedAt: nil, heldMs: 10_000, paused: true, target: 30)
+            let pendingPause = [WatchCommand.holdPause(src: "A", n: 2, wid: "wh", at: nowMs + 10_000, unit: "kg", set: "h1")]
+            expect(WatchFlow.reconcileHold(localPaused, state: stHeld, endedWid: nil, overlay: pendingPause)?.paused == true, "pending holdPause keeps paused local timer")
+            expect(WatchFlow.reconcileHold(localPaused, state: stNoHold, endedWid: nil, overlay: []) == nil, "confirmed paused hold clears when iPhone state has no holdSet")
+            // holdReset clears hold and zeroes set reps
+            s12 = WatchFlow.apply(s12, command: hReset)
+            expect(s12.holdSet == nil && !s12.holdPaused && s12.holdHeldMs == nil && s12.items[0].sets[0].r == 0 && !s12.items[0].sets[0].done, "holdReset clears hold and leaves set undone")
+            // holdPaused/holdHeldMs round-trip through Codable
+            let stPaused = WatchState(wid: "wh", rev: 3, unit: "kg", exi: 0, holdSet: "h1", holdStart: nil, holdTarget: 30, holdPaused: true, holdHeldMs: 12_500, items: [hItem])
+            let encP = try! JSONEncoder().encode(stPaused)
+            guard case .ok(let decP) = WatchState.decode(from: encP) else { fail("decode holdPaused") }
+            expect(decP.holdPaused && decP.holdHeldMs == 12_500 && decP.holdStart == nil, "holdPaused and holdHeldMs round-trip through Codable")
+
+            print("PASS: T11 + T12 shared hold sync, pause/resume/reset, offline order, storm prevention")
+        }
+
+        // T13: holdId, effectiveHold, screen holdSet priority, StartMachine polling after .started
+        do {
+            let nowMs: Double = 1_735_700_000_000
+            let hItem = WatchItem(u: "hi1", name: "Plank", hold: true, target: 30, bw: true, sets: [
+                WatchSet(u: "hi1-x1", t: "x", w: 0, r: 0),
+                WatchSet(u: "hi1-x2", t: "x", w: 0, r: 0)
+            ])
+            let otherItem = WatchItem(u: "oi1", name: "Bench", sets: [
+                WatchSet(u: "oi1-x1", t: "x", w: 60, r: 10)
+            ])
+
+            // #2: holdId mismatch ignored; matching works; missing holdId still works
+            var s13 = WatchState(wid: "w13", rev: 1, startedAt: nowMs, unit: "kg", exi: 0, items: [hItem])
+            s13 = WatchFlow.apply(s13, command: .holdStart(src: "W", n: 1, wid: "w13", at: nowMs, unit: "kg", item: "hi1", set: "hi1-x1", holdId: "hid-1", target: 30))
+            expect(s13.holdId == "hid-1", "T13 holdStart records holdId")
+            s13 = WatchFlow.apply(s13, command: .holdPause(src: "W", n: 2, wid: "w13", at: nowMs + 5_000, unit: "kg", set: "hi1-x1", holdId: "hid-wrong"))
+            expect(!s13.holdPaused && s13.holdId == "hid-1", "T13 holdPause with wrong holdId ignored")
+            s13 = WatchFlow.apply(s13, command: .log(src: "W", n: 3, wid: "w13", at: nowMs + 6_000, unit: "kg", item: "hi1", set: "hi1-x1", holdId: "hid-wrong", w: 0, r: 10))
+            expect(!s13.items[0].sets[0].done, "T13 hold-log with wrong holdId ignored")
+            s13 = WatchFlow.apply(s13, command: .holdPause(src: "W", n: 4, wid: "w13", at: nowMs + 10_000, unit: "kg", set: "hi1-x1", holdId: "hid-1"))
+            expect(s13.holdPaused && s13.holdHeldMs == 10_000, "T13 matching holdId pauses hold")
+            s13 = WatchFlow.apply(s13, command: .holdReset(src: "W", n: 5, wid: "w13", at: nowMs + 12_000, unit: "kg", set: "hi1-x1"))
+            expect(s13.holdSet == nil && s13.holdId == nil, "T13 legacy command without holdId still resets")
+
+            // #3: effectiveHold overlays shifted start/heldMs from predicted viewState
+            let localTimer = WatchHoldTimer(wid: "w13", set: "hi1-x1", holdId: "hid-2", startedAt: nowMs, heldMs: 0, paused: false, target: 30, weight: 10, unit: "kg")
+            let rawSt = WatchState(wid: "w13", rev: 2, startedAt: nowMs, paused: false, unit: "kg", exi: 0, holdSet: "hi1-x1", holdId: "hid-2", holdStart: nowMs, holdTarget: 30, holdPaused: false, holdHeldMs: 0, items: [hItem])
+            let ov = [
+                WatchCommand.pause(src: "W", n: 1, wid: "w13", at: nowMs + 5_000, unit: "kg"),
+                WatchCommand.resume(src: "W", n: 2, wid: "w13", at: nowMs + 25_000, unit: "kg")
+            ]
+            let viewSt = WatchFlow.view(state: rawSt, overlay: ov, src: "W")
+            let eff = WatchFlow.effectiveHold(local: localTimer, viewState: viewSt)
+            expect(eff?.startedAt == nowMs + 20_000 && eff?.weight == 10, "T13 effectiveHold shifts start forward by paused duration and keeps local weight")
+
+            // #6: WatchFlow.screen shows holdSet item/set before nextUndoneSet
+            let scrSt = WatchState(wid: "w13s", rev: 1, startedAt: nowMs, unit: "kg", exi: 0, holdSet: "hi1-x2", holdId: "hid-3", holdStart: nowMs, holdTarget: 30, items: [otherItem, hItem])
+            if case .hold(let it, let st) = WatchFlow.screen(for: scrSt, now: nowMs) {
+                expect(it.u == "hi1" && st.u == "hi1-x2", "T13 screen shows active holdSet before current item nextUndoneSet")
+            } else {
+                fail("T13 expected .hold screen for active holdSet")
+            }
+
+            // #9: WatchStartMachine polls days after .started (at most every 2s), nothing while startDay is in flight
+            final class ClockBox: @unchecked Sendable { var now: Double = 10_000 }
+            final class DaysCount: @unchecked Sendable { var n: Int = 0 }
+            let clk = ClockBox()
+            let dc = DaysCount()
+            let sampleDay = WatchDay(id: "push", name: "Push", n: 5, sug: true)
+            let machine = WatchStartMachine(
+                timeoutNs: 1_000_000_000,
+                pollIntervalNs: 10_000_000,
+                minAutoDaysIntervalMs: 2_000,
+                send: { req, reply in
+                    switch req {
+                    case .days:
+                        dc.n += 1
+                        if dc.n == 1 {
+                            reply(.days(items: [sampleDay], str: [:]))
+                        } else {
+                            reply(.refused(why: "running"))
+                        }
+                    case .startDay:
+                        reply(.started)
+                    }
+                },
+                clock: { clk.now },
+                sleep: { _ in try? await Task.sleep(nanoseconds: 25_000_000) }
+            )
+            await machine.loadDays(force: true)
+            let started = await machine.startDay(sampleDay, reqId: "r1")
+            expect(started, "T13 startDay returns true on .started")
+            // Advance clock past minAutoDaysIntervalMs and let poll tick run
+            clk.now += 2_500
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            expect(dc.n >= 2, "T13 WatchStartMachine polls days after .started when state was lost (count=\(dc.n))")
+            await machine.workoutStateArrived()
+
+            print("PASS: T13 holdId, effectiveHold, screen holdSet priority, StartMachine polling")
+        }
+
+        // T14 #5: reconcileHold matches pending hold commands by holdId when both sides have one
+        do {
+            let nowMs: Double = 1_735_800_000_000
+            let hItem = WatchItem(u: "hi14", name: "Plank", hold: true, target: 30, bw: true, sets: [
+                WatchSet(u: "hi14-x1", t: "x", w: 0, r: 0)
+            ])
+            let stB = WatchState(
+                wid: "w14",
+                rev: 1,
+                startedAt: nowMs,
+                unit: "kg",
+                exi: 0,
+                holdSet: "hi14-x1",
+                holdId: "hid-B",
+                holdStart: nowMs,
+                holdTarget: 30,
+                holdPaused: false,
+                holdHeldMs: 0,
+                items: [hItem]
+            )
+            let resetA: [WatchCommand] = [
+                .holdReset(src: "W", n: 1, wid: "w14", at: nowMs - 1_000, unit: "kg", set: "hi14-x1", holdId: "hid-A")
+            ]
+            // Pending Reset for attempt A must NOT hide attempt B (both when hold is nil and when hold is attempt B)
+            let fromStateB = WatchFlow.reconcileHold(nil, state: stB, endedWid: nil, overlay: resetA)
+            expect(fromStateB?.holdId == "hid-B" && fromStateB?.startedAt == nowMs, "T14 #5 pending reset for A must not hide state attempt B")
+
+            let localB = WatchHoldTimer(wid: "w14", set: "hi14-x1", holdId: "hid-B", startedAt: nowMs, heldMs: 0, paused: false, target: 30)
+            let keptB = WatchFlow.reconcileHold(localB, state: stB, endedWid: nil, overlay: resetA)
+            expect(keptB?.holdId == "hid-B" && keptB?.startedAt == nowMs, "T14 #5 pending reset for A must not clear local attempt B")
+
+            // The watch reset A (its idle timer has no id) while the iPhone already runs B
+            let idleAfterReset = WatchHoldTimer(wid: "w14", set: "hi14-x1", startedAt: nil, paused: false, target: 30)
+            expect(WatchFlow.reconcileHold(idleAfterReset, state: stB, endedWid: nil, overlay: resetA)?.startedAt == nowMs, "idle timer after resetting A must show the iPhone's attempt B")
+            let localA = WatchHoldTimer(wid: "w14", set: "hi14-x1", holdId: "hid-A", startedAt: nowMs - 9_000, heldMs: 0, paused: false, target: 30)
+            expect(WatchFlow.reconcileHold(localA, state: stB, endedWid: nil, overlay: [])?.holdId == "hid-B", "the iPhone's newer attempt replaces a confirmed local one")
+
+            // Pending Reset for attempt B MUST hide attempt B
+            let resetB: [WatchCommand] = [
+                .holdReset(src: "W", n: 2, wid: "w14", at: nowMs + 1_000, unit: "kg", set: "hi14-x1", holdId: "hid-B")
+            ]
+            expect(WatchFlow.reconcileHold(nil, state: stB, endedWid: nil, overlay: resetB) == nil, "T14 #5 pending reset for B hides state attempt B")
+            expect(WatchFlow.reconcileHold(localB, state: stB, endedWid: nil, overlay: resetB) == nil, "T14 #5 pending reset for B clears local attempt B")
+
+            // Legacy command without holdId still matches by set
+            let resetLegacy: [WatchCommand] = [
+                .holdReset(src: "W", n: 3, wid: "w14", at: nowMs + 2_000, unit: "kg", set: "hi14-x1")
+            ]
+            expect(WatchFlow.reconcileHold(nil, state: stB, endedWid: nil, overlay: resetLegacy) == nil, "T14 #5 legacy reset without holdId matches by set")
+            expect(WatchFlow.reconcileHold(localB, state: stB, endedWid: nil, overlay: resetLegacy) == nil, "T14 #5 legacy reset without holdId clears local timer")
+
+            print("PASS: T14 #5 reconcileHold matches pending hold commands by holdId")
         }
 
         print("ALL WATCH TESTS PASSED")

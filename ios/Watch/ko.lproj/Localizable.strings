@@ -37,6 +37,10 @@
 "waiting_phone" = "iPhone 대기 중";
 "hold_start" = "시작";
 "hold_stop" = "중지";
+"hold_pause" = "일시정지";
+"hold_continue" = "계속";
+"hold_log" = "%@ 기록";
+"hold_reset" = "초기화";
 "hold_again" = "다시";
 "hold_timer_a11y" = "홀드 타이머";
 "decrease_seconds" = "초 줄이기";
@@ -68,5 +72,6 @@
 "keep_training" = "계속 운동";
 "sets_count_format" = "%1$d / %2$d세트";
 "back_button" = "뒤로";
+"start_button" = "시작";
 
 "workout_controls" = "운동 제어";

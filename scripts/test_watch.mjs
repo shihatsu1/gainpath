@@ -2085,7 +2085,7 @@ async function runEngine(engineName, launcher) {
         const afterFinish = HOLD_IDX;
         return { blockedDuringHold, afterCancel, blockNextWo, afterStart, afterFinish };
       });
-      assert.equal(res.blockedDuringHold, 'phone');
+      assert.equal(res.blockedDuringHold, null);
       assert.equal(res.afterCancel, null);
       assert.equal(res.blockNextWo, null);
       assert.equal(res.afterStart, null);
@@ -3019,6 +3019,579 @@ async function runEngine(engineName, launcher) {
       assert.equal(t10.hiddenOnNewSum, true, `${engineName}: T10 #11 share preview hidden and revoked on new summary`);
       assert.equal(t10.hiddenOnLeave, true, `${engineName}: T10 #11 share preview hidden and revoked on leaving summary`);
 
+      await ctx.close();
+      passed++;
+    }
+
+    // 52. T11: shared hold auto-log, late unlock, duplicate finish, holdStart/holdStop, real pause/resume
+    {
+      const { ctx, page } = await openApp(browser);
+      const t11 = await page.evaluate(() => {
+        const now = Date.now();
+        startDay('push', [{ name: 'Forearm plank', mg: 'core', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it = ST.sd[0];
+        const s0 = it.sets[0];
+        const s1 = it.sets[1];
+        const sLast = it.sets[it.sets.length - 1];
+
+        // 1. holdStart command starts hold and watchState carries holdSet/holdStart/holdTarget
+        const hsCmd = { id: 't11-hs1', src: 'W', n: 1, wid: ST.wid, at: now, kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, target: 40 };
+        const hsRes = watchApply(hsCmd);
+        const ws1 = watchState();
+        const blockDuringHold = watchBlock();
+
+        // 2. holdStop early fills real seconds, leaves set undone
+        const hStopRes = watchApply({ id: 't11-hstop1', src: 'W', n: 2, wid: ST.wid, at: now + 15000, kind: 'holdStop', unit: 'kg', set: s0.u, secs: 15 });
+        const afterEarlyStop = { done: !!s0.done, r: s0.r, holdSet: HOLD_SET_U };
+
+        // 3. Auto-log at zero logs r = target and starts rest anchored at hold end
+        toggleHold(0);
+        const holdEnd = HOLD_START + HOLD_TARGET * 1000;
+        HOLD_START = now - 30000;
+        HOLD_TARGET = 30;
+        const done1 = completeRunningHold(now, { silent: true });
+        const s0AfterAuto = { done: !!s0.done, r: s0.r, restEnd: ST.restEnd, restStart: ST.restInfo && ST.restInfo.startedAt };
+        // Calling completeRunningHold again or watch log for same set never un-logs
+        const done2 = completeRunningHold(now + 1000, { silent: true });
+        const dupLog = watchApply({ id: 't11-dup', src: 'W', n: 3, wid: ST.wid, at: now + 1000, kind: 'log', unit: 'kg', item: it.u, set: s0.u, w: 0, r: 30, tgt: 30 });
+        const stillDone = !!s0.done;
+
+        // 4. Late unlock after rest ended advances past rest quietly
+        watchEndRestQuiet(true);
+        HOLD_IDX = 1; HOLD_ITEM_U = it.u; HOLD_SET_U = s1.u;
+        HOLD_START = now - 200000; HOLD_TARGET = 30;
+        completeRunningHold(now - 170000, { silent: true });
+        const restAfterLate = ST.restEnd;
+        const s1DoneAfterLate = !!s1.done;
+
+        // 5. Real pause freezes hold and rest; resume shifts all three
+        if (ST.restEnd) watchEndRestQuiet(true);
+        ss('rest', true);
+        const sLastNew = { u: it.u + '-t11x', t: 'x', w: 0, r: 30, done: false };
+        it.sets.push(sLastNew);
+        const lastIdx = it.sets.length - 1;
+        const sLast2 = it.sets[lastIdx];
+        HOLD_IDX = lastIdx; HOLD_ITEM_U = it.u; HOLD_SET_U = sLast2.u;
+        HOLD_START = now - 5000; HOLD_TARGET = 30;
+        ST.restEnd = now + 60000; ST.restTotal = 60; ST.restInfo = { si: 1, done: s1, next: sLast2, isLastSet: false, ssReturn: null, setU: s1.u, startedAt: now };
+        const t0Before = ST.t0;
+        const pAt = now + 1000;
+        applyWoPause(pAt);
+        const frozenHold = HOLD_START;
+        const frozenRest = ST.restEnd;
+        // Auto-log must do nothing while paused
+        const autoWhilePaused = completeRunningHold(pAt + 50000, { silent: true });
+        // Resume after 20s shifts t0, holdStart, restStart, restEnd
+        const rAt = pAt + 20000;
+        applyWoResume(rAt);
+        const shiftsOk = (ST.t0 - t0Before === 20000) && (HOLD_START - frozenHold === 20000) && (ST.restEnd - frozenRest === 20000) && (ST.restInfo.startedAt === now + 20000);
+
+        // 6. Pause -> saveInProgress -> restoreInProgress keeps paused hold & rest
+        applyWoPause(rAt + 5000);
+        const savedHoldStart = HOLD_START;
+        const savedRestEnd = ST.restEnd;
+        saveInProgress();
+        clearHoldTimer(); clearInterval(ST.rt); clearInterval(ST.et); ST.rt = null; ST.et = null;
+        ST.day = null; ST.paused = false; ST.restEnd = null;
+        restoreInProgress();
+        const restoredOk = ST.paused && HOLD_START === savedHoldStart && ST.restEnd === savedRestEnd && ST.rt === null && HOLD_TIMER === null;
+        const restoredDebug = { paused: ST.paused, holdMatch: HOLD_START === savedHoldStart, holdStart: HOLD_START, savedHoldStart, wipRaw: JSON.parse(localStorage.getItem('gp_wip')||'{}').holdStart, restMatch: ST.restEnd === savedRestEnd, rt: ST.rt, holdTimer: HOLD_TIMER };
+
+        // 7. Log while paused resumes first
+        const logWhilePausedRes = watchApply({ id: 't11-lp', src: 'W', n: 4, wid: ST.wid, at: rAt + 15000, kind: 'log', unit: 'kg', item: it.u, set: sLast2.u, w: 0, r: 30, tgt: 30 });
+        const liveLast = ST.sd[0].sets.find(x => x && x.u === sLast2.u);
+        const resumedByLog = !ST.paused && !!(liveLast && liveLast.done);
+
+        // 8. watchDayStrings includes start and back
+        const dStr = watchDayStrings();
+        const hasStartBack = !!(dStr.start && dStr.back);
+
+        doCancelWorkout();
+        return {
+          hsRes, holdSet: ws1.holdSet, holdTarget: ws1.holdTarget, holdStartMatches: ws1.holdStart === now, blockDuringHold,
+          hStopRes, afterEarlyStop,
+          done1, s0AfterAuto, done2, dupLog, stillDone,
+          restAfterLate, s1DoneAfterLate,
+          autoWhilePaused, shiftsOk, restoredOk, restoredDebug,
+          logWhilePausedRes, resumedByLog, hasStartBack,
+          expectedSetU: s0.u
+        };
+      });
+      assert.equal(t11.hsRes, 'ok', `${engineName}: T11 holdStart ok`);
+      assert.equal(t11.holdSet, t11.expectedSetU, `${engineName}: T11 watchState carries holdSet`);
+      assert.equal(t11.holdTarget, 40, `${engineName}: T11 watchState carries holdTarget`);
+      assert.equal(t11.holdStartMatches, true, `${engineName}: T11 watchState carries holdStart`);
+      assert.equal(t11.blockDuringHold, null, `${engineName}: T11 hold does not block watch`);
+      assert.equal(t11.hStopRes, 'ok', `${engineName}: T11 holdStop ok`);
+      assert.equal(t11.afterEarlyStop.done, false, `${engineName}: T11 early stop leaves set undone`);
+      assert.equal(t11.afterEarlyStop.r, 15, `${engineName}: T11 early stop fills real seconds`);
+      assert.equal(t11.afterEarlyStop.holdSet, null, `${engineName}: T11 early stop clears hold`);
+      assert.equal(t11.done1, true, `${engineName}: T11 completeRunningHold succeeds once`);
+      assert.equal(t11.s0AfterAuto.done && t11.s0AfterAuto.r === 30, true, `${engineName}: T11 auto-log sets done with r = target`);
+      assert.equal(t11.done2, false, `${engineName}: T11 second completeRunningHold is a no-op`);
+      assert.equal(t11.dupLog, 'dup', `${engineName}: T11 second watch log is dup`);
+      assert.equal(t11.stillDone, true, `${engineName}: T11 set is never un-logged`);
+      assert.equal(t11.s1DoneAfterLate, true, `${engineName}: T11 late unlock logs hold`);
+      assert.equal(t11.restAfterLate, null, `${engineName}: T11 late unlock after rest ends rest quietly`);
+      assert.equal(t11.autoWhilePaused, false, `${engineName}: T11 hold does not auto-log while paused`);
+      assert.equal(t11.shiftsOk, true, `${engineName}: T11 resume shifts workout, hold, and rest`);
+      assert.equal(t11.restoredOk, true, `${engineName}: T11 reload keeps paused hold and rest frozen: ${JSON.stringify(t11.restoredDebug)}`);
+      assert.equal(t11.logWhilePausedRes, 'ok', `${engineName}: T11 log while paused succeeds`);
+      assert.equal(t11.resumedByLog, true, `${engineName}: T11 log while paused resumes first`);
+      assert.equal(t11.hasStartBack, true, `${engineName}: T11 watchDayStrings has start and back`);
+      await ctx.close();
+      passed++;
+    }
+
+    // 53. T12: holdPause/holdResume/holdReset, 0s no Log button, pause twice then zero, reload while paused,
+    // workout pause combined, offline order, leave exercise fills real time, holdStart screen navigation (#2)
+    {
+      const { ctx, page } = await openApp(browser);
+      const t12 = await page.evaluate(() => {
+        CFG.watchOn = true;
+        CFG.prefRest = 90;
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it = ST.sd[0], s0 = it.sets[0], s1 = it.sets[1];
+        const t0 = Date.now() - 60000;
+
+        // 1. holdStart -> holdPause at 10s -> reload -> workout pause/resume leaves hold paused
+        const rStart = watchApply({ id: 't12-s', src: 'W', n: 1, wid: ST.wid, at: t0, kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, target: 30 });
+        const rPause1 = watchApply({ id: 't12-p1', src: 'W', n: 2, wid: ST.wid, at: t0 + 10000, kind: 'holdPause', unit: 'kg', set: s0.u });
+        const wsPaused = watchState();
+        const pause1Ok = rStart === 'ok' && rPause1 === 'ok' && wsPaused.holdSet === s0.u && wsPaused.holdPaused === true && wsPaused.holdStart === null && wsPaused.holdHeldMs === 10000;
+
+        // Save/restore while hold is paused
+        saveInProgress();
+        clearHoldTimer();
+        ST.day = null;
+        restoreInProgress();
+        const reloadPausedOk = HOLD_PAUSED === true && HOLD_START === null && HOLD_HELD_MS === 10000 && HOLD_SET_U === s0.u && HOLD_TARGET === 30;
+
+        // Workout pause + resume leaves a self-paused hold paused
+        applyWoPause(t0 + 15000);
+        applyWoResume(t0 + 25000);
+        const woPauseLeavesHoldPaused = HOLD_PAUSED === true && HOLD_START === null && HOLD_HELD_MS === 10000;
+
+        // 2. Resume hold at +25s, pause again at +30s (15s total held), then out-of-date pause ignored
+        const rResume1 = watchApply({ id: 't12-r1', src: 'W', n: 3, wid: ST.wid, at: t0 + 25000, kind: 'holdResume', unit: 'kg', set: s0.u });
+        const rPause2 = watchApply({ id: 't12-p2', src: 'W', n: 4, wid: ST.wid, at: t0 + 30000, kind: 'holdPause', unit: 'kg', set: s0.u });
+        const rPauseStale = watchApply({ id: 't12-ps', src: 'W', n: 5, wid: ST.wid, at: t0 + 5000, kind: 'holdPause', unit: 'kg', set: s0.u });
+        const pause2Ok = rResume1 === 'ok' && rPause2 === 'ok' && rPauseStale === 'ok' && HOLD_PAUSED === true && HOLD_HELD_MS === 15000;
+
+        // Paused bar renders Continue, Log 0:15, Reset
+        ss('wo'); renderEx();
+        const bar15 = document.querySelector('.sr-hold-bar');
+        const bar15Text = bar15 ? bar15.textContent : '';
+        const hasLog15 = bar15Text.includes('0:15') && bar15Text.includes(t('hold_continue_btn')) && bar15Text.includes(t('hold_reset_btn'));
+
+        // 3. Resume and complete at zero (15s remaining from t0+40s -> ends at t0+55s)
+        watchApply({ id: 't12-r2', src: 'W', n: 6, wid: ST.wid, at: t0 + 40000, kind: 'holdResume', unit: 'kg', set: s0.u });
+        const autoDone = completeRunningHold(t0 + 55000, { silent: true });
+        const s0Live = ST.sd[0].sets.find(x => x.u === s0.u);
+        const zeroAfterTwoPausesOk = autoDone && s0Live && s0Live.done && s0Live.r === 30 && HOLD_SET_U === null;
+
+        // 4. 0 seconds held: no Log button
+        watchEndRestQuiet(true);
+        watchApply({ id: 't12-z0', src: 'W', n: 7, wid: ST.wid, at: t0 + 56000, kind: 'holdStart', unit: 'kg', item: it.u, set: s1.u, target: 30 });
+        watchApply({ id: 't12-zp', src: 'W', n: 8, wid: ST.wid, at: t0 + 56400, kind: 'holdPause', unit: 'kg', set: s1.u });
+        ss('wo'); renderEx();
+        const bar0Btns = document.querySelectorAll('.sr-hold-bar button').length;
+        const bar0Text = document.querySelector('.sr-hold-bar')?.textContent || '';
+        const noLogAtZero = bar0Btns === 2 && !bar0Text.includes('0:00');
+
+        // 5. Reset clears hold and leaves set undone
+        const rReset = watchApply({ id: 't12-rs', src: 'W', n: 9, wid: ST.wid, at: t0 + 57000, kind: 'holdReset', unit: 'kg', set: s1.u });
+        const s1AfterReset = ST.sd[0].sets.find(x => x.u === s1.u);
+        const resetOk = rReset === 'ok' && HOLD_SET_U === null && !HOLD_PAUSED && s1AfterReset && !s1AfterReset.done && s1AfterReset.r === 0;
+
+        // 6. Leaving exercise with paused hold fills real time (not logged)
+        watchApply({ id: 't12-lv1', src: 'W', n: 10, wid: ST.wid, at: t0 + 58000, kind: 'holdStart', unit: 'kg', item: it.u, set: s1.u, target: 30 });
+        watchApply({ id: 't12-lv2', src: 'W', n: 11, wid: ST.wid, at: t0 + 65000, kind: 'holdPause', unit: 'kg', set: s1.u });
+        finishRunningHold();
+        const s1AfterLeave = ST.sd[0].sets.find(x => x.u === s1.u);
+        const leaveOk = HOLD_SET_U === null && s1AfterLeave && !s1AfterLeave.done && s1AfterLeave.r === 7;
+
+        // 7. Review finding #2: holdStart on rest/exfeel/fsw navigates to wo; on cal does not
+        const now2 = Date.now();
+        ss('rest');
+        watchApply({ id: 't12-nav1', src: 'W', n: 12, wid: ST.wid, at: now2, kind: 'holdStart', unit: 'kg', item: it.u, set: s1.u, target: 30 });
+        const fromRest = watchActiveScreen();
+        resetRunningHold();
+
+        ss('exfeel');
+        watchApply({ id: 't12-nav2', src: 'W', n: 13, wid: ST.wid, at: now2, kind: 'holdStart', unit: 'kg', item: it.u, set: s1.u, target: 30 });
+        const fromExfeel = watchActiveScreen();
+        resetRunningHold();
+
+        ss('fsw');
+        watchApply({ id: 't12-nav3', src: 'W', n: 14, wid: ST.wid, at: now2, kind: 'holdStart', unit: 'kg', item: it.u, set: s1.u, target: 30 });
+        const fromFsw = watchActiveScreen();
+        resetRunningHold();
+
+        ss('home');
+        watchApply({ id: 't12-nav4', src: 'W', n: 15, wid: ST.wid, at: now2, kind: 'holdStart', unit: 'kg', item: it.u, set: s1.u, target: 30 });
+        const fromHome = watchActiveScreen();
+        const woScreenStaged = ST.woScreen;
+
+        // 8. Old gp_wip without holdPaused still loads as running
+        const oldWip = JSON.parse(localStorage.getItem('gp_wip') || '{}');
+        delete oldWip.holdPaused; delete oldWip.holdHeldMs;
+        oldWip.holdItemU = it.u; oldWip.holdSetU = s1.u; oldWip.holdStart = Date.now(); oldWip.holdTarget = 30;
+        localStorage.setItem('gp_wip', JSON.stringify(oldWip));
+        clearHoldTimer(); ST.day = null;
+        restoreInProgress();
+        const oldWipOk = HOLD_SET_U === s1.u && HOLD_PAUSED === false && HOLD_HELD_MS === 0 && HOLD_START !== null;
+
+        doCancelWorkout();
+        return {
+          pause1Ok, reloadPausedOk, woPauseLeavesHoldPaused, pause2Ok, hasLog15,
+          zeroAfterTwoPausesOk, noLogAtZero, resetOk, leaveOk,
+          fromRest, fromExfeel, fromFsw, fromHome, woScreenStaged, oldWipOk
+        };
+      });
+      assert.equal(t12.pause1Ok, true, `${engineName}: T12 holdPause sets holdPaused and holdHeldMs`);
+      assert.equal(t12.reloadPausedOk, true, `${engineName}: T12 reload preserves paused hold`);
+      assert.equal(t12.woPauseLeavesHoldPaused, true, `${engineName}: T12 workout resume leaves self-paused hold paused`);
+      assert.equal(t12.pause2Ok, true, `${engineName}: T12 second holdPause accumulates held time and ignores stale pause`);
+      assert.equal(t12.hasLog15, true, `${engineName}: T12 paused bar shows Continue, Log 0:15, Reset`);
+      assert.equal(t12.zeroAfterTwoPausesOk, true, `${engineName}: T12 resume after two pauses completes at zero`);
+      assert.equal(t12.noLogAtZero, true, `${engineName}: T12 0 seconds held shows no Log button`);
+      assert.equal(t12.resetOk, true, `${engineName}: T12 reset clears hold and leaves set undone`);
+      assert.equal(t12.leaveOk, true, `${engineName}: T12 leaving exercise fills real held seconds without logging`);
+      assert.equal(t12.fromRest, 'wo', `${engineName}: T12 holdStart from rest navigates to wo`);
+      assert.equal(t12.fromExfeel, 'wo', `${engineName}: T12 holdStart from exfeel navigates to wo`);
+      assert.equal(t12.fromFsw, 'wo', `${engineName}: T12 holdStart from fsw navigates to wo`);
+      assert.equal(t12.fromHome, 'home', `${engineName}: T12 holdStart from home stays on home`);
+      assert.equal(t12.woScreenStaged, 'wo', `${engineName}: T12 holdStart from home stages woScreen`);
+      assert.equal(t12.oldWipOk, true, `${engineName}: T12 old gp_wip without holdPaused loads as running`);
+      await ctx.close();
+      passed++;
+    }
+
+    // 54. T13: batch holdStart replay, holdId identity & endedHoldIds, restore screen, paused add/skip/log, finishWoCore clears rest
+    {
+      const { ctx, page } = await openApp(browser);
+      const t13 = await page.evaluate(async () => {
+        CFG.watchOn = true;
+        CFG.prefRest = 90;
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it = ST.sd[0], s0 = it.sets[0], s1 = it.sets[1];
+        const t0 = Date.now() - 120000;
+
+        // #1: holdStart past deadline + holdPause at +5s in the same batch pauses at 5s instead of auto-completing
+        const r1s = watchApply({ id: 't13-1s', src: 'W', n: 1, wid: ST.wid, at: t0, kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, holdId: 'h-batch1', target: 30 });
+        const r1p = watchApply({ id: 't13-1p', src: 'W', n: 2, wid: ST.wid, at: t0 + 5000, kind: 'holdPause', unit: 'kg', set: s0.u, holdId: 'h-batch1' });
+        const batchPauseOk = r1s === 'ok' && r1p === 'ok' && !s0.done && HOLD_PAUSED === true && HOLD_HELD_MS === 5000 && HOLD_ID === 'h-batch1';
+
+        // #2: mismatched holdId is ignored (confirmed, no effect); reset records endedHoldId; late command can't revive
+        const rWrong = watchApply({ id: 't13-2w', src: 'W', n: 3, wid: ST.wid, at: t0 + 6000, kind: 'holdReset', unit: 'kg', set: s0.u, holdId: 'h-other' });
+        const wrongIgnored = rWrong === 'ok' && HOLD_ID === 'h-batch1' && HOLD_PAUSED === true;
+        const rWrongLog = watchApply({ id: 't13-2wl', src: 'W', n: 4, wid: ST.wid, at: t0 + 7000, kind: 'log', unit: 'kg', item: it.u, set: s0.u, holdId: 'h-other', w: 0, r: 12 });
+        const wrongLogIgnored = rWrongLog === 'ok' && !s0.done && HOLD_ID === 'h-batch1';
+        const rRst = watchApply({ id: 't13-2r', src: 'W', n: 5, wid: ST.wid, at: t0 + 8000, kind: 'holdReset', unit: 'kg', set: s0.u, holdId: 'h-batch1' });
+        const rRevive = watchApply({ id: 't13-2rv', src: 'W', n: 6, wid: ST.wid, at: t0 + 9000, kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, holdId: 'h-batch1', target: 30 });
+        const noReviveOk = rRst === 'ok' && rRevive === 'ok' && HOLD_ID === null && ST.endedHoldIds.includes('h-batch1');
+
+        // Normal log without holdId works; older command without holdId works
+        const rLegacyStart = watchApply({ id: 't13-2ls', src: 'W', n: 7, wid: ST.wid, at: Date.now(), kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, target: 30 });
+        const rLegacyPause = watchApply({ id: 't13-2lp', src: 'W', n: 8, wid: ST.wid, at: Date.now() + 100, kind: 'holdPause', unit: 'kg', set: s0.u });
+        const legacyOk = rLegacyStart === 'ok' && rLegacyPause === 'ok' && HOLD_PAUSED === true;
+        const rManualLog = watchApply({ id: 't13-2ml', src: 'W', n: 9, wid: ST.wid, at: Date.now() + 200, kind: 'log', unit: 'kg', item: it.u, set: s0.u, w: 0, r: 15 });
+        const manualLogOk = rManualLog === 'ok' && s0.done && s0.r === 15;
+
+        // #5: add (+15s) on a paused workout resumes at tap time without calling endRest against Date.now() before adding
+        const pStart = Date.now() - 100000;
+        ST.restInfo = { si: 0, done: s0, next: s1, isLastSet: false, ssReturn: null, setU: s0.u, startedAt: pStart };
+        ST.restEnd = pStart + 20000;
+        ST.restTotal = 20;
+        applyWoPause(pStart + 10000);
+        const rAdd = watchApply({ id: 't13-5a', src: 'W', n: 10, wid: ST.wid, at: Date.now() - 5000, kind: 'add', unit: 'kg', ref: s0.u, secs: 15 });
+        const pausedAddOk = rAdd === 'ok' && !ST.paused && ST.restEnd !== null && ST.restTotal === 35;
+
+        // #8: finishWoCore clears restEnd and restInfo (and hold)
+        finishWoCore();
+        const finishClearsRestOk = ST.restEnd === null && ST.restInfo === null && ST.restExpired === null && HOLD_SET_U === null;
+
+        // #4: hold completing during restore keeps resulting screen ('rest') instead of overwriting with saved 'wo'
+        doCancelWorkout();
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it2 = ST.sd[0], r0 = it2.sets[0];
+        const rStart2 = Date.now() - 40000;
+        HOLD_IDX = 0; HOLD_ITEM_U = it2.u; HOLD_SET_U = r0.u; HOLD_ID = 'h-rest'; HOLD_START = rStart2; HOLD_TARGET = 30; HOLD_HELD_MS = 0; HOLD_PAUSED = false;
+        ss('wo');
+        saveInProgress();
+        clearHoldTimer(); ST.day = null;
+        const prevWatchOn = CFG.watchOn; CFG.watchOn = false;
+        restoreInProgress();
+        CFG.watchOn = prevWatchOn;
+        const restoreScr = watchActiveScreen();
+        const restoreKeepsResultOk = restoreScr === 'rest' && ST.woScreen === 'rest';
+
+        doCancelWorkout();
+        return { batchPauseOk, wrongIgnored, wrongLogIgnored, noReviveOk, legacyOk, manualLogOk, pausedAddOk, finishClearsRestOk, restoreKeepsResultOk, restoreScr };
+      });
+      assert.equal(t13.batchPauseOk, true, `${engineName}: T13 #1 holdStart past deadline replays batch at tap times`);
+      assert.equal(t13.wrongIgnored, true, `${engineName}: T13 #2 mismatched holdId on control is ignored`);
+      assert.equal(t13.wrongLogIgnored, true, `${engineName}: T13 #2 mismatched holdId on hold-log is ignored`);
+      assert.equal(t13.noReviveOk, true, `${engineName}: T13 #2 late holdStart cannot revive reset attempt`);
+      assert.equal(t13.legacyOk, true, `${engineName}: T13 #2 commands without holdId keep existing behaviour`);
+      assert.equal(t13.manualLogOk, true, `${engineName}: T13 #2 manual log without holdId still works`);
+      assert.equal(t13.pausedAddOk, true, `${engineName}: T13 #5 add on paused workout does not endRest before applying`);
+      assert.equal(t13.finishClearsRestOk, true, `${engineName}: T13 #8 finishWoCore clears restEnd and restInfo`);
+      assert.equal(t13.restoreKeepsResultOk, true, `${engineName}: T13 #4 restore keeps hold-completion screen (got ${t13.restoreScr})`);
+      await ctx.close();
+      passed++;
+    }
+
+    // 55. T14: deferred overdue hold retry/timeout, replay guard + blocked retry, pause/finish advance, watchApplyLate endedHoldIds
+    {
+      const { ctx, page } = await openApp(browser);
+      const t14 = await page.evaluate(async () => {
+        const origWatchPost = window.gpWatchPost;
+        const origSetTimeout = window.setTimeout;
+        const origClearTimeout = window.clearTimeout;
+        const origSetInterval = window.setInterval;
+        const origSaveInProgress = window.saveInProgress;
+        const origCompleteRunningHold = window.completeRunningHold;
+
+        // --- Case 1: deferred overdue hold at restore waits for valid inbox answer ---
+        CFG.watchOn = true;
+        CFG.prefRest = 90;
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it1 = ST.sd[0], s10 = it1.sets[0];
+        const overStart = Date.now() - 40000;
+        HOLD_IDX = 0; HOLD_ITEM_U = it1.u; HOLD_SET_U = s10.u; HOLD_ID = 't14-h1'; HOLD_START = overStart; HOLD_TARGET = 30; HOLD_HELD_MS = 0; HOLD_PAUSED = false;
+        saveInProgress();
+
+        // Simulate reload with WATCH_READY = false and watchOn() = true
+        clearHoldTimer(); ST.day = null;
+        WATCH_READY = false;
+        WATCH_RUN = null; WATCH_AGAIN = false;
+        const restoreDeferred = restoreInProgress();
+        const deferredFlagSet = typeof HOLD_DEFERRED_WATCH !== 'undefined' && HOLD_DEFERRED_WATCH === true;
+        const notCompletedOnRestore = !ST.sd[0].sets[0].done && HOLD_SET_U === s10.u;
+
+        // visibilitychange while deferred must NOT complete the overdue hold
+        document.dispatchEvent(new Event('visibilitychange'));
+        const visRespectedDeferred = !ST.sd[0].sets[0].done && HOLD_SET_U === s10.u;
+
+        // Failed pull (null / reject) must NOT be treated as an empty inbox
+        const scheduledDelays = [];
+        window.setTimeout = (fn, ms, ...args) => {
+          if (ms === 2000 || ms === 5000 || ms === 10000 || ms === 30000 || ms === 3000) {
+            scheduledDelays.push(ms);
+            return origSetTimeout(() => {}, 999999);
+          }
+          return origSetTimeout(fn, ms, ...args);
+        };
+        let pullMode = 'reject';
+        window.gpWatchPost = (payload) => {
+          if (payload && payload.action === 'pull') {
+            if (pullMode === 'reject') return Promise.reject(new Error('bridge down'));
+            if (pullMode === 'null') return Promise.resolve(null);
+            if (pullMode === 'bad') return Promise.resolve({ ok: true });
+            if (pullMode === 'empty') return Promise.resolve({ cmds: [] });
+          }
+          return Promise.resolve({ ok: true });
+        };
+
+        // Mark ready -> triggers watchWake/watchDrain; 1st fail (reject) keeps deferred & schedules 2000ms retry
+        WATCH_READY = true;
+        await watchWake();
+        const afterFail1 = !ST.sd[0].sets[0].done && HOLD_DEFERRED_WATCH === true;
+        // 2nd fail (null) schedules 5000ms retry
+        pullMode = 'null';
+        await watchWake();
+        const afterFail2 = !ST.sd[0].sets[0].done && HOLD_DEFERRED_WATCH === true;
+        // 3rd fail (invalid shape) schedules 10000ms retry
+        pullMode = 'bad';
+        await watchWake();
+        const afterFail3 = !ST.sd[0].sets[0].done && HOLD_DEFERRED_WATCH === true;
+        // 4th fail completes locally so it never stays at zero for good
+        await watchWake();
+        const afterFail4Completed = ST.sd[0].sets[0].done === true && ST.sd[0].sets[0].r === 30 && HOLD_DEFERRED_WATCH === false;
+
+        // Logging by hand while deferred always works
+        watchEndRestQuiet(true);
+        const s11 = ST.sd[0].sets[1];
+        HOLD_IDX = 1; HOLD_ITEM_U = it1.u; HOLD_SET_U = s11.u; HOLD_ID = 't14-h2'; HOLD_START = Date.now() - 40000; HOLD_TARGET = 30; HOLD_HELD_MS = 0; HOLD_PAUSED = false;
+        saveInProgress();
+        clearHoldTimer(); ST.day = null;
+        WATCH_READY = false;
+        restoreInProgress();
+        const wasDeferredForManual = typeof HOLD_DEFERRED_WATCH !== 'undefined' && HOLD_DEFERRED_WATCH === true;
+        dset(1);
+        const manualWhileDeferredOk = ST.sd[0].sets[1].done === true && HOLD_DEFERRED_WATCH === false;
+
+        window.setTimeout = origSetTimeout;
+        window.clearTimeout = origClearTimeout;
+        WATCH_READY = true;
+
+        // --- Case 2: replay guard keeps timer unarmed during batch, and after blocked batch schedules retry ---
+        doCancelWorkout();
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it2 = ST.sd[0], s20 = it2.sets[0];
+        let armedDuringDrain = 0;
+        const origStartHoldTimer = window.startHoldTimerInterval;
+        window.startHoldTimerInterval = function(i) {
+          if (typeof WATCH_DRAINING !== 'undefined' && WATCH_DRAINING) armedDuringDrain++;
+          return origStartHoldTimer.call(this, i);
+        };
+        const t2 = Date.now();
+        let batchCmds = [
+          { id: 't14-c1', src: 'W', n: 1, wid: ST.wid, at: t2 - 5000, kind: 'holdStart', unit: 'kg', item: it2.u, set: s20.u, holdId: 't14-b1', target: 30 },
+          { id: 't14-c2', src: 'W', n: 2, wid: ST.wid, at: t2 - 3000, kind: 'pause', unit: 'kg' },
+          { id: 't14-c3', src: 'W', n: 3, wid: ST.wid, at: t2 - 1000, kind: 'resume', unit: 'kg' }
+        ];
+        window.gpWatchPost = (payload) => {
+          if (payload && payload.action === 'pull') return Promise.resolve({ cmds: batchCmds });
+          return Promise.resolve({ ok: true });
+        };
+        await watchWake();
+        const batchGuardOk = armedDuringDrain === 0 && HOLD_SET_U === s20.u && HOLD_TIMER !== null;
+
+        // Blocked batch (failed gp_wip save) leaves timer unarmed and schedules retry
+        doCancelWorkout();
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it2b = ST.sd[0], s2b = it2b.sets[0];
+        batchCmds = [
+          { id: 't14-cb1', src: 'W', n: 1, wid: ST.wid, at: Date.now() - 1000, kind: 'holdStart', unit: 'kg', item: it2b.u, set: s2b.u, holdId: 't14-b2', target: 30 }
+        ];
+        const origLsSetItem = Storage.prototype.setItem; // WebKit ignores an override on localStorage itself
+        let failWip = true;
+        Storage.prototype.setItem = function (k, v) {
+          if (failWip && k === 'gp_wip') throw new Error('quota');
+          return origLsSetItem.call(this, k, v);
+        };
+        const retryDelays = [];
+        window.setTimeout = (fn, ms, ...args) => {
+          if (ms === 2000 || ms === 5000 || ms === 10000 || ms === 30000) {
+            retryDelays.push(ms);
+            return origSetTimeout(() => {}, 999999);
+          }
+          return origSetTimeout(fn, ms, ...args);
+        };
+        await watchWake();
+        const blockedTimerUnarmed = HOLD_TIMER === null && SAVE_FAILS.wip === true;
+        const blockedRetryScheduled = retryDelays.length > 0;
+        // Its deadline passes while commands still wait: coming back to the app must not log the full target
+        HOLD_START = Date.now() - 60000;
+        const blockedDefers = HOLD_DEFERRED_WATCH === true;
+        document.dispatchEvent(new Event('visibilitychange'));
+        const blockedNotLogged = !s2b.done && HOLD_SET_U === s2b.u;
+        Storage.prototype.setItem = origLsSetItem;
+        window.setTimeout = origSetTimeout;
+        window.startHoldTimerInterval = origStartHoldTimer;
+        delete SAVE_FAILS.wip;
+
+        // Watch switched off while the hold waits: it ends here instead of staying at zero
+        watchReleaseDeferredHold();
+        await new Promise(r => origSetTimeout(r, 150));
+        const releasedOk = s2b.done === true && s2b.r === 30 && HOLD_DEFERRED_WATCH === false;
+
+        // Finishing on the phone does not void an unlogged attempt; only Reset, Log and zero do
+        doCancelWorkout();
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        ST.endedHoldIds = [];
+        toggleHold(0); const openId = HOLD_ID;
+        finishRunningHold();
+        const leftNotEnded = !ST.endedHoldIds.includes(openId);
+        toggleHold(0); const resetId = HOLD_ID;
+        resetRunningHold();
+        const resetEnded = ST.endedHoldIds.includes(resetId);
+
+        // --- Case 3: pause and finish advance overdue hold to tap time, then rest ended before at ---
+        doCancelWorkout();
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it3 = ST.sd[0], s30 = it3.sets[0];
+        const t3 = Date.now() - 200000;
+        // Start hold at t3 (target 30s -> ends at t3+30s -> rest 90s ends at t3+120s)
+        watchApply({ id: 't14-3s', src: 'W', n: 1, wid: ST.wid, at: t3, kind: 'holdStart', unit: 'kg', item: it3.u, set: s30.u, holdId: 't14-p1', target: 30 });
+        // Out-of-date pause (before a previous pause ended) stays ignored and does NOT complete hold
+        ST.pauses = [{ at: t3 + 1000, ms: 5000 }];
+        const rOldPause = watchApply({ id: 't14-3op', src: 'W', n: 2, wid: ST.wid, at: t3 + 4000, kind: 'pause', unit: 'kg' });
+        const oldPauseIgnored = rOldPause === 'ok' && !ST.paused && !s30.done && HOLD_SET_U === s30.u;
+        ST.pauses = [];
+        // Valid pause at t3+50s: hold completed at t3+30s, rest started at t3+30s (ends t3+120s -> 70s left at pause)
+        const rPause = watchApply({ id: 't14-3p', src: 'W', n: 3, wid: ST.wid, at: t3 + 50000, kind: 'pause', unit: 'kg' });
+        const pauseAdvancedHoldOk = rPause === 'ok' && ST.paused === true && s30.done === true && s30.r === 30 && ST.restEnd === t3 + 120000 && ST.rs === 70;
+
+        // Finish advances overdue hold and rest before building the record
+        doCancelWorkout();
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it3f = ST.sd[0], s3f = it3f.sets[0];
+        const t3f = Date.now() - 200000;
+        watchApply({ id: 't14-3fs', src: 'W', n: 1, wid: ST.wid, at: t3f, kind: 'holdStart', unit: 'kg', item: it3f.u, set: s3f.u, holdId: 't14-f1', target: 30 });
+        const rFin = watchApply({ id: 't14-3ff', src: 'W', n: 2, wid: ST.wid, at: t3f + 130000, kind: 'finish', unit: 'kg', feel: 'good' });
+        const lastRec = ST.history[ST.history.length - 1];
+        const finishAdvancedHoldOk = rFin === 'ok' && lastRec && lastRec.exercises[0].sets[0].done === true && lastRec.exercises[0].sets[0].r === 30;
+        const noEndedIdsInHistory = lastRec && !('endedHoldIds' in lastRec);
+
+        // --- Case 4: watchApplyLate ignores hold-log whose holdId is in endedHoldIds (also through gp_done) ---
+        startDay('push', [{ name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true }]);
+        const it4 = ST.sd[0], s40 = it4.sets[0], s41 = it4.sets[1];
+        const wid4 = ST.wid;
+        watchApply({ id: 't14-4s', src: 'W', n: 1, wid: wid4, at: Date.now() - 5000, kind: 'holdStart', unit: 'kg', item: it4.u, set: s40.u, holdId: 't14-end1', target: 30 });
+        watchApply({ id: 't14-4r', src: 'W', n: 2, wid: wid4, at: Date.now() - 2000, kind: 'holdReset', unit: 'kg', set: s40.u, holdId: 't14-end1' });
+        // Park through gp_done (simulate saveData failure on finish)
+        finishWoCore();
+        const origLsSave = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+          if (k === 'gp_h') throw new Error('disk full');
+          return origLsSave.call(this, k, v);
+        };
+        submitFeel('good', { fromWatch: true });
+        Storage.prototype.setItem = origLsSave;
+        const parkedRaw = JSON.parse(localStorage.getItem('gp_done') || 'null');
+        const doneCarriesEndedIds = !!(parkedRaw && Array.isArray(parkedRaw.endedHoldIds) && parkedRaw.endedHoldIds.includes('t14-end1'));
+        // Settle gp_done -> history record must NOT carry endedHoldIds; gp_watch_last MUST
+        settlePendingDone();
+        const rec4 = ST.history[ST.history.length - 1];
+        const rec4Clean = rec4 && !('endedHoldIds' in rec4);
+        const lateEndedRes = watchApplyLate({ id: 't14-4l1', src: 'W', n: 3, wid: wid4, at: Date.now(), kind: 'log', unit: 'kg', item: it4.u, set: s40.u, holdId: 't14-end1', w: 0, r: 25 });
+        const endedLogIgnored = lateEndedRes === 'ok' && !rec4.exercises[0].sets[0].done;
+        // Hand-made log without holdId is still accepted
+        const lateManualRes = watchApplyLate({ id: 't14-4l2', src: 'W', n: 4, wid: wid4, at: Date.now(), kind: 'log', unit: 'kg', item: it4.u, set: s41.u, w: 0, r: 20 });
+        const manualLateAccepted = lateManualRes === 'ok' && rec4.exercises[0].sets[1].done === true && rec4.exercises[0].sets[1].r === 20;
+
+        window.gpWatchPost = origWatchPost;
+        window.saveInProgress = origSaveInProgress;
+        window.completeRunningHold = origCompleteRunningHold;
+        return {
+          deferredFlagSet, notCompletedOnRestore, visRespectedDeferred,
+          afterFail1, afterFail2, afterFail3, afterFail4Completed,
+          scheduledDelays,
+          wasDeferredForManual, manualWhileDeferredOk,
+          batchGuardOk, armedDuringDrain, blockedDefers, blockedNotLogged, releasedOk, leftNotEnded, resetEnded, blockedTimerUnarmed, blockedRetryScheduled,
+          oldPauseIgnored, pauseAdvancedHoldOk, finishAdvancedHoldOk, noEndedIdsInHistory,
+          doneCarriesEndedIds, rec4Clean, endedLogIgnored, manualLateAccepted
+        };
+      });
+      assert.equal(t14.deferredFlagSet, true, `${engineName}: T14 #1 overdue hold sets deferred flag on restore`);
+      assert.equal(t14.notCompletedOnRestore, true, `${engineName}: T14 #1 overdue hold not completed on restore`);
+      assert.equal(t14.visRespectedDeferred, true, `${engineName}: T14 #1 visibilitychange respects deferred flag`);
+      assert.equal(t14.afterFail1, true, `${engineName}: T14 #1 rejected pull does not complete hold`);
+      assert.equal(t14.afterFail2, true, `${engineName}: T14 #1 null pull does not complete hold`);
+      assert.equal(t14.afterFail3, true, `${engineName}: T14 #1 invalid pull shape does not complete hold`);
+      assert.equal(t14.afterFail4Completed, true, `${engineName}: T14 #1 4th failed try completes hold locally`);
+      assert.deepEqual(t14.scheduledDelays.filter(d => d !== 3000).slice(0, 3) /* a PR banner adds its own 5 s timer after the hold is logged */, [2000, 5000, 10000], `${engineName}: T14 #1 retries use 2s, 5s, 10s backoff`);
+      assert.equal(t14.wasDeferredForManual, true, `${engineName}: T14 #1 deferred before manual log`);
+      assert.equal(t14.manualWhileDeferredOk, true, `${engineName}: T14 #1 manual log works while deferred`);
+      assert.equal(t14.batchGuardOk, true, `${engineName}: T14 #2 replay guard blocks arming inside batch and arms once after`);
+      assert.equal(t14.armedDuringDrain, 0, `${engineName}: T14 #2 zero hold timers armed during drain`);
+      assert.equal(t14.blockedTimerUnarmed, true, `${engineName}: T14 #2 blocked batch leaves timer unarmed`);
+      assert.equal(t14.blockedRetryScheduled, true, `${engineName}: T14 #2 blocked batch schedules retry`);
+      assert.equal(t14.blockedDefers && t14.blockedNotLogged, true, `${engineName}: a hold with commands still waiting is not logged by the clock`);
+      assert.equal(t14.releasedOk, true, `${engineName}: switching the watch off ends a waiting hold`);
+      assert.equal(t14.leftNotEnded && t14.resetEnded, true, `${engineName}: only a reset attempt refuses a late log`);
+      assert.equal(t14.oldPauseIgnored, true, `${engineName}: T14 #3 out-of-date pause ignored`);
+      assert.equal(t14.pauseAdvancedHoldOk, true, `${engineName}: T14 #3 pause advances overdue hold to tap time`);
+      assert.equal(t14.finishAdvancedHoldOk, true, `${engineName}: T14 #3 finish advances overdue hold before recording`);
+      assert.equal(t14.noEndedIdsInHistory, true, `${engineName}: T14 #4 history record does not contain endedHoldIds`);
+      assert.equal(t14.doneCarriesEndedIds, true, `${engineName}: T14 #4 gp_done carries endedHoldIds`);
+      assert.equal(t14.rec4Clean, true, `${engineName}: T14 #4 settled history record does not contain endedHoldIds`);
+      assert.equal(t14.endedLogIgnored, true, `${engineName}: T14 #4 watchApplyLate ignores hold-log with ended holdId`);
+      assert.equal(t14.manualLateAccepted, true, `${engineName}: T14 #4 watchApplyLate accepts manual log without holdId`);
       await ctx.close();
       passed++;
     }

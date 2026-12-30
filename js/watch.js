@@ -12,6 +12,18 @@ const WATCH_START_REQS=[];
 const WATCH_ALLOWED_SETTINGS=new Set(['settings','setprefs','setequip','setmachines','setrestplan','setwatch','setprivacy','setabout','setdata','setlicences']);
 const WATCH_FAILS={};
 let WATCH_LAST_MEM=[];
+const WATCH_DEFER_BACKOFF=[2000,5000,10000,30000];
+let WATCH_DEFER_FAILS=0,WATCH_DEFER_TIMER=null;
+let WATCH_RETRY_FAILS=0,WATCH_RETRY_TIMER=null;
+function watchCancelDeferRetry(){
+  if(WATCH_DEFER_TIMER){clearTimeout(WATCH_DEFER_TIMER);WATCH_DEFER_TIMER=null;}
+  WATCH_DEFER_FAILS=0;
+}
+function watchPullWithTimeout(ms){
+  let timer=null;
+  const timeout=new Promise(res=>{timer=setTimeout(()=>res(null),ms);});
+  return Promise.race([watchPost({action:'pull'}),timeout]).finally(()=>{if(timer)clearTimeout(timer);});
+}
 
 function watchOn(){return isNative()&&!!CFG.watchOn;}
 function watchBlockedByBoot(){return(typeof RESTORE_STUCK!=='undefined'&&!!RESTORE_STUCK)||(typeof WIP_BAD!=='undefined'&&!!WIP_BAD)||(typeof LOAD_BAD!=='undefined'&&Object.keys(LOAD_BAD).length>0);}
@@ -61,7 +73,7 @@ function watchActiveScreen(){
 }
 function watchBlock(){
   const scr=watchActiveScreen();
-  return (ST.editDay||HOLD_IDX!==null||HOLD_ITEM_U!==null||scr==='dayedit'||scr==='swap')?'phone':null;
+  return (ST.editDay||scr==='dayedit'||scr==='swap')?'phone':null;
 }
 function watchAsk(){
   const out=[],seen=new Set();
@@ -241,6 +253,10 @@ function watchStrings(){
     waiting_phone:t('watch_waiting_phone'),
     hold_start:t('watch_hold_start'),
     hold_stop:t('watch_hold_stop'),
+    hold_pause:t('watch_hold_pause'),
+    hold_continue:t('watch_hold_continue'),
+    hold_log:t('watch_hold_log'),
+    hold_reset:t('watch_hold_reset'),
     hold_again:t('watch_hold_again'),
     hold_timer_a11y:t('watch_hold_timer_a11y'),
     dec_s:t('watch_dec_s'),
@@ -319,6 +335,11 @@ function watchState(){
     exi:retIdx>=0?retIdx:ST.exi,
     block:watchBlock(),
     holdSet:HOLD_SET_U||null,
+    holdId:HOLD_SET_U&&HOLD_ID?HOLD_ID:null,
+    holdStart:HOLD_SET_U&&!HOLD_PAUSED&&typeof HOLD_START==='number'&&isFinite(HOLD_START)?HOLD_START:null,
+    holdTarget:HOLD_SET_U&&typeof HOLD_TARGET==='number'&&isFinite(HOLD_TARGET)&&HOLD_TARGET>0?HOLD_TARGET:null,
+    holdPaused:!!(HOLD_SET_U&&HOLD_PAUSED),
+    holdHeldMs:HOLD_SET_U&&typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?Math.round(HOLD_HELD_MS):null,
     restRef:(ST.restInfo&&ST.restInfo.setU)||null,
     restStart:(ST.restInfo&&ST.restInfo.startedAt)||null,
     restEnd:ST.restEnd||null,
@@ -455,7 +476,8 @@ function watchIsParkedWid(wid){
 function watchOnFinishSaved(rec){
   const wid=(rec&&rec.wid)||ST.wid;
   if(!wid)return;
-  const map={},itemMap={};
+  const map={},itemMap={},endedHoldIds=[];
+  const pushEnded=arr=>{if(Array.isArray(arr))arr.forEach(x=>{if(typeof x==='string'&&x&&!endedHoldIds.includes(x))endedHoldIds.push(x);});};
   if(rec&&rec.watchMap){
     Object.assign(map,rec.watchMap);
     if(rec.watchItemMap)Object.assign(itemMap,rec.watchItemMap);
@@ -467,7 +489,15 @@ function watchOnFinishSaved(rec){
     const prev=watchFindLast(wid);
     if(prev){if(prev.map)Object.assign(map,prev.map);if(prev.itemMap)Object.assign(itemMap,prev.itemMap);}
   }
-  watchSaveLast({wid,cid:rec.cid,ended:Date.now(),how:'saved',map,itemMap});
+  if(rec&&rec.endedHoldIds){
+    pushEnded(rec.endedHoldIds);
+  }else if(ST.pendingRec&&ST.pendingRec.cid===rec.cid&&Array.isArray(ST.endedHoldIds)){
+    pushEnded(ST.endedHoldIds);
+  }else{
+    const prev=watchFindLast(wid);
+    if(prev&&prev.endedHoldIds)pushEnded(prev.endedHoldIds);
+  }
+  watchSaveLast({wid,cid:rec.cid,ended:Date.now(),how:'saved',map,itemMap,endedHoldIds:endedHoldIds.slice(-20)});
   watchEnded(wid,'saved');
 }
 function watchOnCancelled(wid){
@@ -506,7 +536,7 @@ function watchEndRestQuiet(skipNext){
   else{ss('wo');renderEx();}
 }
 function watchAdvanceRest(atMs,skipNext){
-  if(!ST.restEnd||typeof atMs!=='number')return false;
+  if(ST.paused||!ST.restEnd||typeof atMs!=='number')return false;
   if(ST.restEnd<=atMs){watchEndRestQuiet(skipNext);return true;}
   return false;
 }
@@ -589,6 +619,8 @@ function watchApplyLate(cmd){
   if(!rec||!Array.isArray(rec.exercises))return'stale';
   if(ST.editSession!=null&&ST.history[ST.editSession]===rec)return'later';
   if(cmd.kind==='log'){
+    const cmdHoldId=(typeof cmd.holdId==='string'&&cmd.holdId)?cmd.holdId:null;
+    if(cmdHoldId&&Array.isArray(last.endedHoldIds)&&last.endedHoldIds.includes(cmdHoldId))return'ok';
     const ent=last.map&&last.map[cmd.set];
     if(!ent){
       const iEnt=last.itemMap&&last.itemMap[cmd.item];
@@ -655,6 +687,14 @@ function watchApplyLate(cmd){
   exRec.exFeel=cmd.feel;
   return saveData()?'ok':'later';
 }
+function watchAdvanceHold(atMs,skipSetU){
+  if(ST.paused||HOLD_PAUSED||HOLD_START===null||HOLD_SET_U===null||!HOLD_TARGET)return false;
+  if(skipSetU&&HOLD_SET_U===skipSetU)return false;
+  const base=typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?HOLD_HELD_MS:0;
+  const endAt=HOLD_START+Math.max(0,HOLD_TARGET*1000-base);
+  if(atMs<endAt)return false;
+  return typeof completeRunningHold==='function'?completeRunningHold(endAt,{silent:true,now:atMs}):false;
+}
 function watchApply(cmd){
   if(!cmd||typeof cmd!=='object'||!cmd.id||!cmd.kind)return'stale';
   // Stale is always decided before any blocker so old commands never wait forever.
@@ -666,7 +706,130 @@ function watchApply(cmd){
   if(ST.watchDone&&cmd.src&&typeof cmd.n==='number'&&ST.watchDone.src===cmd.src&&cmd.n<=ST.watchDone.n)return'dup';
   const markDone=()=>{if(cmd.src&&typeof cmd.n==='number')ST.watchDone={src:cmd.src,n:cmd.n};};
   const at=typeof cmd.at==='number'&&isFinite(cmd.at)?cmd.at:Date.now();
+  const cmdHoldId=(typeof cmd.holdId==='string'&&cmd.holdId)?cmd.holdId:null;
+  const isEndedHold=id=>!!(id&&Array.isArray(ST.endedHoldIds)&&ST.endedHoldIds.includes(id));
+  const resumeForAction=(deferRest)=>{
+    if(!ST.paused||typeof applyWoResume!=='function')return;
+    const outOfDate=(ST.pauses||[]).some(p=>p&&typeof p.at==='number'&&typeof p.ms==='number'&&at<p.at+p.ms)||(typeof ST.pausedAt==='number'&&at<ST.pausedAt);
+    if(!outOfDate)applyWoResume(at,deferRest?{deferRest:true}:undefined);
+  };
+  const showHoldOnPhone=()=>{
+    const cur=watchActiveScreen();
+    if(cur==='wo'||cur==='rest'||cur==='exfeel'||cur==='fsw'){
+      ss('wo');renderEx();
+    }else{
+      ST.woScreen='wo';
+    }
+  };
+  if(cmd.kind!=='pause'&&cmd.kind!=='resume'&&cmd.kind!=='cancel'&&cmd.kind!=='finish'){
+    watchAdvanceHold(at,holdingThisLog?cmd.set:null);
+  }
+  if(cmd.kind==='holdStart'){
+    if(cmdHoldId&&isEndedHold(cmdHoldId)){markDone();return'ok';}
+    const pi=ST.sd.findIndex(it=>it.u===cmd.item);
+    if(pi<0){markDone();return'gone';}
+    const item=ST.sd[pi],ex=item.ex,isBW=ex.note==='bodyweight';
+    const si=item.sets.findIndex(s=>s.u===cmd.set);
+    if(si<0){markDone();return'gone';}
+    const s=item.sets[si];
+    if(s.done){markDone();return'dup';}
+    resumeForAction();
+    if(HOLD_SET_U===cmd.set&&!HOLD_PAUSED){markDone();return'dup';}
+    if((HOLD_IDX!==null||HOLD_ITEM_U!==null)&&typeof finishRunningHold==='function')finishRunningHold();
+    const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
+    if(!isBW&&typeof cmd.w==='number'&&isFinite(cmd.w)){
+      const w=watchConvertWeight(cmd.w,cmd.unit);
+      if(Math.abs(w-s.w)>1e-6){
+        const dispW=mwBase>0?Math.max(0,+(w-mwBase).toFixed(1)):Math.max(0,w);
+        if(ST.pendingRec)watchApplySetValues(item,si,w,undefined);
+        else{ST.exi=pi;updSet(si,dispW);}
+      }
+    }
+    const target=typeof cmd.target==='number'&&isFinite(cmd.target)&&cmd.target>0?Math.max(10,Math.min(3600,Math.round(cmd.target))):holdTarget(item);
+    item.holdTarget=target;
+    if(ST.pendingRec){markDone();return'ok';}
+    if(ST.restEnd||ST.rt)watchEndRestQuiet(true);
+    HOLD_IDX=si;HOLD_ITEM_U=item.u;HOLD_SET_U=s.u;HOLD_ID=cmdHoldId||newWatchId();HOLD_START=at;HOLD_TARGET=target;HOLD_HELD_MS=0;HOLD_PAUSED=false;HOLD_ALERTED=false;
+    if(typeof ensureAudio==='function')ensureAudio();
+    if(typeof armRestAudioKick==='function')armRestAudioKick();
+    ST.exi=pi;
+    showHoldOnPhone();
+    if(typeof startHoldTimerInterval==='function'&&!(typeof WATCH_DRAINING!=='undefined'&&WATCH_DRAINING))startHoldTimerInterval(si);
+    markDone();return'ok';
+  }
+  if(cmd.kind==='holdPause'){
+    if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
+    if(HOLD_SET_U===cmd.set&&!HOLD_PAUSED&&HOLD_START!==null){
+      if(at<HOLD_START){markDone();return'ok';}
+      const pauseAt=(ST.paused&&typeof ST.pausedAt==='number')?Math.min(at,ST.pausedAt):at;
+      const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
+      HOLD_HELD_MS=Math.min(target*1000,(HOLD_HELD_MS||0)+Math.max(0,pauseAt-HOLD_START));
+      HOLD_START=null;
+      HOLD_PAUSED=true;
+      clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;
+      if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+      const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):ST.sd[ST.exi];
+      const s=item&&item.sets?item.sets.find(x=>x&&x.u===cmd.set):null;
+      if(s&&!s.done){const secs=Math.floor(HOLD_HELD_MS/1000);if(secs>=1){s.r=secs;s.m=true;}}
+      if(!ST.pendingRec&&watchActiveScreen()==='wo')renderEx();
+    }
+    markDone();return'ok';
+  }
+  if(cmd.kind==='holdResume'){
+    if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
+    if(HOLD_SET_U===cmd.set&&HOLD_PAUSED){
+      resumeForAction();
+      const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
+      if((HOLD_HELD_MS||0)>=target*1000){
+        HOLD_PAUSED=false;HOLD_START=at;
+        if(typeof completeRunningHold==='function')completeRunningHold(at,{silent:true});
+      }else{
+        HOLD_PAUSED=false;
+        HOLD_START=at;
+        const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):ST.sd[ST.exi];
+        const pi=item?ST.sd.indexOf(item):ST.exi;
+        const si=item&&item.sets?item.sets.findIndex(x=>x&&x.u===cmd.set):-1;
+        if(typeof ensureAudio==='function')ensureAudio();
+        if(typeof armRestAudioKick==='function')armRestAudioKick();
+        if(pi>=0)ST.exi=pi;
+        if(!ST.pendingRec){
+          showHoldOnPhone();
+          if(typeof startHoldTimerInterval==='function'&&!(typeof WATCH_DRAINING!=='undefined'&&WATCH_DRAINING))startHoldTimerInterval(si);
+        }
+      }
+    }
+    markDone();return'ok';
+  }
+  if(cmd.kind==='holdReset'){
+    if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
+    if(HOLD_SET_U===cmd.set){
+      const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):ST.sd[ST.exi];
+      const s=item&&item.sets?item.sets.find(x=>x&&x.u===cmd.set):null;
+      if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);
+      clearHoldTimer();
+      if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+      if(s&&!s.done){s.r=0;s.m=false;}
+      if(!ST.pendingRec&&watchActiveScreen()==='wo')renderEx();
+    }
+    markDone();return'ok';
+  }
+  if(cmd.kind==='holdStop'){
+    if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
+    if(HOLD_SET_U===cmd.set){
+      const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):ST.sd[ST.exi];
+      const s=item&&item.sets?item.sets.find(x=>x&&x.u===cmd.set):null;
+      const secs=(typeof cmd.secs==='number'&&isFinite(cmd.secs)&&cmd.secs>=1)?Math.round(cmd.secs):holdHeldSecs();
+      if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);
+      clearHoldTimer();
+      if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();
+      if(s&&!s.done){s.r=secs;s.m=true;}
+      if(!ST.pendingRec&&watchActiveScreen()==='wo')renderEx();
+    }
+    markDone();return'ok';
+  }
   if(cmd.kind==='log'){
+    if(cmdHoldId&&(isEndedHold(cmdHoldId)||(HOLD_SET_U===cmd.set&&HOLD_ID&&cmdHoldId!==HOLD_ID))){markDone();return'ok';}
+    resumeForAction(true);
     const pi=ST.sd.findIndex(it=>it.u===cmd.item);
     if(pi<0){watchAdvanceRest(at,false);markDone();return'gone';}
     const item=ST.sd[pi],ex=item.ex,isBW=ex.note==='bodyweight',isHold=!!ex.holdSecs;
@@ -697,7 +860,8 @@ function watchApply(cmd){
         item.holdTarget=Math.max(10,Math.min(3600,cmd.tgt));
       }
     }
-    if(holdingThisLog&&typeof clearHoldTimer==='function'){clearHoldTimer();if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();}
+    if(holdingThisLog&&typeof clearHoldTimer==='function'){if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);clearHoldTimer();if(!ST.restEnd&&typeof disarmRestAudioKick==='function')disarmRestAudioKick();}
+    if(cmdHoldId&&typeof recordEndedHoldId==='function')recordEndedHoldId(cmdHoldId);
     // Suppress rest navigation only after confirming the target exists and is undone.
     watchAdvanceRest(at,true);
     const mwBase=ex.machine&&ST.mw[mwKey(ex.name)]!==undefined?ST.mw[mwKey(ex.name)]:0;
@@ -775,6 +939,7 @@ function watchApply(cmd){
     markDone();return'ok';
   }
   if(cmd.kind==='skip'){
+    resumeForAction(true);
     if(ST.restInfo&&ST.restInfo.setU===cmd.ref){
       if(typeof ST.restInfo.startedAt==='number'&&at<ST.restInfo.startedAt){markDone();return'ok';}
       ST.restExpired=null;watchEndRestQuiet(false);
@@ -785,6 +950,7 @@ function watchApply(cmd){
     markDone();return'ok';
   }
   if(cmd.kind==='add'){
+    resumeForAction(true);
     if(ST.pendingRec){markDone();return'ok';}
     const d=Number(cmd.secs)||15;
     if(ST.restInfo&&ST.restInfo.setU===cmd.ref){
@@ -871,27 +1037,16 @@ function watchApply(cmd){
   if(cmd.kind==='pause'){
     const outOfDate=(ST.pauses||[]).some(p=>p&&typeof p.at==='number'&&typeof p.ms==='number'&&at<p.at+p.ms)||(ST.paused&&typeof ST.pausedAt==='number'&&at<ST.pausedAt);
     if(!ST.paused&&!outOfDate){
-      ST.pausedAt=at;
-      ST.es=woElapsed(at);
-      clearInterval(ST.et);ST.et=null;
-      ST.paused=true;
-      const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);
-      updWoPauseBtn();
+      watchAdvanceHold(at,null);
+      watchAdvanceRest(at,false);
+      if(typeof applyWoPause==='function')applyWoPause(at);
     }
     markDone();return'ok';
   }
   if(cmd.kind==='resume'){
     const outOfDate=(ST.pauses||[]).some(p=>p&&typeof p.at==='number'&&typeof p.ms==='number'&&at<p.at+p.ms)||(ST.paused&&typeof ST.pausedAt==='number'&&at<ST.pausedAt);
     if(ST.paused&&!outOfDate){
-      const dur=typeof ST.pausedAt==='number'?Math.max(0,at-ST.pausedAt):Math.max(0,at-ST.t0-(ST.es||0)*1000);
-      if(!Array.isArray(ST.pauses))ST.pauses=[];
-      if(typeof ST.pausedAt==='number')ST.pauses.push({at:ST.pausedAt,ms:dur});
-      ST.t0=typeof ST.pausedAt==='number'?ST.t0+dur:at-(ST.es||0)*1000;
-      ST.pausedAt=null;ST.paused=false;
-      ST.es=Math.max(0,Math.floor((Date.now()-ST.t0)/1000));
-      const el=gid('wo-el');if(el)el.textContent=fmt(ST.es);
-      if(!ST.pendingRec)startEtInterval();
-      updWoPauseBtn();
+      if(typeof applyWoResume==='function')applyWoResume(at);
     }
     markDone();return'ok';
   }
@@ -900,7 +1055,11 @@ function watchApply(cmd){
     return'ok';
   }
   if(cmd.kind==='finish'){
-    if(!ST.pendingRec)finishWo(at);
+    if(!ST.pendingRec){
+      watchAdvanceHold(at,null);
+      watchAdvanceRest(at,false);
+      finishWo(at);
+    }
     else watchRedateRec(ST.pendingRec,at);
     if(ST.wid)ST.pendingRec.wid=ST.wid;
     const saved=submitFeel(cmd.feel||'good',{fromWatch:true});
@@ -928,52 +1087,107 @@ function watchWake(){
   WATCH_RUN=watchDrain().finally(()=>{WATCH_RUN=null;if(WATCH_AGAIN)return watchWake();});
   return WATCH_RUN;
 }
+// The watch is switched off while an overdue hold waited for it: end the hold here.
+function watchReleaseDeferredHold(){
+  if(!HOLD_DEFERRED_WATCH)return;
+  watchCancelDeferRetry();HOLD_DEFERRED_WATCH=false;
+  startHoldTimerInterval(HOLD_IDX);
+}
 async function watchDrain(){
     do{
       WATCH_AGAIN=false;
-      const resp=await watchPost({action:'pull'});
-      const cmds=resp&&Array.isArray(resp.cmds)?resp.cmds:[];
-      if(!cmds.length)continue;
+      const deferring=typeof HOLD_DEFERRED_WATCH!=='undefined'&&!!HOLD_DEFERRED_WATCH;
+      const resp=deferring?await watchPullWithTimeout(3000):await watchPost({action:'pull'});
+      const validResp=!!(resp&&typeof resp==='object'&&Array.isArray(resp.cmds));
+      const cmds=validResp?resp.cmds:[];
       const ack=[];
       let blocked=false;
-      for(const cmd of cmds){
-        let res,threw=false;
-        const prevSuppress=WATCH_SUPPRESS_SAVE;
-        WATCH_SUPPRESS_SAVE=true;
-        try{res=watchApply(cmd);}
-        catch(e){
-          threw=true;
-          const id=cmd&&cmd.id?String(cmd.id):'';
-          if(id){
-            const fails=(WATCH_FAILS[id]||0)+1;
-            if(fails>=3){
-              delete WATCH_FAILS[id];
-              if(ST.day&&cmd.src&&typeof cmd.n==='number')ST.watchDone={src:cmd.src,n:cmd.n};
-              res='gone';
-            }else{
-              WATCH_FAILS[id]=fails;
-              res='later';
-            }
-          }else{res='gone';}
+      if(deferring){
+        if(!validResp){
+          WATCH_DEFER_FAILS++;
+          if(WATCH_DEFER_FAILS>=4){
+            watchCancelDeferRetry();
+            HOLD_DEFERRED_WATCH=false;
+          }else{
+            const delay=WATCH_DEFER_BACKOFF[Math.min(WATCH_DEFER_FAILS-1,WATCH_DEFER_BACKOFF.length-1)];
+            if(WATCH_DEFER_TIMER)clearTimeout(WATCH_DEFER_TIMER);
+            WATCH_DEFER_TIMER=setTimeout(()=>{WATCH_DEFER_TIMER=null;if(watchOn()&&typeof HOLD_DEFERRED_WATCH!=='undefined'&&HOLD_DEFERRED_WATCH)watchWake();},delay);
+          }
+        }else{
+          watchCancelDeferRetry();
         }
-        finally{WATCH_SUPPRESS_SAVE=prevSuppress;}
-        if(res==='later'){blocked=true;break;}
-        if(!threw&&cmd&&cmd.id&&WATCH_FAILS[cmd.id])delete WATCH_FAILS[cmd.id];
-        if(ST.day){
-          WATCH_DRAINING=true;try{saveInProgress();}finally{WATCH_DRAINING=false;}
-          if(SAVE_FAILS.wip){blocked=true;break;}
+      }
+      const deferBlocked=deferring&&!validResp&&typeof HOLD_DEFERRED_WATCH!=='undefined'&&!!HOLD_DEFERRED_WATCH;
+      WATCH_DRAINING=true;
+      try{
+        for(const cmd of cmds){
+          let res,threw=false;
+          const prevSuppress=WATCH_SUPPRESS_SAVE;
+          WATCH_SUPPRESS_SAVE=true;
+          try{res=watchApply(cmd);}
+          catch(e){
+            threw=true;
+            const id=cmd&&cmd.id?String(cmd.id):'';
+            if(id){
+              const fails=(WATCH_FAILS[id]||0)+1;
+              if(fails>=3){
+                delete WATCH_FAILS[id];
+                if(ST.day&&cmd.src&&typeof cmd.n==='number')ST.watchDone={src:cmd.src,n:cmd.n};
+                res='gone';
+              }else{
+                WATCH_FAILS[id]=fails;
+                res='later';
+              }
+            }else{res='gone';}
+          }
+          finally{WATCH_SUPPRESS_SAVE=prevSuppress;}
+          if(res==='later'){blocked=true;break;}
+          if(!threw&&cmd&&cmd.id&&WATCH_FAILS[cmd.id])delete WATCH_FAILS[cmd.id];
+          if(ST.day){
+            saveInProgress();
+            if(SAVE_FAILS.wip){blocked=true;break;}
+          }
+          ack.push(cmd.id);
         }
-        ack.push(cmd.id);
+      }finally{WATCH_DRAINING=false;}
+      if(!blocked&&deferring&&validResp&&typeof HOLD_DEFERRED_WATCH!=='undefined'){
+        HOLD_DEFERRED_WATCH=false;
+      }
+      let holdFinished=false;
+      if(!blocked&&!deferBlocked&&ST.day&&!ST.paused&&!HOLD_PAUSED&&HOLD_START!==null&&HOLD_SET_U!==null&&HOLD_TARGET&&holdTotalHeldMs(Date.now())>=HOLD_TARGET*1000){
+        const base=typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?HOLD_HELD_MS:0;
+        const endAt=HOLD_START+Math.max(0,HOLD_TARGET*1000-base);
+        holdFinished=typeof completeRunningHold==='function'?!!completeRunningHold(endAt,{silent:true}):false;
+        saveInProgress();
+        if(SAVE_FAILS.wip)blocked=true;
+      }else if(!blocked&&!deferBlocked&&ST.day&&!ST.paused&&!HOLD_PAUSED&&HOLD_START!==null&&HOLD_SET_U!==null&&!HOLD_TIMER&&typeof startHoldTimerInterval==='function'){
+        const hItem=ST.sd&&ST.sd.find(it=>it&&it.u===HOLD_ITEM_U);
+        const hi=hItem&&hItem.sets?hItem.sets.findIndex(x=>x&&x.u===HOLD_SET_U):-1;
+        startHoldTimerInterval(hi);
       }
       if(!blocked&&ST.day&&!watchBlock()&&watchAdvanceRest(Date.now(),false)){
         saveInProgress();
         if(SAVE_FAILS.wip)blocked=true;
       }
-      if(!blocked&&ST.day&&!ST.restEnd&&!ST.pendingRec&&!watchBlock()&&watchActiveScreen()==='wo'){
+      if(!blocked&&ST.day&&ST.restEnd&&ST.restEnd>Date.now()&&!ST.rt&&!ST.paused&&!ST.pendingRec&&typeof startRestCountdown==='function'){
+        startRestCountdown();
+      }
+      if(!blocked&&ST.day&&!ST.restEnd&&!ST.pendingRec&&!watchBlock()&&watchActiveScreen()==='wo'&&(cmds.length||holdFinished)){
         renderEx();
       }
+      if(blocked){
+        // Commands are still waiting after a failed save: the hold must not end by the clock before they ran.
+        if(SAVE_FAILS.wip&&HOLD_START!==null&&HOLD_SET_U!==null)HOLD_DEFERRED_WATCH=true;
+        const delay=WATCH_DEFER_BACKOFF[Math.min(WATCH_RETRY_FAILS,WATCH_DEFER_BACKOFF.length-1)];
+        WATCH_RETRY_FAILS++;
+        if(WATCH_RETRY_TIMER)clearTimeout(WATCH_RETRY_TIMER);
+        WATCH_RETRY_TIMER=setTimeout(()=>{WATCH_RETRY_TIMER=null;if(watchOn())watchWake();},delay);
+      }else{
+        if(WATCH_RETRY_TIMER){clearTimeout(WATCH_RETRY_TIMER);WATCH_RETRY_TIMER=null;}
+        WATCH_RETRY_FAILS=0;
+      }
       if(ack.length)await watchPost({action:'done',ids:ack});
-      if(!blocked&&ST.day)watchPush(true);
+      if(!blocked&&ST.day&&(ack.length||holdFinished))watchPush(true);
     }while(WATCH_AGAIN);
 }
 function watchProfileDirty(){
@@ -1035,7 +1249,9 @@ function watchDayStrings(){
     retry:t('watch_retry'),
     starting:t('watch_starting'),
     refused:t('watch_refused_busy'),
-    done:t('btn_done_check')
+    done:t('btn_done_check'),
+    start:t('watch_start'),
+    back:t('watch_back')
   };
 }
 function gpWatchDays(){

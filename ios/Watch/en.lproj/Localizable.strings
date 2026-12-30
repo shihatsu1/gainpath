@@ -37,6 +37,10 @@
 "waiting_phone" = "Waiting for iPhone";
 "hold_start" = "Start";
 "hold_stop" = "Stop";
+"hold_pause" = "Pause";
+"hold_continue" = "Continue";
+"hold_log" = "Log %@";
+"hold_reset" = "Reset";
 "hold_again" = "Again";
 "hold_timer_a11y" = "Hold timer";
 "decrease_seconds" = "Decrease seconds";
@@ -68,5 +72,6 @@
 "keep_training" = "Keep training";
 "sets_count_format" = "%1$d / %2$d sets";
 "back_button" = "Back";
+"start_button" = "Start";
 
 "workout_controls" = "Workout controls";

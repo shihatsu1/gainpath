@@ -3543,14 +3543,15 @@ return out; });
           clearHoldTimer();
           HOLD_IDX = 0; HOLD_ITEM_U = 'hi1'; HOLD_SET_U = 'hs1'; HOLD_TARGET = 30; HOLD_START = Date.now() - 120000;
           toggleHold(0);
-          const stopCapped = ST.sd[0].sets[0].r === 30 && HOLD_IDX === null;
+          const stopCapped = ST.sd[0].sets[0].r === 30 && HOLD_PAUSED && holdHeldSecs() === 30 && !ST.sd[0].sets[0].done; // the button pauses; Log is a separate tap
+          clearHoldTimer();
           HOLD_IDX = 1; HOLD_ITEM_U = 'hi1'; HOLD_SET_U = 'hs2'; HOLD_TARGET = 30; HOLD_START = Date.now() - 95000;
           finishRunningHold();
           const finishCapped = ST.sd[0].sets[1].r === 30 && HOLD_IDX === null;
           const wip = { unit: 'kg', day: 'push', wid: 'hw-reload', exi: 0, sd: [{ u: 'hi2', ex: plank, holdTarget: 40, sets: [{ u: 'hs3', t: 'x', w: 0, r: 0, done: false }] }], t0: Date.now() - 180000, holdIdx: 0, holdItemU: 'hi2', holdSetU: 'hs3', holdStart: Date.now() - 180000, holdTarget: 40, screen: 'wo' };
           localStorage.setItem('gp_wip', JSON.stringify(wip));
           restoreInProgress();
-          const reloadCapped = ST.sd[0].sets[0].r === 40 && HOLD_IDX === null && HOLD_ITEM_U === null;
+          const reloadCapped = ST.sd[0].sets[0].r === 40 && ST.sd[0].sets[0].done === true && HOLD_IDX === null && HOLD_ITEM_U === null;
           const rec = buildRec();
           const notCopied = !('holdTarget' in rec.exercises[0]);
           clearInProgress(); clearHoldTimer();
@@ -3649,19 +3650,27 @@ return out; });
   {
     const vm = await import('node:vm');
     const stSrc = await readFile(path.join(ROOT, 'js', 'state.js'), 'utf8');
+    const totalMatch = stSrc.match(/function holdTotalHeldMs\([\s\S]*?\n\}/);
     const fnMatch = stSrc.match(/function holdRemainingSecs\([\s\S]*?\n\}/);
-    const ctx = { HOLD_START: 1000, HOLD_TARGET: 30 };
-    if (fnMatch) vm.runInNewContext(fnMatch[0] + ';', ctx);
-    const hasFn = typeof ctx.holdRemainingSecs === 'function';
+    const ctx = { HOLD_START: 1000, HOLD_TARGET: 30, HOLD_HELD_MS: 0, HOLD_PAUSED: false, ST: { paused: false, pausedAt: null } };
+    if (totalMatch && fnMatch) vm.runInNewContext(totalMatch[0] + ';\n' + fnMatch[0] + ';', ctx);
+    const hasFn = typeof ctx.holdRemainingSecs === 'function' && typeof ctx.holdTotalHeldMs === 'function';
     const rAt296 = hasFn ? ctx.holdRemainingSecs(1000 + 29600) : -1;
     const rAt300 = hasFn ? ctx.holdRemainingSecs(1000 + 30000) : -1;
     const rAt001 = hasFn ? ctx.holdRemainingSecs(1000 + 100) : -1;
+    // Held/paused cases
+    ctx.HOLD_HELD_MS = 10000; ctx.HOLD_START = 5000; ctx.HOLD_PAUSED = false;
+    const rHeldRun = hasFn ? ctx.holdRemainingSecs(5000 + 4600) : -1; // 14.6s held -> 16s left
+    ctx.HOLD_PAUSED = true; ctx.HOLD_START = null;
+    const rHeldPaused = hasFn ? ctx.holdRemainingSecs(99999) : -1; // frozen at 10s held -> 20s left
+    ctx.HOLD_PAUSED = false; ctx.HOLD_START = 5000; ctx.ST = { paused: true, pausedAt: 8000 };
+    const rWoPaused = hasFn ? ctx.holdRemainingSecs(99999) : -1; // frozen at 10+3=13s -> 17s left
     const hasEndTimer = /HOLD_END_TIMER=setTimeout\(tick,leftMs\)/.test(stSrc) && /elapsedMs>=target\*1000/.test(stSrc);
     results.push({
       name: 'T10 #7: holdRemainingSecs uses ceil and tick checks exact elapsedMs >= target*1000 with end timeout',
-      pass: hasFn && rAt296 === 1 && rAt300 === 0 && rAt001 === 30 && hasEndTimer,
-      actual: { hasFn, rAt296, rAt300, rAt001, hasEndTimer },
-      expected: { hasFn: true, rAt296: 1, rAt300: 0, rAt001: 30, hasEndTimer: true }
+      pass: hasFn && rAt296 === 1 && rAt300 === 0 && rAt001 === 30 && rHeldRun === 16 && rHeldPaused === 20 && rWoPaused === 17 && hasEndTimer,
+      actual: { hasFn, rAt296, rAt300, rAt001, rHeldRun, rHeldPaused, rWoPaused, hasEndTimer },
+      expected: { hasFn: true, rAt296: 1, rAt300: 0, rAt001: 30, rHeldRun: 16, rHeldPaused: 20, rWoPaused: 17, hasEndTimer: true }
     });
   }
 

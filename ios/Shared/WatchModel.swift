@@ -186,9 +186,15 @@ public struct WatchFirstSetup: Codable, Sendable, Equatable {
 public struct WatchHoldTimer: Codable, Sendable, Equatable {
     public var wid: String
     public var set: String
-    /// Epoch ms when started (running), nil when stopped.
+    /// Unique identifier for this hold attempt (created by the device that starts it).
+    public var holdId: String?
+    /// Epoch ms when current running segment started, nil when paused/stopped/idle.
     public var startedAt: Double?
-    /// Whole seconds (>= 1) when stopped, nil when running.
+    /// Accumulated milliseconds held prior to the current running segment (paused/running).
+    public var heldMs: Double?
+    /// True when paused by the hold's own Pause button (offering Continue / Log / Reset).
+    public var paused: Bool
+    /// Whole seconds (>= 1) when stopped (legacy), nil when running/paused/idle.
     public var secs: Int?
     /// Countdown target in seconds (nil in older stored timers).
     public var target: Int?
@@ -202,7 +208,10 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
     public init(
         wid: String,
         set: String,
+        holdId: String? = nil,
         startedAt: Double? = nil,
+        heldMs: Double? = nil,
+        paused: Bool = false,
         secs: Int? = nil,
         target: Int? = nil,
         bestAlerted: Bool = false,
@@ -211,7 +220,10 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
     ) {
         self.wid = wid
         self.set = set
+        self.holdId = holdId
         self.startedAt = startedAt
+        self.heldMs = heldMs
+        self.paused = paused
         self.secs = secs
         self.target = target
         self.bestAlerted = bestAlerted
@@ -220,14 +232,17 @@ public struct WatchHoldTimer: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case wid, set, startedAt, secs, target, bestAlerted, weight, unit
+        case wid, set, holdId, startedAt, heldMs, paused, secs, target, bestAlerted, weight, unit
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.wid = (try? c.decode(String.self, forKey: .wid)) ?? ""
         self.set = (try? c.decode(String.self, forKey: .set)) ?? ""
+        self.holdId = try? c.decodeIfPresent(String.self, forKey: .holdId)
         self.startedAt = try? c.decodeIfPresent(Double.self, forKey: .startedAt)
+        self.heldMs = try? c.decodeIfPresent(Double.self, forKey: .heldMs)
+        self.paused = (try? c.decode(Bool.self, forKey: .paused)) ?? false
         self.secs = WatchDone.decodeInt(c, forKey: .secs)
         self.target = WatchDone.decodeInt(c, forKey: .target)
         self.bestAlerted = (try? c.decode(Bool.self, forKey: .bestAlerted)) ?? false
@@ -352,8 +367,18 @@ public struct WatchState: Codable, Sendable, Equatable {
     public var exi: Int
     /// nil | "phone"
     public var block: String?
-    /// Set id currently being held on the iPhone (nil when no hold is running on the iPhone).
+    /// Set id currently being held on the iPhone (nil when no hold is active on the iPhone).
     public var holdSet: String?
+    /// Unique identifier for the active hold attempt on the iPhone.
+    public var holdId: String?
+    /// Epoch ms when the current running hold segment started (nil when paused or no hold is active).
+    public var holdStart: Double?
+    /// Target duration in seconds of the active hold (nil when no hold is active).
+    public var holdTarget: Int?
+    /// True when the active hold was paused by its own Pause button.
+    public var holdPaused: Bool
+    /// Accumulated milliseconds held so far on the active hold.
+    public var holdHeldMs: Double?
     public var restRef: String?
     /// Start time of the current rest instance in epoch milliseconds.
     public var restStart: Double?
@@ -390,6 +415,11 @@ public struct WatchState: Codable, Sendable, Equatable {
         exi: Int = 0,
         block: String? = nil,
         holdSet: String? = nil,
+        holdId: String? = nil,
+        holdStart: Double? = nil,
+        holdTarget: Int? = nil,
+        holdPaused: Bool = false,
+        holdHeldMs: Double? = nil,
         restRef: String? = nil,
         restStart: Double? = nil,
         restEnd: Double? = nil,
@@ -416,6 +446,11 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.exi = exi
         self.block = block
         self.holdSet = holdSet
+        self.holdId = holdId
+        self.holdStart = holdStart
+        self.holdTarget = holdTarget
+        self.holdPaused = holdPaused
+        self.holdHeldMs = holdHeldMs
         self.restRef = restRef
         self.restStart = restStart
         self.restEnd = restEnd
@@ -433,7 +468,7 @@ public struct WatchState: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case v, wid, rev, startedAt, paused, pausedAt, pausedMs, unit, exi, block, holdSet, restRef, restStart, restEnd, restTotal, pending, health, done, ask, rest, str, items
+        case v, wid, rev, startedAt, paused, pausedAt, pausedMs, unit, exi, block, holdSet, holdId, holdStart, holdTarget, holdPaused, holdHeldMs, restRef, restStart, restEnd, restTotal, pending, health, done, ask, rest, str, items
     }
 
     public init(from decoder: Decoder) throws {
@@ -449,6 +484,11 @@ public struct WatchState: Codable, Sendable, Equatable {
         self.exi = WatchDone.decodeInt(c, forKey: .exi) ?? 0
         self.block = try? c.decodeIfPresent(String.self, forKey: .block)
         self.holdSet = try? c.decodeIfPresent(String.self, forKey: .holdSet)
+        self.holdId = try? c.decodeIfPresent(String.self, forKey: .holdId)
+        self.holdStart = try? c.decodeIfPresent(Double.self, forKey: .holdStart)
+        self.holdTarget = WatchDone.decodeInt(c, forKey: .holdTarget)
+        self.holdPaused = (try? c.decode(Bool.self, forKey: .holdPaused)) ?? false
+        self.holdHeldMs = try? c.decodeIfPresent(Double.self, forKey: .holdHeldMs)
         self.restRef = try? c.decodeIfPresent(String.self, forKey: .restRef)
         self.restStart = try? c.decodeIfPresent(Double.self, forKey: .restStart)
         self.restEnd = try? c.decodeIfPresent(Double.self, forKey: .restEnd)
@@ -478,6 +518,11 @@ public struct WatchState: Codable, Sendable, Equatable {
         try c.encode(exi, forKey: .exi)
         try c.encodeIfPresent(block, forKey: .block)
         try c.encodeIfPresent(holdSet, forKey: .holdSet)
+        try c.encodeIfPresent(holdId, forKey: .holdId)
+        try c.encodeIfPresent(holdStart, forKey: .holdStart)
+        try c.encodeIfPresent(holdTarget, forKey: .holdTarget)
+        if holdPaused { try c.encode(holdPaused, forKey: .holdPaused) }
+        try c.encodeIfPresent(holdHeldMs, forKey: .holdHeldMs)
         try c.encodeIfPresent(restRef, forKey: .restRef)
         try c.encodeIfPresent(restStart, forKey: .restStart)
         try c.encodeIfPresent(restEnd, forKey: .restEnd)
@@ -516,21 +561,23 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     public var wid: String
     /// Tap time in epoch milliseconds.
     public var at: Double
-    /// "log" | "rate" | "skip" | "add" | "first" | "base" | "finish" | "pause" | "resume" | "cancel"
+    /// "log" | "rate" | "skip" | "add" | "first" | "base" | "finish" | "pause" | "resume" | "cancel" | "holdStart" | "holdPause" | "holdResume" | "holdReset" | "holdStop"
     public var kind: String
     public var unit: String
     /// Reset generation issued by the iPhone.
     public var gen: Int64?
 
-    // log / rate / first
+    // log / rate / first / holdStart
     public var item: String?
     // base
     public var k: String?
-    // log
+    // log / holdStart / holdStop
     public var set: String?
+    public var holdId: String?
     public var w: Double?
     public var r: Int?
     public var tgt: Int?
+    public var target: Int?
     // rate / finish
     public var feel: String?
     // skip / add
@@ -554,9 +601,11 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         item: String? = nil,
         k: String? = nil,
         set: String? = nil,
+        holdId: String? = nil,
         w: Double? = nil,
         r: Int? = nil,
         tgt: Int? = nil,
+        target: Int? = nil,
         feel: String? = nil,
         ref: String? = nil,
         secs: Double? = nil,
@@ -574,9 +623,11 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.item = item
         self.k = k
         self.set = set
+        self.holdId = holdId
         self.w = w
         self.r = r
         self.tgt = tgt
+        self.target = target
         self.feel = feel
         self.ref = ref
         self.secs = secs
@@ -585,7 +636,7 @@ public struct WatchCommand: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, src, n, wid, at, kind, unit, gen, item, k, set, w, r, tgt, feel, ref, secs, kcal
+        case id, src, n, wid, at, kind, unit, gen, item, k, set, holdId, w, r, tgt, target, feel, ref, secs, kcal
     }
 
     public init(from decoder: Decoder) throws {
@@ -601,9 +652,11 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         self.item = try? c.decodeIfPresent(String.self, forKey: .item)
         self.k = try? c.decodeIfPresent(String.self, forKey: .k)
         self.set = try? c.decodeIfPresent(String.self, forKey: .set)
+        self.holdId = try? c.decodeIfPresent(String.self, forKey: .holdId)
         self.w = try? c.decodeIfPresent(Double.self, forKey: .w)
         self.r = WatchDone.decodeInt(c, forKey: .r)
         self.tgt = WatchDone.decodeInt(c, forKey: .tgt)
+        self.target = WatchDone.decodeInt(c, forKey: .target)
         self.feel = try? c.decodeIfPresent(String.self, forKey: .feel)
         self.ref = try? c.decodeIfPresent(String.self, forKey: .ref)
         self.secs = try? c.decodeIfPresent(Double.self, forKey: .secs)
@@ -624,9 +677,11 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         try c.encodeIfPresent(item, forKey: .item)
         try c.encodeIfPresent(k, forKey: .k)
         try c.encodeIfPresent(set, forKey: .set)
+        try c.encodeIfPresent(holdId, forKey: .holdId)
         try c.encodeIfPresent(w, forKey: .w)
         try c.encodeIfPresent(r, forKey: .r)
         try c.encodeIfPresent(tgt, forKey: .tgt)
+        try c.encodeIfPresent(target, forKey: .target)
         try c.encodeIfPresent(feel, forKey: .feel)
         try c.encodeIfPresent(ref, forKey: .ref)
         try c.encodeIfPresent(secs, forKey: .secs)
@@ -647,14 +702,90 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         if let item { dict["item"] = item }
         if let k { dict["k"] = k }
         if let set { dict["set"] = set }
+        if let holdId { dict["holdId"] = holdId }
         if let w { dict["w"] = w }
         if let r { dict["r"] = r }
         if let tgt { dict["tgt"] = tgt }
+        if let target { dict["target"] = target }
         if let feel { dict["feel"] = feel }
         if let ref { dict["ref"] = ref }
         if let secs { dict["secs"] = secs }
         // kcal is kept decodable for older commands only, never sent.
         return dict
+    }
+
+    public static func holdStart(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        item: String,
+        set: String,
+        holdId: String? = nil,
+        target: Int,
+        w: Double? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "holdStart", unit: unit, gen: gen, item: item, set: set, holdId: holdId, w: w, target: target)
+    }
+
+    public static func holdPause(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        set: String,
+        holdId: String? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "holdPause", unit: unit, gen: gen, set: set, holdId: holdId)
+    }
+
+    public static func holdResume(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        set: String,
+        holdId: String? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "holdResume", unit: unit, gen: gen, set: set, holdId: holdId)
+    }
+
+    public static func holdReset(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        set: String,
+        holdId: String? = nil
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "holdReset", unit: unit, gen: gen, set: set, holdId: holdId)
+    }
+
+    public static func holdStop(
+        id: String = UUID().uuidString,
+        src: String,
+        n: Int,
+        wid: String,
+        at: Double,
+        unit: String,
+        gen: Int64? = nil,
+        set: String,
+        holdId: String? = nil,
+        secs: Int
+    ) -> WatchCommand {
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "holdStop", unit: unit, gen: gen, set: set, holdId: holdId, secs: Double(secs))
     }
 
     public static func log(
@@ -667,11 +798,12 @@ public struct WatchCommand: Codable, Sendable, Equatable {
         gen: Int64? = nil,
         item: String,
         set: String,
+        holdId: String? = nil,
         w: Double,
         r: Int,
         tgt: Int? = nil
     ) -> WatchCommand {
-        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "log", unit: unit, gen: gen, item: item, set: set, w: w, r: r, tgt: tgt)
+        WatchCommand(id: id, src: src, n: n, wid: wid, at: at, kind: "log", unit: unit, gen: gen, item: item, set: set, holdId: holdId, w: w, r: r, tgt: tgt)
     }
 
     public static func rate(

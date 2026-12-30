@@ -150,20 +150,57 @@
     }).catch(function () {});
   }
 
+  function isWoPaused() {
+    return !!safeGet(function () { return typeof ST !== 'undefined' && ST && ST.paused; }, false);
+  }
+
+  function currentFutureHoldEnd() {
+    if (isWoPaused()) return null;
+    if (safeGet(function () { return typeof HOLD_PAUSED !== 'undefined' && HOLD_PAUSED; }, false)) return null;
+    const start = safeGet(function () { return typeof HOLD_START === 'number' ? HOLD_START : null; }, null);
+    const target = safeGet(function () { return typeof HOLD_TARGET === 'number' ? HOLD_TARGET : null; }, null);
+    const heldMs = safeGet(function () { return (typeof HOLD_HELD_MS === 'number' && isFinite(HOLD_HELD_MS) && HOLD_HELD_MS > 0) ? HOLD_HELD_MS : 0; }, 0);
+    if (start === null || target === null || !isFinite(start) || !isFinite(target) || target <= 0) return null;
+    const end = start + Math.max(0, target * 1000 - heldMs);
+    return end > Date.now() ? Math.round(end) : null;
+  }
+
+  function predictedHoldRestEnd(holdEnd) {
+    if (holdEnd === null) return null;
+    return safeGet(function () {
+      if (typeof ST === 'undefined' || !ST || !Array.isArray(ST.sd)) return null;
+      if (typeof CFG === 'undefined' || !CFG || !(CFG.prefRest > 0)) return null;
+      const itemU = typeof HOLD_ITEM_U === 'string' ? HOLD_ITEM_U : null;
+      const setU = typeof HOLD_SET_U === 'string' ? HOLD_SET_U : null;
+      const pi = itemU ? ST.sd.findIndex(function (it) { return it && it.u === itemU; }) : ST.exi;
+      const item = pi >= 0 ? ST.sd[pi] : null;
+      const s = item && Array.isArray(item.sets) ? (setU ? item.sets.find(function (x) { return x && x.u === setU; }) : item.sets[typeof HOLD_IDX === 'number' ? HOLD_IDX : -1]) : null;
+      if (!item || !s || s.done) return null;
+      if (typeof woGroup === 'function') {
+        const grp = woGroup(pi);
+        if (grp && grp.size > 1) {
+          for (let k = pi + 1; k <= grp.end; k++) {
+            if (s.t === 'w' ? (typeof hasWarmupLeft === 'function' && hasWarmupLeft(ST.sd[k])) : (typeof hasWorkLeft === 'function' && hasWorkLeft(ST.sd[k]))) {
+              return null;
+            }
+          }
+        }
+      }
+      const restSecs = s.t === 'w' ? Math.round(CFG.prefRest * 0.67) : CFG.prefRest;
+      if (!(restSecs > 0)) return null;
+      const end = holdEnd + restSecs * 1000;
+      return end > Date.now() ? Math.round(end) : null;
+    }, null);
+  }
+
   function currentFutureRestEnd() {
+    if (isWoPaused()) return null;
     const restEnd = safeGet(function () { return (typeof ST !== 'undefined' && ST) ? ST.restEnd : null; }, null);
-    return (typeof restEnd === 'number' && isFinite(restEnd) && restEnd > Date.now()) ? Math.round(restEnd) : null;
+    if (typeof restEnd === 'number' && isFinite(restEnd) && restEnd > Date.now()) return Math.round(restEnd);
+    return predictedHoldRestEnd(currentFutureHoldEnd());
   }
 
   let lastHoldEndSent = null;
-
-  function currentFutureHoldEnd() {
-    const start = safeGet(function () { return typeof HOLD_START === 'number' ? HOLD_START : null; }, null);
-    const target = safeGet(function () { return typeof HOLD_TARGET === 'number' ? HOLD_TARGET : null; }, null);
-    if (start === null || target === null || !isFinite(start) || !isFinite(target) || target <= 0) return null;
-    const end = start + target * 1000;
-    return end > Date.now() ? Math.round(end) : null;
-  }
 
   function syncHoldNotification() {
     try {
@@ -213,7 +250,7 @@
     } catch (e) {}
   }
 
-  ['saveInProgress', 'clearInProgress', 'ss', 'clearHoldTimer', 'startHoldTimerInterval'].forEach(function (fnName) {
+  ['saveInProgress', 'clearInProgress', 'ss', 'clearHoldTimer', 'startHoldTimerInterval', 'applyWoPause', 'applyWoResume', 'completeRunningHold', 'pauseRunningHold', 'resumeRunningHold', 'resetRunningHold'].forEach(function (fnName) {
     try {
       const orig = window[fnName];
       if (typeof orig === 'function') {

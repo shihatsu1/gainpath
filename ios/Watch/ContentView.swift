@@ -269,8 +269,26 @@ private struct FinishedView: View {
 private struct StartDayView: View {
     @ObservedObject var store: WatchStore
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @State private var confirmingDay: WatchDay? = nil
 
     var body: some View {
+        Group {
+            if let day = confirmingDay, case .list = store.startPhase {
+                confirmDayView(day)
+            } else {
+                phaseBody
+            }
+        }
+        .onChange(of: store.startPhase) { _, newPhase in
+            if case .list = newPhase {
+                return
+            }
+            confirmingDay = nil
+        }
+    }
+
+    @ViewBuilder
+    private var phaseBody: some View {
         switch store.startPhase {
         case .loading:
             ProgressView()
@@ -371,9 +389,59 @@ private struct StartDayView: View {
         }
     }
 
+    private func confirmDayView(_ day: WatchDay) -> some View {
+        GeometryReader { geo in
+            VStack(spacing: 6) {
+                Spacer(minLength: 0)
+
+                Text(day.name)
+                    .font(.system(size: geo.size.width >= 188 ? 24 : 21, weight: .black).width(.compressed))
+                    .foregroundStyle(isLuminanceReduced ? .white.opacity(0.7) : .white)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8)
+
+                Text(exerciseCountText(day.n))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.6) : GPTheme.quiet)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+
+                Spacer(minLength: 0)
+
+                BottomBarButton(
+                    title: store.startLabel("start", fallback: "start_button"),
+                    screenWidth: geo.size.width
+                ) {
+                    confirmingDay = nil
+                    store.startWorkoutDay(day)
+                }
+
+                Button {
+                    confirmingDay = nil
+                } label: {
+                    Text(store.startLabel("back", fallback: "back_button"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(GPTheme.quiet)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.45)
+                        .allowsTightening(true)
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(TapStyle())
+                .padding(.bottom, 2)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+
     private func suggestedDayBlock(_ day: WatchDay) -> some View {
         Button {
-            store.startWorkoutDay(day)
+            confirmingDay = day
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(day.name)
@@ -411,7 +479,7 @@ private struct StartDayView: View {
 
     private func plainDayRow(_ day: WatchDay) -> some View {
         Button {
-            store.startWorkoutDay(day)
+            confirmingDay = day
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(day.name)
@@ -625,14 +693,16 @@ private struct HoldEntryView: View {
     }
 
     private var activeTimer: WatchHoldTimer? {
-        guard let t = store.holdTimer, t.wid == store.viewState.wid, t.set == set.u else { return nil }
+        guard let t = store.effectiveHoldTimer, t.wid == store.viewState.wid, t.set == set.u else { return nil }
         return t
     }
 
-    private var isRunning: Bool { activeTimer?.startedAt != nil }
+    private var isRunning: Bool { activeTimer?.startedAt != nil && activeTimer?.paused != true }
+
+    private var isHoldPaused: Bool { activeTimer?.paused == true }
 
     private var stoppedSecs: Int? {
-        guard !isRunning else { return nil }
+        guard !isRunning && !isHoldPaused else { return nil }
         return activeTimer?.secs
     }
 
@@ -660,8 +730,10 @@ private struct HoldEntryView: View {
 
     var body: some View {
         Group {
-            if let startedAt = activeTimer?.startedAt {
+            if let startedAt = activeTimer?.startedAt, !isHoldPaused {
                 runningView(startedAt: startedAt)
+            } else if isHoldPaused {
+                pausedView
             } else if let secs = stoppedSecs {
                 stoppedView(secs: secs)
             } else {
@@ -792,11 +864,19 @@ private struct HoldEntryView: View {
 
     private func runningView(startedAt: Double) -> some View {
         TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 60.0 : 0.25)) { context in
-            let tgt = Double(max(1, targetSecs))
-            let elapsedRaw = max(0, context.date.timeIntervalSince1970 - startedAt / 1000.0)
-            let remainingRaw = max(0, tgt - elapsedRaw)
+            let tgt = max(1, targetSecs)
+            let paused = store.viewState.paused
+            let nowMs = paused ? (store.viewState.pausedAt ?? context.date.timeIntervalSince1970 * 1000.0) : (context.date.timeIntervalSince1970 * 1000.0)
+            let totalHeldMs = WatchFlow.holdTotalHeldMs(
+                startedAt: startedAt,
+                heldMs: activeTimer?.heldMs,
+                paused: false,
+                target: tgt,
+                nowMs: nowMs
+            )
+            let remainingRaw = max(0, Double(tgt) - totalHeldMs / 1000.0)
             let remaining = max(0, Int(ceil(remainingRaw)))
-            let progress = min(1.0, max(0.0, remainingRaw / tgt))
+            let progress = min(1.0, max(0.0, remainingRaw / Double(tgt)))
 
             GeometryReader { geo in
                 let edgeR = GPTheme.bottomCornerRadius(for: geo.size.width)
@@ -826,26 +906,109 @@ private struct HoldEntryView: View {
                         Spacer(minLength: 0)
 
                         BottomBarButton(
-                            title: store.label("hold_stop", fallback: "hold_stop"),
+                            title: paused
+                                ? store.label("resume", fallback: "resume_button")
+                                : store.label("hold_pause", fallback: "hold_pause"),
                             disabled: actionLocked,
                             screenWidth: geo.size.width
                         ) {
+                            // The whole workout is paused: this button brings it back, hold included.
+                            if paused {
+                                store.resumeWorkout()
+                                return
+                            }
                             guard !actionLocked else { return }
                             actionLocked = true
-                            let nowSecs = WatchFlow.holdElapsedCapped(
-                                startedAt: startedAt,
-                                target: targetSecs,
-                                nowMs: Date().timeIntervalSince1970 * 1000.0
-                            )
-                            store.stopHold(item: item, set: set, secs: nowSecs, weight: item.opts.isEmpty ? nil : shownWeight) {
-                                secsIndex = nowSecs - 1
-                                focused = .secs
-                            }
+                            store.pauseHold(item: item, set: set)
                         }
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
+        }
+    }
+
+    private var pausedView: some View {
+        let tgt = max(1, targetSecs)
+        let heldMs = activeTimer?.heldMs ?? 0
+        let heldSecs = WatchFlow.holdHeldSecs(startedAt: nil, heldMs: heldMs, paused: true, target: tgt, nowMs: 0)
+        let remainSecs = WatchFlow.holdRemainingSecs(startedAt: nil, heldMs: heldMs, paused: true, target: tgt, nowMs: 0)
+        let heldFormatted = watchFormatDuration(heldSecs)
+
+        return GeometryReader { geo in
+            VStack(spacing: 4) {
+                Spacer(minLength: 0)
+
+                Text(store.label("paused", fallback: "paused_badge"))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(isLuminanceReduced ? GPTheme.quiet.opacity(0.6) : GPTheme.lime)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+
+                Text(watchFormatDuration(remainSecs))
+                    .font(.system(size: geo.size.width >= 188 ? 50 : 44, weight: .black).width(.compressed).monospacedDigit())
+                    .foregroundStyle(isLuminanceReduced ? .white.opacity(0.6) : .white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .allowsTightening(true)
+                    .accessibilityLabel(store.label("hold_timer_a11y", fallback: "hold_timer_a11y"))
+                    .accessibilityValue(watchSpokenDuration(remainSecs))
+
+                Spacer(minLength: 0)
+
+                BottomBarButton(
+                    title: store.label("hold_continue", fallback: "hold_continue"),
+                    disabled: actionLocked || store.isSavingHold,
+                    screenWidth: geo.size.width
+                ) {
+                    guard !actionLocked, !store.isSavingHold else { return }
+                    actionLocked = true
+                    store.resumeHold(item: item, set: set)
+                }
+
+                HStack(spacing: 4) {
+                    if heldSecs >= 1 {
+                        Button {
+                            guard !actionLocked else { return }
+                            actionLocked = true
+                            let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
+                            store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: heldSecs, target: tgt)
+                        } label: {
+                            Text(store.formatLabel("hold_log", fallback: "hold_log", args: ["t": heldFormatted]).replacingOccurrences(of: "%@", with: heldFormatted))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.45)
+                                .allowsTightening(true)
+                                .frame(maxWidth: .infinity, minHeight: 38)
+                                .background(GPTheme.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(TapStyle())
+                        .disabled(actionLocked)
+                    }
+
+                    Button {
+                        guard !actionLocked else { return }
+                        actionLocked = true
+                        store.resetHold(item: item, set: set)
+                    } label: {
+                        Text(store.label("hold_reset", fallback: "hold_reset"))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.45)
+                            .allowsTightening(true)
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .background(GPTheme.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(TapStyle())
+                    .disabled(actionLocked)
+                }
+                .padding(.horizontal, 6)
+                .padding(.bottom, 2)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 

@@ -242,10 +242,16 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 /* Narrow phones: the plate-loaded set row carries ten controls, which overflow
    below ~400px. Tighten every element so the row stays on one line. */
 .hold-btn{flex-shrink:0;min-width:44px;min-height:44px;background:var(--bg3);color:var(--accent);border:1px solid var(--bdr);border-radius:11px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.hold-btn.is-running{background:var(--tint-green-1);border-color:var(--accent);padding:0 10px;gap:6px}
 .hold-btn:disabled{opacity:.35;cursor:default}.hold-btn:active{transform:scale(.95)}
 .hold-sq{display:inline-block;width:9px;height:9px;background:currentColor;border-radius:2px;flex-shrink:0}
 .hold-time{font-family:var(--font-mono);font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
-@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px;flex:1 1 40px;min-width:40px}.ri{font-size:14px;width:40px;min-width:40px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0;padding:0 1px}.hold-btn{padding:0 4px;gap:2px;font-size:12px}.hold-btn .ti{font-size:11px}.hold-btn .hold-time{min-width:30px}}
+.sr-hold-bar{display:flex;align-items:center;gap:8px;margin:-2px 0 8px;padding:0 4px}
+.sr-hold-bar .bp,.sr-hold-bar .bs{min-height:40px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex-shrink:0}
+.sr-hold-bar .hold-cont{flex:1 1 auto;min-width:0}
+.sr-hold-bar .hold-log-time{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.sr.hold-live .hold-btn.is-running{min-height:40px}
+@media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px;flex:1 1 40px;min-width:40px}.ri{font-size:14px;width:40px;min-width:40px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0;padding:0 1px}.hold-btn{padding:0 4px;gap:2px;font-size:12px}.hold-btn .ti{font-size:11px}.hold-btn .hold-time{min-width:30px}.sr-hold-bar{gap:4px;padding:0 2px}.sr-hold-bar .bp,.sr-hold-bar .bs{padding:0 10px;font-size:12px}}
 @media(max-width:374px){.sst{width:40px}.log{min-width:40px}.hold-btn{min-width:40px;min-height:40px}}
 /* Sub-340px (iPhone SE 1st gen and similar): wrap actions onto a second line
    so weight and reps keep usable hit boxes with zero overflow. */

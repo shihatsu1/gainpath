@@ -334,6 +334,7 @@ async function setSettingWatchOn(){
     try{if(typeof watchWake==='function')await Promise.race([watchWake(),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
     CFG.watchOn=false;
     saveCFG();
+    watchReleaseDeferredHold();
     if(ST.day&&typeof watchPost==='function'){
       try{
         const st=watchState();

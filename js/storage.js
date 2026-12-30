@@ -104,7 +104,7 @@ function saveData(){
 // retry idempotent. Runs at boot and after any later successful saveData().
 function hasCid(cid){return cid!=null&&ST.history.some(h=>h&&h.cid===cid);}
 // Transport metadata stays on pending work, never on history records.
-function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;delete out.wid;delete out.kcal;delete out.watchMap;delete out.watchItemMap;return out;}
+function historyRecord(rec){const out={...rec};delete out.unit;delete out.deload;delete out.wid;delete out.kcal;delete out.watchMap;delete out.watchItemMap;delete out.endedHoldIds;return out;}
 function readDoneRecords(){
   let raw=null;try{raw=localStorage.getItem('gp_done');}catch(e){return{ok:true,list:[]};}
   if(!raw)return{ok:true,list:[]};
@@ -334,9 +334,9 @@ function saveInProgress(){
   if(ST.day){if(typeof watchOn==='function'&&watchOn()&&typeof ensureWatchIds==='function')ensureWatchIds();else if(typeof ensureWorkoutItemIds==='function')ensureWorkoutItemIds();}
   const activeEl=document.querySelector('.screen.active');
   const screen=activeEl?activeEl.id.replace('s-',''):(ST.day?'wo':'dayedit');
-  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,wid:ST.wid||null,watchDone:ST.watchDone||null,exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,pauses:ST.pauses||[],pausedAt:ST.pausedAt!=null?ST.pausedAt:null,restExpired:ST.restExpired||null,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,manualFeelId:ST.manualFeelId||null,restRated:ST.restRated||false,woScreen:ST.woScreen||null,screen,ts:Date.now()};
+  const wip={unit:CFG.unit,deload:ST.deload||false,day:ST.day,wid:ST.wid||null,watchDone:ST.watchDone||null,endedHoldIds:Array.isArray(ST.endedHoldIds)?ST.endedHoldIds.slice(-20):[],exi:ST.exi,sd:ST.sd,t0:ST.t0,paused:ST.paused||false,pauses:ST.pauses||[],pausedAt:ST.pausedAt!=null?ST.pausedAt:null,restExpired:ST.restExpired||null,es:ST.es,pendingRec:ST.pendingRec,mwQueue:ST.mwQueue,mwCurrent:ST.mwCurrent,restEnd:ST.restEnd||null,restTotal:ST.restTotal||null,restInfo:ST.restInfo||null,plateIdx:ST.plateIdx,manualFeelId:ST.manualFeelId||null,restRated:ST.restRated||false,woScreen:ST.woScreen||null,screen,ts:Date.now()};
   if(ST.editDay){wip.editDay=ST.editDay;wip.editList=ST.editList;wip.editMid=ST.editMid;wip.editIncludeCurrent=ST.editIncludeCurrent;wip.editKeepBoundaryLink=!!ST.editKeepBoundaryLink;wip.swapIdx=ST.swapIdx;wip.swapPart=ST.swapPart;wip.swapSearch=ST.swapSearch;wip.deExpanded=DE_EXPANDED;}
-  if(HOLD_IDX!==null||HOLD_ITEM_U!==null){wip.holdIdx=HOLD_IDX;wip.holdItemU=HOLD_ITEM_U;wip.holdSetU=HOLD_SET_U;wip.holdStart=HOLD_START;wip.holdTarget=HOLD_TARGET;wip.holdAlerted=HOLD_ALERTED;}
+  if(HOLD_IDX!==null||HOLD_ITEM_U!==null){wip.holdIdx=HOLD_IDX;wip.holdItemU=HOLD_ITEM_U;wip.holdSetU=HOLD_SET_U;wip.holdId=HOLD_ID||null;wip.holdStart=HOLD_START;wip.holdTarget=HOLD_TARGET;wip.holdHeldMs=HOLD_HELD_MS||0;wip.holdPaused=!!HOLD_PAUSED;wip.holdAlerted=HOLD_ALERTED;}
   keepBadWip();
   try{lsSave('gp_wip',JSON.stringify(wip));saveOK('wip');}catch(e){saveFailed('wip');}
   try{if(ST.day&&typeof watchPush==='function')watchPush();}catch(e){}
@@ -369,7 +369,7 @@ function restoreInProgress(){
   if(wip.day){
     requestWakeLock();
     ST.deload=wip.deload!==undefined?!!wip.deload:wip.sd.some(it=>it.deload);
-    ST.day=wip.day;ST.wid=wip.wid||(typeof newWatchId==='function'?newWatchId():null);ST.watchDone=wip.watchDone||null;ST.sd=wip.sd;ST.exi=wip.exi;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
+    ST.day=wip.day;ST.wid=wip.wid||(typeof newWatchId==='function'?newWatchId():null);ST.watchDone=wip.watchDone||null;ST.endedHoldIds=Array.isArray(wip.endedHoldIds)?wip.endedHoldIds.filter(x=>typeof x==='string'&&x).slice(-20):[];ST.sd=wip.sd;ST.exi=wip.exi;ST.t0=wip.t0;ST.pendingRec=wip.pendingRec;
     ST.mwQueue=wip.mwQueue||[];ST.mwCurrent=wip.mwCurrent||null;
     // Finish any machine-weight prompt whose value was already saved before an interruption.
     {
@@ -415,14 +415,25 @@ function restoreInProgress(){
     gid('de-commit-btn').innerHTML=ST.editMid?t('btn_save_continue')+' <i class="ti ti-check" aria-hidden="true"></i>':t('btn_start_workout')+' <i class="ti ti-arrow-right" aria-hidden="true"></i>';
     applyDeEditModeUI();
   }
-  if(wip.holdItemU&&wip.holdSetU&&wip.holdStart){
+  let holdCompletedOnRestore=false;
+  if(wip.holdItemU&&wip.holdSetU&&(wip.holdStart||wip.holdPaused)){
     const hItem=ST.sd&&ST.sd.find(it=>it&&it.u===wip.holdItemU);
     const hTarget=typeof wip.holdTarget==='number'&&isFinite(wip.holdTarget)&&wip.holdTarget>0?Math.round(wip.holdTarget):(hItem?holdTarget(hItem):30);
-    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_START=wip.holdStart;HOLD_TARGET=hTarget;HOLD_ALERTED=wip.holdAlerted||false;
-    if(Date.now()-HOLD_START>=HOLD_TARGET*1000){
-      if(typeof finishRunningHold==='function')finishRunningHold();
-    }else{
-      startHoldTimerInterval(HOLD_IDX);
+    const hHeldMs=typeof wip.holdHeldMs==='number'&&isFinite(wip.holdHeldMs)&&wip.holdHeldMs>=0?Math.min(hTarget*1000,wip.holdHeldMs):0;
+    const hPaused=!!wip.holdPaused||!wip.holdStart;
+    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_ID=typeof wip.holdId==='string'&&wip.holdId?wip.holdId:null;HOLD_START=hPaused?null:wip.holdStart;HOLD_TARGET=hTarget;HOLD_HELD_MS=hHeldMs;HOLD_PAUSED=hPaused;HOLD_ALERTED=wip.holdAlerted||false;
+    if(!ST.paused&&!HOLD_PAUSED){
+      if(holdTotalHeldMs(Date.now())>=HOLD_TARGET*1000){
+        const deferForWatch=typeof watchOn==='function'&&watchOn()&&typeof WATCH_READY!=='undefined'&&!WATCH_READY;
+        if(deferForWatch){
+          HOLD_DEFERRED_WATCH=true;
+        }else{
+          const endAt=HOLD_START+Math.max(0,HOLD_TARGET*1000-HOLD_HELD_MS);
+          if(typeof completeRunningHold==='function')holdCompletedOnRestore=!!completeRunningHold(endAt,{silent:true});
+        }
+      }else{
+        startHoldTimerInterval(HOLD_IDX);
+      }
     }
   }
   const scr=wip.screen;
@@ -433,8 +444,14 @@ function restoreInProgress(){
     ss('swap');
   }
   else if(ST.day){
-    ST.woScreen=scr&&scr!=='home'?scr:(ST.woScreen||'wo');
-    resumeWorkoutScreen({screen:ST.woScreen,startPS:true});
+    if(holdCompletedOnRestore){
+      const curEl=document.querySelector('.screen.active');
+      const curScr=curEl?curEl.id.replace(/^s-/,''):'';
+      if(curScr&&curScr!=='home'&&curScr!=='ob')ST.woScreen=curScr;
+    }else{
+      ST.woScreen=scr&&scr!=='home'?scr:(ST.woScreen||'wo');
+      resumeWorkoutScreen({screen:ST.woScreen,startPS:true});
+    }
   }
   else{ss('home');refreshHome();}
   return true;

@@ -14,25 +14,47 @@ let CFG={name:'',firstName:'',lastName:'',lang:'en',sex:'male',bw:75,ht:175,bf:n
   syncDismiss:{},deloadActive:false,deloadDk:null,
   deloadDismissedAtLen:-99};
 let _ST_EXI=0;
-let ST={day:null,wid:null,watchDone:null,get exi(){return _ST_EXI;},set exi(v){if(v!==_ST_EXI&&typeof finishRunningHold==='function'){const next=Array.isArray(ST.sd)?ST.sd[v]:null;if(!(HOLD_ITEM_U&&next&&next.u===HOLD_ITEM_U))finishRunningHold();}_ST_EXI=v;},sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',bwMetric:'w',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,editKeepBoundaryLink:false,plateIdx:null,bw:[],bwChart:null,manualFeelId:null,editProg:false,progDraft:null,restRated:false,calMonth:null,woScreen:null};
-let HOLD_TIMER=null,HOLD_END_TIMER=null,HOLD_LAST_BEEP=null,HOLD_START=null,HOLD_IDX=null,HOLD_ITEM_U=null,HOLD_SET_U=null,HOLD_TARGET=null,HOLD_ALERTED=false,DE_EXPANDED=null;
-function holdRemainingSecs(nowMs){
-  if(HOLD_START===null)return 0;
-  const now=typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now();
+let ST={day:null,wid:null,watchDone:null,endedHoldIds:[],get exi(){return _ST_EXI;},set exi(v){if(v!==_ST_EXI&&typeof finishRunningHold==='function'){const next=Array.isArray(ST.sd)?ST.sd[v]:null;if(!(HOLD_ITEM_U&&next&&next.u===HOLD_ITEM_U))finishRunningHold();}_ST_EXI=v;},sd:[],rt:null,rs:90,restTotal:90,et:null,es:0,t0:null,paused:false,pauses:[],pausedAt:null,restExpired:null,history:[],prs:{},badges:{},mw:{},chart:null,pendingRec:null,mwQueue:[],mwCurrent:null,fswPending:false,restEnd:null,restInfo:null,editDay:null,editList:[],swapIdx:null,swapPart:null,swapSearch:'',calSeg:'cal',prSeg:'rec',bdgGrp:null,bdgIntroMsg:null,chSeg:'strength',chRange:'1m',bwMetric:'w',histAll:false,bwAll:false,editMid:false,editIncludeCurrent:false,editKeepBoundaryLink:false,plateIdx:null,bw:[],bwChart:null,manualFeelId:null,editProg:false,progDraft:null,restRated:false,calMonth:null,woScreen:null};
+let HOLD_TIMER=null,HOLD_END_TIMER=null,HOLD_LAST_BEEP=null,HOLD_START=null,HOLD_IDX=null,HOLD_ITEM_U=null,HOLD_SET_U=null,HOLD_ID=null,HOLD_TARGET=null,HOLD_HELD_MS=0,HOLD_PAUSED=false,HOLD_ALERTED=false,HOLD_DEFERRED_WATCH=false,DE_EXPANDED=null;
+function recordEndedHoldId(id){
+  if(!id||typeof id!=='string')return;
+  if(!Array.isArray(ST.endedHoldIds))ST.endedHoldIds=[];
+  ST.endedHoldIds=ST.endedHoldIds.filter(x=>x!==id);
+  ST.endedHoldIds.push(id);
+  while(ST.endedHoldIds.length>20)ST.endedHoldIds.shift();
+}
+function holdTotalHeldMs(nowMs){
+  const base=typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?HOLD_HELD_MS:0;
   const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
-  const elapsedMs=Math.max(0,now-HOLD_START);
+  let total=base;
+  if(!HOLD_PAUSED&&HOLD_START!==null){
+    const paused=typeof ST!=='undefined'&&ST&&ST.paused&&typeof ST.pausedAt==='number';
+    const now=paused?ST.pausedAt:(typeof nowMs==='number'&&isFinite(nowMs)?nowMs:Date.now());
+    total+=Math.max(0,now-HOLD_START);
+  }
+  return target?Math.min(target*1000,total):total;
+}
+function holdHeldSecs(nowMs){
+  return Math.max(0,Math.floor(holdTotalHeldMs(nowMs)/1000));
+}
+function holdRemainingSecs(nowMs){
+  if(HOLD_START===null&&!HOLD_PAUSED)return 0;
+  const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
+  const elapsedMs=holdTotalHeldMs(nowMs);
   if(target)return Math.max(0,Math.ceil((target*1000-elapsedMs)/1000));
   return Math.floor(elapsedMs/1000);
 }
 function clearHoldTimer(){
-  clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;HOLD_IDX=null;HOLD_ITEM_U=null;HOLD_SET_U=null;HOLD_START=null;HOLD_TARGET=null;HOLD_ALERTED=false;
+  clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;HOLD_IDX=null;HOLD_ITEM_U=null;HOLD_SET_U=null;HOLD_ID=null;HOLD_START=null;HOLD_TARGET=null;HOLD_HELD_MS=0;HOLD_PAUSED=false;HOLD_ALERTED=false;HOLD_DEFERRED_WATCH=false;
+  if(typeof watchCancelDeferRetry==='function')watchCancelDeferRetry();
 }
 function startHoldTimerInterval(i){
   clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_LAST_BEEP=null;
+  if(ST.paused||HOLD_PAUSED||HOLD_START===null)return;
   const tick=()=>{
-    if(HOLD_START===null)return;
+    if(HOLD_START===null||HOLD_PAUSED||ST.paused)return;
     const now=Date.now();
-    const elapsedMs=now-HOLD_START;
+    const elapsedMs=holdTotalHeldMs(now);
     const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
     const remain=holdRemainingSecs(now);
     const cur=ST.sd&&ST.sd[ST.exi];
@@ -40,11 +62,10 @@ function startHoldTimerInterval(i){
     const el=idx>=0?gid('hold-t-'+idx):null;if(el)el.textContent=fmt(remain);
     if(target){
       if(elapsedMs>=target*1000){
-        clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;
-        if(!HOLD_ALERTED){HOLD_ALERTED=true;beep(1320,.28);setTimeout(()=>beep(1760,.4),350);vib([200,100,300]);}
-        if(typeof finishRunningHold==='function')finishRunningHold();
-        if(typeof renderEx==='function'&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
-        else if(typeof saveInProgress==='function')saveInProgress();
+        if(HOLD_DEFERRED_WATCH)return;
+        const base=typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?HOLD_HELD_MS:0;
+        const endAt=HOLD_START+Math.max(0,target*1000-base);
+        if(typeof completeRunningHold==='function')completeRunningHold(endAt);
         try{if(typeof watchWake==='function')watchWake();}catch(e){}
       }else if(remain>=1&&remain<=5&&HOLD_LAST_BEEP!==remain){
         HOLD_LAST_BEEP=remain;beep(880,.15);vib(100);
@@ -54,7 +75,8 @@ function startHoldTimerInterval(i){
   HOLD_TIMER=setInterval(tick,1000);
   const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:null;
   if(target){
-    const leftMs=Math.max(0,HOLD_START+target*1000-Date.now());
+    const base=typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?HOLD_HELD_MS:0;
+    const leftMs=Math.max(0,HOLD_START+Math.max(0,target*1000-base)-Date.now());
     HOLD_END_TIMER=setTimeout(tick,leftMs);
   }
 }
@@ -70,11 +92,10 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&ST.day&&CFG.wakeLock&&!wakeLockSentinel)requestWakeLock();
   // Left open overnight, Home would still say yesterday's deload is on.
   if(document.visibilityState==='visible'&&!deloadOn()&&document.querySelector('#prt-h [onclick="endDeload()"]'))renderHomeBanners();
-  if(document.visibilityState==='visible'&&(HOLD_IDX!==null||HOLD_ITEM_U!==null)&&HOLD_TARGET&&Date.now()-HOLD_START>=HOLD_TARGET*1000){
-    if(!HOLD_ALERTED){HOLD_ALERTED=true;beep(1320,.28);setTimeout(()=>beep(1760,.4),350);vib([200,100,300]);}
-    if(typeof finishRunningHold==='function')finishRunningHold();
-    if(typeof renderEx==='function'&&gid('s-wo')&&gid('s-wo').classList.contains('active'))renderEx();
-    else if(typeof saveInProgress==='function')saveInProgress();
+  if(document.visibilityState==='visible'&&!ST.paused&&!HOLD_PAUSED&&!HOLD_DEFERRED_WATCH&&(HOLD_IDX!==null||HOLD_ITEM_U!==null)&&HOLD_TARGET&&HOLD_START!==null&&holdTotalHeldMs(Date.now())>=HOLD_TARGET*1000){
+    const base=typeof HOLD_HELD_MS==='number'&&isFinite(HOLD_HELD_MS)&&HOLD_HELD_MS>0?HOLD_HELD_MS:0;
+    const endAt=HOLD_START+Math.max(0,HOLD_TARGET*1000-base);
+    if(typeof completeRunningHold==='function')completeRunningHold(endAt);
     try{if(typeof watchWake==='function')watchWake();}catch(e){}
   }
   if(document.visibilityState==='visible'){try{if(typeof watchWake==='function')watchWake();}catch(e){}try{if(typeof healthBodySync==='function')healthBodySync('active');}catch(e){}}

@@ -113,6 +113,39 @@ actor WatchOutbox {
         return .saved(command: cmd, snapshot: makeSnapshot(store))
     }
 
+    /// Atomically updates `hold` and allocates `(src, n)` + appends the command to `outbox` and `overlay`
+    /// in ONE file write. If the write fails, in-memory state (including `hold` and `lastN`) is untouched.
+    func updateHoldAndEnqueueCommand(
+        transform: @Sendable (WatchHoldTimer?) -> WatchHoldTimer?,
+        make: @Sendable (_ src: String, _ n: Int, _ gen: Int64) -> WatchCommand
+    ) -> EnqueueResult {
+        loadIfNeeded()
+        guard loaded else {
+            return .writeFailed
+        }
+        var next = store
+        next.hold = transform(next.hold)
+        next.meta.lastN += 1
+        let cmd = make(next.meta.src, next.meta.lastN, next.meta.gen)
+        if !next.outbox.contains(where: { $0.id == cmd.id }) {
+            next.outbox.append(cmd)
+        }
+        if !next.overlay.contains(where: { $0.id == cmd.id }) {
+            next.overlay.append(cmd)
+        }
+        if let h = next.hold, h.wid == cmd.wid {
+            if cmd.kind == "finish" || cmd.kind == "cancel" || (cmd.kind == "log" && cmd.set == h.set) {
+                next.hold = nil
+            }
+        }
+        guard persist(next) else {
+            return .writeFailed
+        }
+        store = next
+        lastLoadError = false
+        return .saved(command: cmd, snapshot: makeSnapshot(store))
+    }
+
     /// Saves or clears the active hold timer atomically in `watch-store.json`.
     func setHold(_ hold: WatchHoldTimer?) -> HoldResult {
         updateHold { _ in hold }

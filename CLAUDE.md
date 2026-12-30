@@ -102,8 +102,8 @@ their own phone. Protect existing data first.
 - **Mobility** (`mg:'mobility'`, `isMobility()`): timed or reps, `noPR`, no weights, warm-ups, reps-left rating, deload, volume, Balance or
   swap with strength lifts; its sets still count for history and streaks.
 - **Timed holds count down** (`holdTarget()`, js/math.js): the longest logged hold of the last non-deload session, to the nearest 10 s; 30 s the first
-  time (a convenience, no research); changed in 10 s steps for this workout only (`item.holdTarget`). At zero it signals and stops by itself;
-  the user still taps Log. Always compute from the start time, never from ticks.
+  time (a convenience, no research); changed in 10 s steps for this workout only (`item.holdTarget`). At zero it signals, logs itself with `r = target`, and starts rest from `HOLD_START + target` via `completeRunningHold()` (never calling `dset()` on a done set). Stopping early pauses the hold (Pause button, workout clock keeps running) and replaces the running controls in place with Continue, Log {time} (hidden at 0 s held), and Reset; leaving the exercise fills in the real held seconds without logging, and finish/cancel clears it. Always compute from `HOLD_START` + `HOLD_HELD_MS`, never from ticks.
+- **Pause freezes everything** (`applyWoPause`/`applyWoResume`, `ST.paused`): workout clock, running hold, and running rest (plus Plate Stack) all freeze on Pause and shift forward by the paused duration on Resume; native hold/rest notifications are cancelled on pause and rescheduled on resume. Logging a set, skip, +15 s, or starting a hold while paused resumes first at that tap's time.
 - **Supersets:** every logged set, warm-ups included, goes to the next exercise; the rest comes after the round.
 - **Deload** (`deloadWeight()`, `deloadSets()`, `deloadOn()`): about 10% lighter
   rounded down to owned gear, same reps, sets × 2/3, applied only in

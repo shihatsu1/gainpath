@@ -210,6 +210,7 @@ function psFailSafe(){
   try{const r=gid('s-rest');if(r)r.classList.remove('playing');}catch(e){}
 }
 function psBlocked(){
+  if(typeof ST!=='undefined'&&ST.paused)return true;
   if(typeof MODAL_STACK!=='undefined'&&MODAL_STACK.length>0)return true;
   const st=gid('stale-tab');if(st&&st.style.display==='block')return true;
   const sa=gid('save-alert');if(sa&&sa.style.display==='flex')return true;

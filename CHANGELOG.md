@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- `test:data` waits for the one-time upgrade before it compares storage (it failed on GitHub's slower machine; the app itself writes nothing after a boot error).
+
 - `ios/install.sh watch-install` no longer picks a simulated Apple Watch.
 
 ## [2.17.1] - 2026-12-30

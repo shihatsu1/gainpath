@@ -77,7 +77,8 @@ async function seed(page, u, extra = {}) {
   await page.waitForSelector('#s-home.active');
   // Let the app write its normalised state (defaults filled in), so "before"
   // snapshots are what the app itself stores.
-  await page.evaluate(() => { saveCFG(); saveData(); });
+  // The one-time upgrade runs in the background after boot: on a slow machine it would otherwise write after "before".
+  await page.evaluate(async () => { await window.UPGRADE216; saveCFG(); saveData(); });
 }
 // Seed localStorage from a non-app page on the same origin, so the app's very
 // first boot (and its IndexedDB migration) sees this data. Deleting the

@@ -343,6 +343,7 @@ their own phone. Protect existing data first.
 - **Body measurements** (`js/climb.js`, `HealthBodyStore.swift`, `HealthBodyCore.swift`): two-way sync, off by default, newest value of a day
   wins (an old local entry without a time stamp keeps priority), no echo. A value from Health is never sent back. The setup weight (`isSetupWeight()`) is never sent to Health and loses to any real
   weight. Advance the Health cursor only after GainPath's own save succeeded. Profile shows each value with its date and source.
+- **Watch long presses** never sit at the bottom edge (about the lowest 25 pt): watchOS starts its own gesture there.
 - **Watch design:** never an ellipsis and never scrolling on the workout screens at 41 mm; numbers roll on `Drum`, no + or -; controls are one
   sideways swipe away; few words. Look at new screens at 41 and 45 mm with the longest en and ja names before installing.
 - **Apple Watch** (`js/watch.js`, `ios/Shared`, `ios/Watch`, `WatchLink.swift`, `WatchInboxCore.swift`; contract:

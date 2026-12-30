@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Apple Watch: a paused hold shows Log and Reset above Continue. watchOS takes a long press at the bottom edge for its own gesture, so the 3-second press failed there.
+
 - iPhone and Watch app: own version number, now 0.17.0 (`ios/VERSION`); its first public release will be 1.0.0. The web app keeps its number.
 
 ### Fixed

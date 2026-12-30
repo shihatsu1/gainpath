@@ -686,7 +686,6 @@ private struct HoldEntryView: View {
     @State private var selectedWeightUnit: String?
     @State private var focused: Field = .target
     @State private var actionLocked: Bool = true
-    @State private var resetLocked: Bool = true
     @State private var hasAppeared: Bool = false
 
     private var shownOpts: [Double] {
@@ -778,14 +777,10 @@ private struct HoldEntryView: View {
             actionLocked = false
         }
         .task(id: holdPhase) {
-            // Reset sits where Pause was: it wakes up later than the rest, so a second tap can't throw the time away.
-            resetLocked = true
+            guard hasAppeared, actionLocked else { return }
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            if hasAppeared { actionLocked = false }
-            try? await Task.sleep(for: .milliseconds(650))
-            guard !Task.isCancelled else { return }
-            resetLocked = false
+            actionLocked = false
         }
         .onChange(of: set.w) { _, _ in
             reconcileWeight(savedWeight: selectedWeight ?? activeTimer?.weight, savedUnit: selectedWeightUnit ?? activeTimer?.unit)
@@ -979,16 +974,7 @@ private struct HoldEntryView: View {
 
                 Spacer(minLength: 0)
 
-                BottomBarButton(
-                    title: store.label("hold_continue", fallback: "hold_continue"),
-                    disabled: actionLocked || store.isSavingHold,
-                    screenWidth: geo.size.width
-                ) {
-                    guard !actionLocked, !store.isSavingHold else { return }
-                    actionLocked = true
-                    store.resumeHold(item: item, set: set)
-                }
-
+                // Never at the bottom edge: watchOS takes a long press there for itself.
                 HStack(spacing: 4) {
                     if heldSecs >= 1 {
                         PressToLogButton(
@@ -1004,7 +990,7 @@ private struct HoldEntryView: View {
                     }
 
                     Button {
-                        guard !actionLocked, !resetLocked else { return }
+                        guard !actionLocked else { return }
                         actionLocked = true
                         store.resetHold(item: item, set: set)
                     } label: {
@@ -1018,10 +1004,20 @@ private struct HoldEntryView: View {
                             .background(GPTheme.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(TapStyle())
-                    .disabled(actionLocked || resetLocked)
+                    .disabled(actionLocked)
                 }
                 .padding(.horizontal, 6)
                 .padding(.bottom, 2)
+
+                BottomBarButton(
+                    title: store.label("hold_continue", fallback: "hold_continue"),
+                    disabled: actionLocked || store.isSavingHold,
+                    screenWidth: geo.size.width
+                ) {
+                    guard !actionLocked, !store.isSavingHold else { return }
+                    actionLocked = true
+                    store.resumeHold(item: item, set: set)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }

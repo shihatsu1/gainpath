@@ -686,6 +686,7 @@ private struct HoldEntryView: View {
     @State private var selectedWeightUnit: String?
     @State private var focused: Field = .target
     @State private var actionLocked: Bool = true
+    @State private var resetLocked: Bool = true
     @State private var hasAppeared: Bool = false
 
     private var shownOpts: [Double] {
@@ -704,6 +705,17 @@ private struct HoldEntryView: View {
     private var stoppedSecs: Int? {
         guard !isRunning && !isHoldPaused else { return nil }
         return activeTimer?.secs
+    }
+
+    private enum HoldPhase: Equatable {
+        case idle, running, paused, stopped
+    }
+
+    private var holdPhase: HoldPhase {
+        if activeTimer?.startedAt != nil && !isHoldPaused { return .running }
+        if isHoldPaused { return .paused }
+        if stoppedSecs != nil { return .stopped }
+        return .idle
     }
 
     private var shownWeight: Double {
@@ -764,6 +776,16 @@ private struct HoldEntryView: View {
             guard !Task.isCancelled else { return }
             hasAppeared = true
             actionLocked = false
+        }
+        .task(id: holdPhase) {
+            // Reset sits where Pause was: it wakes up later than the rest, so a second tap can't throw the time away.
+            resetLocked = true
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            if hasAppeared { actionLocked = false }
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            resetLocked = false
         }
         .onChange(of: set.w) { _, _ in
             reconcileWeight(savedWeight: selectedWeight ?? activeTimer?.weight, savedUnit: selectedWeightUnit ?? activeTimer?.unit)
@@ -969,27 +991,20 @@ private struct HoldEntryView: View {
 
                 HStack(spacing: 4) {
                     if heldSecs >= 1 {
-                        Button {
+                        PressToLogButton(
+                            title: store.formatLabel("hold_log", fallback: "hold_log", args: ["t": heldFormatted]).replacingOccurrences(of: "%@", with: heldFormatted),
+                            hint: store.label("hold_log_hint", fallback: "hold_log_hint"),
+                            disabled: actionLocked
+                        ) {
                             guard !actionLocked else { return }
                             actionLocked = true
                             let storedWeight = item.opts.isEmpty ? set.w : (shownWeight + item.base)
                             store.logHoldSet(item: item, set: set, fallbackWeight: storedWeight, fallbackSecs: heldSecs, target: tgt)
-                        } label: {
-                            Text(store.formatLabel("hold_log", fallback: "hold_log", args: ["t": heldFormatted]).replacingOccurrences(of: "%@", with: heldFormatted))
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.45)
-                                .allowsTightening(true)
-                                .frame(maxWidth: .infinity, minHeight: 38)
-                                .background(GPTheme.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
-                        .buttonStyle(TapStyle())
-                        .disabled(actionLocked)
                     }
 
                     Button {
-                        guard !actionLocked else { return }
+                        guard !actionLocked, !resetLocked else { return }
                         actionLocked = true
                         store.resetHold(item: item, set: set)
                     } label: {
@@ -1003,7 +1018,7 @@ private struct HoldEntryView: View {
                             .background(GPTheme.glass, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(TapStyle())
-                    .disabled(actionLocked)
+                    .disabled(actionLocked || resetLocked)
                 }
                 .padding(.horizontal, 6)
                 .padding(.bottom, 2)
@@ -1123,6 +1138,95 @@ private struct HoldEntryView: View {
         selectedWeight = sel.weight
         selectedWeightUnit = sel.unit
         store.updateHoldWeight(item: item, set: set, weight: w)
+    }
+}
+
+private struct PressToLogButton: View {
+    let title: String
+    let hint: String
+    let disabled: Bool
+    let action: () -> Void
+
+    @State private var isPressing = false
+    @State private var completed = false
+    @State private var showingHint = false
+    @State private var hintToken = 0
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        Text(showingHint ? hint : title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.45)
+            .allowsTightening(true)
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .background {
+                ZStack(alignment: .leading) {
+                    shape.fill(GPTheme.glass)
+                    GeometryReader { g in
+                        GPTheme.lime.opacity(0.45)
+                            .frame(width: isPressing ? g.size.width : 0)
+                            .animation(isPressing ? .linear(duration: 3.0) : nil, value: isPressing)
+                    }
+                    .allowsHitTesting(false)
+                }
+                .clipShape(shape)
+            }
+            .contentShape(shape)
+            .opacity(disabled ? 0.5 : 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                guard !disabled else { return }
+                action()
+            }
+            .onLongPressGesture(minimumDuration: 3.0, maximumDistance: 24, perform: {
+                guard !disabled,
+                      DragOwner.current != .pager,
+                      !SwipeGuard.justSwiped else {
+                    isPressing = false
+                    return
+                }
+                completed = true
+                isPressing = false
+                showingHint = false
+                WKInterfaceDevice.current().play(.success)
+                action()
+            }, onPressingChanged: { pressing in
+                if pressing {
+                    guard !disabled else { return }
+                    completed = false
+                    showingHint = false
+                    isPressing = true
+                } else {
+                    let wasPressing = isPressing
+                    isPressing = false
+                    if wasPressing && !completed && !disabled &&
+                        DragOwner.current != .pager &&
+                        !SwipeGuard.justSwiped {
+                        showingHint = true
+                        hintToken += 1
+                    }
+                    completed = false
+                }
+            })
+            .task(id: hintToken) {
+                guard showingHint else { return }
+                try? await Task.sleep(for: .milliseconds(1500))
+                guard !Task.isCancelled else { return }
+                showingHint = false
+            }
+            .onChange(of: disabled) { _, isDisabled in
+                if isDisabled {
+                    isPressing = false
+                }
+            }
+            .onDisappear {
+                isPressing = false
+                showingHint = false
+            }
     }
 }
 

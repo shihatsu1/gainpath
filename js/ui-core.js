@@ -249,6 +249,7 @@ function navMark(t){['wk','cal','ch','pr'].forEach(x=>{const b=gid('bn-'+x);b.cl
 function ss(id,noPs){
   if(id==='setnotify'&&isNative())id='settings';
   const cur=document.querySelector('.screen.active'),next=gid('s-'+id),changing=!cur||cur!==next;
+  if(cur&&cur.id==='s-wo'&&id!=='wo'&&typeof cancelHoldLogPress==='function')cancelHoldLogPress(false);
   if(cur&&cur.id==='s-sum'&&id!=='sum'){
     if(typeof clearSumMetricsTimers==='function')clearSumMetricsTimers();
     if(typeof clearSharePreview==='function')clearSharePreview();

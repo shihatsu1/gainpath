@@ -14,7 +14,7 @@ const WATCH_FAILS={};
 let WATCH_LAST_MEM=[];
 const WATCH_DEFER_BACKOFF=[2000,5000,10000,30000];
 let WATCH_DEFER_FAILS=0,WATCH_DEFER_TIMER=null;
-let WATCH_RETRY_FAILS=0,WATCH_RETRY_TIMER=null;
+let WATCH_RETRY_FAILS=0,WATCH_RETRY_TIMER=null,WATCH_BATCH_BLOCKED=false;
 function watchCancelDeferRetry(){
   if(WATCH_DEFER_TIMER){clearTimeout(WATCH_DEFER_TIMER);WATCH_DEFER_TIMER=null;}
   WATCH_DEFER_FAILS=0;
@@ -256,6 +256,7 @@ function watchStrings(){
     hold_pause:t('watch_hold_pause'),
     hold_continue:t('watch_hold_continue'),
     hold_log:t('watch_hold_log'),
+    hold_log_hint:t('watch_hold_log_hint'),
     hold_reset:t('watch_hold_reset'),
     hold_again:t('watch_hold_again'),
     hold_timer_a11y:t('watch_hold_timer_a11y'),
@@ -760,6 +761,7 @@ function watchApply(cmd){
   if(cmd.kind==='holdPause'){
     if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
     if(HOLD_SET_U===cmd.set&&!HOLD_PAUSED&&HOLD_START!==null){
+      if(typeof cancelHoldLogPress==='function')cancelHoldLogPress(false);
       if(at<HOLD_START){markDone();return'ok';}
       const pauseAt=(ST.paused&&typeof ST.pausedAt==='number')?Math.min(at,ST.pausedAt):at;
       const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
@@ -778,6 +780,7 @@ function watchApply(cmd){
   if(cmd.kind==='holdResume'){
     if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
     if(HOLD_SET_U===cmd.set&&HOLD_PAUSED){
+      if(typeof cancelHoldLogPress==='function')cancelHoldLogPress(false);
       resumeForAction();
       const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
       if((HOLD_HELD_MS||0)>=target*1000){
@@ -803,6 +806,7 @@ function watchApply(cmd){
   if(cmd.kind==='holdReset'){
     if(cmdHoldId&&(isEndedHold(cmdHoldId)||HOLD_SET_U!==cmd.set||!HOLD_ID||cmdHoldId!==HOLD_ID)){markDone();return'ok';}
     if(HOLD_SET_U===cmd.set){
+      if(typeof cancelHoldLogPress==='function')cancelHoldLogPress(false);
       const item=HOLD_ITEM_U!=null?ST.sd.find(it=>it&&it.u===HOLD_ITEM_U):ST.sd[ST.exi];
       const s=item&&item.sets?item.sets.find(x=>x&&x.u===cmd.set):null;
       if(typeof recordEndedHoldId==='function')recordEndedHoldId(HOLD_ID);
@@ -1090,7 +1094,7 @@ function watchWake(){
 // The watch is switched off while an overdue hold waited for it: end the hold here.
 function watchReleaseDeferredHold(){
   if(!HOLD_DEFERRED_WATCH)return;
-  watchCancelDeferRetry();HOLD_DEFERRED_WATCH=false;
+  watchCancelDeferRetry();HOLD_DEFERRED_WATCH=false;WATCH_BATCH_BLOCKED=false;
   startHoldTimerInterval(HOLD_IDX);
 }
 async function watchDrain(){
@@ -1105,7 +1109,8 @@ async function watchDrain(){
       if(deferring){
         if(!validResp){
           WATCH_DEFER_FAILS++;
-          if(WATCH_DEFER_FAILS>=4){
+          // Known commands are waiting after a failed save: keep asking, never end the hold without them.
+          if(WATCH_DEFER_FAILS>=4&&!WATCH_BATCH_BLOCKED){
             watchCancelDeferRetry();
             HOLD_DEFERRED_WATCH=false;
           }else{
@@ -1177,7 +1182,10 @@ async function watchDrain(){
       }
       if(blocked){
         // Commands are still waiting after a failed save: the hold must not end by the clock before they ran.
-        if(SAVE_FAILS.wip&&HOLD_START!==null&&HOLD_SET_U!==null)HOLD_DEFERRED_WATCH=true;
+        if(SAVE_FAILS.wip&&HOLD_START!==null&&HOLD_SET_U!==null){
+          HOLD_DEFERRED_WATCH=true;WATCH_BATCH_BLOCKED=true;
+          clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;
+        }
         const delay=WATCH_DEFER_BACKOFF[Math.min(WATCH_RETRY_FAILS,WATCH_DEFER_BACKOFF.length-1)];
         WATCH_RETRY_FAILS++;
         if(WATCH_RETRY_TIMER)clearTimeout(WATCH_RETRY_TIMER);
@@ -1185,6 +1193,7 @@ async function watchDrain(){
       }else{
         if(WATCH_RETRY_TIMER){clearTimeout(WATCH_RETRY_TIMER);WATCH_RETRY_TIMER=null;}
         WATCH_RETRY_FAILS=0;
+        if(validResp)WATCH_BATCH_BLOCKED=false;
       }
       if(ack.length)await watchPost({action:'done',ids:ack});
       if(!blocked&&ST.day&&(ack.length||holdFinished))watchPush(true);

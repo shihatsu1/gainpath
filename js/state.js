@@ -45,6 +45,7 @@ function holdRemainingSecs(nowMs){
   return Math.floor(elapsedMs/1000);
 }
 function clearHoldTimer(){
+  if(typeof cancelHoldLogPress==='function')cancelHoldLogPress(false);
   clearInterval(HOLD_TIMER);clearTimeout(HOLD_END_TIMER);HOLD_TIMER=null;HOLD_END_TIMER=null;HOLD_LAST_BEEP=null;HOLD_IDX=null;HOLD_ITEM_U=null;HOLD_SET_U=null;HOLD_ID=null;HOLD_START=null;HOLD_TARGET=null;HOLD_HELD_MS=0;HOLD_PAUSED=false;HOLD_ALERTED=false;HOLD_DEFERRED_WATCH=false;
   if(typeof watchCancelDeferRetry==='function')watchCancelDeferRetry();
 }

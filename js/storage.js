@@ -421,7 +421,7 @@ function restoreInProgress(){
     const hTarget=typeof wip.holdTarget==='number'&&isFinite(wip.holdTarget)&&wip.holdTarget>0?Math.round(wip.holdTarget):(hItem?holdTarget(hItem):30);
     const hHeldMs=typeof wip.holdHeldMs==='number'&&isFinite(wip.holdHeldMs)&&wip.holdHeldMs>=0?Math.min(hTarget*1000,wip.holdHeldMs):0;
     const hPaused=!!wip.holdPaused||!wip.holdStart;
-    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_ID=typeof wip.holdId==='string'&&wip.holdId?wip.holdId:null;HOLD_START=hPaused?null:wip.holdStart;HOLD_TARGET=hTarget;HOLD_HELD_MS=hHeldMs;HOLD_PAUSED=hPaused;HOLD_ALERTED=wip.holdAlerted||false;
+    HOLD_IDX=wip.holdIdx!=null?wip.holdIdx:null;HOLD_ITEM_U=wip.holdItemU;HOLD_SET_U=wip.holdSetU;HOLD_ID=typeof wip.holdId==='string'&&wip.holdId?wip.holdId:newWatchId();HOLD_START=hPaused?null:wip.holdStart;HOLD_TARGET=hTarget;HOLD_HELD_MS=hHeldMs;HOLD_PAUSED=hPaused;HOLD_ALERTED=wip.holdAlerted||false;
     if(!ST.paused&&!HOLD_PAUSED){
       if(holdTotalHeldMs(Date.now())>=HOLD_TARGET*1000){
         const deferForWatch=typeof watchOn==='function'&&watchOn()&&typeof WATCH_READY!=='undefined'&&!WATCH_READY;

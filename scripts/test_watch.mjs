@@ -3596,6 +3596,166 @@ async function runEngine(engineName, launcher) {
       passed++;
     }
 
+    // 55. T15: press 3 s to log paused hold (short tap hint, full press logs once & blocks click, move >24px cancels, keyboard logs, watch holdResume cancels, width/overflow in en/ja/ko)
+    {
+      const { ctx, page } = await openApp(browser);
+      const t15 = await page.evaluate(async () => {
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const ev = (el, type, opts = {}) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, ...opts }));
+        CFG.watchOn = true;
+        CFG.lang = 'en';
+        const plank = { name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true };
+        const startHoldWorkout = () => {
+          clearHoldTimer();
+          ST.watchDone = {}; ST.endedHoldIds = []; ST.restEnd = null; ST.restInfo = null; ST.restExpired = null; ST.pendingRec = null;
+          ST.paused = false; ST.pausedAt = null; ST.pauses = [];
+          startDay('T15', [plank]);
+          const it = ST.sd[0], s0 = it.sets[0];
+          const t0 = Date.now() - 15000;
+          watchApply({ id: 't15-s-' + ST.wid, src: 'W', n: 1, wid: ST.wid, at: t0, kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, target: 30, holdId: 'h-' + ST.wid });
+          watchApply({ id: 't15-p-' + ST.wid, src: 'W', n: 2, wid: ST.wid, at: t0 + 12000, kind: 'holdPause', unit: 'kg', set: s0.u, holdId: 'h-' + ST.wid });
+          ss('wo'); renderEx();
+          return document.querySelector('.hold-log-btn');
+        };
+
+        HOLD_LOG_PRESS_MS = 120;
+        HOLD_LOG_HINT_MS = 120;
+
+        // 1. Short press: logs nothing, shows hint, width unchanged
+        const btn1 = startHoldWorkout();
+        const wBefore = btn1 ? Math.round(btn1.getBoundingClientRect().width) : 0;
+        const ariaEn = btn1 ? (btn1.getAttribute('aria-label') || '') : '';
+        ev(btn1, 'pointerdown', { clientX: 50, clientY: 50 });
+        await wait(30);
+        const pressingClass = btn1.classList.contains('is-pressing');
+        ev(btn1, 'pointerup', { clientX: 50, clientY: 50 });
+        btn1.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+        const hintShown = btn1.classList.contains('show-hint');
+        const wAfter = Math.round(btn1.getBoundingClientRect().width);
+        const notLoggedShort = !ST.sd[0].sets[0].done && HOLD_PAUSED === true;
+        await wait(160);
+        const hintCleared = !btn1.classList.contains('show-hint');
+
+        // 2. Move > 24px cancels
+        const btn2 = startHoldWorkout();
+        ev(btn2, 'pointerdown', { clientX: 50, clientY: 50 });
+        ev(btn2, 'pointermove', { clientX: 80, clientY: 50 });
+        await wait(170);
+        const moveCancelled = !ST.sd[0].sets[0].done && HOLD_PAUSED === true && !btn2.classList.contains('is-pressing');
+
+        // 3. Full press logs once with held seconds (12s), starts rest, blocks trailing click
+        const btn3 = startHoldWorkout();
+        const origVib = window.vib;
+        const vibCalls = [];
+        window.vib = (d) => vibCalls.push(d);
+        ev(btn3, 'pointerdown', { clientX: 50, clientY: 50 });
+        await wait(180);
+        window.vib = origVib;
+        const loggedFull = ST.sd[0].sets[0].done === true && ST.sd[0].sets[0].r === 12;
+        const restStarted = ST.restEnd !== null && gid('s-rest').classList.contains('active');
+        await wait(700); // the finger lifts late
+        let restClicked = false;
+        const restEl = gid('s-rest');
+        const onRestClick = () => { restClicked = true; };
+        restEl.addEventListener('click', onRestClick, false);
+        restEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+        const firstBlocked = !restClicked;
+        ev(restEl, 'pointerdown'); // a new touch works at once
+        restEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+        restEl.removeEventListener('click', onRestClick, false);
+        const clickBlocked = firstBlocked && restClicked;
+
+        // 4. Keyboard click (detail: 0) logs immediately
+        const btn4 = startHoldWorkout();
+        btn4.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+        const keyboardLogged = ST.sd[0].sets[0].done === true && ST.sd[0].sets[0].r === 12;
+
+        // 4b. The button is replaced, or the finger lifts elsewhere: no log
+        const btn4b = startHoldWorkout();
+        ev(btn4b, 'pointerdown', { clientX: 50, clientY: 50 });
+        renderEx();
+        await wait(180);
+        const rerenderCancelled = !ST.sd[0].sets[0].done && HOLD_LOG_PRESS === null;
+        const btn4c = startHoldWorkout();
+        ev(btn4c, 'pointerdown', { clientX: 50, clientY: 50 });
+        ev(document.body, 'pointerup', { clientX: 50, clientY: 50 });
+        await wait(180);
+        const liftElsewhereCancelled = !ST.sd[0].sets[0].done && HOLD_LOG_PRESS === null;
+
+        // 5. Watch holdResume during press cancels it
+        const btn5 = startHoldWorkout();
+        const s5 = ST.sd[0].sets[0];
+        ev(btn5, 'pointerdown', { clientX: 50, clientY: 50 });
+        watchApply({ id: 't15-r-' + ST.wid, src: 'W', n: 3, wid: ST.wid, at: Date.now(), kind: 'holdResume', unit: 'kg', set: s5.u, holdId: 'h-' + ST.wid });
+        await wait(180);
+        const resumeCancelled = !s5.done && HOLD_PAUSED === false && HOLD_START !== null;
+
+        // 6. Height >= 40px and no overflow at 360/375 in en/ja/ko (checked via caller viewport helper below)
+        const langsOk = ['en', 'ja', 'ko'].map((l) => {
+          CFG.lang = l;
+          const b = startHoldWorkout();
+          const h = b ? b.getBoundingClientRect().height : 0;
+          const bar = document.querySelector('.sr-hold-bar');
+          const barOk = !bar || bar.scrollWidth <= bar.clientWidth + 1;
+          return { l, h, barOk, hint: t('hold_log_hint'), aria: b ? b.getAttribute('aria-label') : '' };
+        });
+        CFG.lang = 'en';
+        doCancelWorkout();
+        return {
+          pressingClass, hintShown, hintCleared, wBefore, wAfter, notLoggedShort, ariaEn,
+          moveCancelled, loggedFull, restStarted, clickBlocked, vibLen: vibCalls.length,
+          keyboardLogged, rerenderCancelled, liftElsewhereCancelled, resumeCancelled, langsOk
+        };
+      });
+      assert.equal(t15.pressingClass, true, `${engineName}: T15 pointerdown adds is-pressing`);
+      assert.equal(t15.hintShown, true, `${engineName}: T15 short press shows hint`);
+      assert.equal(t15.hintCleared, true, `${engineName}: T15 hint clears after duration`);
+      assert.equal(t15.wBefore, t15.wAfter, `${engineName}: T15 button width does not change on hint`);
+      assert.equal(t15.notLoggedShort, true, `${engineName}: T15 short press logs nothing`);
+      assert.ok(/3/.test(t15.ariaEn), `${engineName}: T15 aria-label mentions 3 seconds`);
+      assert.equal(t15.moveCancelled, true, `${engineName}: T15 moving >24px cancels press`);
+      assert.equal(t15.loggedFull, true, `${engineName}: T15 full press logs once with held seconds`);
+      assert.equal(t15.restStarted, true, `${engineName}: T15 full press starts rest`);
+      assert.equal(t15.rerenderCancelled && t15.liftElsewhereCancelled, true, `${engineName}: T15 a replaced button or a lift elsewhere never logs`);
+      assert.equal(t15.clickBlocked, true, `${engineName}: T15 trailing click after full press is blocked`);
+      assert.equal(t15.keyboardLogged, true, `${engineName}: T15 keyboard Enter/Space click logs immediately`);
+      assert.equal(t15.resumeCancelled, true, `${engineName}: T15 watch holdResume cancels press`);
+      for (const lr of t15.langsOk) {
+        assert.ok(lr.h >= 40, `${engineName}: T15 ${lr.l} hold log button height ${lr.h} >= 40`);
+        assert.equal(lr.barOk, true, `${engineName}: T15 ${lr.l} paused bar has no overflow`);
+      }
+      // Check 360px and 375px viewports in en/ja/ko
+      for (const vpWidth of [360, 375]) {
+        await page.setViewportSize({ width: vpWidth, height: 740 });
+        const ov = await page.evaluate(() => {
+          const plank = { name: 'Plank', mg: 'abs', equip: 'bodyweight', note: 'bodyweight', baseW: 0, holdSecs: true };
+          return ['en', 'ja', 'ko'].map((l) => {
+            CFG.lang = l;
+            ST.day = 'T15'; ST.wid = 'w-ov-' + l;
+            ST.exi = 0; ST.restEnd = null; ST.paused = false; ST.endedHoldIds = [];
+            clearHoldTimer();
+            ST.watchDone = {}; ST.endedHoldIds = []; ST.restEnd = null; ST.paused = false;
+            startDay('T15', [plank]);
+            const it = ST.sd[0], s0 = it.sets[0];
+            const t0 = Date.now() - 15000;
+            watchApply({ id: 'ov-s-' + l, src: 'W', n: 1, wid: ST.wid, at: t0, kind: 'holdStart', unit: 'kg', item: it.u, set: s0.u, target: 30, holdId: 'h-' + l });
+            watchApply({ id: 'ov-p-' + l, src: 'W', n: 2, wid: ST.wid, at: t0 + 12000, kind: 'holdPause', unit: 'kg', set: s0.u, holdId: 'h-' + l });
+            ss('wo'); renderEx();
+            const bar = document.querySelector('.sr-hold-bar');
+            const docOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+            const barOverflow = bar ? bar.scrollWidth > bar.clientWidth + 1 : false;
+            return { l, docOverflow, barOverflow };
+          });
+        });
+        for (const r of ov) {
+          assert.equal(r.docOverflow, false, `${engineName}: T15 no doc overflow at ${vpWidth}px in ${r.l}`);
+          assert.equal(r.barOverflow, false, `${engineName}: T15 no bar overflow at ${vpWidth}px in ${r.l}`);
+        }
+      }
+      await ctx.close();
+      passed++;
+    }
+
     if (UPDATE_FIXTURES && engineName === 'chromium') {
       const fixtures = await captureFlowFixtures(browser);
       fs.mkdirSync(path.dirname(FIXTURE_PATH), { recursive: true });

@@ -250,6 +250,14 @@ h2,label,.bdg,.streak-hero-lbl,.streak-hero-cta{font-family:inherit}
 .sr-hold-bar .bp,.sr-hold-bar .bs{min-height:40px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex-shrink:0}
 .sr-hold-bar .hold-cont{flex:1 1 auto;min-width:0}
 .sr-hold-bar .hold-log-time{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.sr-hold-bar .hold-log-btn{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.sr-hold-bar .hold-log-fill{position:absolute;inset:0;width:0;background:var(--accent);opacity:.45;pointer-events:none;transition:none}
+.sr-hold-bar .hold-log-btn.is-pressing .hold-log-fill{width:100%;transition:width var(--hold-log-ms,3000ms) linear}
+.sr-hold-bar .hold-log-label{position:relative;z-index:1;display:inline-grid;align-items:center;justify-items:center;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.sr-hold-bar .hold-log-label>span{grid-area:1/1;white-space:nowrap}
+.sr-hold-bar .hold-log-hint{visibility:hidden}
+.sr-hold-bar .hold-log-btn.show-hint .hold-log-time{visibility:hidden}
+.sr-hold-bar .hold-log-btn.show-hint .hold-log-hint{visibility:visible}
 .sr.hold-live .hold-btn.is-running{min-height:40px}
 @media(max-width:400px){.sr{gap:2px;padding:6px 4px}.sn{width:18px;height:18px;font-size:10px}.sst{font-size:17px}.wi{font-size:14px;flex:1 1 40px;min-width:40px}.ri{font-size:14px;width:40px;min-width:40px}.sr-u{display:none}.log{min-width:44px;padding:0 2px}.log.done{padding:0 2px}.sr-x{margin:0;padding:0 1px}.hold-btn{padding:0 4px;gap:2px;font-size:12px}.hold-btn .ti{font-size:11px}.hold-btn .hold-time{min-width:30px}.sr-hold-bar{gap:4px;padding:0 2px}.sr-hold-bar .bp,.sr-hold-bar .bs{padding:0 10px;font-size:12px}}
 @media(max-width:374px){.sst{width:40px}.log{min-width:40px}.hold-btn{min-width:40px;min-height:40px}}

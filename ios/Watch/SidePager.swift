@@ -5,8 +5,10 @@ import SwiftUI
 enum SwipeGuard {
     fileprivate static var last: TimeInterval = -10
 
+    static var justSwiped: Bool { ProcessInfo.processInfo.systemUptime - last <= 0.35 }
+
     static func press(_ action: () -> Void) {
-        guard ProcessInfo.processInfo.systemUptime - last > 0.35 else { return }
+        guard !justSwiped else { return }
         action()
     }
 }

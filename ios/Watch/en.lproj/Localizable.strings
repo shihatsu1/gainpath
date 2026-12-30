@@ -40,6 +40,7 @@
 "hold_pause" = "Pause";
 "hold_continue" = "Continue";
 "hold_log" = "Log %@";
+"hold_log_hint" = "Hold 3 s";
 "hold_reset" = "Reset";
 "hold_again" = "Again";
 "hold_timer_a11y" = "Hold timer";

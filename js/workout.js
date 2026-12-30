@@ -356,6 +356,12 @@ function syncUnloggedRowInputs(){
 }
 function armWoDefer(e){
   const ae=document.activeElement,area=gid('ex-area');
+  const holdBtn=e.target&&e.target.closest?e.target.closest('.hold-log-btn'):null;
+  if(holdBtn&&area&&area.contains(holdBtn)){
+    clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
+    WO_DEFER_RENDER=true;
+    return;
+  }
   if(!woFieldFocused(area,ae))return;
   const target=e.target&&e.target.closest?e.target.closest('button,input,textarea,select,a'):null;
   if(!target||!area.contains(target)||target===ae)return;
@@ -363,6 +369,7 @@ function armWoDefer(e){
   WO_DEFER_RENDER=true;
 }
 function finishWoDefer(){
+  if(HOLD_LOG_PRESS)return;
   clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
   WO_DEFER_RENDER=false;
   if(!WO_RENDER_DEFERRED)return;
@@ -395,8 +402,87 @@ document.addEventListener('focusout',()=>{
   },0);
 },false);
 function deferOrRenderEx(){
-  if(WO_DEFER_RENDER){WO_RENDER_DEFERRED=true;syncUnloggedRowInputs();saveInProgress();return;}
+  if(WO_DEFER_RENDER||HOLD_LOG_PRESS){WO_RENDER_DEFERRED=true;syncUnloggedRowInputs();saveInProgress();return;}
   renderEx();
+}
+let HOLD_LOG_PRESS_MS=3000,HOLD_LOG_HINT_MS=1500;
+let HOLD_LOG_PRESS=null,HOLD_LOG_HINT_TIMER=null,HOLD_LOG_SUPPRESS_CLICK=false;
+// After a full press the finger is still down over a new screen: swallow the click of that touch, however late it
+// lifts. The next touch or a key press works normally.
+document.addEventListener('pointerdown',()=>{HOLD_LOG_SUPPRESS_CLICK=false;},true);
+document.addEventListener('click',e=>{
+  if(!HOLD_LOG_SUPPRESS_CLICK)return;
+  HOLD_LOG_SUPPRESS_CLICK=false;
+  if(e.detail!==0){e.preventDefault();e.stopPropagation();}
+},true);
+// The finger can lift outside the button, or after the button was replaced.
+document.addEventListener('pointerup',e=>holdLogUp(e),true);
+document.addEventListener('pointercancel',e=>holdLogCancel(e),true);
+function cancelHoldLogPress(showHint){
+  const p=HOLD_LOG_PRESS;
+  if(p){
+    clearTimeout(p.timer);
+    HOLD_LOG_PRESS=null;
+    if(p.btn&&p.btn.classList)p.btn.classList.remove('is-pressing');
+  }
+  if(showHint&&p&&p.btn&&p.btn.isConnected){
+    clearTimeout(HOLD_LOG_HINT_TIMER);
+    p.btn.classList.add('show-hint');
+    const b=p.btn;
+    HOLD_LOG_HINT_TIMER=setTimeout(()=>{HOLD_LOG_HINT_TIMER=null;if(b&&b.classList)b.classList.remove('show-hint');},HOLD_LOG_HINT_MS);
+  }else if(!showHint){
+    clearTimeout(HOLD_LOG_HINT_TIMER);HOLD_LOG_HINT_TIMER=null;
+    const hb=document.querySelector('.hold-log-btn.show-hint');
+    if(hb)hb.classList.remove('show-hint');
+  }
+  if(!showHint&&WO_DEFER_RENDER)scheduleFinishWoDefer();
+}
+function holdLogDown(e,btn){
+  if(e&&typeof e.button==='number'&&e.button!==0)return;
+  cancelHoldLogPress(false);
+  if(!HOLD_PAUSED||!HOLD_ID||(HOLD_SET_U===null&&HOLD_IDX===null))return;
+  HOLD_LOG_SUPPRESS_CLICK=false;
+  clearTimeout(HOLD_LOG_HINT_TIMER);HOLD_LOG_HINT_TIMER=null;
+  btn.classList.remove('show-hint');
+  btn.style.setProperty('--hold-log-ms',HOLD_LOG_PRESS_MS+'ms');
+  void btn.offsetWidth;
+  btn.classList.add('is-pressing');
+  const holdId=HOLD_ID,pid=e?e.pointerId:null,x=e?e.clientX:0,y=e?e.clientY:0;
+  const timer=setTimeout(()=>{
+    const cur=HOLD_LOG_PRESS;
+    if(!cur||cur.fired)return;
+    cur.fired=true;
+    HOLD_LOG_PRESS=null;
+    if(cur.btn&&cur.btn.classList)cur.btn.classList.remove('is-pressing');
+    if(!HOLD_PAUSED||!HOLD_ID||HOLD_ID!==cur.holdId)return;
+    HOLD_LOG_SUPPRESS_CLICK=true;
+    if(typeof vib==='function')vib(100);
+    logPausedHold();
+  },HOLD_LOG_PRESS_MS);
+  HOLD_LOG_PRESS={timer,btn,pid,x,y,holdId,fired:false};
+}
+function holdLogMove(e){
+  const p=HOLD_LOG_PRESS;
+  if(!p||p.pid!==e.pointerId)return;
+  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>24)cancelHoldLogPress(false);
+}
+function holdLogUp(e){
+  const p=HOLD_LOG_PRESS;
+  if(!p||p.pid!==e.pointerId)return;
+  cancelHoldLogPress(true);
+}
+function holdLogCancel(e){
+  const p=HOLD_LOG_PRESS;
+  if(!p||(e&&p.pid!==e.pointerId))return;
+  cancelHoldLogPress(false);
+}
+function holdLogClick(e){
+  if(e&&e.detail===0&&!HOLD_LOG_PRESS){
+    cancelHoldLogPress(false);
+    if(HOLD_PAUSED&&HOLD_ID)logPausedHold();
+    return;
+  }
+  if(e){e.preventDefault();e.stopPropagation();}
 }
 let WO_FOLD={exKey:'',unfold:null,donePage:0,laterPage:0,openMoreU:null},WO_FIT_RUNNING=false;
 function resetWoFoldFor(item){
@@ -501,7 +587,7 @@ function paginateWoIdxs(idxs,rowH,budget){
 function fitWoSets(){
   const scr=gid('s-wo'),area=gid('ex-area');
   if(!scr||!scr.classList.contains('active')||!area||!ST.day||!ST.sd||!ST.sd[ST.exi])return;
-  if(WO_DEFER_RENDER||woFieldFocused(area,document.activeElement)||WO_FIT_RUNNING)return;
+  if(WO_DEFER_RENDER||HOLD_LOG_PRESS||woFieldFocused(area,document.activeElement)||WO_FIT_RUNNING)return;
   const item=ST.sd[ST.exi],sets=item.sets;if(!sets||!sets.length)return;
   const rows=Array.prototype.slice.call(area.querySelectorAll('.sr'));
   if(rows.length!==sets.length)return;
@@ -653,6 +739,7 @@ function fitWoSets(){
 window.addEventListener('resize',()=>{if(gid('s-wo')&&gid('s-wo').classList.contains('active'))fitWoSets();});
 if(typeof document!=='undefined'&&document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(gid('s-wo')&&gid('s-wo').classList.contains('active'))fitWoSets();});
 function renderEx(){
+  if(HOLD_LOG_PRESS)cancelHoldLogPress(false); // its button is about to be replaced
   WO_RENDER_DEFERRED=false;clearTimeout(WO_DEFER_RELEASE_TIMER);WO_DEFER_RELEASE_TIMER=null;
   const item=ST.sd[ST.exi];const ex=item.ex;const sets=item.sets;
   resetWoFoldFor(item);
@@ -717,7 +804,7 @@ function renderEx(){
     }else if(isHoldPaused){
       const heldSecs=holdHeldSecs();
       const heldFmt=fmt(heldSecs);
-      const logHeldBtn=heldSecs>=1?'<button type="button" class="bs" onclick="logPausedHold()" aria-label="'+esc(nm+': '+t('aria_hold_log').replace('{t}',heldFmt))+'"><span class="hold-log-time">'+esc(t('hold_log_btn').replace('{t}',heldFmt))+'</span></button>':'';
+      const logHeldBtn=heldSecs>=1?'<button type="button" class="bs hold-log-btn" onpointerdown="holdLogDown(event,this)" onpointermove="holdLogMove(event)" onpointerup="holdLogUp(event)" onpointercancel="holdLogCancel(event)" onpointerleave="holdLogCancel(event)" oncontextmenu="event.preventDefault()" onclick="holdLogClick(event)" aria-label="'+esc(nm+': '+t('aria_hold_log').replace('{t}',heldFmt))+'"><span class="hold-log-fill" aria-hidden="true"></span><span class="hold-log-label"><span class="hold-log-time">'+esc(t('hold_log_btn').replace('{t}',heldFmt))+'</span><span class="hold-log-hint" aria-hidden="true">'+esc(t('hold_log_hint'))+'</span></span></button>':'';
       holdBar='<div class="sr-hold-bar" data-seti="'+i+'"><button type="button" class="bp hold-cont" onclick="resumeRunningHold()" aria-label="'+esc(nm+': '+t('aria_hold_continue'))+'"><i class="ti ti-player-play" aria-hidden="true"></i><span>'+esc(t('hold_continue_btn'))+'</span></button>'+logHeldBtn+'<button type="button" class="bs" onclick="resetRunningHold()" aria-label="'+esc(nm+': '+t('aria_hold_reset'))+'"><span>'+esc(t('hold_reset_btn'))+'</span></button></div>';
     }
     return '<div class="sr'+(s.done?' done':(active?' active':''))+(isHoldActive?' hold-live':'')+'" data-seti="'+i+'"'+(s.u?' data-setu="'+esc(s.u)+'"':'')+'><div class="sn'+snCls+'">'+(isW?wuLabel:(isD?'D':workSeen))+'</div>'+wctrl+rctrl+logBtn+moreBtn+'</div>'+holdBar+morePanel;
@@ -760,7 +847,7 @@ function flushPendingNotes(){
   if(FEEL_NOTE_TIMER){clearTimeout(FEEL_NOTE_TIMER);FEEL_NOTE_TIMER=null;dirty=true;}
   if(dirty&&ST.day)saveInProgress();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingNotes();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushPendingNotes();cancelHoldLogPress(false);}});
 window.addEventListener('pagehide',flushPendingNotes);
 function exNoteHtml(item){
   const noteVal=item.userNote||'';
@@ -887,6 +974,7 @@ function pauseRunningHold(atMs){
 function resumeRunningHold(atMs){
   if(HOLD_IDX===null&&HOLD_ITEM_U===null)return false;
   if(!HOLD_PAUSED)return false;
+  cancelHoldLogPress(false);
   const at=(typeof atMs==='number'&&isFinite(atMs))?atMs:Date.now();
   if(ST.paused&&typeof resumeWoIfPaused==='function')resumeWoIfPaused(at);
   const target=typeof HOLD_TARGET==='number'&&HOLD_TARGET>0?HOLD_TARGET:30;
